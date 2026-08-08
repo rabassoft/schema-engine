@@ -5,15 +5,15 @@
 
 ## Checkpoint
 
-- **Updated:** 2026-07-28 by Ricard / Codex
-- **Branch:** `codex/m23-main-reselection-evidence`
+- **Updated:** 2026-08-08 by Ricard / Codex
+- **Branch:** `develop`
 - **Accepted specifications:** SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003
   v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
   v0.1.0, SPEC-008 v0.1.0 and SPEC-009 v0.1.0
 - **Last implementation plan:** PLAN-025 revision 0, Approved
 - **Last completed implementation plan:** PLAN-024 revision 0
-- **Active implementation task:** None; review 194 protected-main reselection
-  complete
+- **Active implementation task:** None; review 194 evidence is delivered on
+  protected `develop`
 - **Last accepted ADR:** ADR-026 revision 1, coordinated with ADR-018 revision 7
 - **Implemented capability:** M1–M22 and G0, plus M23 metadata/OIDC source
   preparation through corrected deterministic candidates selected from exact
@@ -37,18 +37,17 @@ per-package npm authorization gate.
 
 ## In progress
 
-None. Review 194 cycle 3 accepts the protected-`main` candidate reselection with
-zero findings. All three obsolete stages remain unapproved and unrejected; npm
-remains unchanged.
+None. Gate C1.5 reconciled the stale post-PR checkpoint only. Runtime, public
+contracts, roadmap, ADRs, plans, deferred decisions, release state, and
+external systems remain unchanged.
 
 ## Latest completed work
 
+- Reconciled the canonical checkpoint with live clean
+  `develop@4a244b93db7e`, which already contains PR #24 and review 194 evidence.
 - Accepted review 194 cycle 3 with zero findings: two clean generations from
   exact protected `main@028a98c` reproduce the corrected bytes; package,
   source, lower/current consumer, security and policy checks pass.
-- Reconciled `main@028a98c` through PR #23 as protected `develop@0933924`.
-  Required run `30318254173` and post-merge run `30318718752` passed; the
-  protected trees are identical and `main` is an ancestor of `develop`.
 - Promoted exact `develop@ed1cd2d` through PR #22 as protected
   `main@028a98c`. Required run `30317202034` and post-merge run `30317547283`
   passed.
@@ -60,18 +59,24 @@ remains unchanged.
 
 ## Exact next action
 
-Obtain authorization for the scoped documentation-only commit, push and draft
-PR that deliver review 194 evidence to protected `develop`. After its CI and
-merge pass, reobserve exact refs, restore npm authentication and present
-rejection of the obsolete core stage
+In a separately authorized external-state task, reobserve exact protected refs
+and stage state, restore npm authentication, and present rejection of the
+obsolete core stage
 `a748719f-7fe6-4c79-ac23-61e3ee8ffb25` as a separate immediate npm decision.
 
 ## Blockers and conflicts
 
 - No implementation or documentation blocker remains. No runtime, package-byte
   or public-API drift has been observed.
-- Review 194 documentation evidence is local. Its scoped commit, push and PR
-  require Ricard's authorization; this delivery authorizes no npm mutation.
+- The canonical `pnpm docs:check` could not start in this local environment
+  because the ignored dependency tree lacks `fflate`; frozen offline install
+  lacks an Angular tarball and external registry download was not authorized.
+  A read-only dependency-free validator checked all 287 Markdown documents with
+  zero broken local links, and Prettier/diff checks pass. This is an environment
+  limitation, not a documentation finding.
+- Review 194 documentation evidence is present on local/remote-tracking
+  `develop@4a244b93db7e` through PR #24. This observation authorizes no npm
+  read or mutation.
 - Authenticated `npm stage list` currently returns `E401`; Ricard must run
   `npm login` before the next read-only stage reobservation or any rejection.
 - Review 189 still blocks reuse or approval of the three existing stages:
@@ -111,6 +116,13 @@ rejection of the obsolete core stage
 
 ## Latest verification
 
+- Gate C1.5 read-only Git verification: branch `develop`, HEAD and
+  `origin/develop` at `4a244b93db7e`, clean working tree before this
+  documentation reconciliation, and PR #24 merge present in local history.
+- Gate C1.5 documentation verification: both changed canonical files pass
+  Prettier and `git diff --check`; a read-only validator checked all 287
+  Markdown documents with zero broken local links. `pnpm docs:check` remains
+  unavailable until the ignored frozen dependency installation is complete.
 - Review 194 cycle 1 found the isolated clone's missing ignored Playwright
   browser and corrected the test environment without changing source. Cycle 2
   corrected a broad stale-action guard match. Cycle 3 passes two exact

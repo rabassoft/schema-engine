@@ -6,6 +6,41 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-08-08 — Post-PR project checkpoint reconciled
+
+### Completed
+
+- Gate C1.5 inspected the existing Schema Engine project-memory workflow as the
+  cross-repository reference without changing its governance contract.
+- Reconciled STATUS with clean live `develop@4a244b93db7e`, which already
+  contains PR #24 and review 194 evidence.
+- Removed the stale instruction to deliver review 194 and restored the exact
+  separately gated external next action.
+
+### Decisions
+
+- No runtime, public contract, roadmap, ADR, plan, deferred decision, release,
+  package, Git remote, or external-system state changed.
+- Schema Engine retains its stricter existing project-memory workflow without
+  simplification.
+
+### Verification
+
+- `git status --short --branch`, HEAD, `origin/develop`, and recent local merge
+  history were inspected. Documentation formatting, links, and diff scope were
+  verified with the other Gate C1.5 memory changes.
+- Both changed files pass Prettier and `git diff --check`; a dependency-free
+  read-only validator checked all 287 Markdown documents with zero broken local
+  links. The canonical `pnpm docs:check` could not start because the ignored
+  local dependency tree lacks `fflate`; offline installation lacks a required
+  tarball and external registry download was not authorized.
+
+### Next
+
+- In a separately authorized task, reobserve protected refs and stage state,
+  restore npm authentication, and decide the obsolete core-stage rejection as
+  its own npm gate.
+
 ## 2026-07-28 — Corrected protected-main candidates selected
 
 ### Completed
