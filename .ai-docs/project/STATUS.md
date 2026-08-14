@@ -5,15 +5,15 @@
 
 ## Checkpoint
 
-- **Updated:** 2026-07-28 by Ricard / Codex
-- **Branch:** `codex/m23-main-reselection-evidence`
+- **Updated:** 2026-08-14 by Ricard / Codex
+- **Branch:** `codex/product-purpose-clarification`
 - **Accepted specifications:** SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003
   v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
   v0.1.0, SPEC-008 v0.1.0 and SPEC-009 v0.1.0
 - **Last implementation plan:** PLAN-025 revision 0, Approved
 - **Last completed implementation plan:** PLAN-024 revision 0
-- **Active implementation task:** None; review 194 protected-main reselection
-  complete
+- **Active implementation task:** None; product-purpose documentation
+  clarification complete locally
 - **Last accepted ADR:** ADR-026 revision 1, coordinated with ADR-018 revision 7
 - **Implemented capability:** M1–M22 and G0, plus M23 metadata/OIDC source
   preparation through corrected deterministic candidates selected from exact
@@ -37,12 +37,21 @@ per-package npm authorization gate.
 
 ## In progress
 
-None. Review 194 cycle 3 accepts the protected-`main` candidate reselection with
-zero findings. All three obsolete stages remain unapproved and unrejected; npm
-remains unchanged.
+None. The product-purpose clarification and its complete documentation review
+are finished locally. This task changes no runtime contract, active capability,
+package byte or external state; all three obsolete stages remain unapproved and
+unrejected and npm remains unchanged.
 
 ## Latest completed work
 
+- Clarified the canonical product purpose in public onboarding and the
+  non-normative project philosophy: validated normalized UI definitions,
+  controlled ownership, authorization boundary, multi-view direction and exact
+  current-versus-future distinction. D-048 records that broader direction as
+  Deferred without promoting APIs or implementation.
+- Reconciled the current branch after PR #24 delivered review 194 evidence as
+  protected `develop@4a244b9`; the prior documentation-only delivery action is
+  no longer pending.
 - Accepted review 194 cycle 3 with zero findings: two clean generations from
   exact protected `main@028a98c` reproduce the corrected bytes; package,
   source, lower/current consumer, security and policy checks pass.
@@ -52,26 +61,23 @@ remains unchanged.
 - Promoted exact `develop@ed1cd2d` through PR #22 as protected
   `main@028a98c`. Required run `30317202034` and post-merge run `30317547283`
   passed.
-- Merged review 193 reconciliation through PR #21 as protected
-  `develop@ed1cd2d`; required and post-merge CI passed.
-- Accepted review 193 cycle 2 with zero findings: PR #20 delivery, exact refs,
-  CI, contracts and the durable post-delivery promotion boundary were
-  reconciled.
 
 ## Exact next action
 
-Obtain authorization for the scoped documentation-only commit, push and draft
-PR that deliver review 194 evidence to protected `develop`. After its CI and
-merge pass, reobserve exact refs, restore npm authentication and present
-rejection of the obsolete core stage
+After the authorized scoped commit and push, obtain separate authorization for
+a draft PR that delivers the product-purpose clarification to protected
+`develop`. Separately, reobserve exact refs and stage state, restore npm
+authentication and present rejection of the obsolete core stage
 `a748719f-7fe6-4c79-ac23-61e3ee8ffb25` as a separate immediate npm decision.
 
 ## Blockers and conflicts
 
 - No implementation or documentation blocker remains. No runtime, package-byte
   or public-API drift has been observed.
-- Review 194 documentation evidence is local. Its scoped commit, push and PR
-  require Ricard's authorization; this delivery authorizes no npm mutation.
+- The product-purpose clarification is scoped to topic branch
+  `codex/product-purpose-clarification`. Its commit and push are authorized;
+  integration into protected `develop` still requires separate draft-PR
+  authorization. This delivery authorizes no npm mutation.
 - Authenticated `npm stage list` currently returns `E401`; Ricard must run
   `npm login` before the next read-only stage reobservation or any rejection.
 - Review 189 still blocks reuse or approval of the three existing stages:
@@ -105,12 +111,16 @@ rejection of the obsolete core stage
 
 ## Open questions
 
-- After review 194 evidence reaches protected `develop`, authorize or defer
-  rejection of the exact obsolete core stage. Rejection does not authorize the
-  base/pilot rejections or replacement workflow dispatch.
+- Authorize or defer rejection of the exact obsolete core stage after the
+  required read-only ref/stage reobservation and npm session restoration.
+  Rejection does not authorize the base/pilot rejections or replacement
+  workflow dispatch.
 
 ## Latest verification
 
+- Product-purpose documentation review passes with zero findings. Full
+  formatting, 287-document/944-link documentation and diff checks pass; no
+  runtime, SPEC, ADR, package or external-state verification is applicable.
 - Review 194 cycle 1 found the isolated clone's missing ignored Playwright
   browser and corrected the test environment without changing source. Cycle 2
   corrected a broad stale-action guard match. Cycle 3 passes two exact
@@ -148,6 +158,11 @@ rejection of the obsolete core stage
 
 ## Task document map
 
+- Canonical non-normative product purpose:
+  `.ai-docs/project/PROJECT-PHILOSOPHY.md`
+- Deferred multi-view contextual direction:
+  `.ai-docs/roadmap/deferred-decisions.md#d-048`
+- Public onboarding answer: `README.md#what-is-schema-engine`
 - Accepted R189-F01 protected-main reselection:
   `.ai-docs/reviews/194-r189-f01-protected-main-reselection-review.md`
 - Approved M23 plan:

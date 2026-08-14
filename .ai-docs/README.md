@@ -1,5 +1,14 @@
 # Architecture Documentation
 
+## Project identity
+
+- [What Schema Engine is and why it exists](./project/PROJECT-PHILOSOPHY.md) —
+  non-normative complete product purpose, conceptual layers, ownership and
+  authorization boundaries, related view families and the mandatory
+  current-versus-future distinction.
+- [Public overview](../README.md#what-is-schema-engine) — concise onboarding
+  answer linked to the current implemented boundary.
+
 ## Project state
 
 - [Current status](./project/STATUS.md) — canonical present-tense checkpoint.

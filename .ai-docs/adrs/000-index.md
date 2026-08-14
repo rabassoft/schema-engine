@@ -2,9 +2,20 @@
 
 ## 1. Propósito y Objetivos
 
-Rabassoft Schema Engine es un ecosistema modular para la generación dinámica de interfaces de usuario impulsadas por metadatos (JSON Schema + UI Schema).
+Rabassoft Schema Engine es un ecosistema neutral respecto al framework para
+compilar metadata en definiciones de interfaz validadas y normalizadas y
+ejecutarlas mediante runtimes controlados. La
+[filosofía del proyecto](../project/PROJECT-PHILOSOPHY.md) conserva la respuesta
+canónica y no normativa sobre qué es Schema Engine, sus capas conceptuales y
+la separación obligatoria entre visión y alcance actual.
 
-El sistema aísla por completo la lógica de validación y estado de la capa de presentación, permitiendo que un mismo motor lógico sirva tanto para paneles densos de configuración técnica (`@rabassoft/property-inspector-ui`) como para formularios comerciales de usuario final (`@rabassoft/dynamic-forms-ui`).
+El primer vertical implementado es el runtime de formularios controlados. Las
+tablas, los productos property inspector, las variantes contextuales y la
+proyección sensible a autorización son candidatos futuros registrados en
+[D-048](../roadmap/deferred-decisions.md#d-048-proyección-multi-vista-validada-y-contextual),
+no capacidades activas ni paquetes actuales. Las familias de vista podrán
+compartir fundamentos demostrados sin presuponer un único motor lógico, runtime
+o UI Schema universal.
 
 ## 2. Principios de Diseño Fundamentales
 

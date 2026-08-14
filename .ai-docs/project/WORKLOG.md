@@ -6,6 +6,44 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-08-14 — Complete product purpose clarified
+
+### Completed
+
+- Reframed the public onboarding and non-normative project philosophy around
+  Schema Engine's complete product purpose: compile metadata into validated,
+  normalized UI definitions and execute them through controlled runtimes.
+- Distinguished domain metadata, view metadata, application context,
+  compilation/runtime contracts and target projection without proposing a new
+  Public type or pipeline.
+- Made the ownership and security boundary explicit: presentation may
+  eventually reflect application-provided effective permissions, but the
+  application and server retain business authorization and protected-operation
+  enforcement.
+- Distinguished forms, tables and property inspectors as related view families
+  that may share demonstrated foundations but must not be forced into one
+  universal runtime or UI grammar.
+- Added D-048 as Deferred for validated contextual multi-view projection and
+  related it to D-014, D-018 and D-033 without promoting any capability, SPEC,
+  ADR, package or implementation.
+- Reconciled stale STATUS branch/delivery text with PR #24 and exact base
+  `develop@4a244b9`. Ricard authorized a scoped commit and push on
+  `codex/product-purpose-clarification`; no PR, package byte, npm stage or other
+  external state is authorized by that instruction.
+
+### Verification
+
+- Complete documentation review passed with zero findings.
+- `pnpm format:check` passed.
+- `pnpm docs:check` passed: 287 Markdown files and 944 local links.
+- `git diff --check` passed.
+
+### Next
+
+- After the authorized scoped commit and push, obtain separate authorization
+  for a draft PR. Preserve the separate exact-ref/npm reobservation and
+  obsolete-core-stage rejection decision.
+
 ## 2026-07-28 — Corrected protected-main candidates selected
 
 ### Completed
