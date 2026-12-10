@@ -6,6 +6,28 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — Flat Angular form control names
+
+- Compared the two-inspector trial with the first consumer's use of section
+  keys, field keys and one shared control dictionary. In a read-only
+  characterization, a later control replaced an earlier one on an exact name
+  collision, including a generated confirmation control in either order.
+- Added a [neutral host fixture](../../apps/reference-angular/test/field-key-host.fixture.ts)
+  and [regressions](../../apps/reference-angular/test/field-key-host.test.ts)
+  for validation before load and at confirmation against the latest document.
+  Duplicate diagnostics include both owners. Rejected candidates preserve
+  the accepted document, Angular form and baseline. Both identity properties
+  remain excluded from editable templates.
+- The [consumer comparison](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#contraste-con-el-primer-consumidor-angular)
+  records the scope of local field identity, global flat-control uniqueness,
+  and generated keys. The original two-inspector reference still permits
+  repeated local identities in separate groups.
+- Independent review of the complete fixture, regressions and comparison
+  closed with zero findings. All 20 fixture cases, 69 Angular reference unit
+  tests in total, and 23 existing Chromium journeys passed. Workspace tests,
+  builds, types, lint, formatting, package smoke checks, documentation,
+  reference boundaries and repository policy passed.
+
 ## 2026-12-10 — Two Angular inspectors on nested collections
 
 - Ran the [configuration-editor trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md)
