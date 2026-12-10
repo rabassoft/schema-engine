@@ -6,7 +6,7 @@
 ## Checkpoint
 
 - **Updated:** 2026-12-10 by Codex
-- **Branch:** `codex/angular-nested-inspector-trial`
+- **Branch:** `develop`
 - **Accepted specifications:** SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003
   v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
@@ -27,8 +27,8 @@
 
 ## Current objective
 
-Decide whether an identified consumer can use the demonstrated Angular host
-composition for its configuration editor, within the M35 public API.
+Keep the two-inspector composition and the flat-control consumer's key rules
+available as reference evidence for a future integration decision.
 
 ## In progress
 
@@ -36,6 +36,10 @@ None.
 
 ## Latest completed work
 
+- Documented the first consumer comparison and tested the neutral flat-form
+  host's key policy for loading and confirming edits. Its two collection
+  identities are protected. Explicit and generated control names share one
+  form-wide namespace. The independent review closed with zero findings.
 - Demonstrated editing two identified collection levels with two Angular
   inspectors and the existing public API. The host owns rebasing,
   confirmation, baseline and document validation paths. The third independent
@@ -49,10 +53,10 @@ None.
 
 ## Exact next action
 
-Use the [trial evidence](./ANGULAR-NESTED-INSPECTOR-TRIAL.md) to decide whether
-the first consumer's two lists have stable identities at both levels and which
-cross-group validation rules its host must enforce. A concrete unsupported
-operation would justify a separate contract discussion.
+Before integrating a consumer, confirm whether its editing workflow requires
+renaming a section or field key. The tested host policy protects both. A
+consumer that needs renaming must define how to update name-based references
+and handle pending edits.
 
 ## Blockers and conflicts
 
@@ -62,15 +66,14 @@ operation would justify a separate contract discussion.
 
 ## Open questions
 
-- How should a consumer address a third-level list without stable identities
-  and diagnose duplicate business field names across groups?
+- How should a consumer address a third-level list without stable identities?
 - Which development-time schema/type tool preserves the serializable
   consumer contract? The comparison is pending.
 
 ## Latest verification
 
-- Angular reference passed 49 unit tests and 23 Chromium journeys, including
-  15 unit cases and three browser journeys for this trial. Workspace builds,
+- Angular reference passed 69 unit tests including 20 flat-form host cases,
+  and all 23 existing Chromium journeys. Workspace builds,
   typechecks, tests, package smoke checks, lint, formatting, documentation,
   reference boundaries and repository policy passed.
 - The configuration-editor study and its independent review are archived from
@@ -79,7 +82,7 @@ operation would justify a separate contract discussion.
 
 ## Task document map
 
-- [Angular two-inspector trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md), [configuration-editor study](./CONFIGURATION-EDITOR-STUDY.md) and [independent study review](../reviews/configuration-editor-study-review.md)
+- [Consumer key comparison and host fixture](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#contraste-con-el-primer-consumidor-angular), [Angular two-inspector trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md), [configuration-editor study](./CONFIGURATION-EDITOR-STUDY.md) and [independent study review](../reviews/configuration-editor-study-review.md)
 - [Product purpose](./PROJECT-PHILOSOPHY.md) and [deferred D-048](../roadmap/deferred-decisions.md#d-048)
 - [M35 architecture](../adrs/038-first-react-adapter-and-reference-shell.md), [SPEC-021](../specs/021-first-react-adapter.md), [completed PLAN-037](../plans/037-first-react-adapter.md) and [final review 352](../reviews/352-plan-037-final-implementation-review.md)
 - [Roadmap](./ROADMAP.md) and [work log](./WORKLOG.md)

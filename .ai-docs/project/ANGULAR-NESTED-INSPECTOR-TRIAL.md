@@ -39,3 +39,30 @@ El ensayo usa dos definiciones, dos niveles y claves estables dentro de cada lis
 La tercera revisión independiente completa terminó sin hallazgos funcionales pendientes. Pasaron los 15 casos del ensayo en Angular y sus tres recorridos en Chromium, incluidos en las 49 pruebas unitarias y los 23 recorridos de la referencia.
 
 [Implementación Angular](../../apps/reference-angular/src/app/nested-inspector.component.ts) · [Pruebas del host y del DOM](../../apps/reference-angular/test/nested-inspector.test.ts) · [Recorrido en Chromium](../../apps/reference-angular/e2e/nested-inspector.spec.ts) · [Estudio de viabilidad](./CONFIGURATION-EDITOR-STUDY.md#0-probar-el-inspector-con-la-api-disponible).
+
+## Contraste con el primer consumidor Angular
+
+En el consumidor observado, la plantilla sigue cada sección por `section.id` y guarda con esa misma clave su estado de colapso. Sigue cada campo por `field.field` dentro de la sección. El constructor recorre todas las secciones y coloca los controles en un único `FormGroup`, con `field.field` como nombre. El campo carece de otro identificador editorial. Reordenar la configuración conserva estas claves; el tipo `string` por sí solo no garantiza su unicidad ni impide renombrarlas o reciclarlas.
+
+| Qué identifica la clave                      | Ámbito de unicidad que debe validar el host                                                                                                | Ejemplo                                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Una sección                                  | Todas las secciones de la configuración.                                                                                                   | Dos secciones con igual clave también compartirían la entrada del mapa de colapso.                         |
+| Un campo en la vista                         | Todos los hermanos de su sección, incluidos los elementos de presentación.                                                                 | Un separador y un campo con la misma clave dentro de una sección hacen ambigua la selección.               |
+| Un control Angular                           | Todos los controles explícitos y generados del formulario. También cuentan los campos ocultos o deshabilitados y las secciones colapsadas. | Dos campos de entrada llamados `alias` en grupos distintos intentan ocupar la misma entrada.               |
+| El control de confirmación de una contraseña | El mismo conjunto de nombres de control. Cada contraseña reserva su clave y la clave derivada con el sufijo `_confirm`.                    | Una contraseña `access` y un campo explícito `access_confirm` colisionan en cualquiera de los dos órdenes. |
+
+En la comprobación en memoria del constructor del consumidor, al repetir un nombre de control prevaleció el último. Los elementos exclusivamente de presentación (`divider` y `html`) no registran controles; pueden reutilizar una clave en secciones distintas. El sufijo `_confirm` está disponible para un campo explícito cuando ningún generador reclama ese nombre. Los títulos y las etiquetas pueden repetirse.
+
+### Decisión del host y prueba neutral
+
+Para este incremento las identidades de sección y campo quedan protegidas. Se aceptan cadenas no blancas y se comparan por su valor exacto, incluidas las mayúsculas. Cambiar una etiqueta conserva la identidad. Un futuro renombrado de claves necesitaría resolver las referencias por nombre y las propuestas pendientes. Reciclar una clave mientras sigue pendiente una edición presenta el mismo problema. [Identidad de colecciones en SPEC-003](../specs/003-collection-runtime.md).
+
+El fixture representa las secciones con `groups[]` y los campos con `fields[]`. Usa `key` como identidad protegida en ambas colecciones. Comprueba las claves antes de construir el formulario y al confirmar una propuesta sobre el documento vigente. Un diagnóstico de colisión identifica las dos ubicaciones y, si interviene una confirmación generada, el campo que la genera. Un rechazo conserva el documento, el formulario y el baseline aceptados. La regla de unicidad global pertenece al host que construye el formulario plano. En el ensayo genérico sigue siendo válido repetir una identidad de hijo en dos grupos diferentes.
+
+La caracterización del consumidor se hizo en memoria con ejemplos neutrales. La prueba versionada monta un `FormGroup` independiente para verificar qué nombres se registrarían. Tras una edición válida de la configuración reconstruye los controles vacíos. La migración de valores introducidos en un formulario en uso queda fuera del ensayo. [Fixture del host](../../apps/reference-angular/test/field-key-host.fixture.ts) y [casos de prueba](../../apps/reference-angular/test/field-key-host.test.ts).
+
+Desde la raíz del workspace se puede repetir la prueba con
+
+```sh
+pnpm --filter @schema-engine-internal/reference-angular exec vitest run test/field-key-host.test.ts
+```
