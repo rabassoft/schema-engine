@@ -24,16 +24,17 @@ describe('independent React reference application', () => {
     host.remove();
   });
 
-  it('selects and renders every neutral catalog scenario', () => {
-    const select = scenarioSelect();
-    for (const scenario of referenceScenarios) {
+  it.each(referenceScenarios)(
+    'selects and renders the $id catalog scenario',
+    (scenario) => {
+      const select = scenarioSelect();
       act(() => setSelect(select, scenario.id));
       expect(select.value).toBe(scenario.id);
       expect(host.textContent).toContain(scenario.summary);
       expect(status()).toBe('Configuration compiled and runtime ready.');
       expect(host.querySelector('[data-testid="form-preview"]')).not.toBeNull();
-    }
-  });
+    },
+  );
 
   it('confirms, rejects and explicitly resolves pending operations', () => {
     const name = inputByLabel('Name');

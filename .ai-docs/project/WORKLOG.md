@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — React catalog scenarios isolated for PR 26
+
+- The catalog rendering test on `6d46f60` exceeded its shared five-second
+  limit on two CI attempts (7.51 s and 5.96 s). Each of the 18 scenarios now
+  gets a separate test case with the original four assertions and timeout.
+- The React reference suite passed locally (4 files, 25 tests), along with
+  its typecheck and the test file's formatting and diff checks.
+
 ## 2026-12-10 — Configuration editor research integrated on the M35 base
 
 - Reconciled the product purpose from `83f8d7f` and the reviewed research from

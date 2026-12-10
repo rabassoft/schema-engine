@@ -72,6 +72,8 @@ Consider a new core contract only if the experiment demonstrates a concrete gap.
 
 ## Latest verification
 
+- React reference tests pass locally (4 files, 25 tests) with each catalog
+  scenario exercised independently. The reference application's typecheck passes.
 - The configuration-editor study and its independent review are archived from
   documentation commit `3328016`. The functional baseline carries the prior
   Angular, Standard and React test evidence recorded in its work log.
