@@ -12,7 +12,8 @@
   pinned implementation evidence, consumer needs and proposed increments.
   The study records the original branch comparison. The
   [independent review](./reviews/configuration-editor-study-review.md) closed
-  with zero findings. See the M35 status below for the resumption point.
+  with zero findings. The [Angular two-inspector trial](./project/ANGULAR-NESTED-INSPECTOR-TRIAL.md)
+  records how the host edits nested collections with the M35 API.
 
 ## Project state
 

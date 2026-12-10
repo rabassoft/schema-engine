@@ -6,6 +6,31 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — Two Angular inspectors on nested collections
+
+- Ran the [configuration-editor trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md)
+  from the integrated M35 base at `3a29bbd`. The reference application
+  composes two public Angular form directives for identified groups and
+  entries. The host resolves the parent against its latest document, applies
+  the strict child operation and maps validation paths to current positions.
+  The two-level case uses the existing package contracts.
+- The independent review found a lost text reversal, a hidden pending value
+  after reselection, and keyboard focus following a position on reorder.
+  The host now projects the pending edit into the inspector, shows the
+  original target and proposal, and preserves selection by identity. Browser
+  regressions exercise undo, reselection, both moves and focus restoration.
+- A second independent pass found a stale pending announcement after
+  withdrawing a proposed optional field. The host now reports whether a
+  proposal remains after the user edits or clears that field.
+- The third independent full review found zero functional issues and no
+  outstanding change requests. The Angular reference passed all 49 unit
+  tests and 23 Chromium journeys. Workspace builds, types, unit and package
+  checks, lint, formatting, snippets, import boundaries, documentation links,
+  repository policy and diff checks passed.
+- The evidence is limited to lists with stable identities. A third-level
+  list without stable identifiers and cross-group naming constraints remain
+  consumer questions. D-048 remains Deferred.
+
 ## 2026-12-10 — React catalog scenarios isolated for PR 26
 
 - The catalog rendering test on `6d46f60` exceeded its shared five-second
