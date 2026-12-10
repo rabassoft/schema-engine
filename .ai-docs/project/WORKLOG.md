@@ -6,6 +6,25 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — Protected keys in the first Angular inspector integration
+
+- Recorded the decision to edit section titles and field labels while keeping
+  their keys fixed. The consumer uses those keys for view state, control
+  names, values and validation. The [consumer comparison](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#decisión-del-host-y-prueba-neutral)
+  identifies what a future rename would have to migrate.
+- Added a [neutral regression](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#qué-ocurre-si-otro-campo-reutiliza-una-clave)
+  for a draft whose original field is replaced by another with the same key
+  and initial label. It reproduced an overwrite before the fix. The visual
+  host now rejects that draft, preserves the current preview on rejection,
+  and accepts a fresh edit after cancellation.
+- Independent review reproduced two more cases: an insertion captured with
+  an occupied key could become valid after the key was freed, and canceling
+  a stale draft left its text in the visible input. Both regressions passed
+  after correction. The third complete review closed with zero findings.
+- All 85 Angular reference unit tests passed. One parallel Chromium run
+  timed out waiting for the JSON editor's valid state. All 25 journeys
+  passed in a serial rerun, including the JSON editor.
+
 ## 2026-12-10 — Flat-control conflicts in the Angular visual inspector
 
 - Connected the private reference inspector to the same host used by the

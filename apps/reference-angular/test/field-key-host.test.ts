@@ -144,12 +144,171 @@ describe('private flat-control host policy', () => {
     const host = new FieldKeyHost();
     host.load(document());
     const baseline = host.baseline;
+    const pending = host.capture(edit('alpha', 'one', 'one', 'Changed'));
     const latest = { groups: [host.root!.groups[1]!, host.root!.groups[0]!] };
     host.loadLatest(latest);
-    expect(host.confirm(edit('alpha', 'one', 'one', 'Changed')).ok).toBe(true);
+    expect(host.confirm(pending).ok).toBe(true);
     expect(host.root!.groups[1]!.fields[0]!.label).toBe('Changed');
     expect(latest.groups[1]!.fields[0]!.label).toBe('one');
     expect(host.baseline).toBe(baseline);
+  });
+  it('does not revive an old capture after cancellation and a fresh draft', () => {
+    const host = new FieldKeyHost();
+    host.load(document());
+    const old = host.capture(edit('alpha', 'one', 'one', 'Old'));
+    host.clearCapture(old);
+    const fresh = host.capture(edit('alpha', 'one', 'one', 'Fresh'));
+    expect(host.confirm(old).ok).toBe(false);
+    expect(host.confirm(fresh).ok).toBe(true);
+    const retried = host.capture(old);
+    expect(host.confirm(retried).ok).toBe(false);
+    expect(host.root!.groups[0]!.fields[0]!.label).toBe('Fresh');
+  });
+  it('starts a new editing session on a successful full load even with the same root', () => {
+    const host = new FieldKeyHost();
+    host.load(document());
+    const original = host.root!;
+    const pending = host.capture(edit('alpha', 'one', 'one', 'Changed'));
+    expect(host.load(original).ok).toBe(true);
+    expect(host.confirm(pending).ok).toBe(false);
+    expect(host.root).toBe(original);
+  });
+  it('invalidates a captured edit across removal and reinsertion and allows a fresh capture', () => {
+    const host = new FieldKeyHost();
+    host.load(document());
+    const original = host.root!;
+    const pending = host.capture(edit('alpha', 'one', 'one', 'Changed'));
+    const alpha = original.groups[0]!;
+    expect(
+      host.loadLatest({
+        groups: [
+          { ...alpha, fields: alpha.fields.slice(1) },
+          original.groups[1]!,
+        ],
+      }).ok,
+    ).toBe(true);
+    expect(host.loadLatest(original).ok).toBe(true);
+    const controls = host.controls;
+    controls.controls['one']!.setValue('kept');
+    expect(host.confirm(pending).ok).toBe(false);
+    expect(host.root).toBe(original);
+    expect(host.controls).toBe(controls);
+    expect(controls.controls['one']!.value).toBe('kept');
+    host.clearCapture(pending);
+    const fresh = host.capture(edit('alpha', 'one', 'one', 'Changed'));
+    expect(host.confirm(fresh).ok).toBe(true);
+    expect(host.root!.groups[0]!.fields[0]!.label).toBe('Changed');
+  });
+  it('invalidates a captured edit if its group disappears and returns', () => {
+    const host = new FieldKeyHost();
+    host.load(document());
+    const original = host.root!;
+    const pending = host.capture(edit('alpha', 'one', 'one', 'Changed'));
+    expect(host.loadLatest({ groups: [original.groups[1]!] }).ok).toBe(true);
+    expect(host.loadLatest(original).ok).toBe(true);
+    expect(host.confirm(pending).ok).toBe(false);
+    expect(host.root).toBe(original);
+  });
+  it('rejects a move when its placement anchor is replaced under the same key', () => {
+    const host = new FieldKeyHost();
+    host.load(document());
+    const original = host.root!;
+    const pending: { group: string; operation: FormOperation } = {
+      group: 'alpha',
+      operation: {
+        type: 'move-item',
+        metadata: { id: 1, formId: 'fields' },
+        source: 'user',
+        collectionPath: ['fields'],
+        identityProperty: 'key',
+        itemId: 'one',
+        placement: { kind: 'after', itemId: 'secret' },
+      },
+    };
+    const captured = host.capture(pending);
+    const alpha = original.groups[0]!;
+    const latest = {
+      groups: [
+        { ...alpha, fields: [alpha.fields[0]!, { ...alpha.fields[1]! }] },
+        original.groups[1]!,
+      ],
+    };
+    expect(host.loadLatest(latest).ok).toBe(true);
+    expect(host.confirm(captured).ok).toBe(false);
+    expect(host.root).toBe(latest);
+  });
+  it('rejects an anchored insertion whose key was occupied at capture even after it is freed', () => {
+    const host = new FieldKeyHost();
+    host.load(document());
+    const original = host.root!;
+    const pending = host.capture({
+      group: 'alpha',
+      operation: {
+        type: 'insert-item',
+        metadata: { id: 1, formId: 'fields' },
+        source: 'user',
+        collectionPath: ['fields'],
+        identityProperty: 'key',
+        itemId: 'secret',
+        item: entry('secret'),
+        placement: { kind: 'after', itemId: 'one' },
+      },
+    });
+    const alpha = original.groups[0]!;
+    const latest = {
+      groups: [{ ...alpha, fields: [alpha.fields[0]!] }, original.groups[1]!],
+    };
+    expect(host.loadLatest(latest).ok).toBe(true);
+    expect(host.confirm(pending).ok).toBe(false);
+    expect(host.root).toBe(latest);
+  });
+  it('rejects a pending insertion if its key was occupied and then freed', () => {
+    const host = new FieldKeyHost();
+    host.load(document());
+    const original = host.root!;
+    const pending: { group: string; operation: FormOperation } = {
+      group: 'alpha',
+      operation: {
+        type: 'insert-item',
+        metadata: { id: 1, formId: 'fields' },
+        source: 'user',
+        collectionPath: ['fields'],
+        identityProperty: 'key',
+        itemId: 'new',
+        item: entry('new'),
+        placement: { kind: 'end' },
+      },
+    };
+    const captured = host.capture(pending);
+    const alpha = original.groups[0]!;
+    expect(
+      host.loadLatest({
+        groups: [
+          { ...alpha, fields: [...alpha.fields, entry('new')] },
+          original.groups[1]!,
+        ],
+      }).ok,
+    ).toBe(true);
+    expect(host.loadLatest(original).ok).toBe(true);
+    expect(host.confirm(captured).ok).toBe(false);
+    expect(host.root).toBe(original);
+  });
+  it('allows a captured edit after unrelated updates and both collection reorderings', () => {
+    const host = new FieldKeyHost();
+    host.load(document());
+    const original = host.root!;
+    const pending = host.capture(edit('alpha', 'one', 'one', 'Changed'));
+    const alpha = original.groups[0]!;
+    expect(
+      host.loadLatest({
+        groups: [
+          { ...original.groups[1]!, label: 'New beta' },
+          { ...alpha, fields: [...alpha.fields].reverse() },
+        ],
+      }).ok,
+    ).toBe(true);
+    expect(host.confirm(pending).ok).toBe(true);
+    expect(host.root!.groups[1]!.fields[1]!.label).toBe('Changed');
   });
   it('rejects a generated collision when changing a field type', () => {
     const host = new FieldKeyHost();
@@ -168,7 +327,9 @@ describe('private flat-control host policy', () => {
         relativePath: ['type'],
       },
     };
-    expect(host.confirm({ group: 'a', operation }).issues).toContainEqual({
+    expect(
+      host.confirm(host.capture({ group: 'a', operation })).issues,
+    ).toContainEqual({
       kind: 'collision',
       key: 'secret_confirm',
       locations: [
@@ -195,10 +356,14 @@ describe('private flat-control host policy', () => {
         relativePath: ['type'],
       },
     };
-    const latest = documentWith([entry('secret')], [entry('secret_confirm')]);
+    const pending = host.capture({ group: 'a', operation });
+    const latest = documentWith(
+      [host.root!.groups[0]!.fields[0]!],
+      [entry('secret_confirm')],
+    );
     expect(host.loadLatest(latest).ok).toBe(true);
     const controls = host.controls;
-    expect(host.confirm({ group: 'a', operation }).issues).toContainEqual({
+    expect(host.confirm(pending).issues).toContainEqual({
       kind: 'collision',
       key: 'secret_confirm',
       locations: [
@@ -260,7 +425,7 @@ describe('private flat-control host policy', () => {
         placement: { kind: 'end' },
       },
     } as { group: string; operation: FormOperation };
-    expect(host.confirm(conflict).issues).toContainEqual({
+    expect(host.confirm(host.capture(conflict)).issues).toContainEqual({
       kind: 'collision',
       key: 'two',
       locations: [
@@ -271,9 +436,9 @@ describe('private flat-control host policy', () => {
     expect(host.root).toBe(before);
     expect(host.controls).toBe(controls);
     expect(host.baseline).toBe(baseline);
-    expect(host.confirm(edit('alpha', 'one', 'outdated', 'New')).ok).toBe(
-      false,
-    );
+    expect(
+      host.confirm(host.capture(edit('alpha', 'one', 'outdated', 'New'))).ok,
+    ).toBe(false);
     expect(host.root).toBe(before);
     expect(host.controls).toBe(controls);
     expect(host.baseline).toBe(baseline);
