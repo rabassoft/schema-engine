@@ -27,8 +27,7 @@
 
 ## Current objective
 
-Prepare the first Angular consumer integration using protected section and
-field keys and the existing two-inspector API.
+The Angular label pilot confirms a projected label into its source and reconstructs the view.
 
 ## In progress
 
@@ -36,30 +35,13 @@ None.
 
 ## Latest completed work
 
-- Traced the first consumer's conditional mount. Updating a preview control
-  keeps the field definition. Switching to its fallback withdraws the shared
-  definition and requires the inspector to end its editing session.
-- Recorded the protected-key decision for the first Angular consumer. The
-  neutral inspector rejects drafts after a field key is recycled, restores
-  the accepted label on cancellation and accepts a fresh edit of the replacement.
-  Reordering the same fields preserves their pending edits.
-- Added the neutral flat-control host to the visual inspector. A pending
-  conflict shows both owning locations and their origins. Rejection retains
-  the accepted document, baseline and preview form, including entered values.
-- Documented the first consumer comparison and tested the neutral flat-form
-  host's key policy for loading and confirming edits. Its two collection
-  identities are protected. Explicit and generated control names share one
-  form-wide namespace. The independent review closed with zero findings.
-- Demonstrated editing two identified collection levels with two Angular
-  inspectors and the existing public API. The host owns rebasing,
-  confirmation, baseline and document validation paths. The third independent
-  review pass found zero outstanding issues within the trial's scope.
+- The one-label Angular pilot follows the visible field to its owning section and field, confirms into the source, rebuilds the preview and reopens the inspector with the confirmed label and original baseline.
+- The nested inspector protects keys, rejects drafts after identity reuse or withdrawal, and shows both locations of a host key conflict.
+- The study records compiler boundary probes and an isolated third-level list experiment.
 
 ## Exact next action
 
-Before wiring the real consumer, trace one editable label from the rendered
-definition back to its source configuration. Identify the document that owns
-the edit and verify that preparing the view again preserves the confirmed label.
+Review the local label pilot for integration into develop through the protected PR flow when requested.
 
 ## Blockers and conflicts
 
@@ -69,21 +51,16 @@ the edit and verify that preparing the view again preserves the confirmed label.
 
 ## Open questions
 
-- How should a consumer address a third-level list without stable identities?
-- Which development-time schema/type tool preserves the serializable
-  consumer contract? The comparison is pending.
+- A session-local experiment can address one of two similar validator rows in an unchanged list. A visual editor still needs a lifetime policy for external updates, including removal and reuse.
+- The label has an executable schema/type check. Selecting a generator for wider contracts still needs evidence on those contracts.
 
 ## Latest verification
 
-- All 86 Angular reference unit tests passed. The new host regression covers
-  preview value changes, session closure and reopening with the same definition.
-  The independent review found no outstanding issues.
-- The previous inspector verification covered all 25 Chromium journeys.
-- The configuration-editor study and its independent review are archived from
-  documentation commit `3328016`. M35 implementation evidence is recorded in
-  review 352.
+- All 88 Angular reference unit tests and 26 Chromium journeys passed. Workspace builds, types, unit suites, package smoke checks, formatting, lint and documentation checks passed. The final independent review had zero outstanding findings.
 
 ## Task document map
+
+- [Reproduce the label round trip](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#piloto-de-una-etiqueta-desde-la-vista-hasta-el-origen) and [coverage decisions](./CONFIGURATION-EDITOR-STUDY.md#opciones-concretas-para-la-cobertura-pendiente)
 
 - [Protected keys and draft lifetime](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#qué-ocurre-si-otro-campo-reutiliza-una-clave), [reproduce a visual conflict](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#reproducir-la-colisión-en-el-inspector-visual), [consumer key comparison and host fixture](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#contraste-con-el-primer-consumidor-angular), [configuration-editor study](./CONFIGURATION-EDITOR-STUDY.md) and [independent study review](../reviews/configuration-editor-study-review.md)
 - [Product purpose](./PROJECT-PHILOSOPHY.md) and [deferred D-048](../roadmap/deferred-decisions.md#d-048)

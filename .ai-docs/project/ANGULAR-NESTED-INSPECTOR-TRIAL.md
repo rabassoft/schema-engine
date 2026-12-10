@@ -85,7 +85,23 @@ El componente padre monta el formulario compartido en una rama condicional del d
 
 Con el diálogo abierto se observaron dos resultados de una consulta asíncrona. Si la respuesta vigente actualiza el valor de un control, el padre conserva la definición y el borrador puede seguir pendiente. Si la respuesta vigente obliga a usar el formulario alternativo, el padre retira la definición compartida y sustituye el grupo de controles. El inspector que se integre deberá cerrar su sesión en esa transición y al cerrar el diálogo. El padre descarta las respuestas antiguas de esa consulta comprobando la revisión y si el componente sigue vivo.
 
-El fixture neutral reproduce la diferencia entre editar un valor de vista previa y terminar la sesión con una propuesta pendiente. Para el piloto queda elegir dónde aplicar una edición de la definición visible al documento de origen: las transformaciones pueden haber copiado el campo. [Pruebas del host](../../apps/reference-angular/test/field-key-host.test.ts) y [pruebas del inspector](../../apps/reference-angular/test/nested-inspector.test.ts).
+El fixture neutral reproduce la diferencia entre editar un valor de vista previa y terminar la sesión con una propuesta pendiente. El piloto siguiente comprueba la escritura en el documento de origen cuando la preparación ha copiado el campo. [Pruebas del host](../../apps/reference-angular/test/field-key-host.test.ts) y [pruebas del inspector](../../apps/reference-angular/test/nested-inspector.test.ts).
+
+### Piloto de una etiqueta desde la vista hasta el origen
+
+En la ruta estudiada, la aplicación proporciona la configuración al abrir el diálogo. El padre obtiene una configuración resuelta, prepara una definición para el renderer y construye los controles a partir de esa definición. Al añadir una ayuda puede copiar el campo manteniendo su clave y etiqueta. El piloto conserva como fuente el documento que la aplicación proporcionaría al abrir de nuevo el diálogo. La pareja de claves protegidas de sección y campo permite localizar allí la etiqueta cuando la preparación conserva ambas claves y el significado de `label`.
+
+Se comprobó esa ruta en memoria con el método de inicialización y el constructor reales, datos neutrales y servicios locales sustitutos. Se usó una configuración suministrada directamente, sin transformación de la etiqueta, y un campo que recibe una ayuda al preparar la vista. Cambiar solo el texto de la copia visible hizo que recuperase la etiqueta antigua en la siguiente inicialización. En cambio, aplicar la operación de etiqueta a la sección del documento de origen y volver a inicializar con la nueva raíz produjo otra copia con la etiqueta confirmada. La ayuda siguió siendo exclusiva de la vista, el documento inicial conservó la etiqueta anterior y el campo hermano mantuvo su referencia.
+
+Esta comprobación cubre una correspondencia de uno a uno. Para un campo sintetizado, una clave transformada o una etiqueta que el host sobrescriba al preparar la vista, el consumidor tendrá que identificar el origen editable antes de habilitar la confirmación. El piloto verifica la reconstrucción en memoria; la persistencia entre procesos pertenece a la aplicación.
+
+**Reproducir en Angular.** Ejecutar `pnpm reference:dev`, abrir `/#nested-inspector` y elegir **Projected label**.
+
+1. Elegir **Edit Alpha / Access**. Escribir una etiqueta y pulsar **Rebuild projected view** antes de confirmarla. La vista y el JSON de **Authoritative source** conservan la etiqueta aceptada. **Cancel projected edit** vuelve a mostrar ese valor en el inspector.
+2. Escribir una etiqueta nueva y pulsar **Confirm projected edit**. El campo visible y el documento de origen muestran el cambio. En Beta hay otro elemento con la misma clave y la misma etiqueta inicial: su etiqueta se conserva. La ayuda generada aparece solo en la vista.
+3. Volver a pulsar **Rebuild projected view**. Iniciar otro borrador y salir a **Nested groups** sin confirmarlo. Al volver a **Projected label**, se monta otro inspector desde la fuente que conserva el padre. Reaparece la etiqueta confirmada y el borrador anterior ha caducado.
+
+El [recorrido de Chromium](../../apps/reference-angular/e2e/projected-label.spec.ts) comprueba el JSON del propietario, la etiqueta accesible del campo y la desconexión del nodo de vista anterior. El [inspector de etiqueta](../../apps/reference-angular/src/app/projected-label-inspector.component.ts) genera el control desde el esquema para editar el campo seleccionado y la operación estricta del host para confirmar en el origen.
 
 ### Reproducir la colisión en el inspector visual
 
