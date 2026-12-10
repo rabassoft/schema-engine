@@ -36,6 +36,9 @@ None.
 
 ## Latest completed work
 
+- Traced the first consumer's conditional mount. Updating a preview control
+  keeps the field definition. Switching to its fallback withdraws the shared
+  definition and requires the inspector to end its editing session.
 - Recorded the protected-key decision for the first Angular consumer. The
   neutral inspector rejects drafts after a field key is recycled, restores
   the accepted label on cancellation and accepts a fresh edit of the replacement.
@@ -51,15 +54,12 @@ None.
   inspectors and the existing public API. The host owns rebasing,
   confirmation, baseline and document validation paths. The third independent
   review pass found zero outstanding issues within the trial's scope.
-- Integrated the reviewed configuration-editor study and M35 functional base
-  into protected `develop` via PR 26 at `3a29bbd`. The catalog React cases
-  passed CI independently. D-048 remains Deferred.
 
 ## Exact next action
 
-Before wiring the real consumer, check how its host supplies refreshed
-configuration to an open inspector. Use the fixture's draft rejection policy
-when the host cannot establish continuity of the edited field.
+Before wiring the real consumer, trace one editable label from the rendered
+definition back to its source configuration. Identify the document that owns
+the edit and verify that preparing the view again preserves the confirmed label.
 
 ## Blockers and conflicts
 
@@ -75,10 +75,10 @@ when the host cannot establish continuity of the edited field.
 
 ## Latest verification
 
-- All 85 Angular reference unit tests passed, including same-key replacement,
-  removal and reinsertion, fresh edits after cancellation and reordering.
-  All 25 Chromium journeys passed in a serial run. The third complete
-  independent review closed with zero findings.
+- All 86 Angular reference unit tests passed. The new host regression covers
+  preview value changes, session closure and reopening with the same definition.
+  The independent review found no outstanding issues.
+- The previous inspector verification covered all 25 Chromium journeys.
 - The configuration-editor study and its independent review are archived from
   documentation commit `3328016`. M35 implementation evidence is recorded in
   review 352.
