@@ -103,6 +103,47 @@ describe('SchemaForm committed projection', () => {
     act(() => root.render(element));
   }
 
+  it('reprojects localized list row labels after confirmation', () => {
+    const listSchema = {
+      type: 'object',
+      properties: { values: { type: 'array', items: { type: 'string' } } },
+    };
+    const compiled = compileFormDefinition({ schema: listSchema });
+    if (!compiled.success) throw new Error('Expected list compilation');
+    const controller = new ReactFormController<{ values?: string[] }>();
+    const input = {
+      formId: 'list',
+      definition: compiled.definition,
+      schema: listSchema,
+      validator,
+      value: {},
+      baselineValue: {},
+      locale: 'en',
+      onOperation: vi.fn(),
+      onWizardIntention: vi.fn(),
+      textResolver: { resolve: (source: string) => `localized:${source}` },
+    };
+    controller.commit(input);
+    const registry = createReactNativeRendererRegistry();
+    if (!registry.success) throw new Error('Expected registry');
+    render(
+      <SchemaForm
+        form={controller.store.getSnapshot()}
+        rendererRegistry={registry.registry}
+      />,
+    );
+    expect(host.textContent).toContain('localized:Initialize empty list');
+    act(() => controller.commit({ ...input, value: { values: ['a'] } }));
+    render(
+      <SchemaForm
+        form={controller.store.getSnapshot()}
+        rendererRegistry={registry.registry}
+      />,
+    );
+    expect(host.textContent).toContain('localized:Item 1');
+    expect(host.textContent).toContain('localized:Remove item 1');
+  });
+
   it('prepares frozen exact props after commit and delegates owner actions', () => {
     let received: ReactFieldRendererProps | undefined;
     const operations = vi.fn<(operation: FormOperation) => void>();

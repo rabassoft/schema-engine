@@ -22,6 +22,8 @@ import {
   type AngularControlledFormConfig,
 } from '@rabassoft/schema-engine-angular';
 import { FlatControlInspectorComponent } from './flat-control-inspector.component.js';
+import { ProjectedLabelInspectorComponent } from './projected-label-inspector.component.js';
+import { FieldKeyHost, flatExample } from './field-key-host.js';
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
 
 type Entry = {
@@ -106,7 +108,11 @@ const initial: Document = {
 @Component({
   selector: 'nested-inspector',
   standalone: true,
-  imports: [SchemaFormDirective, FlatControlInspectorComponent],
+  imports: [
+    SchemaFormDirective,
+    FlatControlInspectorComponent,
+    ProjectedLabelInspectorComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="reference-card" aria-labelledby="trial-title">
@@ -114,20 +120,27 @@ const initial: Document = {
       <nav aria-label="Inspector example">
         <button
           type="button"
-          [attr.aria-pressed]="!flatMode()"
-          (click)="flatMode.set(false)"
+          [attr.aria-pressed]="mode() === 'nested'"
+          (click)="mode.set('nested')"
         >
           Nested groups
         </button>
         <button
           type="button"
-          [attr.aria-pressed]="flatMode()"
-          (click)="flatMode.set(true)"
+          [attr.aria-pressed]="mode() === 'flat'"
+          (click)="mode.set('flat')"
         >
           Flat control names
         </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="mode() === 'projected'"
+          (click)="mode.set('projected')"
+        >
+          Projected label
+        </button>
       </nav>
-      <div [hidden]="flatMode()">
+      <div [hidden]="mode() !== 'nested'">
         <p>
           Select a group, edit generated fields, and confirm pending intentions
           against the latest document.
@@ -215,12 +228,34 @@ const initial: Document = {
         <h3>Document</h3>
         <pre data-testid="trial-document">{{ documentText() }}</pre>
       </div>
-      <div [hidden]="!flatMode()"><flat-control-inspector /></div>
+      <div [hidden]="mode() !== 'flat'">
+        <flat-control-inspector />
+      </div>
+      @if (mode() === 'projected') {
+        <projected-label-inspector [host]="projectedHost" />
+      }
     </section>
   `,
 })
 export class NestedInspectorComponent {
-  readonly flatMode = signal(false);
+  readonly mode = signal<'nested' | 'flat' | 'projected'>('nested');
+  readonly projectedHost = (() => {
+    const host = new FieldKeyHost();
+    const result = host.load({
+      groups: flatExample.groups.map((group) =>
+        group.key === 'beta'
+          ? {
+              ...group,
+              fields: group.fields.map((field) =>
+                field.key === 'access' ? { ...field, label: 'Access' } : field,
+              ),
+            }
+          : group,
+      ),
+    });
+    if (!result.ok) throw new Error('Invalid projected example');
+    return host;
+  })();
   @ViewChild('groupNav') groupNav?: ElementRef<HTMLElement>;
   private readonly dom = inject(DOCUMENT);
   private readonly injector = inject(Injector);

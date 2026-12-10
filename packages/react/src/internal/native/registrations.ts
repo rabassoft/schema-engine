@@ -3,6 +3,7 @@
 
 import type { FieldDefinition, FieldTemplate } from '@rabassoft/schema-engine';
 import type { ReactRendererRegistration } from '../../contracts.js';
+import { NativePrimitiveArrayRenderer } from './primitive-array.js';
 import { hasOwnFixedValue } from './common.js';
 import {
   NativeBooleanRenderer,
@@ -55,6 +56,13 @@ export const NATIVE_REACT_RENDERER_REGISTRATIONS: readonly ReactRendererRegistra
       component: NativeBooleanRenderer,
       tester: (field: FieldDefinition | FieldTemplate) =>
         field.kind === 'boolean' ? 10 : null,
+      priority: 0,
+    }),
+    Object.freeze({
+      id: 'native-primitive-array',
+      component: NativePrimitiveArrayRenderer,
+      tester: (field: FieldDefinition | FieldTemplate) =>
+        field.kind === 'primitive-array' ? 30 : null,
       priority: 0,
     }),
   ]);

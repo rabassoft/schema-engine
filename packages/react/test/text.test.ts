@@ -140,6 +140,90 @@ describe('React field text projection', () => {
     expect(Object.isFrozen(result.diagnostics)).toBe(true);
   });
 
+  it('resolves list labels with the field and one-based positions', () => {
+    const list = {
+      key: 'values',
+      name: 'values',
+      path: ['values'],
+      label: 'Values',
+      required: false,
+      kind: 'primitive-array',
+      nullable: false,
+      itemType: 'string',
+    } as unknown as Parameters<typeof projectFieldText>[0];
+    const contexts: TextResolutionContext[] = [];
+    const result = projectFieldText(
+      list,
+      {
+        ...snapshot,
+        path: ['values'],
+        presence: { kind: 'value', value: ['a', 'b'] },
+      },
+      {
+        epochId: 1,
+        projectionGeneration: 1,
+        formId: 'form',
+        locale: 'es',
+        definition: undefined,
+        resolveText: (source, context) => {
+          contexts.push(context);
+          return context.member === 'list-remove' ? ' ' : `es:${source}`;
+        },
+        reportDiagnostics: vi.fn(),
+        isCurrent: () => true,
+      },
+    );
+    expect(result.texts.primitiveArray?.items[1]).toMatchObject({
+      item: 'es:Item 2',
+      remove: 'Remove item 2',
+    });
+    expect(contexts).toContainEqual({
+      formId: 'form',
+      locale: 'es',
+      field: list,
+      member: 'list-item',
+      position: 2,
+    });
+    expect(result.diagnostics).toMatchObject([
+      { parameters: { member: 'list-remove', reason: 'blank-string-result' } },
+      { parameters: { member: 'list-remove', reason: 'blank-string-result' } },
+    ]);
+  });
+
+  it('does not project row labels for incompatible sparse values', () => {
+    const list = {
+      key: 'values',
+      name: 'values',
+      path: ['values'],
+      label: 'Values',
+      required: false,
+      kind: 'primitive-array',
+      nullable: false,
+      itemType: 'string',
+    } as unknown as Parameters<typeof projectFieldText>[0];
+    const seen: string[] = [];
+    const sparse = new Array(10000);
+    const projected = projectFieldText(
+      list,
+      { ...snapshot, presence: { kind: 'value', value: sparse } },
+      {
+        epochId: 1,
+        projectionGeneration: 1,
+        formId: 'form',
+        locale: 'en',
+        definition: undefined,
+        resolveText: (source, context) => {
+          seen.push(context.member);
+          return source;
+        },
+        reportDiagnostics: vi.fn(),
+        isCurrent: () => true,
+      },
+    );
+    expect(projected.texts.primitiveArray?.items).toEqual([]);
+    expect(seen).not.toContain('list-item');
+  });
+
   it('does not resolve fixed labels for a non-fixed field', () => {
     const plain = Object.freeze(
       Object.fromEntries(

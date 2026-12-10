@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { projectedLabelSchema } from '../src/app/projected-label-schema.js';
 import {
   FieldKeyHost,
   fieldDefinition,
@@ -481,3 +482,13 @@ function documentWith(
     ],
   };
 }
+
+it('keeps the editable label schema aligned with the host label type', () => {
+  expectTypeOf<Pick<Entry, 'label'>>().toEqualTypeOf<{
+    readonly label: string;
+  }>();
+  expect(projectedLabelSchema.properties).toEqual({
+    label: { type: 'string' },
+  });
+  expect(projectedLabelSchema.required).toEqual(['label']);
+});

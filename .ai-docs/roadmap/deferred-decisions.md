@@ -99,8 +99,9 @@ Cada decisión debe registrar:
 ## D-006: Arrays
 
 - **Estado:** Promoted and completed for the bounded M10 stable object
-  collection and bounded M31 atomic string-enum array field; every wider array
-  capability remains Deferred
+  collection and bounded M31 atomic string-enum array field. The bounded M36
+  free-list extension is governed by [SPEC-022](../specs/022-controlled-primitive-array-field.md).
+  All other array forms remain deferred.
 - **Pregunta:** ¿Cómo modelar elementos, índices, identidad estable, inserción, borrado y movimiento?
 - **Motivo:** Requiere nuevas operaciones y una identidad diferente de la posición.
 - **Retomar cuando:** Se haya definido el modelo de objetos anidados.
@@ -218,6 +219,8 @@ Cada decisión debe registrar:
   incorporadas en ADR-011 revision 1. La repetición de las ocho áreas pasó sin
   hallazgos.
 
+- **Extensión M37:** [SPEC-023](../specs/023-nullable-string-enums.md) admite un enum string que incluya un null con el tipo string anulable, también en una hoja editable de una plantilla de colección.
+
 ## D-009: Null y campos triestado
 
 - **Estado:** Implemented locally under completed PLAN-014 revision 0;
@@ -247,8 +250,7 @@ Cada decisión debe registrar:
   [`PLAN-014 revision 0`](../plans/014-nullable-primitive-leaves.md) autoriza
   únicamente sus checkpoints 1–6 tras review 035 ciclo 3 sin hallazgos; todos
   quedaron completados tras review 041 ciclo 2 sin hallazgos.
-- **Frontera:** No se promueven unions generales, containers nullable,
-  `enum + null`, coerción, defaults, versiones, publicación ni APIs Stable.
+- **Extensión M37:** [ADR-040](../adrs/040-nullable-string-enums.md) y SPEC-023 promueven el enum string anulable descrito en D-008. Las uniones generales, los contenedores anulables y las demás combinaciones de enum siguen diferidos.
 
 ## D-010: Acción explícita para limpiar un campo
 

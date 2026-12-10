@@ -31,6 +31,8 @@ const EXPECTED_SCENARIOS = [
   'explicit-schema-defaults',
   'conditional-field-state',
   'string-enum-array',
+  'primitive-array',
+  'nullable-string-enum',
   'discriminated-object-alternatives',
   'linear-wizard',
 ] as const;
@@ -57,6 +59,8 @@ const EXPECTED_FEATURES: readonly ReferenceFeature[] = [
   'schema-defaults',
   'conditional-field-state',
   'string-enum-array',
+  'primitive-array',
+  'nullable-string-enum',
   'discriminated-object-alternatives',
   'linear-wizard',
 ];
@@ -131,6 +135,8 @@ const EXPECTED_TRANSITIONS = {
     'external-non-string',
     'restore-initial-state',
   ],
+  'primitive-array': ['initialize', 'reject-add'],
+  'nullable-string-enum': ['set-null', 'reject-empty', 'column-choice'],
   'discriminated-object-alternatives': [
     'select-dog',
     'edit-dog-branch',
@@ -205,6 +211,8 @@ describe('reference scenario catalog', () => {
       'explicit-schema-defaults': ['schema-defaults'],
       'conditional-field-state': ['conditional-field-state'],
       'string-enum-array': ['string-enum-array'],
+      'primitive-array': ['primitive-array'],
+      'nullable-string-enum': ['nullable-string-enum'],
       'discriminated-object-alternatives': [
         'discriminated-object-alternatives',
       ],
@@ -366,7 +374,11 @@ describe('reference scenario catalog', () => {
     expectDeepFrozen(scenario.compileInput.uiSchema);
     expect(
       compiled.definition.fields.flatMap((field) => {
-        if (field.kind === 'string-enum-array') return [];
+        if (
+          field.kind === 'string-enum-array' ||
+          field.kind === 'primitive-array'
+        )
+          return [];
         const { name, visibleWhen, enabledWhen } = field;
         return visibleWhen === undefined && enabledWhen === undefined
           ? []

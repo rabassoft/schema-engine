@@ -6,6 +6,39 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — Deliver nullable string enums for configuration fields
+
+- Delivered [M37 nullable string enums](../reviews/354-nullable-string-enums.md), including editable fields on identified collection items. The select uses indexed tokens, the existing explicit null action and property removal. Core keeps string-only choices and accepts the controlled value even when an external validator reports an unknown string.
+- Repeated independent reviews to zero findings and verified all three reference applications, 1,465 workspace tests and 51 Chromium journeys, including the Angular label pilot. Maps, general variants and recursion await a concrete use case.
+
+## 2026-12-10 — Deliver ordered primitive lists
+
+- Delivered ordered free lists for strings and finite numbers after the [M36 design and implementation reviews](../reviews/353-ordered-primitive-lists.md). The editors preserve duplicates and distinguish initializing an empty list from removing the property. External replacements invalidate pending row edits.
+- Repeated independent reviews to zero findings; verification evidence is recorded in review 353. The work is local.
+
+## 2026-12-10 — Confirm a projected label into the source
+
+- Exercised the consumer's initialization and form builder in memory with
+  neutral input and local service substitutes. Editing only a projected field
+  copy disappeared on reconstruction. Confirming into the supplied source by
+  section and field keys survived another initialization.
+- Added the [Angular label pilot](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#piloto-de-una-etiqueta-desde-la-vista-hasta-el-origen).
+  Its Chromium journey checks cancellation, the authoritative JSON, an unchanged
+  sibling with the same key, replacement of the preview DOM and reopening the
+  inspector with its parent still holding the confirmed source.
+- Checked the label schema against the source type and rechecked the remaining
+  [compiler boundaries](./CONFIGURATION-EDITOR-STUDY.md#opciones-concretas-para-la-cobertura-pendiente)
+  offline. An isolated third-level validator experiment edited one repeated
+  row under an unchanged source list; its documented limits include loss and
+  reuse of an original list reference.
+- A regression caught the projected editor treating the latest label as its
+  baseline after confirmation. The inspector now resolves the baseline by
+  section and field, including an absent baseline for a new field. All 88
+  Angular reference unit tests and 26 Chromium journeys passed. Workspace
+  builds, types, unit suites, package smoke checks, formatting, lint and
+  documentation checks passed. The final independent review had zero
+  outstanding findings.
+
 ## 2026-12-10 — First Angular consumer mount and editor session
 
 - Traced the [shared form mount](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#ciclo-de-vida-del-formulario-en-el-primer-consumidor)

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import {
+  applyFormOperation,
   compileFormDefinition,
   type FormDefinition,
   type FormOperation,
@@ -308,6 +309,80 @@ describe('React compound normalized projection', () => {
         .querySelector('[data-schema-collection-key]')
         ?.getAttribute('aria-describedby'),
     ).toContain(identityAlert?.parentElement?.id);
+  });
+
+  it('routes nullable enum item intentions with stable identity and stale protection', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['id'],
+            properties: {
+              id: { type: 'string' },
+              mode: { type: ['string', 'null'], enum: ['', null, 'auto'] },
+            },
+          },
+        },
+      },
+    };
+    const definition = compile(schema, undefined, [
+      { path: ['rows'], itemIdentityProperty: 'id' },
+    ]);
+    const value = {
+      rows: [
+        { id: 'alpha', mode: '' as string | null },
+        { id: 'beta', mode: null as string | null },
+      ],
+    };
+    const operations = vi.fn<(operation: FormOperation) => void>();
+    const input = config(definition, schema, value, operations);
+    const { controller, handle } = ready(input);
+    const registry = nativeRegistry();
+    render(<SchemaForm form={handle} rendererRegistry={registry} />);
+    const items = host.querySelectorAll<HTMLElement>('[data-schema-item-key]');
+    const alphaNull = [...items[0]!.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Set null',
+    );
+    if (!alphaNull) throw new Error('Expected alpha null action');
+    act(() => alphaNull.click());
+    const operation = operations.mock.calls.at(-1)?.[0];
+    expect(operation).toMatchObject({
+      type: 'set-item-value',
+      target: {
+        collectionPath: ['rows'],
+        itemId: 'alpha',
+        relativePath: ['mode'],
+      },
+      expected: { kind: 'value', value: '' },
+      value: null,
+    });
+    if (!operation) throw new Error('Expected item operation');
+    expect(
+      applyFormOperation(
+        definition,
+        { rows: [{ id: 'alpha', mode: 'auto' }, value.rows[1]!] },
+        operation,
+      ).success,
+    ).toBe(false);
+    expect(items[0]!.textContent).not.toContain('Null value');
+    act(() =>
+      controller.commit({
+        ...input,
+        value: { rows: [{ id: 'alpha', mode: null }, value.rows[1]!] },
+      }),
+    );
+    render(
+      <SchemaForm
+        form={controller.store.getSnapshot()}
+        rendererRegistry={registry}
+      />,
+    );
+    expect(
+      host.querySelectorAll('[data-schema-item-key]')[0]?.textContent,
+    ).toContain('Null value');
   });
 
   it('uses stable item ownership for reorder, routes item operations and deactivates removed callbacks', () => {

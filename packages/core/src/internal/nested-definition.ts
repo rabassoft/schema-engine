@@ -46,6 +46,7 @@ export type NestedDefinitionReason =
   | 'duplicate-presented-node'
   | 'missing-presented-node'
   | 'invalid-string-enum-array-field'
+  | 'invalid-primitive-array-field'
   | 'invalid-field-nullable'
   | 'invalid-field-fixed-value'
   | 'incompatible-field-capabilities'
@@ -83,6 +84,7 @@ export interface NestedDefinitionDefect {
   readonly presentationOwnerPath?: readonly string[];
   readonly presentationTemplatePath?: readonly string[];
   readonly member?:
+    | 'itemType'
     | 'nullable'
     | 'placeholder'
     | 'fixedValue'
@@ -355,7 +357,8 @@ function collectFormDefinitionDefects(
         inspected.reason === 'invalid-field-nullable' ||
         inspected.reason === 'invalid-field-fixed-value' ||
         inspected.reason === 'incompatible-field-capabilities' ||
-        inspected.reason === 'invalid-string-enum-array-field'
+        inspected.reason === 'invalid-string-enum-array-field' ||
+        inspected.reason === 'invalid-primitive-array-field'
       ) {
         leaves.push(node as FieldDefinition);
       }
@@ -382,6 +385,7 @@ function collectFormDefinitionDefects(
       leaves.push(node as FieldDefinition);
       if (
         readValue(node, 'kind') !== 'string-enum-array' &&
+        readValue(node, 'kind') !== 'primitive-array' &&
         frame.insideDiscriminatedObject !== true
       ) {
         fieldConditionTargets.push(
@@ -1764,6 +1768,7 @@ function inspectDiscriminatedObjectNode(
     if (
       kind === 'array' ||
       kind === 'string-enum-array' ||
+      kind === 'primitive-array' ||
       kind === 'discriminated-object'
     ) {
       return {
@@ -1862,6 +1867,7 @@ function inspectNode(
       'number',
       'boolean',
       'string-enum-array',
+      'primitive-array',
     ].includes(kind) ||
     typeof name !== 'string' ||
     typeof key !== 'string' ||
@@ -1881,9 +1887,11 @@ function inspectNode(
       reason:
         kind === 'array'
           ? 'invalid-array-node'
-          : kind === 'string-enum-array'
-            ? 'invalid-string-enum-array-field'
-            : 'invalid-node',
+          : kind === 'primitive-array'
+            ? 'invalid-primitive-array-field'
+            : kind === 'string-enum-array'
+              ? 'invalid-string-enum-array-field'
+              : 'invalid-node',
       ...(path === undefined ? {} : { path }),
     };
   }
@@ -1927,6 +1935,42 @@ function inspectNode(
     };
   }
 
+  if (kind === 'primitive-array') {
+    for (const memberName of [
+      'nullable',
+      'itemType',
+      'placeholder',
+      'fixedValue',
+      'visibleWhen',
+      'enabledWhen',
+      'choices',
+    ] as const) {
+      const member = readOwnDataMember(node, memberName);
+      const valid =
+        memberName === 'nullable'
+          ? member.kind === 'value' && member.value === false
+          : memberName === 'itemType'
+            ? member.kind === 'value' &&
+              (member.value === 'string' || member.value === 'number')
+            : member.kind === 'missing';
+      if (!valid)
+        return {
+          success: false,
+          reason: 'invalid-primitive-array-field',
+          path,
+          member: memberName,
+          expected:
+            memberName === 'nullable'
+              ? 'false'
+              : memberName === 'itemType'
+                ? 'string or number'
+                : 'absent',
+          actualType:
+            member.kind === 'value' ? actualType(member.value) : member.kind,
+        };
+    }
+    return { success: true, kind: 'field', key, path };
+  }
   if (kind === 'string-enum-array') {
     const defect = inspectStringEnumArrayField(node);
     return defect === undefined
@@ -2963,7 +3007,11 @@ function inspectNullableCapability(node: object):
             : actualType(nullable.value),
     };
   }
-  if (nullable.value === true) {
+  if (
+    nullable.value === true &&
+    (readValue(node, 'kind') !== 'string' ||
+      readOwnDataMember(node, 'fixedValue').kind !== 'missing')
+  ) {
     const choices = readOwnDataMember(node, 'choices');
     if (
       choices.kind === 'value' &&

@@ -102,6 +102,7 @@ export function NativeStringEnumRenderer(
   const confirmed = confirmedChoiceToken(props.snapshot, choices);
   const [token, setToken] = useState(confirmed);
   const control = useRef<HTMLSelectElement>(null);
+  const confirmedNull = isConfirmedNull(props);
   useLayoutEffect(
     () => setToken(confirmed),
     [
@@ -122,7 +123,13 @@ export function NativeStringEnumRenderer(
       { id: ids.label, htmlFor: ids.control },
       props.texts.label,
     ),
-    createElement(FieldSupplementary, { props, ids }),
+    createElement(FieldSupplementary, {
+      props,
+      ids,
+      ...(confirmedNull
+        ? { extraDescription: nullStatus(props.texts.nullValueLabel) }
+        : {}),
+    }),
     createElement(
       'select',
       {
@@ -131,15 +138,20 @@ export function NativeStringEnumRenderer(
         value: token,
         disabled: fieldDisabled(props.snapshot),
         required: props.field.required,
-        'aria-describedby': describedBy(ids, props),
+        'aria-describedby': describedBy(ids, props, confirmedNull),
         'aria-invalid': ariaInvalid(props),
         'aria-description': props.texts.tooltip,
         onChange: (event: ChangeEvent<HTMLSelectElement>) => {
           const next = event.currentTarget.value;
-          setToken(next);
           const index = choiceIndex(next, choices.length);
-          if (index !== undefined && fieldInteractive(props.snapshot))
-            props.setValue(choices[index]?.value);
+          if (index === undefined || !fieldInteractive(props.snapshot)) {
+            event.currentTarget.value = confirmed;
+            setToken(confirmed);
+            return;
+          }
+          setToken(next);
+          props.setValue(choices[index]?.value);
+          if (props.field.nullable) setToken(confirmed);
         },
         onFocus: () => {
           if (fieldInteractive(props.snapshot)) props.fieldFocus();
@@ -162,7 +174,7 @@ export function NativeStringEnumRenderer(
         ),
       ),
     ),
-    clearAction(props, ids, () => control.current?.focus()),
+    nullableActions(props, ids, confirmedNull, () => control.current?.focus()),
   );
 }
 

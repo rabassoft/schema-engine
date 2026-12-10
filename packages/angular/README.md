@@ -79,7 +79,7 @@ identity, validation, persistence, submit flows, or runtime behavior.
 
 Native string, number/integer and boolean renderers expose a localized explicit
 set-null intention and a visible confirmed-null status for accepted nullable
-leaves. String enum remains excluded. Manually authored
+leaves. Current source extends that behavior to string enums with explicit null. Manually authored
 `AngularFieldTextSnapshot` values must supply the required `setNullLabel` and
 `nullValueLabel`, `fixedMissingLabel`, `fixedUnavailableLabel` and
 `fixedIncompatibleLabel` strings in addition to `clearLabel`; this is a
@@ -169,11 +169,11 @@ at the root and on direct nested-object and collection-item template owners
 through the Public Experimental container SPI with mandatory native fallback.
 Published `0.3.x` artifacts remain the earlier root-only historical contract.
 Published `0.4.0` includes these local forests and is available by exact
-version, `next` or `latest`. Primitive arrays other than the exact current-source
-atomic string-enum field, arrays inside
-collection item templates, tuples, external references, composition, workflow,
-generated identity, implicit Add controls and custom collection renderers remain
-outside the supported boundary.
+version, `next` or `latest`. Current source supports both the atomic string-enum field and free ordered string or number lists. Arrays inside collection item templates, tuples, external references and generated identity remain deferred.
+
+## Configuration fields in current workspace source
+
+The native provider includes `SchemaPrimitiveArrayRendererComponent` for free string and finite-number lists. The ordered editor exposes add, edit, move, remove and clear. The existing native string-enum select also accepts nullable string choices and exposes separate Set null and Clear actions. Both use the application's confirmed value. The reference catalog demonstrates these behaviors in **Controlled primitive lists** and **Nullable string choices**.
 
 ## License and source
 

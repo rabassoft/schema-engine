@@ -34,6 +34,7 @@ const sourceFiles = Object.freeze([
   'internal/handle.ts',
   'internal/native/common.tsx',
   'internal/native/number-codec.ts',
+  'internal/native/primitive-array.tsx',
   'internal/native/registrations.ts',
   'internal/native/renderers.tsx',
   'internal/registry-brand.ts',

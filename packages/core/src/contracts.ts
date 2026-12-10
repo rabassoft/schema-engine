@@ -334,11 +334,21 @@ export type StringEnumArrayFieldDefinition = Omit<
   readonly choices: readonly StringChoiceDefinition[];
 };
 
+export type PrimitiveArrayFieldDefinition = Omit<
+  BaseFieldDefinition,
+  'nullable' | 'placeholder' | 'fixedValue' | 'visibleWhen' | 'enabledWhen'
+> & {
+  readonly kind: 'primitive-array';
+  readonly nullable: false;
+  readonly itemType: 'string' | 'number';
+};
+
 export type FieldDefinition =
   | StringFieldDefinition
   | NumberFieldDefinition
   | BooleanFieldDefinition
-  | StringEnumArrayFieldDefinition;
+  | StringEnumArrayFieldDefinition
+  | PrimitiveArrayFieldDefinition;
 
 export interface ItemIdentityDefinition {
   readonly property: string;
@@ -659,7 +669,33 @@ export interface AdvancedPresentationTextResolutionContext {
   readonly presentation: AdvancedPresentationLabelDefinition;
   readonly member: AdvancedPresentationTextMember;
 }
+export type PrimitiveArrayTextMember =
+  | 'list-initialize'
+  | 'list-add'
+  | 'list-empty'
+  | 'list-unavailable'
+  | 'list-item'
+  | 'list-remove'
+  | 'list-move-earlier'
+  | 'list-move-later';
+export type PrimitiveArrayTextResolutionContext = {
+  readonly formId: string;
+  readonly locale: string;
+  readonly field: PrimitiveArrayFieldDefinition;
+} & (
+  | {
+      readonly member:
+        'list-initialize' | 'list-add' | 'list-empty' | 'list-unavailable';
+      readonly position?: never;
+    }
+  | {
+      readonly member:
+        'list-item' | 'list-remove' | 'list-move-earlier' | 'list-move-later';
+      readonly position: number;
+    }
+);
 export type TextResolutionContext =
+  | PrimitiveArrayTextResolutionContext
   | FieldTextResolutionContext
   | ObjectTextResolutionContext
   | CollectionTextResolutionContext

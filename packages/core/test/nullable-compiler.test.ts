@@ -98,7 +98,7 @@ describe('nullable primitive compiler', () => {
     });
   });
 
-  it('rejects enum on a nullable string while keeping malformed enumLabels independent', () => {
+  it('rejects an enum missing null while keeping malformed enumLabels independent', () => {
     const result = compileField(
       { type: ['string', 'null'], enum: ['a'] },
       { enumLabels: 'invalid' },
@@ -108,9 +108,12 @@ describe('nullable primitive compiler', () => {
       success: false,
       diagnostics: [
         {
-          code: 'INCOMPATIBLE_SCHEMA_KEYWORD',
+          code: 'INVALID_SCHEMA_KEYWORD_VALUE',
           documentPath: ['properties', 'value', 'enum'],
-          parameters: { keyword: 'enum', fieldType: 'string' },
+          parameters: {
+            keyword: 'enum',
+            expected: 'at least one string and exactly one null',
+          },
         },
         {
           code: 'INVALID_UI_SCHEMA_VALUE',

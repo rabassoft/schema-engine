@@ -59,6 +59,52 @@ describe('independent React reference application', () => {
     expect(stateEvidence()).toContain('Pending name');
   });
 
+  it('opens the shared list scenario and confirms initialization and an item', () => {
+    act(() => setSelect(scenarioSelect(), 'primitive-array'));
+    click('Initialize empty list');
+    expect(stateEvidence()).toContain('"labels": []');
+    const group = [...host.querySelectorAll('[role="group"]')].find((item) =>
+      item.textContent?.includes('Labels'),
+    );
+    const add = [...(group?.querySelectorAll('button') ?? [])].find(
+      (item) => item.textContent === 'Add item',
+    );
+    if (!add) throw new Error('Expected labels Add item button');
+    act(() => add.click());
+    expect(stateEvidence()).toContain('"labels": [');
+    expect(group?.querySelector('textarea')).not.toBeNull();
+  });
+
+  it('confirms and rejects nullable enum edits in the shared scenario', () => {
+    act(() => setSelect(scenarioSelect(), 'nullable-string-enum'));
+    const preview = host.querySelector<HTMLElement>(
+      '[data-testid="form-preview"]',
+    );
+    const nullButton = [...(preview?.querySelectorAll('button') ?? [])].find(
+      (button) => button.textContent === 'Set null',
+    );
+    if (!nullButton) throw new Error('Expected root null action');
+    act(() => nullButton.click());
+    expect(stateEvidence()).toContain('"mode": null');
+    const modeLabel = [...(preview?.querySelectorAll('label') ?? [])].find(
+      (label) => label.textContent === 'Mode',
+    );
+    const mode = modeLabel?.htmlFor
+      ? host.querySelector<HTMLSelectElement>(`[id="${modeLabel.htmlFor}"]`)
+      : null;
+    if (!mode) throw new Error('Expected root mode select');
+    click('Reject');
+    act(() => setSelect(mode, 'choice:0'));
+    expect(mode.value).toBe('');
+    expect(stateEvidence()).toContain('"mode": null');
+    click('Confirm');
+    const alpha = preview?.querySelector<HTMLElement>('[data-schema-item-key]');
+    const alphaSelect = alpha?.querySelector<HTMLSelectElement>('select');
+    if (!alphaSelect) throw new Error('Expected alpha mode select');
+    act(() => setSelect(alphaSelect, 'choice:1'));
+    expect(stateEvidence()).toContain('__schema_engine_missing__');
+  });
+
   it('switches theme and exposes editable schema controls and snippets', () => {
     const theme = host.querySelector<HTMLSelectElement>('[aria-label="Theme"]');
     if (theme === null) throw new Error('Expected theme selector.');

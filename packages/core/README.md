@@ -146,13 +146,28 @@ The application still owns the complete value and baseline. Missing, present
 empty and ordered non-empty arrays remain distinct. `requestSetValue()` emits
 one copied frozen ordered array, `requestRemoveValue()` removes the whole
 property, and the replaceable validator remains authoritative for enum,
-uniqueness and required assertions. Other primitive arrays, collection-item
-locations, tuples and M10 item operations remain unsupported.
+uniqueness and required assertions. Closed enum arrays support whole-field operations on ordinary properties.
 
 `StringEnumArrayFieldDefinition`, the widened `FieldDefinition`, and the
 `missing-selection` / `empty-selection` text members are Public Experimental
 current-source contracts. Their delivery requires a separately approved
 coordinated MINOR; published `0.4.1` does not contain these unreleased changes.
+
+## Ordered primitive lists and nullable string enums in current source
+
+The following properties compile as editable fields:
+
+```json
+{
+  "labels": { "type": "array", "items": { "type": "string" } },
+  "thresholds": { "type": "array", "items": { "type": "number" } },
+  "mode": { "type": ["string", "null"], "enum": ["", null, "automatic"] }
+}
+```
+
+The first two produce a `PrimitiveArrayFieldDefinition` with `kind: 'primitive-array'` and an `itemType`. Consumers with an exhaustive switch over `FieldDefinition.kind` must handle this branch. Request a whole list at its field path. The operation expects the exact previous array reference, and dirty comparison uses ordered items. Removing a field and setting it to an empty list have different effects. List fields work on ordinary objects outside collection templates and discriminated alternatives.
+
+The third property compiles to a nullable string field whose choices contain the strings in schema order. An explicit null uses the existing set intention. Removal makes the property absent. This form also works at editable collection-item leaves.
 
 ## Discriminated nested-object alternatives in current source
 
@@ -267,8 +282,7 @@ dependencies and release tags remain unchanged.
 
 The current runtime supports a root object whose properties may recursively
 contain objects, primitive `string`, `number`, `integer`, and `boolean` leaves,
-the exact current-source atomic string-enum array above, and homogeneous arrays
-of object items. The compiler resolves the accepted
+atomic string-enum arrays, ordered free string or number lists, and homogeneous arrays of object items. The compiler resolves the accepted
 SPEC-004 static same-document fragment-only `$ref` subset through root `$defs`
 at supported non-root positions. Collections require an
 application-owned stable string identity property supplied through

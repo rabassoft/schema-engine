@@ -49,6 +49,7 @@ const ANGULAR_MODULES = Object.freeze([
   'native/number-codec',
   'native/number-renderer',
   'native/presentation-containers',
+  'native/primitive-array-renderer',
   'native/provider',
   'native/string-enum-array-renderer',
   'native/string-enum-renderer',

@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { FlatControlInspectorComponent } from '../src/app/flat-control-inspector.component.js';
+import { ProjectedLabelInspectorComponent } from '../src/app/projected-label-inspector.component.js';
 import { type FormOperation } from '@rabassoft/schema-engine';
 import { provideSchemaEngineAngularNative } from '@rabassoft/schema-engine-angular';
 import { createAjvSchemaValidator } from '@rabassoft/schema-engine-validator-ajv';
@@ -43,6 +44,47 @@ function setName(expected: string, value: string): FormOperation {
 }
 describe('nested inspector host', () => {
   beforeEach(() => TestBed.resetTestingModule());
+  it('retains the host baseline after confirming and rebuilding a projected label', () => {
+    const fixture = create();
+    fixture.componentInstance.mode.set('projected');
+    fixture.detectChanges();
+    TestBed.tick();
+    const pilot = fixture.debugElement.query(
+      By.directive(ProjectedLabelInspectorComponent),
+    ).componentInstance as ProjectedLabelInspectorComponent;
+    pilot.select('alpha', 'access');
+    const formId = pilot.config()!.formId;
+    pilot.capture({
+      type: 'set-value',
+      metadata: { id: 1, formId },
+      source: 'user',
+      path: ['label'],
+      expected: { kind: 'value', value: 'Access' },
+      value: 'Renamed',
+    });
+    pilot.confirm();
+    pilot.rebuild();
+    expect(pilot.config()!.value).toEqual({ label: 'Renamed' });
+    expect(pilot.config()!.baselineValue).toEqual({ label: 'Access' });
+    const source = pilot.host.root!;
+    expect(
+      pilot.host.loadLatest({
+        groups: source.groups.map((group) =>
+          group.key === 'alpha'
+            ? {
+                ...group,
+                fields: [
+                  ...group.fields,
+                  { key: 'new', type: 'text', label: 'New' },
+                ],
+              }
+            : group,
+        ),
+      }).ok,
+    ).toBe(true);
+    pilot.select('alpha', 'new');
+    expect(pilot.config()!.baselineValue).toEqual({});
+  });
   it('offers the flat control host and keeps the accepted preview on a conflicting type edit', () => {
     const fixture = create();
     const root = fixture.nativeElement as HTMLElement;

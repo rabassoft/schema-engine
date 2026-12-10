@@ -7,6 +7,53 @@ import { createAjvSchemaValidator } from '../src/index.js';
 const DIALECT = 'https://json-schema.org/draft/2020-12/schema';
 
 describe('createAjvSchemaValidator', () => {
+  it('accepts empty strings and null while reporting an out-of-catalog value at its column', () => {
+    const schema = {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          mode: { type: ['string', 'null'], enum: ['', 'null', null] },
+        },
+        required: ['mode'],
+      },
+    };
+    const data = [
+      { mode: '' },
+      { mode: 'null' },
+      { mode: null },
+      {},
+      { mode: 'legacy' },
+    ];
+    const result = createAjvSchemaValidator().validate(schema, data);
+    expect(result.issues.map(({ code, path }) => ({ code, path }))).toEqual([
+      { code: 'required', path: [3, 'mode'] },
+      { code: 'enum', path: [4, 'mode'] },
+    ]);
+    expect(data[4]?.mode).toBe('legacy');
+  });
+
+  it('retains the indexed type issue and original data for an ordered primitive list', () => {
+    const schema = {
+      type: 'object',
+      properties: { thresholds: { type: 'array', items: { type: 'number' } } },
+      required: ['thresholds'],
+    };
+    const validator = createAjvSchemaValidator();
+    expect(validator.validate(schema, { thresholds: [0, 3, 0] }).valid).toBe(
+      true,
+    );
+    expect(validator.validate(schema, { thresholds: [] }).valid).toBe(true);
+    expect(validator.validate(schema, {}).issues[0]?.path).toEqual([
+      'thresholds',
+    ]);
+    const thresholds = Object.freeze([0, '3', 0]);
+    expect(validator.validate(schema, { thresholds }).issues).toMatchObject([
+      { code: 'type', path: ['thresholds', 1] },
+    ]);
+    expect(thresholds).toEqual([0, '3', 0]);
+  });
+
   it('collects all Draft 2020-12 issues with specific immutable paths', () => {
     const validator = createAjvSchemaValidator();
     const schema = {

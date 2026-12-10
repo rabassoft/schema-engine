@@ -25,6 +25,175 @@ afterEach(() => {
 });
 
 describe('StandardDomRenderer', () => {
+  it('offers null below a missing object and suppresses it below an incompatible object', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        group: {
+          type: 'object',
+          properties: {
+            mode: { type: ['string', 'null'], enum: [null, 'a'] },
+          },
+        },
+      },
+    };
+    const compiled = compileFormDefinition({ schema });
+    if (!compiled.success) throw new Error('Expected compiled nullable enum.');
+    const created = createControlledFormRuntime<object>({
+      definition: compiled.definition,
+      schema,
+      value: { group: 42 },
+      baselineValue: {},
+      formId: 'nullable',
+      locale: 'en',
+      validator: { validate: () => ({ valid: true, issues: [] }) },
+    });
+    if (!created.success) throw new Error('Expected controlled runtime.');
+    const root = document.createElement('main');
+    const renderer = new StandardDomRenderer(
+      root,
+      compiled.definition,
+      created.runtime,
+      {
+        resolveText: (source, context) =>
+          context.locale === 'es' && context.member === 'set-null'
+            ? 'Poner a null'
+            : source,
+      },
+    );
+    disposals.push(() => {
+      renderer.dispose();
+      created.runtime.dispose();
+    });
+    const project = () => renderer.reconcile(created.runtime.getSnapshot());
+    project();
+    const mode = field(root, 'mode');
+    const button = mode.querySelector<HTMLButtonElement>('[id$="-set-null"]')!;
+    const select = mode.querySelector('select')!;
+    expect(button.hidden).toBe(true);
+    select.value = 'choice:0';
+    select.dispatchEvent(new Event('change'));
+    expect(select.selectedOptions[0]?.disabled).toBe(true);
+    created.runtime.updateExternalState({ value: {}, locale: 'es' });
+    project();
+    expect(button.hidden).toBe(false);
+    expect(button.disabled).toBe(false);
+    expect(button.textContent).toBe('Poner a null');
+    const operations: FormOperation[] = [];
+    created.runtime.subscribeOperations((op) => operations.push(op));
+    button.click();
+    expect(operations).toMatchObject([
+      { type: 'set-value', path: ['group', 'mode'], value: null },
+    ]);
+  });
+
+  it('distinguishes a missing nullable enum, null and literal strings in the direct field and a column', () => {
+    const { host, application } = mount('nullable-string-enum');
+    const direct = field(host, 'mode');
+    const select = direct.querySelector('select')!;
+    const choose = (control: HTMLSelectElement, value: string) => {
+      control.value = value;
+      control.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    expect(select.selectedOptions[0]?.disabled).toBe(true);
+    choose(select, 'choice:0');
+    expect(application.getState().value).toHaveProperty('mode', '');
+    clickButton(direct, 'Set null');
+    expect(application.getState().value).toHaveProperty('mode', null);
+    const nullStatus = direct.querySelector<HTMLElement>('.presence-state')!;
+    expect(nullStatus.textContent).toBe('Null value');
+    expect(nullStatus.hasAttribute('aria-live')).toBe(false);
+    expect(select.getAttribute('aria-describedby')?.split(' ')).toContain(
+      nullStatus.id,
+    );
+    expect(
+      direct.querySelector<HTMLButtonElement>('[id$="-set-null"]')?.hidden,
+    ).toBe(true);
+    expect(select.selectedOptions[0]?.disabled).toBe(true);
+    choose(select, 'choice:1');
+    expect(application.getState().value).toHaveProperty(
+      'mode',
+      '__schema_engine_missing__',
+    );
+    application.setDecisionMode('reject');
+    choose(select, 'choice:2');
+    expect(select.value).toBe('choice:1');
+    application.setDecisionMode('confirm');
+    clickButton(direct, 'Clear');
+    expect(application.getState().value).not.toHaveProperty('mode');
+    application.replaceValue({
+      ...application.getState().value,
+      mode: 'legacy',
+    });
+    expect(select.selectedOptions[0]?.disabled).toBe(true);
+    expect(application.getState().value).toHaveProperty('mode', 'legacy');
+    const second = field(item(host, 'beta'), 'mode');
+    choose(second.querySelector('select')!, 'choice:2');
+    expect(application.getState().value).toHaveProperty('columns', [
+      { id: 'alpha', mode: null },
+      { id: 'beta', mode: 'null' },
+    ]);
+  });
+
+  it('edits ordered primitive lists only after confirmation and drops drafts on replacement', () => {
+    const { host, application } = mount('primitive-array');
+    const labels = field(host, 'labels');
+    const numbers = field(host, 'thresholds');
+    clickButton(labels, 'Initialize empty list');
+    expect(application.getState().value).toHaveProperty('labels', []);
+    clickButton(labels, 'Add item');
+    const row = labels.querySelector('textarea')!;
+    row.value = 'first\nsecond';
+    row.dispatchEvent(new Event('input', { bubbles: true }));
+    row.dispatchEvent(new FocusEvent('blur'));
+    expect(application.getState().value).toHaveProperty('labels', [
+      'first\nsecond',
+    ]);
+    application.setDecisionMode('reject');
+    clickButton(numbers, 'Move item 1 later');
+    expect(application.getState().value).toHaveProperty(
+      'thresholds',
+      [0, 2, 0],
+    );
+    application.setDecisionMode('confirm');
+    clickButton(numbers, 'Move item 1 later');
+    expect(application.getState().value).toHaveProperty(
+      'thresholds',
+      [2, 0, 0],
+    );
+    const number = numbers.querySelector('input')!;
+    number.value = '-';
+    number.dispatchEvent(new Event('input', { bubbles: true }));
+    const historyCount = application.getState().history.length;
+    number.dispatchEvent(new FocusEvent('blur'));
+    expect(application.getState().history).toHaveLength(historyCount);
+    expect(number.value).toBe('2');
+    row.value = 'pending';
+    row.dispatchEvent(new Event('input', { bubbles: true }));
+    application.commitBaseline();
+    expect(row.value).toBe('pending');
+    application.replaceValue({
+      ...application.getState().value,
+      labels: ['replacement'],
+    });
+    row.dispatchEvent(new FocusEvent('blur'));
+    expect(application.getState().value).toHaveProperty('labels', [
+      'replacement',
+    ]);
+    const beforeRemove = application.getState().history.length;
+    const remove = [...labels.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Remove item 1',
+    )!;
+    row.value = 'unconfirmed';
+    row.dispatchEvent(new Event('input'));
+    row.dispatchEvent(new FocusEvent('blur', { relatedTarget: remove }));
+    remove.click();
+    expect(application.getState().history).toHaveLength(beforeRemove + 1);
+    expect(application.getState().value).toHaveProperty('labels', []);
+    clickButton(labels, 'Clear');
+    expect(application.getState().value).not.toHaveProperty('labels');
+  });
+
   it('projects a once-mounted controlled wizard with application-confirmed adjacent navigation', async () => {
     const harness = mount('linear-wizard');
     const wizard = harness.host.querySelector<HTMLElement>('.schema-wizard');

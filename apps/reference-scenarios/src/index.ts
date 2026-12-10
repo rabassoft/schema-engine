@@ -38,6 +38,8 @@ import { serviceValidation } from './scenarios/service-validation.js';
 import { scopeBaselineConfirmation } from './scenarios/scope-baseline-confirmation.js';
 import { explicitSchemaDefaults } from './scenarios/explicit-schema-defaults.js';
 import { conditionalFieldState } from './scenarios/conditional-field-state.js';
+import { nullableStringEnum } from './scenarios/nullable-string-enum.js';
+import { primitiveArray } from './scenarios/primitive-array.js';
 import { stringEnumArray } from './scenarios/string-enum-array.js';
 import { discriminatedObjectAlternatives } from './scenarios/discriminated-object-alternatives.js';
 import { linearWizard } from './scenarios/linear-wizard.js';
@@ -61,6 +63,8 @@ export const referenceScenarios = defineReferenceCatalog([
   explicitSchemaDefaults,
   conditionalFieldState,
   stringEnumArray,
+  primitiveArray,
+  nullableStringEnum,
   discriminatedObjectAlternatives,
   linearWizard,
 ]);

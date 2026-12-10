@@ -19,6 +19,7 @@ import type {
   FormNodeTemplate,
   FieldRuntimeSnapshot,
   FieldTextMember,
+  PrimitiveArrayTextResolutionContext,
   ObjectNodeDefinition,
   ObjectRuntimeSnapshot,
   DiscriminatedObjectRuntimeSnapshot,
@@ -643,6 +644,23 @@ export class AngularTextProjector {
   }
 
   /** @internal */
+  projectPrimitiveArrayText(
+    context: PrimitiveArrayTextResolutionContext,
+    source: string,
+  ): SectionTextProjectionResult {
+    const diagnostics: Diagnostic[] = [];
+    const text = resolveText(
+      this.parsed.resolver,
+      source,
+      context,
+      diagnostics,
+      context.field.path,
+      true,
+    );
+    return { text, diagnostics: Object.freeze(diagnostics) };
+  }
+
+  /** @internal */
   projectItemActions(
     collection: ArrayNodeDefinition,
     item: ItemRuntimeSnapshot,
@@ -748,6 +766,7 @@ function resolveText(
   source: string,
   context:
     | FieldTextResolutionContext
+    | PrimitiveArrayTextResolutionContext
     | ObjectTextResolutionContext
     | CollectionTextResolutionContext,
   diagnostics: Diagnostic[],
@@ -779,6 +798,7 @@ function resolveText(
 function textDiagnostic(
   context:
     | FieldTextResolutionContext
+    | PrimitiveArrayTextResolutionContext
     | ObjectTextResolutionContext
     | CollectionTextResolutionContext,
   reason: string,
