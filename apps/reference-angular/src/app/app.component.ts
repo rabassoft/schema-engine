@@ -4,15 +4,17 @@ import {
   Component,
   effect,
   inject,
+  HostListener,
   signal,
 } from '@angular/core';
 
+import { NestedInspectorComponent } from './nested-inspector.component.js';
 import { ReferenceFormComponent } from './reference-form.component.js';
 
 @Component({
   selector: 'reference-root',
   standalone: true,
-  imports: [ReferenceFormComponent],
+  imports: [ReferenceFormComponent, NestedInspectorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -35,12 +37,26 @@ import { ReferenceFormComponent } from './reference-form.component.js';
           </select>
         </label>
       </header>
-      <reference-form />
+      <nav aria-label="Reference demos">
+        <a href="#">Reference catalog</a> ·
+        <a href="#nested-inspector">Nested inspector trial</a>
+      </nav>
+      @if (nestedTrial()) {
+        <nested-inspector />
+      } @else {
+        <reference-form />
+      }
     </main>
   `,
 })
 export class AppComponent {
   private readonly document = inject(DOCUMENT);
+  readonly nestedTrial = signal(
+    this.document.location.hash === '#nested-inspector',
+  );
+  @HostListener('window:hashchange') onHashChange(): void {
+    this.nestedTrial.set(this.document.location.hash === '#nested-inspector');
+  }
   readonly theme = signal<'auto' | 'light' | 'dark'>('auto');
 
   constructor() {

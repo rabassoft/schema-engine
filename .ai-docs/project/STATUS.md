@@ -6,7 +6,7 @@
 ## Checkpoint
 
 - **Updated:** 2026-12-10 by Codex
-- **Branch:** `codex/m35-configuration-editor-study`
+- **Branch:** `codex/angular-nested-inspector-trial`
 - **Accepted specifications:** SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003
   v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
@@ -27,63 +27,59 @@
 
 ## Current objective
 
-Retain the reviewed configuration-editor research on the M35 functional base
-for resumption after the owner completes the work already in progress.
+Decide whether an identified consumer can use the demonstrated Angular host
+composition for its configuration editor, within the M35 public API.
 
 ## In progress
 
-None. The inspector experiment is deferred by the owner.
+None.
 
 ## Latest completed work
 
-- Integrated the reviewed study and the non-normative product purpose with
-  the functional base `0cda685`. D-048 remains Deferred.
+- Demonstrated editing two identified collection levels with two Angular
+  inspectors and the existing public API. The host owns rebasing,
+  confirmation, baseline and document validation paths. The third independent
+  review pass found zero outstanding issues within the trial's scope.
+- Integrated the reviewed configuration-editor study and M35 functional base
+  into protected `develop` via PR 26 at `3a29bbd`. The catalog React cases
+  passed CI independently. D-048 remains Deferred.
 - The independent study review reproduced 13 compiler probes, an immutable
   edit after reordering and three rejections. Its second pass had zero findings.
-- Angular, Standard and React reference integration examples were aligned.
 - PLAN-037 closed all ten checkpoints for the first React adapter.
 
 ## Exact next action
 
-Wait for the owner to resume the inspector work. Then start with the
-[study's Angular demonstration](./CONFIGURATION-EDITOR-STUDY.md#0-probar-el-inspector-con-la-api-disponible):
-select by stable identity, add an editable schema property, and compare two
-composed inspectors on nested groups. Capture an intent's original target
-and expectation, including when selection or order changes before confirmation.
-Consider a new core contract only if the experiment demonstrates a concrete gap.
+Use the [trial evidence](./ANGULAR-NESTED-INSPECTOR-TRIAL.md) to decide whether
+the first consumer's two lists have stable identities at both levels and which
+cross-group validation rules its host must enforce. A concrete unsupported
+operation would justify a separate contract discussion.
 
 ## Blockers and conflicts
 
 - No known functional-contract conflict at the M35 checkpoint.
 - Dependency changes, releases and external operations have separate gates.
   Local M35 source capabilities exceed the published M23 package surface.
-- Known build environment caveats and prior verification are recorded in the
-  work log. The optional offline restore previously lacked an Angular tarball.
 
 ## Open questions
 
-- Can composed public inspectors preserve identity, baseline, error paths and
-  sibling data with one generic host integration? Third-level lists without
-  stable identities and host field-name uniqueness remain coverage limits.
+- How should a consumer address a third-level list without stable identities
+  and diagnose duplicate business field names across groups?
 - Which development-time schema/type tool preserves the serializable
-  consumer contract? The comparison and integrated Angular tests are pending.
-- General expressions, root/item alternatives and further dependency guidance
-  remain deferred beyond the accepted condition and alternative contracts.
+  consumer contract? The comparison is pending.
 
 ## Latest verification
 
-- React reference tests pass locally (4 files, 25 tests) with each catalog
-  scenario exercised independently. The reference application's typecheck passes.
+- Angular reference passed 49 unit tests and 23 Chromium journeys, including
+  15 unit cases and three browser journeys for this trial. Workspace builds,
+  typechecks, tests, package smoke checks, lint, formatting, documentation,
+  reference boundaries and repository policy passed.
 - The configuration-editor study and its independent review are archived from
-  documentation commit `3328016`. The functional baseline carries the prior
-  Angular, Standard and React test evidence recorded in its work log.
-- M35 documentation checks covered 487 Markdown files and 1,350 local links;
-  the public-tree check covered 1,097 candidate files with zero findings.
-  M35 implementation evidence is recorded in review 352.
+  documentation commit `3328016`. M35 implementation evidence is recorded in
+  review 352.
 
 ## Task document map
 
-- [Configuration-editor study](./CONFIGURATION-EDITOR-STUDY.md) and [independent review](../reviews/configuration-editor-study-review.md)
+- [Angular two-inspector trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md), [configuration-editor study](./CONFIGURATION-EDITOR-STUDY.md) and [independent study review](../reviews/configuration-editor-study-review.md)
 - [Product purpose](./PROJECT-PHILOSOPHY.md) and [deferred D-048](../roadmap/deferred-decisions.md#d-048)
 - [M35 architecture](../adrs/038-first-react-adapter-and-reference-shell.md), [SPEC-021](../specs/021-first-react-adapter.md), [completed PLAN-037](../plans/037-first-react-adapter.md) and [final review 352](../reviews/352-plan-037-final-implementation-review.md)
 - [Roadmap](./ROADMAP.md) and [work log](./WORKLOG.md)
