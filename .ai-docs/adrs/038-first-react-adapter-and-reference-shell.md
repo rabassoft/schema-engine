@@ -667,3 +667,9 @@ contract.
 - [React Strict Mode](https://react.dev/reference/react/StrictMode)
 - [Rules of React](https://react.dev/reference/rules)
 - [React npm package](https://www.npmjs.com/package/react)
+
+## Accepted bounded PLAN-040 React projection delta
+
+The accepted [projection delta](../plans/040-projection-delta.md) specifies child collection projection and thirteen facade methods, classified by the [Public inventory](../plans/040-public-inventory-delta.md). Existing M10 forms, epoch behavior and the root export map remain valid. Other ADR-038 revision 0 decisions remain authoritative.
+
+The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.

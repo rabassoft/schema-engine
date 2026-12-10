@@ -36,7 +36,7 @@
   "scripts": {
     "build": "ngc -p tsconfig.build.json",
     "test": "pnpm build && vitest run",
-    "test:package": "node test/package-smoke.mjs",
+    "test:package": "node test/package-smoke.mjs && tsc --noEmit -p tsconfig.package-consumer.json",
     "typecheck": "pnpm build && tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

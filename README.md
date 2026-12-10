@@ -57,7 +57,9 @@ exact implemented boundary.
 
 [SPEC-022 v0.1.0](./.ai-docs/specs/022-controlled-primitive-array-field.md) defines ordered, homogeneous free string and number lists in the workspace. Each edit replaces the whole list with a strict expectation on the previous value. [SPEC-023 v0.1.0](./.ai-docs/specs/023-nullable-string-enums.md) allows a string enum with explicit null at editable fields, including collection item fields. The empty string is a selectable value, Set null writes null, and Clear removes the property.
 
-The workspace contains the completed M1–M37 controlled-form ecosystem,
+[PLAN-040](./.ai-docs/plans/040-nested-identified-collections.md) adds two levels of identified object collections in the workspace: one controlled runtime addresses children by parent and child identity. The application supplies stable IDs, new items, value and baseline. Deeper collection nesting remains deferred.
+
+The workspace contains the completed M1–M38 controlled-form ecosystem,
 verified public Experimental packages and the sanitized public history,
 governance and protected controls completed by PLAN-024. Its G0 review passed;
 SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003 v0.1.2, SPEC-004 v0.1.1, SPEC-005

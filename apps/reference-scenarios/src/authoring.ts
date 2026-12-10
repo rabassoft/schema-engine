@@ -22,6 +22,7 @@ const FEATURES: ReadonlySet<ReferenceFeature> = new Set([
   'locale',
   'nested-objects',
   'object-collections',
+  'nested-object-collections',
   'local-references',
   'presentation-groups',
   'advanced-layout',

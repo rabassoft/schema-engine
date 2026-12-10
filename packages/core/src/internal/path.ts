@@ -18,6 +18,29 @@ export function readOwnDataMember(
   return { kind: 'value', value: descriptor.value as unknown };
 }
 
+export function readOwnArrayLength(
+  value: readonly unknown[],
+): number | undefined {
+  const length = readOwnDataMember(value, 'length');
+  return length.kind === 'value' &&
+    typeof length.value === 'number' &&
+    Number.isSafeInteger(length.value) &&
+    length.value >= 0
+    ? length.value
+    : undefined;
+}
+
+/** Copy indexed own data without invoking iteration or indexed getters. */
+export function copyOwnArray<T>(value: readonly T[]): T[] {
+  const result: T[] = [];
+  const length = readOwnArrayLength(value) ?? 0;
+  for (let index = 0; index < length; index++) {
+    const entry = readOwnDataMember(value, String(index));
+    result.push((entry.kind === 'value' ? entry.value : undefined) as T);
+  }
+  return result;
+}
+
 export function isOrdinaryObject(value: unknown): value is object {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return false;
@@ -30,12 +53,19 @@ export function copyStringDataPath(
   value: unknown,
   allowEmpty = false,
 ): readonly string[] | undefined {
-  if (!Array.isArray(value) || (!allowEmpty && value.length === 0)) {
+  if (!Array.isArray(value)) return undefined;
+  const length = readOwnDataMember(value, 'length');
+  if (
+    length.kind !== 'value' ||
+    typeof length.value !== 'number' ||
+    !Number.isSafeInteger(length.value) ||
+    length.value < 0 ||
+    (!allowEmpty && length.value === 0)
+  )
     return undefined;
-  }
 
   const result: string[] = [];
-  for (let index = 0; index < value.length; index += 1) {
+  for (let index = 0; index < length.value; index += 1) {
     const member = readOwnDataMember(value, String(index));
     if (member.kind !== 'value' || typeof member.value !== 'string') {
       return undefined;
@@ -48,7 +78,7 @@ export function copyStringDataPath(
 export function canonicalDataPathKey(
   path: readonly (string | number)[],
 ): string {
-  return JSON.stringify(path);
+  return JSON.stringify(copyOwnArray(path));
 }
 
 export function appendDataPath(

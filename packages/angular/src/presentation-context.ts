@@ -8,6 +8,8 @@ import {
 } from '@angular/core';
 import type {
   CollectionItemAddress,
+  ChildItemAddress,
+  ChildItemRuntimeSnapshot,
   FormDefinition,
   FormNodeDefinition,
   FormNodeTemplate,
@@ -33,7 +35,10 @@ export type PresentationOwnerDefinition =
 
 /** @internal */
 export type PresentationOwnerSnapshot =
-  FormRuntimeSnapshot<object> | ItemRuntimeSnapshot | ObjectRuntimeSnapshot;
+  | FormRuntimeSnapshot<object>
+  | ItemRuntimeSnapshot
+  | ChildItemRuntimeSnapshot
+  | ObjectRuntimeSnapshot;
 
 /** @internal */
 export type PresentationProjectionOwner =
@@ -52,6 +57,15 @@ export type PresentationProjectionOwner =
       readonly address: CollectionItemAddress;
       readonly staticOwner: readonly ['item-template', readonly string[]];
       readonly ownerInstance: readonly ['item', readonly string[], string];
+    }
+  | {
+      readonly kind: 'child-item' | 'child-template-object';
+      readonly ownerPath: readonly string[];
+      readonly templatePath: readonly string[];
+      readonly itemId: string;
+      readonly address: ChildItemAddress;
+      readonly staticOwner: readonly unknown[];
+      readonly ownerInstance: readonly unknown[];
     }
   | {
       readonly kind: 'template-object';

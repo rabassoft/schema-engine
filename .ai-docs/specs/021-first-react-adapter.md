@@ -738,3 +738,9 @@ SPEC-021 v0.1.0 is Accepted after review 340 cycle 2 passed all eighteen areas
 and 36 rows with zero findings and Ricard accepted it on 4 August 2026. It
 authorizes drafting and completely reviewing PLAN-037 only; it does not
 authorize dependencies, package creation or implementation.
+
+## Accepted bounded PLAN-040 React projection delta
+
+The accepted [projection delta](../plans/040-projection-delta.md) specifies the child-collection projection and thirteen React facade methods; the [Public inventory](../plans/040-public-inventory-delta.md) classifies their transitive effects. Existing M10 forms and the React root export map remain valid. Unchanged SPEC-021 v0.1.0 behavior remains authoritative.
+
+The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.

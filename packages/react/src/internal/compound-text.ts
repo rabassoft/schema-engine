@@ -4,6 +4,9 @@
 import type {
   AdvancedPresentationLabelDefinition,
   ArrayNodeDefinition,
+  ArrayNodeTemplate,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
   ArrayRuntimeSnapshot,
   Diagnostic,
   DiscriminatedObjectRuntimeSnapshot,
@@ -250,6 +253,154 @@ export function projectItemText(
   });
 }
 
+export function projectChildCollectionText(
+  collection: ArrayNodeTemplate,
+  snapshot: ChildArrayRuntimeSnapshot,
+  context: InternalReactHandleContext,
+): TextProjection<CollectionTexts> {
+  const diagnostics: Diagnostic[] = [];
+  const common = {
+    contextKind: 'child-collection-node' as const,
+    formId: context.formId ?? '',
+    locale: context.locale ?? '',
+    node: collection,
+    instance: snapshot,
+  };
+  const resolve = (
+    source: string,
+    member: 'label' | 'description' | 'hint' | 'tooltip',
+    rejectBlank = false,
+  ) =>
+    resolveText(
+      context,
+      source,
+      Object.freeze({ ...common, member }),
+      diagnostics,
+      collection.name,
+      snapshot.path,
+      rejectBlank,
+    );
+  const label = resolve(collection.label, 'label', true);
+  const description =
+    collection.description === undefined
+      ? undefined
+      : resolve(collection.description, 'description');
+  const hint =
+    collection.hint === undefined
+      ? undefined
+      : resolve(collection.hint, 'hint');
+  const tooltip =
+    collection.tooltip === undefined
+      ? undefined
+      : resolve(collection.tooltip, 'tooltip');
+  const identityError =
+    snapshot.identityState.kind === 'invalid'
+      ? resolveCollectionText(
+          context,
+          'Collection items have invalid identity.',
+          Object.freeze({
+            contextKind: 'child-collection',
+            formId: common.formId,
+            locale: common.locale,
+            collection,
+            instance: snapshot,
+            member: 'identity-error',
+          }),
+          diagnostics,
+          collection,
+          undefined,
+          true,
+          undefined,
+          snapshot.path,
+        )
+      : undefined;
+  const issueMessages = snapshot.issues.map((issue) =>
+    resolveIssue(
+      context,
+      common,
+      issue,
+      diagnostics,
+      collection.name,
+      snapshot.path,
+    ),
+  );
+  return Object.freeze({
+    texts: Object.freeze({
+      label,
+      ...(description === undefined ? {} : { description }),
+      ...(hint === undefined ? {} : { hint }),
+      ...(tooltip === undefined ? {} : { tooltip }),
+      ...(identityError === undefined ? {} : { identityError }),
+      issueMessages: Object.freeze(issueMessages),
+    }),
+    diagnostics: freezeDiagnostics(diagnostics),
+  });
+}
+
+export function projectChildItemText(
+  collection: ArrayNodeTemplate,
+  instance: ChildArrayRuntimeSnapshot,
+  item: ChildItemRuntimeSnapshot,
+  context: InternalReactHandleContext,
+): TextProjection<ItemTexts> {
+  const diagnostics: Diagnostic[] = [];
+  const common = {
+    contextKind: 'child-collection' as const,
+    formId: context.formId ?? '',
+    locale: context.locale ?? '',
+    collection,
+    instance,
+    item,
+  };
+  const resolve = (
+    source: string,
+    member:
+      'item-label' | 'remove-item' | 'move-item-earlier' | 'move-item-later',
+  ) =>
+    resolveCollectionText(
+      context,
+      source,
+      Object.freeze({ ...common, member }),
+      diagnostics,
+      collection,
+      item,
+      true,
+      undefined,
+      instance.path,
+    );
+  const position = item.index + 1;
+  const label = resolve(`Item ${position}`, 'item-label');
+  const remove = resolve(`Remove item ${position}`, 'remove-item');
+  const moveEarlier = resolve(
+    `Move item ${position} earlier`,
+    'move-item-earlier',
+  );
+  const moveLater = resolve(`Move item ${position} later`, 'move-item-later');
+  const issueMessages = item.issues.map((issue) =>
+    resolveCollectionText(
+      context,
+      issue.fallbackMessage ?? issue.code,
+      Object.freeze({ ...common, member: 'issue', issue }),
+      diagnostics,
+      collection,
+      item,
+      false,
+      issue.code,
+      instance.path,
+    ),
+  );
+  return Object.freeze({
+    texts: Object.freeze({
+      label,
+      remove,
+      moveEarlier,
+      moveLater,
+      issueMessages: Object.freeze(issueMessages),
+    }),
+    diagnostics: freezeDiagnostics(diagnostics),
+  });
+}
+
 export function projectPresentationLabel(
   presentation:
     | PresentationSectionDefinition<FormNodeDefinition | FormNodeTemplate>
@@ -387,10 +538,11 @@ function resolveCollectionText(
   source: string,
   resolutionContext: TextResolutionContext,
   diagnostics: Diagnostic[],
-  collection: ArrayNodeDefinition,
-  item: ItemRuntimeSnapshot | undefined,
+  collection: ArrayNodeDefinition | ArrayNodeTemplate,
+  item: ItemRuntimeSnapshot | ChildItemRuntimeSnapshot | undefined,
   rejectBlank: boolean,
   issueCode?: string,
+  childPath?: readonly (string | number)[],
 ): string {
   const failure = resolveFailure(
     adapter,
@@ -413,7 +565,7 @@ function resolveCollectionText(
         reason: failure.reason,
       },
       `Text resolution failed for collection "${collection.name}".`,
-      collection.path,
+      childPath ?? ('path' in collection ? collection.path : []),
     ),
   );
   return source;

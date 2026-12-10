@@ -7,6 +7,7 @@ import type {
   FormDefinition,
   FormOperation,
 } from './contracts.js';
+import { createDefinitionView } from './internal/definition-view.js';
 import { diagnostic } from './internal/diagnostics.js';
 import {
   collectCollectionFormDefinitionDefects,
@@ -14,6 +15,7 @@ import {
 } from './internal/nested-definition.js';
 import {
   canonicalDataPathKey,
+  copyOwnArray,
   copyStringDataPath,
   isOrdinaryObject,
   readOwnDataMember,
@@ -33,6 +35,12 @@ import {
 type ParsedExpectation =
   | { readonly kind: 'missing' }
   | { readonly kind: 'value'; readonly value: unknown };
+
+import {
+  applyChildCollectionOperation,
+  childCollectionOperationType,
+  operationTypeMember,
+} from './internal/child-collection-operation.js';
 
 interface ParsedOperation {
   readonly type: 'set-value' | 'remove-value';
@@ -89,7 +97,17 @@ function apply<TData extends object>(
   currentValue: Readonly<TData>,
   operation: FormOperation,
 ): ApplyOperationResult<TData> {
-  if (isCollectionOperation(operation)) {
+  const typeMember = operationTypeMember(operation);
+  const childType = childCollectionOperationType(operation, typeMember);
+  if (childType !== undefined) {
+    return applyChildCollectionOperation(
+      definition,
+      currentValue,
+      operation,
+      childType,
+    );
+  }
+  if (isCollectionOperation(operation, typeMember)) {
     return applyCollectionOperation(definition, currentValue, operation);
   }
   const targetDiagnostic = validateTarget(currentValue);
@@ -105,7 +123,18 @@ function apply<TData extends object>(
   const parsedOperation = parsed.operation;
   let managedField: ManagedField | undefined;
   if (definition !== undefined) {
-    const validated = validateDefinition(definition, parsedOperation.path);
+    let validated: ReturnType<typeof validateDefinition>;
+    try {
+      const view = createDefinitionView(definition);
+      validated = validateDefinition(view.definition, parsedOperation.path);
+    } catch {
+      return failure(currentValue, [
+        nestedFormDiagnostic(
+          { reason: 'inspection-failed' },
+          parsedOperation.path,
+        ),
+      ]);
+    }
     if (
       validated.diagnostics.length > 0 ||
       validated.definition === undefined
@@ -846,7 +875,9 @@ function collectAlternativeOwners(
       }
       discriminatorValues.push(value.value);
       alternativeChildren.push(
-        names.value.filter((name): name is string => typeof name === 'string'),
+        copyOwnArray(names.value).filter(
+          (name): name is string => typeof name === 'string',
+        ),
       );
     }
     for (
@@ -931,6 +962,12 @@ function nestedFormDiagnostic(
       ...(defect.firstTemplateIndexPath === undefined
         ? {}
         : { firstTemplateIndexPath: [...defect.firstTemplateIndexPath] }),
+      ...(defect.childTemplateIndexPath === undefined
+        ? {}
+        : { childTemplateIndexPath: [...defect.childTemplateIndexPath] }),
+      ...(defect.childRelativePath === undefined
+        ? {}
+        : { childRelativePath: [...defect.childRelativePath] }),
       ...(defect.fieldIndex === undefined
         ? {}
         : { fieldIndex: defect.fieldIndex }),

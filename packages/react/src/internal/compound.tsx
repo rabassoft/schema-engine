@@ -12,6 +12,8 @@ import {
 } from 'react';
 import type {
   ArrayRuntimeSnapshot,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
   ItemRuntimeSnapshot,
   ObjectRuntimeSnapshot,
   DiscriminatedObjectRuntimeSnapshot,
@@ -88,7 +90,7 @@ export function ObjectHost({
 }
 
 export interface ProjectedItem {
-  readonly snapshot: ItemRuntimeSnapshot;
+  readonly snapshot: ItemRuntimeSnapshot | ChildItemRuntimeSnapshot;
   readonly texts: ItemTexts;
   readonly content: readonly ReactElement[];
   readonly remove: () => void;
@@ -108,12 +110,14 @@ export function CollectionHost({
 }: {
   readonly formId: string;
   readonly ownerKey: string;
-  readonly snapshot: ArrayRuntimeSnapshot;
+  readonly snapshot: ArrayRuntimeSnapshot | ChildArrayRuntimeSnapshot;
   readonly texts: CollectionTexts;
   readonly items: readonly ProjectedItem[];
   readonly focusBeforeUpdate?: {
+    readonly collection: HTMLElement;
     readonly itemKey: string;
     readonly id: string;
+    readonly element: HTMLElement;
   };
 }): ReactElement {
   const legend = useRef<HTMLLegendElement>(null);
@@ -124,13 +128,36 @@ export function CollectionHost({
     const previous = priorItems.current;
     priorItems.current = items;
     const focused = focusBeforeUpdate;
-    if (focused === undefined) return;
+    if (focused === undefined || focused.collection !== host.current) return;
     const previousIndex = previous.findIndex(
       (item) => item.snapshot.key === focused.itemKey,
     );
     if (previousIndex < 0) return;
     if (items.some((item) => item.snapshot.key === focused.itemKey)) {
-      document.getElementById(focused.id)?.focus();
+      const itemOwner = [
+        ...(host.current?.querySelectorAll<HTMLElement>(
+          '[data-schema-item-key]',
+        ) ?? []),
+      ].find(
+        (candidate) => candidate.dataset['schemaItemKey'] === focused.itemKey,
+      );
+      if (
+        itemOwner?.contains(document.activeElement) &&
+        document.activeElement !== focused.element
+      )
+        return;
+      const restored = focused.element.isConnected
+        ? focused.element
+        : focused.id === ''
+          ? undefined
+          : document.getElementById(focused.id);
+      restored?.focus();
+      if (document.activeElement === restored) return;
+      const fallback =
+        itemOwner?.querySelector<HTMLElement>(
+          ':scope > div > button[id$="--move-earlier"]:not(:disabled), :scope > div > button[id$="--move-later"]:not(:disabled)',
+        ) ?? itemOwner?.querySelector<HTMLElement>(':scope > legend');
+      fallback?.focus();
       return;
     }
     const target = items[previousIndex] ?? items[previousIndex - 1];
@@ -155,6 +182,9 @@ export function CollectionHost({
     'fieldset',
     {
       ref: host,
+      ...(snapshot.nodeKind === 'child-array'
+        ? { id: semanticId(formId, ownerKey, 'group') }
+        : {}),
       'data-schema-collection-key': ownerKey,
       'aria-describedby': describedBy(
         ids,
@@ -188,11 +218,13 @@ function ItemHost({
   readonly item: ProjectedItem;
 }): ReactElement {
   const ownerKey = item.snapshot.key;
-  const labelId = semanticId(formId, ownerKey, 'label');
+  const child = item.snapshot.nodeKind === 'child-item';
+  const labelId = semanticId(formId, ownerKey, child ? 'legend' : 'label');
   const issuesId = semanticId(formId, ownerKey, 'issues');
   return createElement(
     'fieldset',
     {
+      ...(child ? { id: semanticId(formId, ownerKey, 'group') } : {}),
       'data-schema-item-key': item.snapshot.key,
       'aria-invalid': item.snapshot.valid ? undefined : true,
       'aria-describedby':
@@ -206,7 +238,11 @@ function ItemHost({
       null,
       createElement(
         'button',
-        { type: 'button', onClick: item.remove },
+        {
+          type: 'button',
+          onClick: item.remove,
+          ...(child ? { id: semanticId(formId, ownerKey, 'remove') } : {}),
+        },
         item.texts.remove,
       ),
       createElement(
@@ -215,6 +251,9 @@ function ItemHost({
           type: 'button',
           disabled: !item.canMoveEarlier,
           onClick: item.moveEarlier,
+          ...(child
+            ? { id: semanticId(formId, ownerKey, 'move-earlier') }
+            : {}),
         },
         item.texts.moveEarlier,
       ),
@@ -224,6 +263,7 @@ function ItemHost({
           type: 'button',
           disabled: !item.canMoveLater,
           onClick: item.moveLater,
+          ...(child ? { id: semanticId(formId, ownerKey, 'move-later') } : {}),
         },
         item.texts.moveLater,
       ),
@@ -240,13 +280,14 @@ export function SectionHost({
   ownerKey,
   label,
   children,
+  childOwner,
 }: PresentationHostProps): ReactElement {
   return createElement(
     'fieldset',
     null,
     createElement(
       'legend',
-      { id: semanticId(formId, ownerKey, 'label') },
+      { id: semanticId(formId, ownerKey, childOwner ? 'legend' : 'label') },
       label,
     ),
     ...children,
@@ -258,6 +299,7 @@ interface PresentationHostProps {
   readonly ownerKey: string;
   readonly label: string;
   readonly children: readonly ReactElement[];
+  readonly childOwner?: boolean;
 }
 
 export interface PresentationPanel {
@@ -271,11 +313,13 @@ export function TabsHost({
   ownerKey,
   label,
   panels,
+  childOwner,
 }: {
   readonly formId: string;
   readonly ownerKey: string;
   readonly label: string;
   readonly panels: readonly PresentationPanel[];
+  readonly childOwner?: boolean;
 }): ReactElement {
   const [active, setActive] = useState(0);
   const select = (index: number) => {
@@ -304,7 +348,7 @@ export function TabsHost({
       'div',
       {
         role: 'tablist',
-        id: semanticId(formId, ownerKey, 'tab'),
+        id: semanticId(formId, ownerKey, childOwner ? 'tablist' : 'tab'),
         'aria-label': label,
       },
       ...panels.map((panel, index) =>
@@ -316,7 +360,11 @@ export function TabsHost({
             role: 'tab',
             id: semanticId(formId, panel.key, 'tab'),
             'aria-selected': active === index,
-            'aria-controls': semanticId(formId, panel.key, 'panel'),
+            'aria-controls': semanticId(
+              formId,
+              panel.key,
+              childOwner ? 'tabpanel' : 'panel',
+            ),
             tabIndex: active === index ? 0 : -1,
             onClick: () => select(index),
             onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) =>
@@ -332,7 +380,7 @@ export function TabsHost({
         {
           key: panel.key,
           role: 'tabpanel',
-          id: semanticId(formId, panel.key, 'panel'),
+          id: semanticId(formId, panel.key, childOwner ? 'tabpanel' : 'panel'),
           'aria-labelledby': semanticId(formId, panel.key, 'tab'),
           hidden: active !== index,
           inert: active !== index,
@@ -348,19 +396,29 @@ export function AccordionHost({
   ownerKey,
   label,
   panels,
+  childOwner,
 }: {
   readonly formId: string;
   readonly ownerKey: string;
   readonly label: string;
   readonly panels: readonly PresentationPanel[];
+  readonly childOwner?: boolean;
 }): ReactElement {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
   const toggle = (panel: PresentationPanel) => {
     const open = expanded.has(panel.key);
-    const triggerId = semanticId(formId, panel.key, 'accordion');
-    const regionId = semanticId(formId, panel.key, 'panel');
+    const triggerId = semanticId(
+      formId,
+      panel.key,
+      childOwner ? 'trigger' : 'accordion',
+    );
+    const regionId = semanticId(
+      formId,
+      panel.key,
+      childOwner ? 'region' : 'panel',
+    );
     if (open) {
       const region = document.getElementById(regionId);
       if (region?.contains(document.activeElement))
@@ -380,8 +438,16 @@ export function AccordionHost({
     },
     ...panels.flatMap((panel) => {
       const open = expanded.has(panel.key);
-      const triggerId = semanticId(formId, panel.key, 'accordion');
-      const regionId = semanticId(formId, panel.key, 'panel');
+      const triggerId = semanticId(
+        formId,
+        panel.key,
+        childOwner ? 'trigger' : 'accordion',
+      );
+      const regionId = semanticId(
+        formId,
+        panel.key,
+        childOwner ? 'region' : 'panel',
+      );
       return [
         createElement(
           'button',
@@ -423,20 +489,31 @@ export function GridHost({
   ownerKey,
   label,
   items,
+  childOwner,
 }: {
   readonly formId: string;
   readonly ownerKey: string;
   readonly label: string;
   readonly items: readonly GridItem[];
+  readonly childOwner?: boolean;
 }): ReactElement {
   return createElement(
     'div',
     {
       role: 'group',
-      id: semanticId(formId, ownerKey, 'panel'),
+      id: semanticId(formId, ownerKey, childOwner ? 'grid' : 'panel'),
       'aria-label': label,
     },
-    ...items.map((item) => createElement('div', { key: item.key }, item.child)),
+    ...items.map((item) =>
+      createElement(
+        'div',
+        {
+          key: item.key,
+          ...(childOwner ? { id: semanticId(formId, item.key, 'cell') } : {}),
+        },
+        item.child,
+      ),
+    ),
   );
 }
 

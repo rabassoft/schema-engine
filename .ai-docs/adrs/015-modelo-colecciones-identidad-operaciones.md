@@ -1118,3 +1118,9 @@ findings and no documentation conflict. Ricard explicitly accepted revision 4
 on 14 July 2026. Acceptance unblocks correction of F-007 and another complete
 SPEC-003 review only; it does not accept the SPEC or authorize PLAN-010 or
 implementation.
+
+## 10. Accepted bounded PLAN-040 extension
+
+The accepted [core delta](../plans/040-core-delta.md), [projection delta](../plans/040-projection-delta.md) and [scope/baseline delta](../plans/040-baseline-scope-delta.md) define the separated child lineage and operation model, replacing the item-array prohibition only for one further homogeneous, application-identified object collection depth. Multiple child templates are permitted. M10 serialized shapes and identity lifetime remain valid; third levels, cross-parent moves, generated IDs and other deferred shapes remain excluded.
+
+The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.

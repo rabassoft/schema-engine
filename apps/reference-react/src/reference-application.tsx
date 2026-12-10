@@ -189,6 +189,11 @@ export function ReferenceApplication(): ReactElement {
   const [copyStatus, setCopyStatus] = useState('');
   const [memberId, setMemberId] = useState('new-member');
   const [memberName, setMemberName] = useState('New member');
+  const [sectionId, setSectionId] = useState('new-section');
+  const [sectionName, setSectionName] = useState('New section');
+  const [parentSectionId, setParentSectionId] = useState('alpha');
+  const [fieldId, setFieldId] = useState('new-field');
+  const [fieldLabel, setFieldLabel] = useState('New field');
   const nextSequence = useRef(1);
   const handleRef = useRef<ReactFormHandle<object> | undefined>(undefined);
   const activeRevision = useRef(session.revision);
@@ -570,6 +575,40 @@ export function ReferenceApplication(): ReactElement {
     );
   }
 
+  function requestSectionInsert(): void {
+    const id = sectionId.trim();
+    const name = sectionName.trim();
+    if (!id || !name) return;
+    recordAction(
+      form.actions.requestInsertItem(
+        ['sections'],
+        id,
+        { id, name, fields: [] },
+        { kind: 'end' },
+      ),
+    );
+  }
+
+  function requestFieldInsert(): void {
+    const parentItemId = parentSectionId.trim();
+    const id = fieldId.trim();
+    const label = fieldLabel.trim();
+    if (!parentItemId || !id || !label) return;
+    recordAction(
+      form.actions.requestInsertChildItem(
+        {
+          kind: 'child-collection',
+          parentCollectionPath: ['sections'],
+          parentItemId,
+          relativePath: ['fields'],
+        },
+        id,
+        { id, label, help: '' },
+        { kind: 'end' },
+      ),
+    );
+  }
+
   function moveFirstTeamMemberLater(): void {
     const [first, second] = readTeamMembers(session.value);
     if (first === undefined || second === undefined) return;
@@ -765,6 +804,67 @@ export function ReferenceApplication(): ReactElement {
                 </button>
                 <button type="button" onClick={removeLastTeamMember}>
                   Remove last member
+                </button>
+              </fieldset>
+            ) : null}
+
+            {session.scenario.id === 'identified-sections' ? (
+              <fieldset className="special-controls">
+                <legend>Section and field controls</legend>
+                <div className="field-row">
+                  <label>
+                    New section ID
+                    <input
+                      value={sectionId}
+                      onChange={(event) =>
+                        setSectionId(event.currentTarget.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    New section name
+                    <input
+                      value={sectionName}
+                      onChange={(event) =>
+                        setSectionName(event.currentTarget.value)
+                      }
+                    />
+                  </label>
+                </div>
+                <button type="button" onClick={requestSectionInsert}>
+                  Insert section
+                </button>
+                <div className="field-row">
+                  <label>
+                    Parent section ID
+                    <input
+                      value={parentSectionId}
+                      onChange={(event) =>
+                        setParentSectionId(event.currentTarget.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    New field ID
+                    <input
+                      value={fieldId}
+                      onChange={(event) =>
+                        setFieldId(event.currentTarget.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    New field label
+                    <input
+                      value={fieldLabel}
+                      onChange={(event) =>
+                        setFieldLabel(event.currentTarget.value)
+                      }
+                    />
+                  </label>
+                </div>
+                <button type="button" onClick={requestFieldInsert}>
+                  Insert field
                 </button>
               </fieldset>
             ) : null}

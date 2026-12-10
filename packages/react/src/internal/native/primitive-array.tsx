@@ -12,6 +12,7 @@ import {
 } from 'react';
 import type { ReactFieldRendererProps } from '../../contracts.js';
 import {
+  isChildFieldSnapshot,
   describedBy,
   fieldDisabled,
   fieldIds,
@@ -48,7 +49,11 @@ function display(item: Item): string {
 export function NativePrimitiveArrayRenderer(
   props: ReactFieldRendererProps,
 ): ReactElement {
-  const ids = fieldIds(props.formId, props.snapshot.key);
+  const ids = fieldIds(
+    props.formId,
+    props.snapshot.key,
+    isChildFieldSnapshot(props.snapshot),
+  );
   const presence = props.snapshot.presence;
   const value = presence.kind === 'value' ? presence.value : undefined;
   if (props.field.kind !== 'primitive-array')

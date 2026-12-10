@@ -3,6 +3,7 @@
 
 import type {
   ArrayNodeDefinition,
+  ArrayNodeTemplate,
   BooleanFieldDefinition,
   CompileFormDefinitionInput,
   CompileFormResult,
@@ -176,6 +177,7 @@ interface ArrayCandidate {
   readonly identityProperty?: string;
   readonly policyIndex?: number;
   readonly children: NodeCandidate[];
+  readonly templatePath?: readonly string[];
 }
 
 type NodeCandidate =
@@ -318,6 +320,7 @@ type ParsedNodeUi = ParsedFieldUi | ParsedObjectUi | ParsedArrayUi;
 interface ParsedCollectionPolicy {
   readonly index: number;
   readonly path: readonly string[];
+  readonly childRelativePath?: readonly string[];
   readonly itemIdentityProperty: string;
 }
 
@@ -325,6 +328,7 @@ interface ParsedCollectionPolicies {
   readonly valid: boolean;
   readonly policies: readonly ParsedCollectionPolicy[];
   readonly byPath: ReadonlyMap<string, ParsedCollectionPolicy>;
+  readonly byChild: ReadonlyMap<string, ParsedCollectionPolicy>;
 }
 
 interface ReferenceContext {
@@ -554,7 +558,14 @@ export function compileFormDefinition(
             code: 'UNUSED_COLLECTION_POLICY',
             severity: 'error',
             source: 'schema',
-            parameters: { policyIndex: policy.index, arrayPath: policy.path },
+            parameters:
+              policy.childRelativePath === undefined
+                ? { policyIndex: policy.index, arrayPath: policy.path }
+                : {
+                    policyIndex: policy.index,
+                    parentCollectionPath: policy.path,
+                    relativePath: policy.childRelativePath,
+                  },
             fallbackMessage:
               'Collection policy does not target a supported array.',
           }),
@@ -705,7 +716,7 @@ export function inspectDefaultCandidateSchema(
       root.requiredNames,
       diagnostics,
       schema,
-      { valid: true, policies: [], byPath: new Map() },
+      { valid: true, policies: [], byPath: new Map(), byChild: new Map() },
       new Set(),
       referenceContext,
       reducedRoot?.propertySources,
@@ -740,137 +751,288 @@ function inspectCollectionPolicies(
   input: Record<string, unknown>,
   diagnostics: Diagnostic[],
 ): ParsedCollectionPolicies {
-  const member = ownDataValue(input, 'collectionPolicies');
-  if (!member.present) {
-    return { valid: true, policies: [], byPath: new Map() };
-  }
-  if (member.accessor || !Array.isArray(member.value)) {
-    diagnostics.push(
-      invalidCollectionPolicy({
-        reason: 'policies-not-array',
-        expected: 'array',
-        ...(member.accessor ? {} : { actualType: actualType(member.value) }),
-      }),
-    );
-    return { valid: false, policies: [], byPath: new Map() };
-  }
-
-  const policies: ParsedCollectionPolicy[] = [];
-  const byPath = new Map<string, ParsedCollectionPolicy>();
-  for (let index = 0; index < member.value.length; index += 1) {
-    const entry = ownDataValue(member.value, index);
-    if (!entry.present) {
-      diagnostics.push(
-        invalidCollectionPolicy({
-          reason: 'sparse-policy',
-          policyIndex: index,
-          expected: 'collection policy object',
-        }),
-      );
-      return { valid: false, policies: [], byPath: new Map() };
+  let inspection: { member: string; expected: string; policyIndex?: number } = {
+    member: 'collectionPolicies',
+    expected: 'array',
+  };
+  try {
+    const member = ownDataValue(input, 'collectionPolicies');
+    if (!member.present) {
+      return {
+        valid: true,
+        policies: [],
+        byPath: new Map(),
+        byChild: new Map(),
+      };
     }
-    if (entry.accessor) {
+    if (member.accessor || !Array.isArray(member.value)) {
       diagnostics.push(
         invalidCollectionPolicy({
-          reason: 'policy-index-accessor',
-          policyIndex: index,
-          expected: 'collection policy object',
+          reason: 'policies-not-array',
+          expected: 'array',
+          ...(member.accessor ? {} : { actualType: actualType(member.value) }),
         }),
       );
-      return { valid: false, policies: [], byPath: new Map() };
-    }
-    if (!isOrdinaryRecord(entry.value)) {
-      diagnostics.push(
-        invalidCollectionPolicy({
-          reason: 'policy-not-object',
-          policyIndex: index,
-          expected: 'collection policy object',
-          actualType: actualType(entry.value),
-        }),
-      );
-      return { valid: false, policies: [], byPath: new Map() };
+      return {
+        valid: false,
+        policies: [],
+        byPath: new Map(),
+        byChild: new Map(),
+      };
     }
 
-    const pathMember = ownDataValue(entry.value, 'path');
-    const path = inspectPolicyPath(pathMember);
-    if (path === undefined) {
-      diagnostics.push(
-        invalidCollectionPolicy({
-          reason: !pathMember.present
-            ? 'member-missing'
-            : pathMember.accessor
-              ? 'member-accessor'
-              : 'invalid-path',
-          policyIndex: index,
-          member: 'path',
-          expected: 'non-empty string-only path',
-          ...(!pathMember.present || pathMember.accessor
-            ? {}
-            : { actualType: actualType(pathMember.value) }),
-        }),
-      );
-      return { valid: false, policies: [], byPath: new Map() };
-    }
-
-    const identityMember = ownDataValue(entry.value, 'itemIdentityProperty');
+    const policies: ParsedCollectionPolicy[] = [];
+    const byPath = new Map<string, ParsedCollectionPolicy>();
+    const byChild = new Map<string, ParsedCollectionPolicy>();
+    const policyLength = ownDataValue(member.value, 'length');
     if (
-      !identityMember.present ||
-      identityMember.accessor ||
-      typeof identityMember.value !== 'string'
+      !policyLength.present ||
+      policyLength.accessor ||
+      typeof policyLength.value !== 'number' ||
+      !Number.isSafeInteger(policyLength.value) ||
+      policyLength.value < 0
     ) {
       diagnostics.push(
         invalidCollectionPolicy({
-          reason: !identityMember.present
-            ? 'member-missing'
-            : identityMember.accessor
-              ? 'member-accessor'
-              : 'invalid-identity-property',
-          policyIndex: index,
-          member: 'itemIdentityProperty',
-          expected: 'string',
-          ...(!identityMember.present || identityMember.accessor
-            ? {}
-            : { actualType: actualType(identityMember.value) }),
+          reason: 'policies-not-array',
+          expected: 'array',
         }),
       );
-      return { valid: false, policies: [], byPath: new Map() };
+      return {
+        valid: false,
+        policies: [],
+        byPath: new Map(),
+        byChild: new Map(),
+      };
     }
+    for (let index = 0; index < policyLength.value; index += 1) {
+      inspection = {
+        member: 'policy',
+        expected: 'collection policy object',
+        policyIndex: index,
+      };
+      const entry = ownDataValue(member.value, index);
+      if (!entry.present) {
+        diagnostics.push(
+          invalidCollectionPolicy({
+            reason: 'sparse-policy',
+            policyIndex: index,
+            expected: 'collection policy object',
+          }),
+        );
+        return {
+          valid: false,
+          policies: [],
+          byPath: new Map(),
+          byChild: new Map(),
+        };
+      }
+      if (entry.accessor) {
+        diagnostics.push(
+          invalidCollectionPolicy({
+            reason: 'policy-index-accessor',
+            policyIndex: index,
+            expected: 'collection policy object',
+          }),
+        );
+        return {
+          valid: false,
+          policies: [],
+          byPath: new Map(),
+          byChild: new Map(),
+        };
+      }
+      if (!isOrdinaryRecord(entry.value)) {
+        diagnostics.push(
+          invalidCollectionPolicy({
+            reason: 'policy-not-object',
+            policyIndex: index,
+            expected: 'collection policy object',
+            actualType: actualType(entry.value),
+          }),
+        );
+        return {
+          valid: false,
+          policies: [],
+          byPath: new Map(),
+          byChild: new Map(),
+        };
+      }
 
-    const key = JSON.stringify(path);
-    const first = byPath.get(key);
-    if (first !== undefined) {
-      diagnostics.push(
-        invalidCollectionPolicy({
-          reason: 'duplicate-array-path',
+      const pathMember = ownDataValue(entry.value, 'path');
+      const kindMember = pathMember.present
+        ? undefined
+        : ownDataValue(entry.value, 'kind');
+      const isChild =
+        kindMember !== undefined &&
+        kindMember.present &&
+        !kindMember.accessor &&
+        kindMember.value === 'child';
+      inspection = {
+        member: isChild ? 'parentCollectionPath' : 'path',
+        expected: 'non-empty string-only path',
+        policyIndex: index,
+      };
+      const actualPathMember = isChild
+        ? ownDataValue(entry.value, 'parentCollectionPath')
+        : pathMember;
+      const path = inspectPolicyPath(actualPathMember);
+      if (path === undefined) {
+        diagnostics.push(
+          invalidCollectionPolicy({
+            reason: !actualPathMember.present
+              ? 'member-missing'
+              : actualPathMember.accessor
+                ? 'member-accessor'
+                : 'invalid-path',
+            policyIndex: index,
+            member: isChild ? 'parentCollectionPath' : 'path',
+            expected: 'non-empty string-only path',
+            ...(!actualPathMember.present || actualPathMember.accessor
+              ? {}
+              : { actualType: actualType(actualPathMember.value) }),
+          }),
+        );
+        return {
+          valid: false,
+          policies: [],
+          byPath: new Map(),
+          byChild: new Map(),
+        };
+      }
+
+      if (isChild)
+        inspection = {
+          member: 'relativePath',
+          expected: 'non-empty string-only relative path',
           policyIndex: index,
-          expected: 'non-empty string-only path',
-          firstPolicyIndex: first.index,
-        }),
-      );
-      return { valid: false, policies: [], byPath: new Map() };
+        };
+      const relativeMember = isChild
+        ? ownDataValue(entry.value, 'relativePath')
+        : undefined;
+      const childRelativePath =
+        relativeMember === undefined
+          ? undefined
+          : inspectPolicyPath(relativeMember);
+      if (relativeMember !== undefined && childRelativePath === undefined) {
+        diagnostics.push(
+          invalidCollectionPolicy({
+            reason: !relativeMember.present
+              ? 'member-missing'
+              : relativeMember.accessor
+                ? 'member-accessor'
+                : 'invalid-path',
+            policyIndex: index,
+            member: 'relativePath',
+            expected: 'non-empty string-only relative path',
+            ...(!relativeMember.present || relativeMember.accessor
+              ? {}
+              : { actualType: actualType(relativeMember.value) }),
+          }),
+        );
+        return {
+          valid: false,
+          policies: [],
+          byPath: new Map(),
+          byChild: new Map(),
+        };
+      }
+
+      inspection = {
+        member: 'itemIdentityProperty',
+        expected: 'string',
+        policyIndex: index,
+      };
+      const identityMember = ownDataValue(entry.value, 'itemIdentityProperty');
+      if (
+        !identityMember.present ||
+        identityMember.accessor ||
+        typeof identityMember.value !== 'string'
+      ) {
+        diagnostics.push(
+          invalidCollectionPolicy({
+            reason: !identityMember.present
+              ? 'member-missing'
+              : identityMember.accessor
+                ? 'member-accessor'
+                : 'invalid-identity-property',
+            policyIndex: index,
+            member: 'itemIdentityProperty',
+            expected: 'string',
+            ...(!identityMember.present || identityMember.accessor
+              ? {}
+              : { actualType: actualType(identityMember.value) }),
+          }),
+        );
+        return {
+          valid: false,
+          policies: [],
+          byPath: new Map(),
+          byChild: new Map(),
+        };
+      }
+
+      const key = JSON.stringify(isChild ? [path, childRelativePath] : path);
+      const first = (isChild ? byChild : byPath).get(key);
+      if (first !== undefined) {
+        diagnostics.push(
+          invalidCollectionPolicy({
+            reason: 'duplicate-array-path',
+            policyIndex: index,
+            expected: 'non-empty string-only path',
+            firstPolicyIndex: first.index,
+          }),
+        );
+        return {
+          valid: false,
+          policies: [],
+          byPath: new Map(),
+          byChild: new Map(),
+        };
+      }
+      const policy = Object.freeze({
+        index,
+        path,
+        ...(childRelativePath === undefined ? {} : { childRelativePath }),
+        itemIdentityProperty: identityMember.value,
+      });
+      policies.push(policy);
+      (isChild ? byChild : byPath).set(key, policy);
     }
-    const policy = Object.freeze({
-      index,
-      path,
-      itemIdentityProperty: identityMember.value,
-    });
-    policies.push(policy);
-    byPath.set(key, policy);
+    return {
+      valid: true,
+      policies: Object.freeze(policies),
+      byPath,
+      byChild,
+    };
+  } catch {
+    diagnostics.push(
+      invalidCollectionPolicy({ reason: 'inspection-failed', ...inspection }),
+    );
+    return {
+      valid: false,
+      policies: [],
+      byPath: new Map(),
+      byChild: new Map(),
+    };
   }
-  return {
-    valid: true,
-    policies: Object.freeze(policies),
-    byPath,
-  };
 }
 
 function inspectPolicyPath(member: OwnValue): readonly string[] | undefined {
   if (!member.present || member.accessor || !Array.isArray(member.value)) {
     return undefined;
   }
-  if (member.value.length === 0) return undefined;
+  const length = ownDataValue(member.value, 'length');
+  if (
+    !length.present ||
+    length.accessor ||
+    typeof length.value !== 'number' ||
+    !Number.isSafeInteger(length.value) ||
+    length.value <= 0
+  )
+    return undefined;
   const path: string[] = [];
-  for (let index = 0; index < member.value.length; index += 1) {
+  for (let index = 0; index < length.value; index += 1) {
     const segment = ownDataValue(member.value, index);
     if (
       !segment.present ||
@@ -2090,6 +2252,17 @@ function inspectRootKeyword(
   }
 }
 
+function descriptorArrayLength(value: readonly unknown[]): number {
+  const length = ownDataValue(value, 'length');
+  return length.present &&
+    !length.accessor &&
+    typeof length.value === 'number' &&
+    Number.isSafeInteger(length.value) &&
+    length.value >= 0
+    ? length.value
+    : 0;
+}
+
 function inspectRequired(
   value: unknown,
   entries: RequiredEntry[],
@@ -2105,7 +2278,7 @@ function inspectRequired(
     return;
   }
 
-  for (let index = 0; index < value.length; index += 1) {
+  for (let index = 0; index < descriptorArrayLength(value); index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, index);
     const entry: unknown =
       descriptor !== undefined && 'value' in descriptor
@@ -2164,7 +2337,7 @@ function inspectRequiredAtPath(
     );
     return;
   }
-  for (let index = 0; index < value.length; index += 1) {
+  for (let index = 0; index < descriptorArrayLength(value); index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, index);
     const entry: unknown =
       descriptor !== undefined && 'value' in descriptor
@@ -4048,6 +4221,7 @@ function inspectArrayCandidate(
   referenceContext: ReferenceContext,
   referenceChain: ReferenceChain,
   suppressDependentPolicyDiagnostics: boolean,
+  childRelativePath?: readonly string[],
 ): ArrayCandidate | FieldCandidate | undefined {
   const directItems = ownDataValue(schema, 'items');
   if (
@@ -4127,7 +4301,11 @@ function inspectArrayCandidate(
   let schemaTitle: string | undefined;
   let schemaDescription: string | undefined;
   const policy = collectionPolicies.valid
-    ? collectionPolicies.byPath.get(JSON.stringify(dataPath))
+    ? childRelativePath === undefined
+      ? collectionPolicies.byPath.get(JSON.stringify(dataPath))
+      : collectionPolicies.byChild.get(
+          JSON.stringify([dataPath, childRelativePath]),
+        )
     : undefined;
   if (policy !== undefined) usedPolicyIndices.add(policy.index);
   const suppressUnclassifiedUnique =
@@ -4404,6 +4582,9 @@ function inspectArrayCandidate(
       referenceContext,
       resolvedItems.referenceChain,
       item.propertySources,
+      collectionPolicies,
+      usedPolicyIndices,
+      childRelativePath,
     );
     if (firstItemsPath === undefined)
       active.delete(itemSchema as Record<string, unknown>);
@@ -4425,7 +4606,13 @@ function inspectArrayCandidate(
           severity: 'error',
           source: 'schema',
           dataPath,
-          parameters: { arrayPath: [...dataPath] },
+          parameters:
+            childRelativePath === undefined
+              ? { arrayPath: [...dataPath] }
+              : {
+                  parentCollectionPath: [...dataPath],
+                  relativePath: [...childRelativePath],
+                },
           fallbackMessage: 'Collection policy is required.',
         }),
       );
@@ -4478,6 +4665,9 @@ function inspectArrayCandidate(
     ...(schemaDescription === undefined ? {} : { schemaDescription }),
     dataPath,
     documentPath,
+    ...(childRelativePath === undefined
+      ? {}
+      : { templatePath: childRelativePath }),
     ...(policy === undefined
       ? {}
       : {
@@ -5078,6 +5268,9 @@ function inspectItemTemplateChildren(
   referenceContext: ReferenceContext,
   inheritedReferenceChain: ReferenceChain,
   rootPropertySources?: ReadonlyMap<string, CompositionPropertySource>,
+  collectionPolicies?: ParsedCollectionPolicies,
+  usedPolicyIndices?: Set<number>,
+  childCollectionPath?: readonly string[],
 ): boolean {
   type Frame =
     | {
@@ -5364,6 +5557,68 @@ function inspectItemTemplateChildren(
       continue;
     }
     if (rawType === 'array') {
+      const itemsMember = ownDataValue(schema, 'items');
+      const itemType =
+        itemsMember.present &&
+        !itemsMember.accessor &&
+        isOrdinaryRecord(itemsMember.value)
+          ? ownDataValue(itemsMember.value, 'type')
+          : undefined;
+      const matchedChildPolicy =
+        collectionPolicies?.byChild.has(
+          JSON.stringify([arrayPath, frame.templatePath]),
+        ) ?? false;
+      const hasObjectItem =
+        itemType?.present && !itemType.accessor && itemType.value === 'object';
+      const knownPrimitive =
+        itemType?.present &&
+        !itemType.accessor &&
+        typeof itemType.value === 'string' &&
+        ['string', 'number', 'integer', 'boolean', 'null', 'array'].includes(
+          itemType.value,
+        );
+      if (
+        childCollectionPath === undefined &&
+        collectionPolicies !== undefined &&
+        usedPolicyIndices !== undefined &&
+        (hasObjectItem || (matchedChildPolicy && !knownPrimitive))
+      ) {
+        const candidate = inspectArrayCandidate(
+          frame.name,
+          schema,
+          frame.required,
+          arrayPath,
+          resolvedDocumentPath,
+          diagnostics,
+          active,
+          collectionPolicies,
+          usedPolicyIndices,
+          referenceContext,
+          resolved.referenceChain,
+          false,
+          frame.templatePath,
+        );
+        if (candidate !== undefined && candidate.type === 'array')
+          frame.output.push(candidate);
+        for (let i = start; i < diagnostics.length; i += 1) {
+          const d = diagnostics[i];
+          if (d === undefined) continue;
+          const original = d.parameters.templatePath;
+          diagnostics[i] = {
+            ...d,
+            parameters: {
+              ...d.parameters,
+              templatePath: [...frame.templatePath],
+              ...(Array.isArray(original)
+                ? { childTemplatePath: original }
+                : {}),
+            },
+          };
+        }
+        addReferenceChainToRange(diagnostics, start, resolved.referenceChain);
+        releaseReferenceTargets(referenceContext, resolved.activatedTargets);
+        continue;
+      }
       diagnostics.push(
         withTemplatePath(
           diagnostic({
@@ -6461,7 +6716,7 @@ function inspectStringEnum(
     return { kind: 'schema-blocked' };
   }
 
-  if (value.length === 0) {
+  if (descriptorArrayLength(value) === 0) {
     diagnostics.push(
       invalidSchemaKeywordValue(
         'enum',
@@ -6481,7 +6736,7 @@ function inspectStringEnum(
   let blocked = false;
   let hasNull = false;
 
-  for (let index = 0; index < value.length; index += 1) {
+  for (let index = 0; index < descriptorArrayLength(value); index += 1) {
     const entryPath = [...documentPath, index] as const;
     const entryDescriptor = Object.getOwnPropertyDescriptor(value, index);
 
@@ -6678,7 +6933,7 @@ function inspectRootWizard(
 
   const entries = presentation.value;
   let wizardIndex: number | undefined;
-  for (let index = 0; index < entries.length; index += 1) {
+  for (let index = 0; index < descriptorArrayLength(entries); index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(entries, String(index));
     if (descriptor === undefined || !('value' in descriptor)) continue;
     const value: unknown = descriptor.value;
@@ -6695,7 +6950,7 @@ function inspectRootWizard(
   if (wizardIndex === undefined) return { handled: false };
 
   const rootPath = ['presentation'] as const;
-  if (entries.length !== 1 || wizardIndex !== 0) {
+  if (descriptorArrayLength(entries) !== 1 || wizardIndex !== 0) {
     diagnostics.push(
       invalidUiPresentation('wizard-not-sole-root', rootPath, {
         ownerKind: 'wizard',
@@ -6768,7 +7023,7 @@ function inspectRootWizard(
   if (
     steps.kind !== 'value' ||
     !Array.isArray(steps.value) ||
-    steps.value.length < 2
+    descriptorArrayLength(steps.value) < 2
   ) {
     invalid = true;
     diagnostics.push(
@@ -6801,7 +7056,11 @@ function inspectRootWizard(
   const active = new Map<object, readonly (string | number)[]>([
     [wizardValue, wizardPath],
   ]);
-  for (let stepIndex = 0; stepIndex < steps.value.length; stepIndex += 1) {
+  for (
+    let stepIndex = 0;
+    stepIndex < descriptorArrayLength(steps.value);
+    stepIndex += 1
+  ) {
     const descriptor = Object.getOwnPropertyDescriptor(
       steps.value,
       String(stepIndex),
@@ -6888,7 +7147,7 @@ function inspectRootWizard(
     if (
       children.kind !== 'value' ||
       !Array.isArray(children.value) ||
-      children.value.length === 0
+      descriptorArrayLength(children.value) === 0
     ) {
       invalid = true;
       diagnostics.push(
@@ -6927,7 +7186,7 @@ function inspectRootWizard(
       stepLabel === undefined ||
       children.kind !== 'value' ||
       !Array.isArray(children.value) ||
-      children.value.length === 0
+      descriptorArrayLength(children.value) === 0
     ) {
       continue;
     }
@@ -6982,7 +7241,7 @@ function inspectRootWizard(
     invalid ||
     wizardId === undefined ||
     wizardLabel === undefined ||
-    parsedSteps.length !== steps.value.length
+    parsedSteps.length !== descriptorArrayLength(steps.value)
   ) {
     return { handled: true };
   }
@@ -7373,7 +7632,7 @@ function inspectPresentationSectionFrame(
 
   if (children.kind !== 'value' || !Array.isArray(children.value))
     return invalid;
-  if (children.value.length === 0) {
+  if (descriptorArrayLength(children.value) === 0) {
     if (sectionId !== undefined) {
       diagnostics.push(
         invalidUiPresentation('empty-section', [...frame.path, 'children'], {
@@ -7468,7 +7727,7 @@ function inspectPresentationPanelsContainerFrame(
   );
 
   if (panels.kind !== 'value' || !Array.isArray(panels.value)) return invalid;
-  if (panels.value.length === 0) {
+  if (descriptorArrayLength(panels.value) === 0) {
     if (containerId !== undefined) {
       diagnostics.push(
         invalidUiPresentation('empty-panels', [...frame.path, 'panels'], {
@@ -7575,7 +7834,7 @@ function inspectPresentationGridFrame(
   );
 
   if (items.kind !== 'value' || !Array.isArray(items.value)) return invalid;
-  if (items.value.length === 0) {
+  if (descriptorArrayLength(items.value) === 0) {
     if (gridId !== undefined) {
       diagnostics.push(
         invalidUiPresentation('empty-grid', [...frame.path, 'items'], {
@@ -7718,7 +7977,7 @@ function inspectPresentationPanelFrame(
 
   if (children.kind !== 'value' || !Array.isArray(children.value))
     return invalid;
-  if (children.value.length === 0) {
+  if (descriptorArrayLength(children.value) === 0) {
     if (panelId !== undefined) {
       diagnostics.push(
         invalidUiPresentation('empty-panel', [...frame.path, 'children'], {
@@ -7928,7 +8187,11 @@ function presentationNodeOrder(
   const result: string[] = [];
   const order = ownDataValue(ui, 'order');
   if (order.present && !order.accessor && Array.isArray(order.value)) {
-    for (let index = 0; index < order.value.length; index += 1) {
+    for (
+      let index = 0;
+      index < descriptorArrayLength(order.value);
+      index += 1
+    ) {
       const descriptor = Object.getOwnPropertyDescriptor(
         order.value,
         String(index),
@@ -7987,7 +8250,7 @@ function pushPresentationEntries(
   output: ParsedPresentationEntry[],
   stack: PresentationInspectionFrame[],
 ): void {
-  for (let index = entries.length - 1; index >= 0; index -= 1) {
+  for (let index = descriptorArrayLength(entries) - 1; index >= 0; index -= 1) {
     const descriptor = Object.getOwnPropertyDescriptor(entries, String(index));
     const path = [...basePath, index];
     if (descriptor === undefined) {
@@ -8026,7 +8289,7 @@ function pushPresentationPanels(
   firstPanels: Map<string, readonly (string | number)[]>,
   stack: PresentationInspectionFrame[],
 ): void {
-  for (let index = panels.length - 1; index >= 0; index -= 1) {
+  for (let index = descriptorArrayLength(panels) - 1; index >= 0; index -= 1) {
     const descriptor = Object.getOwnPropertyDescriptor(panels, String(index));
     stack.push({
       kind: 'panel',
@@ -8053,7 +8316,7 @@ function pushPresentationGridItems(
   output: ParsedGridItem[],
   stack: PresentationInspectionFrame[],
 ): void {
-  for (let index = items.length - 1; index >= 0; index -= 1) {
+  for (let index = descriptorArrayLength(items) - 1; index >= 0; index -= 1) {
     const descriptor = Object.getOwnPropertyDescriptor(items, String(index));
     stack.push({
       kind: 'grid-item',
@@ -9014,34 +9277,44 @@ function inspectNestedUiSchema(
           );
         }
       }
-      const rootWizardInspection =
-        frame.dataPath.length === 0 && templateArrayPath === undefined
-          ? inspectRootWizard(
+      let presentation: readonly ParsedPresentationEntry[] | undefined;
+      try {
+        const rootWizardInspection =
+          frame.dataPath.length === 0 && templateArrayPath === undefined
+            ? inspectRootWizard(
+                frame.ui,
+                frame.candidates.map(({ name }) => name),
+                diagnostics,
+              )
+            : { handled: false as const };
+        if (
+          rootWizardInspection.handled &&
+          rootWizardInspection.wizard !== undefined
+        )
+          (frame.target as ParsedUiSchema).wizard = rootWizardInspection.wizard;
+        presentation = rootWizardInspection.handled
+          ? undefined
+          : inspectRootPresentation(
               frame.ui,
               frame.candidates.map(({ name }) => name),
               diagnostics,
-            )
-          : { handled: false as const };
-      if (
-        rootWizardInspection.handled &&
-        rootWizardInspection.wizard !== undefined
-      ) {
-        (frame.target as ParsedUiSchema).wizard = rootWizardInspection.wizard;
+              frame.documentPath,
+              templateArrayPath === undefined
+                ? frame.dataPath.length === 0
+                  ? undefined
+                  : frame.dataPath
+                : templateArrayPath,
+              templateArrayPath === undefined ? undefined : frame.dataPath,
+            );
+      } catch {
+        diagnostics.push(
+          invalidUiPresentation(
+            'inspection-failed',
+            [...frame.documentPath, 'presentation'],
+            {},
+          ),
+        );
       }
-      const presentation = rootWizardInspection.handled
-        ? undefined
-        : inspectRootPresentation(
-            frame.ui,
-            frame.candidates.map(({ name }) => name),
-            diagnostics,
-            frame.documentPath,
-            templateArrayPath === undefined
-              ? frame.dataPath.length === 0
-                ? undefined
-                : frame.dataPath
-              : templateArrayPath,
-            templateArrayPath === undefined ? undefined : frame.dataPath,
-          );
       if (presentation !== undefined) {
         if (frame.dynamicChildren === true) {
           diagnostics.push(
@@ -9249,7 +9522,7 @@ function inspectNestedUiOrder(
     return;
   }
   const seen = new Map<string, number>();
-  for (let index = 0; index < value.length; index += 1) {
+  for (let index = 0; index < descriptorArrayLength(value); index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, index);
     const entry: unknown =
       descriptor !== undefined && 'value' in descriptor
@@ -9839,7 +10112,21 @@ function inspectConditionPhase(
 ): ReadonlyMap<string, NormalizedFieldConditions> {
   const targets: ConditionTarget[] = [];
   collectConditionTargets(candidates, ui, targets);
-  collectUnsupportedConditionTargets(rawUiSchema, candidates, targets);
+  const failedPresentationPaths = new Set(
+    diagnostics
+      .filter(
+        (entry) =>
+          entry.code === 'INVALID_UI_PRESENTATION' &&
+          entry.parameters['reason'] === 'inspection-failed',
+      )
+      .map((entry) => JSON.stringify(entry.documentPath)),
+  );
+  collectUnsupportedConditionTargets(
+    rawUiSchema,
+    candidates,
+    targets,
+    failedPresentationPaths,
+  );
   const ordinaryFields = new Map<string, FieldCandidate>();
   const ordinaryObjects = new Set<string>();
   const ordinaryArrays = new Set<string>();
@@ -10058,6 +10345,7 @@ function collectUnsupportedConditionTargets(
   rawUiSchema: unknown,
   candidates: readonly NodeCandidate[],
   output: ConditionTarget[],
+  failedPresentationPaths: ReadonlySet<string>,
 ): void {
   if (!isOrdinaryRecord(rawUiSchema)) return;
   collectUnsupportedContainerConditions(
@@ -10066,6 +10354,8 @@ function collectUnsupportedConditionTargets(
     output,
     [],
     [],
+    undefined,
+    failedPresentationPaths,
   );
 }
 
@@ -10079,8 +10369,14 @@ function collectUnsupportedContainerConditions(
     readonly arrayPath: readonly string[];
     readonly identityProperty?: string;
   },
+  failedPresentationPaths: ReadonlySet<string> = new Set(),
 ): void {
-  const presentation = ownDataValue(ui, 'presentation');
+  const skipPresentation = failedPresentationPaths.has(
+    JSON.stringify([...documentPath, 'presentation']),
+  );
+  const presentation = skipPresentation
+    ? { present: false as const, accessor: false as const }
+    : ownDataValue(ui, 'presentation');
   if (presentation.present && !presentation.accessor) {
     collectPresentationConditionTargets(
       presentation.value,
@@ -10141,6 +10437,7 @@ function collectUnsupportedContainerConditions(
         nodeDocumentPath,
         template === undefined ? [...dataPath, name] : [...dataPath, name],
         template,
+        failedPresentationPaths,
       );
     } else if (candidate.type === 'array') {
       const item = ownDataValue(rawNode, 'item');
@@ -10166,6 +10463,7 @@ function collectUnsupportedContainerConditions(
             ? {}
             : { identityProperty: candidate.identityProperty }),
         },
+        failedPresentationPaths,
       );
     }
   }
@@ -10215,7 +10513,11 @@ function collectPresentationConditionTargets(
       if (active.has(current)) continue;
       active.add(current);
       stack.push({ kind: 'leave', value: current });
-      for (let index = current.length - 1; index >= 0; index -= 1) {
+      for (
+        let index = descriptorArrayLength(current) - 1;
+        index >= 0;
+        index -= 1
+      ) {
         const entry = Object.getOwnPropertyDescriptor(current, index);
         if (entry !== undefined && 'value' in entry) {
           stack.push({
@@ -11143,12 +11445,12 @@ function buildItemTemplate(
   collection: ArrayCandidate,
   ui: ParsedUiSchema,
 ): ObjectItemTemplateDefinition {
-  const children: Array<ObjectNodeTemplate | FieldTemplate> = [];
+  const children: FormNodeTemplate[] = [];
   const fields: FieldTemplate[] = [];
   const presentation: PresentationEntryDefinition<FormNodeTemplate>[] = [];
   const pendingObjectPresentations: Array<{
     readonly parsed: readonly ParsedPresentationEntry[] | undefined;
-    readonly children: Array<ObjectNodeTemplate | FieldTemplate>;
+    readonly children: FormNodeTemplate[];
     readonly output: PresentationEntryDefinition<FormNodeTemplate>[];
     readonly owner: readonly [
       'item-template-object',
@@ -11159,7 +11461,7 @@ function buildItemTemplate(
   type Frame = {
     readonly candidate: NodeCandidate;
     readonly ui: ParsedNodeUi | undefined;
-    readonly output: Array<ObjectNodeTemplate | FieldTemplate>;
+    readonly output: FormNodeTemplate[];
   };
   const stack: Frame[] = [];
   pushTemplateBuildFrames(collection.children, ui, children, stack);
@@ -11168,23 +11470,59 @@ function buildItemTemplate(
     if (frame === undefined) break;
     const candidate = frame.candidate;
     if (
-      candidate.type === 'array' ||
       candidate.type === 'discriminated-object' ||
       candidate.templatePath === undefined
     ) {
       throw new Error('Internal compiler error: invalid item template node.');
     }
-    if (candidate.type === 'object') {
+    if (candidate.type === 'array') {
+      if (candidate.identityProperty === undefined)
+        throw new Error('Internal compiler error: missing child identity.');
+      const arrayUi = frame.ui as ParsedArrayUi | undefined;
+      const child: ArrayNodeTemplate = {
+        kind: 'array',
+        key: JSON.stringify([
+          'template',
+          collection.dataPath,
+          candidate.templatePath,
+        ]),
+        name: candidate.name,
+        relativePath: candidate.templatePath,
+        required: candidate.required,
+        label:
+          arrayUi?.label ??
+          candidate.schemaTitle ??
+          accessibleName(candidate.name),
+        ...(arrayUi?.description !== undefined
+          ? { description: arrayUi.description }
+          : candidate.schemaDescription === undefined
+            ? {}
+            : { description: candidate.schemaDescription }),
+        ...(arrayUi?.hint === undefined ? {} : { hint: arrayUi.hint }),
+        ...(arrayUi?.tooltip === undefined ? {} : { tooltip: arrayUi.tooltip }),
+        identity: { property: candidate.identityProperty },
+        item: buildItemTemplate(
+          candidate,
+          arrayUi?.item ?? { order: [], fields: new Map() },
+        ),
+      };
+      frame.output.push(child);
+    } else if (candidate.type === 'object') {
       const objectUi = frame.ui as ParsedObjectUi | undefined;
-      const nestedChildren: Array<ObjectNodeTemplate | FieldTemplate> = [];
+      const nestedChildren: FormNodeTemplate[] = [];
       const nestedPresentation: PresentationEntryDefinition<FormNodeTemplate>[] =
         [];
       const node: ObjectNodeTemplate = {
         kind: 'object',
         key: JSON.stringify([
-          'template',
-          collection.dataPath,
-          candidate.templatePath,
+          ...(collection.templatePath === undefined
+            ? ['template', collection.dataPath, candidate.templatePath]
+            : [
+                'child-template',
+                collection.dataPath,
+                collection.templatePath,
+                candidate.templatePath,
+              ]),
         ]),
         name: candidate.name,
         relativePath: candidate.templatePath,
@@ -11227,6 +11565,7 @@ function buildItemTemplate(
         collection.dataPath,
         candidate,
         frame.ui,
+        collection.templatePath,
       );
       frame.output.push(field);
       fields.push(field);
@@ -11253,11 +11592,11 @@ function buildItemTemplate(
 function pushTemplateBuildFrames(
   candidates: readonly NodeCandidate[],
   ui: ParsedUiSchema | ParsedObjectUi,
-  output: Array<ObjectNodeTemplate | FieldTemplate>,
+  output: FormNodeTemplate[],
   stack: Array<{
     readonly candidate: NodeCandidate;
     readonly ui: ParsedNodeUi | undefined;
-    readonly output: Array<ObjectNodeTemplate | FieldTemplate>;
+    readonly output: FormNodeTemplate[];
   }>,
 ): void {
   const byName = new Map(
@@ -11285,12 +11624,22 @@ function buildFieldTemplate(
   collectionPath: readonly string[],
   candidate: FieldCandidate,
   ui: ParsedFieldUi | undefined,
+  childRelativePath?: readonly string[],
 ): FieldTemplate {
   if (candidate.templatePath === undefined) {
     throw new Error('Internal compiler error: missing template path.');
   }
   const base = {
-    key: JSON.stringify(['template', collectionPath, candidate.templatePath]),
+    key: JSON.stringify(
+      childRelativePath === undefined
+        ? ['template', collectionPath, candidate.templatePath]
+        : [
+            'child-template',
+            collectionPath,
+            childRelativePath,
+            candidate.templatePath,
+          ],
+    ),
     name: candidate.name,
     relativePath: candidate.templatePath,
     required: candidate.required,

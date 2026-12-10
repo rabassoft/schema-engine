@@ -4,9 +4,28 @@
 export { compileFormDefinition } from './compiler.js';
 export { applyFormOperation, applyOperation } from './operations.js';
 export { createControlledFormRuntime } from './runtime.js';
-export { commitScopeToBaseline } from './internal/scope-baseline.js';
+export {
+  commitScopeToBaseline,
+  commitLineageScopeToBaseline,
+} from './internal/scope-baseline.js';
 export { deriveSchemaDefaultCandidate } from './default-candidate.js';
 export type {
+  ChildCollectionPolicy,
+  ChildCollectionAddress,
+  ChildItemAddress,
+  ChildNodeAddress,
+  ArrayNodeTemplate,
+  SetChildItemValueOperation,
+  RemoveChildItemValueOperation,
+  InsertChildItemOperation,
+  RemoveChildItemOperation,
+  MoveChildItemOperation,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
+  ChildCollectionNodeTextResolutionContext,
+  ChildCollectionTextResolutionContext,
+  LineageScopeTarget,
+  LineageFormScope,
   ApplyOperationResult,
   AsyncSchemaValidator,
   AsyncValidationCancellation,

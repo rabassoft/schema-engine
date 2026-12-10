@@ -2219,3 +2219,9 @@ paquete, release, publicación o Git.
 ## 22. Enum string anulable (revisión 13)
 
 [ADR-040](./040-nullable-string-enums.md) y [SPEC-023](../specs/023-nullable-string-enums.md) definen la excepción al bloqueo de enum sobre hojas string anulables. El enum requiere un null y al menos una cadena distinta. La inspección, los diagnósticos y su precedencia, incluidas las combinaciones con const, se especifican en SPEC-023. Se admiten las ubicaciones de hoja editable directa y de plantilla descritas allí.
+
+## Accepted bounded PLAN-040 dialect delta
+
+The accepted [core delta](../plans/040-core-delta.md) replaces the nested-item-array exclusion only for one additional depth of homogeneous identified inline object collections under identified parent items, including multiple child templates. Third-level collections, primitive arrays in item templates, tuples, arrays of arrays and other unpromoted forms remain excluded. Other accepted dialect rules remain unchanged.
+
+The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.

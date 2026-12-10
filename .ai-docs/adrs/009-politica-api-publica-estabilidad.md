@@ -263,3 +263,9 @@ La revisión formal y la aceptación confirmaron:
    deprecación.
 7. Que la aceptación no autoriza publicación ni cambios de implementación
    adicionales a la internalización ya revisada del token.
+
+## Accepted bounded PLAN-040 Public inventory delta
+
+The accepted [Public inventory](../plans/040-public-inventory-delta.md) classifies all bounded core exports and transitive Angular/React changes, together with the [core](../plans/040-core-delta.md), [projection](../plans/040-projection-delta.md) and [scope/baseline](../plans/040-baseline-scope-delta.md) contracts. The existing Public/Experimental/Active policy remains unchanged. No package, entry point, export-map change, release or publication is authorized.
+
+The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.

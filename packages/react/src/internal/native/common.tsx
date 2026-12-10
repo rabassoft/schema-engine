@@ -16,9 +16,25 @@ export interface FieldIds {
   readonly hint: string;
   readonly issues: string;
   readonly clear: string;
+  readonly setNull: string;
+  readonly nullValue: string;
+  readonly group: string;
+  readonly fixedValue: string;
+  readonly child: boolean;
 }
 
-export function fieldIds(formId: string, ownerKey: string): FieldIds {
+const childFieldSnapshots = new WeakSet<FieldRuntimeSnapshot>();
+export function markChildFieldSnapshot(snapshot: FieldRuntimeSnapshot): void {
+  childFieldSnapshots.add(snapshot);
+}
+export function isChildFieldSnapshot(snapshot: FieldRuntimeSnapshot): boolean {
+  return childFieldSnapshots.has(snapshot);
+}
+export function fieldIds(
+  formId: string,
+  ownerKey: string,
+  child = false,
+): FieldIds {
   const base = `se-${encodeUtf16(formId)}--${encodeUtf16(ownerKey)}--`;
   return Object.freeze({
     control: `${base}control`,
@@ -27,6 +43,11 @@ export function fieldIds(formId: string, ownerKey: string): FieldIds {
     hint: `${base}hint`,
     issues: `${base}issues`,
     clear: `${base}clear`,
+    setNull: `${base}set-null`,
+    nullValue: `${base}null-value`,
+    group: `${base}group`,
+    fixedValue: `${base}fixed-value`,
+    child,
   });
 }
 
@@ -41,6 +62,17 @@ export function semanticId(
   formId: string,
   ownerKey: string,
   suffix:
+    | 'group'
+    | 'legend'
+    | 'remove'
+    | 'move-earlier'
+    | 'move-later'
+    | 'tablist'
+    | 'tabpanel'
+    | 'trigger'
+    | 'region'
+    | 'grid'
+    | 'cell'
     | 'control'
     | 'label'
     | 'description'
@@ -78,7 +110,7 @@ export function describedBy(
   const values = [
     ...(props.texts.description === undefined ? [] : [ids.description]),
     ...(props.texts.hint === undefined ? [] : [ids.hint]),
-    ...(includeNull ? [ids.description] : []),
+    ...(includeNull ? [ids.child ? ids.nullValue : ids.description] : []),
     ...(props.snapshot.showIssues && props.texts.issueMessages.length > 0
       ? [ids.issues]
       : []),
@@ -100,7 +132,8 @@ export function FieldSupplementary({
   return createElement(
     'div',
     null,
-    texts.description === undefined && extraDescription === undefined
+    texts.description === undefined &&
+      (extraDescription === undefined || ids.child)
       ? null
       : createElement(
           'p',
@@ -109,8 +142,11 @@ export function FieldSupplementary({
           texts.description !== undefined && extraDescription !== undefined
             ? ' '
             : null,
-          extraDescription,
+          ids.child ? null : extraDescription,
         ),
+    ids.child && extraDescription !== undefined
+      ? createElement('p', { id: ids.nullValue }, extraDescription)
+      : null,
     texts.hint === undefined
       ? null
       : createElement('p', { id: ids.hint }, texts.hint),

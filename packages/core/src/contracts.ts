@@ -388,7 +388,14 @@ export type FieldTemplate =
     > &
       BaseNodeTemplate);
 
-export type FormNodeTemplate = ObjectNodeTemplate | FieldTemplate;
+export interface ArrayNodeTemplate extends BaseNodeTemplate {
+  readonly kind: 'array';
+  readonly identity: ItemIdentityDefinition;
+  readonly item: ObjectItemTemplateDefinition;
+}
+
+export type FormNodeTemplate =
+  ObjectNodeTemplate | ArrayNodeTemplate | FieldTemplate;
 
 export interface ObjectItemTemplateDefinition {
   readonly kind: 'item-template';
@@ -427,12 +434,38 @@ export type CompileFormResult =
 export interface CompileFormDefinitionInput {
   readonly schema: unknown;
   readonly uiSchema?: unknown;
-  readonly collectionPolicies?: readonly CollectionPolicy[];
+  readonly collectionPolicies?: readonly (
+    CollectionPolicy | ChildCollectionPolicy
+  )[];
 }
 
 export interface CollectionPolicy {
   readonly path: readonly string[];
   readonly itemIdentityProperty: string;
+}
+
+export interface ChildCollectionPolicy {
+  readonly kind: 'child';
+  readonly parentCollectionPath: readonly string[];
+  readonly relativePath: readonly string[];
+  readonly itemIdentityProperty: string;
+}
+
+export interface ChildCollectionAddress {
+  readonly kind: 'child-collection';
+  readonly parentCollectionPath: readonly string[];
+  readonly parentItemId: string;
+  readonly relativePath: readonly string[];
+}
+export interface ChildItemAddress {
+  readonly kind: 'child-item';
+  readonly collection: ChildCollectionAddress;
+  readonly itemId: string;
+}
+export interface ChildNodeAddress {
+  readonly kind: 'child-node';
+  readonly item: ChildItemAddress;
+  readonly relativePath: readonly string[];
 }
 
 export type OperationExpectation =
@@ -525,6 +558,54 @@ export interface MoveItemOperation {
   readonly source: 'user';
 }
 
+export interface SetChildItemValueOperation {
+  readonly type: 'set-child-item-value';
+  readonly metadata: FormOperationMetadata;
+  readonly target: ChildNodeAddress;
+  readonly parentIdentityProperty: string;
+  readonly identityProperty: string;
+  readonly expected: OperationExpectation;
+  readonly value: unknown;
+  readonly source: 'user';
+}
+export interface RemoveChildItemValueOperation {
+  readonly type: 'remove-child-item-value';
+  readonly metadata: FormOperationMetadata;
+  readonly target: ChildNodeAddress;
+  readonly parentIdentityProperty: string;
+  readonly identityProperty: string;
+  readonly expected: { readonly kind: 'value'; readonly value: unknown };
+  readonly source: 'user';
+}
+export interface InsertChildItemOperation {
+  readonly type: 'insert-child-item';
+  readonly metadata: FormOperationMetadata;
+  readonly collection: ChildCollectionAddress;
+  readonly parentIdentityProperty: string;
+  readonly identityProperty: string;
+  readonly itemId: string;
+  readonly item: unknown;
+  readonly placement: CollectionPlacement;
+  readonly source: 'user';
+}
+export interface RemoveChildItemOperation {
+  readonly type: 'remove-child-item';
+  readonly metadata: FormOperationMetadata;
+  readonly target: ChildItemAddress;
+  readonly parentIdentityProperty: string;
+  readonly identityProperty: string;
+  readonly source: 'user';
+}
+export interface MoveChildItemOperation {
+  readonly type: 'move-child-item';
+  readonly metadata: FormOperationMetadata;
+  readonly target: ChildItemAddress;
+  readonly parentIdentityProperty: string;
+  readonly identityProperty: string;
+  readonly placement: CollectionPlacement;
+  readonly source: 'user';
+}
+
 export type FormOperation =
   | SetValueOperation
   | RemoveValueOperation
@@ -532,7 +613,12 @@ export type FormOperation =
   | RemoveItemValueOperation
   | InsertItemOperation
   | RemoveItemOperation
-  | MoveItemOperation;
+  | MoveItemOperation
+  | SetChildItemValueOperation
+  | RemoveChildItemValueOperation
+  | InsertChildItemOperation
+  | RemoveChildItemOperation
+  | MoveChildItemOperation;
 
 export type ApplyOperationResult<TData extends object> =
   | {
@@ -655,6 +741,60 @@ export type CollectionTextResolutionContext =
       readonly member: 'issue';
       readonly issue: ValidationIssue;
     };
+export type ChildCollectionNodeTextResolutionContext =
+  | {
+      readonly contextKind: 'child-collection-node';
+      readonly formId: string;
+      readonly locale: string;
+      readonly node: ArrayNodeTemplate;
+      readonly instance: ChildArrayRuntimeSnapshot;
+      readonly member: Exclude<ObjectTextMember, 'issue'>;
+      readonly issue?: never;
+    }
+  | {
+      readonly contextKind: 'child-collection-node';
+      readonly formId: string;
+      readonly locale: string;
+      readonly node: ArrayNodeTemplate;
+      readonly instance: ChildArrayRuntimeSnapshot;
+      readonly member: 'issue';
+      readonly issue: ValidationIssue;
+    };
+export type ChildCollectionTextResolutionContext =
+  | {
+      readonly contextKind: 'child-collection';
+      readonly formId: string;
+      readonly locale: string;
+      readonly collection: ArrayNodeTemplate;
+      readonly instance: ChildArrayRuntimeSnapshot;
+      readonly member: 'identity-error';
+      readonly item?: never;
+      readonly issue?: never;
+    }
+  | {
+      readonly contextKind: 'child-collection';
+      readonly formId: string;
+      readonly locale: string;
+      readonly collection: ArrayNodeTemplate;
+      readonly instance: ChildArrayRuntimeSnapshot;
+      readonly item: ChildItemRuntimeSnapshot;
+      readonly member: Exclude<
+        CollectionTextMember,
+        'identity-error' | 'issue'
+      >;
+      readonly issue?: never;
+    }
+  | {
+      readonly contextKind: 'child-collection';
+      readonly formId: string;
+      readonly locale: string;
+      readonly collection: ArrayNodeTemplate;
+      readonly instance: ChildArrayRuntimeSnapshot;
+      readonly item: ChildItemRuntimeSnapshot;
+      readonly member: 'issue';
+      readonly issue: ValidationIssue;
+    };
+
 export interface SectionTextResolutionContext {
   readonly formId: string;
   readonly locale: string;
@@ -699,6 +839,8 @@ export type TextResolutionContext =
   | FieldTextResolutionContext
   | ObjectTextResolutionContext
   | CollectionTextResolutionContext
+  | ChildCollectionNodeTextResolutionContext
+  | ChildCollectionTextResolutionContext
   | SectionTextResolutionContext
   | AdvancedPresentationTextResolutionContext
   | WizardTextResolutionContext;
@@ -966,11 +1108,43 @@ export interface ItemRuntimeSnapshot {
   readonly children: readonly NodeRuntimeSnapshot[];
   readonly fields: readonly FieldRuntimeSnapshot[];
 }
-export type RuntimeTreeSnapshot = NodeRuntimeSnapshot | ItemRuntimeSnapshot;
+export interface ChildArrayRuntimeSnapshot {
+  readonly nodeKind: 'child-array';
+  readonly key: string;
+  readonly address: ChildCollectionAddress;
+  readonly path: DataPath;
+  readonly presence: ArrayPresence;
+  readonly identityState: CollectionIdentityState;
+  readonly dirty: boolean;
+  readonly touched: boolean;
+  readonly focused: boolean;
+  readonly valid: boolean;
+  readonly issues: readonly ValidationIssue[];
+  readonly showIssues: boolean;
+  readonly items: readonly ChildItemRuntimeSnapshot[];
+}
+export interface ChildItemRuntimeSnapshot {
+  readonly nodeKind: 'child-item';
+  readonly key: string;
+  readonly address: ChildItemAddress;
+  readonly index: number;
+  readonly dataPath: DataPath;
+  readonly dirty: boolean;
+  readonly touched: boolean;
+  readonly focused: boolean;
+  readonly valid: boolean;
+  readonly issues: readonly ValidationIssue[];
+  readonly showIssues: boolean;
+  readonly children: readonly NodeRuntimeSnapshot[];
+  readonly fields: readonly FieldRuntimeSnapshot[];
+}
+export type RuntimeTreeSnapshot =
+  NodeRuntimeSnapshot | ItemRuntimeSnapshot | ChildItemRuntimeSnapshot;
 export type NodeRuntimeSnapshot =
   | ObjectRuntimeSnapshot
   | DiscriminatedObjectRuntimeSnapshot
   | ArrayRuntimeSnapshot
+  | ChildArrayRuntimeSnapshot
   | FieldRuntimeSnapshot;
 export interface FormRuntimeSnapshot<TData extends object> {
   readonly value: Readonly<TData>;
@@ -1028,6 +1202,18 @@ export interface FormScope {
 }
 export type FormScopeTarget =
   DataPath | CollectionItemAddress | CollectionNodeAddress;
+export type LineageScopeTarget =
+  | { readonly kind: 'static'; readonly path: DataPath }
+  | { readonly kind: 'parent-item'; readonly address: CollectionItemAddress }
+  | { readonly kind: 'parent-node'; readonly address: CollectionNodeAddress }
+  | ChildCollectionAddress
+  | ChildItemAddress
+  | ChildNodeAddress;
+export interface LineageFormScope {
+  readonly id: string;
+  readonly targets: readonly LineageScopeTarget[];
+  readonly includeGlobalIssues?: boolean;
+}
 export interface ValidationSnapshot {
   readonly valid: boolean;
   readonly issues: readonly ValidationIssue[];
@@ -1056,6 +1242,36 @@ export interface FormRuntime<TData extends object> {
   getCollectionNodeSnapshot(
     address: CollectionNodeAddress,
   ): RuntimeTreeSnapshot | undefined;
+  getChildCollectionSnapshot(
+    address: ChildCollectionAddress,
+  ): ChildArrayRuntimeSnapshot | undefined;
+  getChildItemSnapshot(
+    address: ChildItemAddress,
+  ): ChildItemRuntimeSnapshot | undefined;
+  getChildNodeSnapshot(
+    address: ChildNodeAddress,
+  ): RuntimeTreeSnapshot | undefined;
+  requestSetChildItemValue(
+    target: ChildNodeAddress,
+    value: unknown,
+  ): RuntimeActionResult;
+  requestRemoveChildItemValue(target: ChildNodeAddress): RuntimeActionResult;
+  requestInsertChildItem(
+    collection: ChildCollectionAddress,
+    itemId: string,
+    item: unknown,
+    placement: CollectionPlacement,
+  ): RuntimeActionResult;
+  requestRemoveChildItem(target: ChildItemAddress): RuntimeActionResult;
+  requestMoveChildItem(
+    target: ChildItemAddress,
+    placement: CollectionPlacement,
+  ): RuntimeActionResult;
+  focusChild(target: ChildNodeAddress): RuntimeActionResult;
+  blurChild(target: ChildNodeAddress): RuntimeActionResult;
+  getLineageValidationSnapshot(scope: LineageFormScope): ValidationSnapshot;
+  showLineageValidationErrors(scope: LineageFormScope): RuntimeActionResult;
+  resetLineageTouched(scope: LineageFormScope): RuntimeActionResult;
   subscribe(listener: SnapshotListener<TData>): SubscribeResult;
   subscribeOperations(listener: OperationListener): SubscribeResult;
   subscribeWizardIntentions(listener: WizardIntentionListener): SubscribeResult;

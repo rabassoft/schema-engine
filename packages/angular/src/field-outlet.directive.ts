@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import type {
   CollectionNodeAddress,
+  ChildNodeAddress,
   DataPath,
   Diagnostic,
   FieldDefinition,
@@ -36,8 +37,8 @@ import {
 } from './text.js';
 
 interface RendererBinding {
-  readonly target: DataPath | CollectionNodeAddress;
-  readonly address?: CollectionNodeAddress;
+  readonly target: DataPath | CollectionNodeAddress | ChildNodeAddress;
+  readonly address?: CollectionNodeAddress | ChildNodeAddress;
   readonly runtimeContext: NonNullable<ReturnType<typeof readRuntimeContext>>;
   active: boolean;
 }
@@ -94,7 +95,11 @@ export class SchemaFieldOutletDirective {
       const snapshot = this.form.snapshot();
       const runtimeContext = readRuntimeContext(this.form);
       const address = this.instanceContext?.address();
-      const identity = [field, runtimeContext, address?.itemId] as const;
+      const identity = [
+        field,
+        runtimeContext,
+        this.instanceContext?.snapshot().key,
+      ] as const;
       if (
         !this.form.ready() ||
         snapshot === undefined ||
@@ -132,11 +137,15 @@ export class SchemaFieldOutletDirective {
       const boundAddress =
         address === undefined
           ? undefined
-          : Object.freeze({
-              collectionPath: Object.freeze([...address.collectionPath]),
-              itemId: address.itemId,
-              relativePath: Object.freeze([...address.relativePath]),
-            });
+          : 'kind' in address && address.kind === 'child-node'
+            ? address
+            : Object.freeze({
+                collectionPath: Object.freeze([
+                  ...(address as CollectionNodeAddress).collectionPath,
+                ]),
+                itemId: (address as CollectionNodeAddress).itemId,
+                relativePath: Object.freeze([...address.relativePath]),
+              });
       const boundTarget =
         boundAddress ?? Object.freeze([...(field as FieldDefinition).path]);
       const boundRuntimeContext = runtimeContext;
@@ -179,7 +188,16 @@ export class SchemaFieldOutletDirective {
                       binding.target as DataPath,
                       value,
                     );
-                  else this.form.requestSetItemValue(binding.address, value);
+                  else if (
+                    'kind' in binding.address &&
+                    binding.address.kind === 'child-node'
+                  )
+                    this.form.requestSetChildItemValue(binding.address, value);
+                  else
+                    this.form.requestSetItemValue(
+                      binding.address as CollectionNodeAddress,
+                      value,
+                    );
                 }
               }),
               outputBinding<void>('removeValue', () => {
@@ -190,7 +208,15 @@ export class SchemaFieldOutletDirective {
                 ) {
                   if (binding.address === undefined)
                     this.form.requestRemoveValue(binding.target as DataPath);
-                  else this.form.requestRemoveItemValue(binding.address);
+                  else if (
+                    'kind' in binding.address &&
+                    binding.address.kind === 'child-node'
+                  )
+                    this.form.requestRemoveChildItemValue(binding.address);
+                  else
+                    this.form.requestRemoveItemValue(
+                      binding.address as CollectionNodeAddress,
+                    );
                 }
               }),
               outputBinding<void>('fieldFocus', () => {
@@ -199,7 +225,16 @@ export class SchemaFieldOutletDirective {
                   readRuntimeContext(this.form) === boundRuntimeContext &&
                   this.allowsIntent()
                 )
-                  this.form.focus(binding.target);
+                  if (
+                    binding.address &&
+                    'kind' in binding.address &&
+                    binding.address.kind === 'child-node'
+                  )
+                    this.form.focusChild(binding.address);
+                  else
+                    this.form.focus(
+                      binding.target as DataPath | CollectionNodeAddress,
+                    );
               }),
               outputBinding<void>('fieldBlur', () => {
                 if (
@@ -207,7 +242,16 @@ export class SchemaFieldOutletDirective {
                   readRuntimeContext(this.form) === boundRuntimeContext &&
                   this.allowsIntent()
                 )
-                  this.form.blur(binding.target);
+                  if (
+                    binding.address &&
+                    'kind' in binding.address &&
+                    binding.address.kind === 'child-node'
+                  )
+                    this.form.blurChild(binding.address);
+                  else
+                    this.form.blur(
+                      binding.target as DataPath | CollectionNodeAddress,
+                    );
               }),
               outputBinding<readonly Diagnostic[]>(
                 'rendererDiagnostics',
@@ -253,10 +297,20 @@ export class SchemaFieldOutletDirective {
       snapshot !== undefined &&
       (binding.address === undefined
         ? findFieldSnapshotByPath(snapshot.fields, binding.target as DataPath)
-        : this.form.getCollectionNodeSnapshot(binding.address)
+        : 'kind' in binding.address && binding.address.kind === 'child-node'
+          ? this.form.getChildNodeSnapshot(binding.address)
+          : this.form.getCollectionNodeSnapshot(
+              binding.address as CollectionNodeAddress,
+            )
       )?.focused === true
     )
-      this.form.blur(binding.target);
+      if (
+        binding.address &&
+        'kind' in binding.address &&
+        binding.address.kind === 'child-node'
+      )
+        this.form.blurChild(binding.address);
+      else this.form.blur(binding.target as DataPath | CollectionNodeAddress);
     if (index >= 0) this.viewContainer.remove(index);
     else if (!ref.hostView.destroyed) ref.destroy();
   }

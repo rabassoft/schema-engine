@@ -450,3 +450,9 @@ actions remain separately gated.
 | Version | Date       | Change                                    |
 | ------- | ---------- | ----------------------------------------- |
 | 0.1.0   | 04-08-2026 | Accepted after review 329 cycle 2 passed. |
+
+## Accepted bounded PLAN-040 wizard interaction
+
+The accepted [projection delta](../plans/040-projection-delta.md) extends traversal of a wizard-selected parent collection to identified child collections. It preserves the private wizard scope namespace and the existing issue-based gate; invalid identity is not converted into a synthetic validation issue. Other SPEC-020 v0.1.0 wizard semantics remain unchanged.
+
+The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.

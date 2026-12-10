@@ -3,6 +3,11 @@
 
 import type {
   ArrayNodeDefinition,
+  ArrayNodeTemplate,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
+  ChildCollectionAddress,
+  ChildNodeAddress,
   ArrayRuntimeSnapshot,
   CollectionNodeAddress,
   DiscriminatedObjectFieldDefinition,
@@ -191,6 +196,10 @@ export interface StandardDomRendererOptions {
   ) => unknown;
   readonly resolveText?: TextResolver['resolve'];
   readonly reportDiagnostics?: (diagnostics: readonly Diagnostic[]) => void;
+  readonly createChildItem?: (
+    address: ChildCollectionAddress,
+    itemId: string,
+  ) => unknown;
 }
 
 interface PresentationLabelBinding {
@@ -638,7 +647,7 @@ export class StandardDomRenderer {
     const section = document.createElement('fieldset');
     section.className = 'form-section';
     const legend = document.createElement('legend');
-    legend.id = `${sectionIdBase(this.formId, entry.id, ownerInstance)}--legend`;
+    legend.id = `${childPresentationBase(this.formId, ownerInstance, 'section', entry.key, null) ?? sectionIdBase(this.formId, entry.id, ownerInstance)}--legend`;
     this.bindPresentationLabel(entry, legend, cleanups);
     section.append(legend);
     for (const child of entry.children)
@@ -657,12 +666,15 @@ export class StandardDomRenderer {
     const wrapper = document.createElement('section');
     wrapper.className = 'presentation-tabs';
     const tablist = document.createElement('div');
-    tablist.id = `${containerIdBase(
-      this.formId,
-      'tabs',
-      entry.id,
-      ownerInstance,
-    )}--tablist`;
+    tablist.id = `${
+      childPresentationBase(
+        this.formId,
+        ownerInstance,
+        'tabs',
+        entry.key,
+        null,
+      ) ?? containerIdBase(this.formId, 'tabs', entry.id, ownerInstance)
+    }--tablist`;
     tablist.setAttribute('role', 'tablist');
     this.bindPresentationLabel(entry, tablist, cleanups, 'aria-label');
     const tabs: HTMLButtonElement[] = [];
@@ -678,13 +690,15 @@ export class StandardDomRenderer {
       );
     };
     entry.panels.forEach((panel, index) => {
-      const base = panelIdBase(
-        this.formId,
-        'tabs',
-        entry.id,
-        panel.id,
-        ownerInstance,
-      );
+      const base =
+        childPresentationBase(
+          this.formId,
+          ownerInstance,
+          'tabs',
+          entry.key,
+          panel.id,
+        ) ??
+        panelIdBase(this.formId, 'tabs', entry.id, panel.id, ownerInstance);
       const tab = document.createElement('button');
       tab.type = 'button';
       tab.id = `${base}--tab`;
@@ -741,22 +755,33 @@ export class StandardDomRenderer {
   ): HTMLElement {
     const group = document.createElement('section');
     group.className = 'presentation-accordion';
-    group.id = `${containerIdBase(
-      this.formId,
-      'accordion',
-      entry.id,
-      ownerInstance,
-    )}--accordion`;
+    group.id = `${
+      childPresentationBase(
+        this.formId,
+        ownerInstance,
+        'accordion',
+        entry.key,
+        null,
+      ) ?? containerIdBase(this.formId, 'accordion', entry.id, ownerInstance)
+    }--accordion`;
     group.setAttribute('role', 'group');
     this.bindPresentationLabel(entry, group, cleanups, 'aria-label');
     entry.panels.forEach((panel) => {
-      const base = panelIdBase(
-        this.formId,
-        'accordion',
-        entry.id,
-        panel.id,
-        ownerInstance,
-      );
+      const base =
+        childPresentationBase(
+          this.formId,
+          ownerInstance,
+          'accordion',
+          entry.key,
+          panel.id,
+        ) ??
+        panelIdBase(
+          this.formId,
+          'accordion',
+          entry.id,
+          panel.id,
+          ownerInstance,
+        );
       const trigger = document.createElement('button');
       trigger.type = 'button';
       trigger.id = `${base}--trigger`;
@@ -804,24 +829,30 @@ export class StandardDomRenderer {
   ): HTMLElement {
     const grid = document.createElement('section');
     grid.className = 'presentation-grid';
-    grid.id = `${containerIdBase(
-      this.formId,
-      'grid',
-      entry.id,
-      ownerInstance,
-    )}--grid`;
+    grid.id = `${
+      childPresentationBase(
+        this.formId,
+        ownerInstance,
+        'grid',
+        entry.key,
+        null,
+      ) ?? containerIdBase(this.formId, 'grid', entry.id, ownerInstance)
+    }--grid`;
     grid.setAttribute('role', 'group');
     grid.style.setProperty('--standard-grid-columns', String(entry.columns));
     this.bindPresentationLabel(entry, grid, cleanups, 'aria-label');
     entry.items.forEach((item, index) => {
       const cell = document.createElement('div');
       cell.className = 'presentation-grid-cell';
-      cell.id = `${gridItemIdBase(
-        this.formId,
-        entry.id,
-        index,
-        ownerInstance,
-      )}--cell`;
+      cell.id = `${
+        childPresentationBase(
+          this.formId,
+          ownerInstance,
+          'grid',
+          entry.key,
+          index,
+        ) ?? gridItemIdBase(this.formId, entry.id, index, ownerInstance)
+      }--cell`;
       cell.style.setProperty('--standard-grid-span', String(item.span));
       cell.append(
         this.renderPresentation(
@@ -1051,21 +1082,32 @@ function createFieldBinding(
   intentions: FieldIntentions,
   options: StandardDomRendererOptions,
   idScope = '',
+  controlIdOverride?: string,
 ): FieldBinding {
   if (hasOwnFixedValue(definition))
-    return createFixedFieldBinding(definition, idScope);
+    return createFixedFieldBinding(
+      definition,
+      idScope,
+      controlIdOverride?.replace(/--control$/u, '--group'),
+    );
   if (definition.kind === 'string-enum-array') {
-    return createStringEnumArrayFieldBinding(definition, intentions, idScope);
+    return createStringEnumArrayFieldBinding(
+      definition,
+      intentions,
+      idScope,
+      controlIdOverride,
+    );
   }
   const container = document.createElement('div');
   container.className = 'form-field';
   if (definition.kind === 'boolean') container.classList.add('boolean-field');
   container.dataset['fieldKey'] = definition.key;
   container.dataset['fieldName'] = definition.name;
-  const controlId = domId(`field-${idScope}-${definition.key}`);
-  const descriptionId = `${controlId}-description`;
-  const hintId = `${controlId}-hint`;
-  const issuesId = `${controlId}-issues`;
+  const controlId =
+    controlIdOverride ?? domId(`field-${idScope}-${definition.key}`);
+  const descriptionId = fieldRelatedId(controlId, 'description');
+  const hintId = fieldRelatedId(controlId, 'hint');
+  const issuesId = fieldRelatedId(controlId, 'issues');
   const describedBy: string[] = [];
   const cleanups: Array<() => void> = [];
   let focused = false;
@@ -1109,10 +1151,16 @@ function createFieldBinding(
   actions.append(clear);
   const setNull = definition.nullable ? button('Set null') : undefined;
   if (setNull !== undefined) actions.append(setNull);
+  if (controlIdOverride !== undefined) {
+    label.id = fieldRelatedId(controlId, 'label');
+    clear.id = fieldRelatedId(controlId, 'clear');
+    if (setNull !== undefined)
+      setNull.id = fieldRelatedId(controlId, 'set-null');
+  }
   if (nullableChoices !== undefined && setNull !== undefined) {
-    label.id = controlId + '-label';
-    setNull.id = controlId + '-set-null';
-    clear.id = controlId + '-clear';
+    label.id = fieldRelatedId(controlId, 'label');
+    setNull.id = fieldRelatedId(controlId, 'set-null');
+    clear.id = fieldRelatedId(controlId, 'clear');
     for (const element of [clear, setNull])
       element.setAttribute('aria-labelledby', element.id + ' ' + label.id);
   }
@@ -1125,7 +1173,9 @@ function createFieldBinding(
   presence.className = 'presence-state';
   if (nullableChoices === undefined)
     presence.setAttribute('aria-live', 'polite');
-  else presence.id = controlId + '-null-value';
+  else presence.id = fieldRelatedId(controlId, 'null-value');
+  if (nullableChoices === undefined && controlIdOverride !== undefined)
+    presence.id = fieldRelatedId(controlId, 'status');
   container.append(presence);
 
   const issues = document.createElement('ul');
@@ -1334,6 +1384,15 @@ function createFieldBinding(
       }),
     );
     issues.hidden = !snapshot.showIssues || snapshot.issues.length === 0;
+    if (controlIdOverride !== undefined) {
+      const ids = [
+        ...describedBy.slice(0, -1),
+        ...(isNull && nullableChoices !== undefined ? [presence.id] : []),
+        ...(issues.hidden ? [] : [issuesId]),
+      ];
+      if (ids.length) control.setAttribute('aria-describedby', ids.join(' '));
+      else control.removeAttribute('aria-describedby');
+    }
   }
 
   function listen(
@@ -1358,17 +1417,19 @@ function createStringEnumArrayFieldBinding(
   definition: Extract<FieldDefinition, { kind: 'string-enum-array' }>,
   intentions: FieldIntentions,
   idScope: string,
+  controlIdOverride?: string,
 ): FieldBinding {
   const container = document.createElement('div');
   container.className = 'form-field string-enum-array-field';
   container.dataset['fieldKey'] = definition.key;
   container.dataset['fieldName'] = definition.name;
-  const controlId = domId(`field-${idScope}-${definition.key}`);
-  const labelId = `${controlId}-label`;
-  const descriptionId = `${controlId}-description`;
-  const hintId = `${controlId}-hint`;
-  const statusId = `${controlId}-status`;
-  const issuesId = `${controlId}-issues`;
+  const controlId =
+    controlIdOverride ?? domId(`field-${idScope}-${definition.key}`);
+  const labelId = fieldRelatedId(controlId, 'label');
+  const descriptionId = fieldRelatedId(controlId, 'description');
+  const hintId = fieldRelatedId(controlId, 'hint');
+  const statusId = fieldRelatedId(controlId, 'status');
+  const issuesId = fieldRelatedId(controlId, 'issues');
   const describedBy: string[] = [];
   const cleanups: Array<() => void> = [];
   let currentSnapshot: FieldRuntimeSnapshot | undefined;
@@ -1407,7 +1468,7 @@ function createStringEnumArrayFieldBinding(
   const actions = document.createElement('div');
   actions.className = 'field-actions';
   const clear = button('Clear');
-  clear.id = `${controlId}-clear`;
+  clear.id = fieldRelatedId(controlId, 'clear');
   clear.setAttribute('aria-labelledby', `${clear.id} ${labelId}`);
   actions.append(clear);
   container.append(actions);
@@ -1689,16 +1750,18 @@ function orderedStringsEqual(
 function createFixedFieldBinding(
   definition: FieldDefinition | FieldTemplate,
   idScope: string,
+  controlIdOverride?: string,
 ): FieldBinding {
   const group = document.createElement('div');
   group.className = 'form-field fixed-field';
   group.dataset['fieldKey'] = definition.key;
   group.dataset['fieldName'] = definition.name;
-  const baseId = domId(`field-${idScope}-${definition.key}`);
-  const labelId = `${baseId}-label`;
-  const descriptionId = `${baseId}-description`;
-  const hintId = `${baseId}-hint`;
-  const issuesId = `${baseId}-issues`;
+  const baseId =
+    controlIdOverride ?? domId(`field-${idScope}-${definition.key}`);
+  const labelId = fieldRelatedId(baseId, 'label');
+  const descriptionId = fieldRelatedId(baseId, 'description');
+  const hintId = fieldRelatedId(baseId, 'hint');
+  const issuesId = fieldRelatedId(baseId, 'issues');
   group.id = baseId;
   group.setAttribute('role', 'group');
   group.setAttribute('aria-labelledby', labelId);
@@ -1721,7 +1784,7 @@ function createFixedFieldBinding(
   }
 
   const value = document.createElement('span');
-  value.id = `${baseId}-fixed-value`;
+  value.id = fieldRelatedId(baseId, 'fixed-value');
   value.className = 'fixed-value';
   group.append(value);
 
@@ -1868,6 +1931,55 @@ function setFieldMountedState(element: HTMLElement, visible: boolean): void {
   }
 }
 
+function hasChildCollection(templates: readonly FormNodeTemplate[]): boolean {
+  return templates.some(
+    (template) =>
+      template.kind === 'array' ||
+      (template.kind === 'object' && hasChildCollection(template.children)),
+  );
+}
+
+function insertionUnavailable(
+  snapshot: ArrayRuntimeSnapshot | ChildArrayRuntimeSnapshot,
+): boolean {
+  return (
+    snapshot.identityState.kind === 'invalid' ||
+    snapshot.presence.kind === 'incompatible' ||
+    (snapshot.presence.kind === 'blocked' &&
+      snapshot.presence.reason === 'incompatible-ancestor')
+  );
+}
+
+function bindCollectionIssues(
+  owner: HTMLElement,
+  baseId: string,
+  descriptions: readonly HTMLElement[] = [],
+) {
+  const list = document.createElement('ul');
+  list.id = `${baseId}--issues`;
+  list.setAttribute('aria-live', 'polite');
+  owner.append(list);
+  return (snapshot: ArrayRuntimeSnapshot | ItemRuntimeSnapshot): void => {
+    list.hidden = !snapshot.showIssues || snapshot.issues.length === 0;
+    list.replaceChildren(
+      ...(list.hidden
+        ? []
+        : snapshot.issues.map((issue) => {
+            const row = document.createElement('li');
+            row.textContent = issue.fallbackMessage ?? issue.code;
+            return row;
+          })),
+    );
+    const ids = [...descriptions, list]
+      .filter((element) => !element.hidden)
+      .map((element) => element.id);
+    if (ids.length) owner.setAttribute('aria-describedby', ids.join(' '));
+    else owner.removeAttribute('aria-describedby');
+    if (snapshot.valid) owner.removeAttribute('aria-invalid');
+    else owner.setAttribute('aria-invalid', 'true');
+  };
+}
+
 function createCollectionBinding(
   definition: ArrayNodeDefinition,
   runtime: FormRuntime<object>,
@@ -1876,23 +1988,34 @@ function createCollectionBinding(
   renderPresentation: RenderStandardPresentation,
 ): CollectionBinding {
   const collectionPath = stringPath(definition.path);
-  const section = document.createElement('section');
+  const parentScope = hasChildCollection(definition.item.children)
+    ? `se-${utf16(options.formId ?? 'reference-standard')}--${utf16(definition.key)}`
+    : undefined;
+  const section = document.createElement(parentScope ? 'fieldset' : 'section');
   section.className = 'collection-group';
   section.dataset['collectionName'] = definition.name;
-  const heading = document.createElement('h2');
+  const heading = document.createElement(parentScope ? 'legend' : 'h2');
   heading.textContent = definition.label;
+  heading.tabIndex = -1;
   section.append(heading);
-  appendSupportingText(section, definition.description, definition.hint);
+  const descriptions = appendSupportingText(
+    section,
+    definition.description,
+    definition.hint,
+    parentScope,
+  );
 
   const insert = document.createElement('div');
   insert.className = 'collection-insert';
   insert.hidden = !embeddedControls;
-  const inputScope = domId(definition.key);
+  const inputScope = parentScope ?? domId(definition.key);
   const idInput = labelledInput(`${inputScope}-new-id`, 'New item id');
   const drafts = definition.item.fields.map((field) => ({
     field,
     control: labelledInput(
-      `${inputScope}-new-${domId(field.relativePath.join('-'))}`,
+      parentScope
+        ? `${parentScope}-new-field-${utf16(JSON.stringify(field.relativePath))}`
+        : `${inputScope}-new-${domId(field.relativePath.join('-'))}`,
       `New ${field.label.toLocaleLowerCase()}`,
     ),
   }));
@@ -1905,6 +2028,14 @@ function createCollectionBinding(
   identity.className = 'field-issues';
   identity.hidden = true;
   section.append(identity);
+  if (parentScope) {
+    identity.id = `${parentScope}--identity`;
+    identity.setAttribute('role', 'alert');
+  }
+  const updateIssues = parentScope
+    ? bindCollectionIssues(section, parentScope, [...descriptions, identity])
+    : undefined;
+
   const itemsHost = document.createElement('div');
   itemsHost.className = 'collection-items';
   section.append(itemsHost);
@@ -1913,7 +2044,7 @@ function createCollectionBinding(
   let current: ArrayRuntimeSnapshot | undefined;
   const addHandler = (): void => {
     const itemId = idInput.input.value.trim();
-    if (itemId.length === 0) return;
+    if (add.disabled || itemId.length === 0) return;
     const item: Record<string, unknown> = {
       [definition.identity.property]: itemId,
     };
@@ -1934,12 +2065,25 @@ function createCollectionBinding(
   return {
     element: section,
     reconcile(snapshot, locale) {
+      const oldItems = current?.items ?? [];
+      const active =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : undefined;
+      const focusedIndex = oldItems.findIndex((entry) =>
+        items.get(entry.address.itemId)?.element.contains(active ?? null),
+      );
       current = snapshot;
+      if (parentScope) {
+        add.disabled = !embeddedControls || insertionUnavailable(snapshot);
+        insert.hidden = add.disabled;
+      }
       identity.hidden = snapshot.identityState.kind === 'valid';
       identity.textContent =
         snapshot.identityState.kind === 'valid'
           ? ''
           : `Collection identity: ${snapshot.identityState.reason}`;
+      updateIssues?.(snapshot);
       const present = new Set(
         snapshot.items.map(({ address }) => address.itemId),
       );
@@ -1956,9 +2100,9 @@ function createCollectionBinding(
             definition,
             collectionPath,
             itemSnapshot.address.itemId,
+            parentScope,
             runtime,
             () => current,
-            () => add.focus(),
             embeddedControls,
             options,
             renderPresentation,
@@ -1966,7 +2110,36 @@ function createCollectionBinding(
           items.set(itemSnapshot.address.itemId, binding);
         }
         binding.reconcile(itemSnapshot, locale);
-        itemsHost.append(binding.element);
+        if (itemsHost.children.item(itemSnapshot.index) !== binding.element)
+          itemsHost.insertBefore(
+            binding.element,
+            itemsHost.children.item(itemSnapshot.index),
+          );
+      }
+      if (active && focusedIndex >= 0) {
+        if (active.isConnected) {
+          active.focus();
+          if (document.activeElement !== active) {
+            const retained = oldItems[focusedIndex];
+            if (retained)
+              items
+                .get(retained.address.itemId)
+                ?.element.querySelector<HTMLElement>('legend')
+                ?.focus();
+          }
+        } else {
+          const removed = oldItems[focusedIndex];
+          if (removed && !present.has(removed.address.itemId)) {
+            const replacement =
+              snapshot.items[focusedIndex] ?? snapshot.items[focusedIndex - 1];
+            (replacement
+              ? items
+                  .get(replacement.address.itemId)
+                  ?.element.querySelector<HTMLElement>('legend')
+              : heading
+            )?.focus();
+          }
+        }
       }
     },
     dispose() {
@@ -1981,9 +2154,9 @@ function createItemBinding(
   collection: ArrayNodeDefinition,
   collectionPath: readonly string[],
   itemId: string,
+  parentScope: string | undefined,
   runtime: FormRuntime<object>,
   getCollection: () => ArrayRuntimeSnapshot | undefined,
-  focusAfterRemove: () => void,
   embeddedControls: boolean,
   options: StandardDomRendererOptions,
   renderPresentation: RenderStandardPresentation,
@@ -1993,12 +2166,21 @@ function createItemBinding(
   fieldset.dataset['itemId'] = itemId;
   const legend = document.createElement('legend');
   legend.textContent = `Item ${itemId}`;
+  legend.tabIndex = -1;
   fieldset.append(legend);
+  const updateIssues = parentScope
+    ? bindCollectionIssues(
+        fieldset,
+        `${parentScope}--${utf16(JSON.stringify([itemId]))}`,
+      )
+    : undefined;
   const fieldBindings: Array<{
     readonly relativePath: readonly string[];
     readonly binding: FieldBinding;
   }> = [];
   const presentationCleanups: Array<() => void> = [];
+  const childBindings: Array<{ key: string; binding: ChildCollectionBinding }> =
+    [];
   const itemOwner = ['item', collectionPath, itemId] as const;
   for (const entry of collection.item.presentation) {
     fieldset.append(
@@ -2046,17 +2228,55 @@ function createItemBinding(
   };
   const removeItem = (): void => {
     runtime.requestRemoveItem(address);
-    if (
-      !getCollection()?.items.some((item) => item.address.itemId === itemId)
-    ) {
-      focusAfterRemove();
-    }
   };
   earlier.addEventListener('click', moveEarlier);
   later.addEventListener('click', moveLater);
   remove.addEventListener('click', removeItem);
+  const releaseEarlier = preserveBoundaryButton(earlier);
+  const releaseLater = preserveBoundaryButton(later);
 
   function renderItemTemplate(template: FormNodeTemplate): HTMLElement {
+    if (template.kind === 'array') {
+      const address: ChildCollectionAddress = {
+        kind: 'child-collection',
+        parentCollectionPath: collectionPath,
+        parentItemId: itemId,
+        relativePath: template.relativePath,
+      };
+      const key = JSON.stringify([
+        'child-collection',
+        collectionPath,
+        itemId,
+        template.relativePath,
+      ]);
+      try {
+        const binding = createChildCollectionBinding(
+          template,
+          address,
+          runtime,
+          embeddedControls,
+          options,
+          renderPresentation,
+        );
+        childBindings.push({ key, binding });
+        return binding.element;
+      } catch {
+        const path = runtime.getChildCollectionSnapshot(address)?.path;
+        options.reportDiagnostics?.([
+          Object.freeze({
+            code: 'COLLECTION_HOST_INSTANTIATION_FAILED',
+            severity: 'error',
+            source: 'runtime',
+            ...(path === undefined
+              ? {}
+              : { dataPath: Object.freeze([...path]) }),
+            parameters: Object.freeze({ node: template.name }),
+            fallbackMessage: 'Collection host could not be instantiated.',
+          }),
+        ]);
+        return document.createElement('span');
+      }
+    }
     if (template.kind === 'object') {
       const group = document.createElement('fieldset');
       const groupLegend = document.createElement('legend');
@@ -2097,6 +2317,9 @@ function createItemBinding(
       },
       options,
       `${domId(collection.key)}-${itemId}`,
+      parentScope
+        ? `${parentScope}--${utf16(JSON.stringify([itemId, template.relativePath]))}--control`
+        : undefined,
     );
     fieldBindings.push({ relativePath: template.relativePath, binding });
     return binding.element;
@@ -2105,13 +2328,27 @@ function createItemBinding(
   return {
     element: fieldset,
     reconcile(snapshot: ItemRuntimeSnapshot, locale: string) {
-      earlier.disabled = snapshot.index === 0;
+      if (parentScope) legend.textContent = `Item ${snapshot.index + 1}`;
+      updateIssues?.(snapshot);
+      setMoveUnavailable(earlier, snapshot.index === 0);
       const collectionSnapshot = getCollection();
-      later.disabled =
-        snapshot.index === (collectionSnapshot?.items.length ?? 0) - 1;
+      setMoveUnavailable(
+        later,
+        snapshot.index === (collectionSnapshot?.items.length ?? 0) - 1,
+      );
+      for (const child of childBindings) {
+        const found = findChildCollection(snapshot.children, child.key);
+        if (found !== undefined) child.binding.reconcile(found, locale);
+      }
       for (const record of fieldBindings) {
-        const field = snapshot.fields.find(({ path }) =>
-          endsWithPath(path, record.relativePath),
+        const key = JSON.stringify([
+          'item-node',
+          collectionPath,
+          itemId,
+          record.relativePath,
+        ]);
+        const field = snapshot.fields.find(
+          (candidate) => candidate.key === key,
         );
         if (field !== undefined) record.binding.reconcile(field, locale);
       }
@@ -2123,21 +2360,642 @@ function createItemBinding(
       earlier.removeEventListener('click', moveEarlier);
       later.removeEventListener('click', moveLater);
       remove.removeEventListener('click', removeItem);
+      releaseEarlier();
+      releaseLater();
       for (const cleanup of presentationCleanups.splice(0)) cleanup();
+      for (const child of childBindings) child.binding.dispose();
       for (const { binding } of fieldBindings) binding.dispose();
       fieldset.remove();
     },
   };
 }
 
-function endsWithPath(
-  path: readonly (string | number)[],
-  suffix: readonly string[],
-): boolean {
-  if (suffix.length > path.length) return false;
-  return suffix.every(
-    (segment, index) => path[path.length - suffix.length + index] === segment,
-  );
+interface ChildCollectionBinding {
+  readonly element: HTMLElement;
+  reconcile(snapshot: ChildArrayRuntimeSnapshot, locale: string): void;
+  dispose(): void;
+}
+
+function findChildCollection(
+  nodes: readonly NodeRuntimeSnapshot[],
+  key: string,
+): ChildArrayRuntimeSnapshot | undefined {
+  const pending = [...nodes].reverse();
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (node.nodeKind === 'child-array' && node.key === key) return node;
+    if (
+      node.nodeKind === 'object' ||
+      node.nodeKind === 'discriminated-object'
+    ) {
+      for (let i = node.children.length - 1; i >= 0; i--)
+        pending.push(node.children[i]!);
+    }
+  }
+  return undefined;
+}
+
+function utf16(value: string): string {
+  let encoded = '';
+  for (let index = 0; index < value.length; index += 1)
+    encoded += value.charCodeAt(index).toString(16).padStart(4, '0');
+  return encoded;
+}
+
+function childPresentationBase(
+  formId: string,
+  owner: readonly unknown[] | undefined,
+  kind: 'section' | 'tabs' | 'accordion' | 'grid',
+  entryId: string,
+  memberId: string | number | null,
+): string | undefined {
+  if (owner?.[0] !== 'child-presentation-owner' || typeof owner[1] !== 'string')
+    return undefined;
+  const key = JSON.stringify([
+    'child-presentation',
+    owner[1],
+    kind,
+    entryId,
+    memberId,
+  ]);
+  return `se-${utf16(formId)}--${utf16(key)}`;
+}
+
+function resolveChildText(
+  source: string,
+  context: TextResolutionContext,
+  definition: ArrayNodeTemplate,
+  snapshot: ChildArrayRuntimeSnapshot,
+  options: StandardDomRendererOptions,
+  allowBlank = false,
+): string {
+  let value: unknown;
+  let reason:
+    'exception' | 'non-string-result' | 'blank-string-result' | undefined;
+  try {
+    value =
+      options.resolveText === undefined
+        ? source
+        : options.resolveText(source, context);
+  } catch {
+    reason = 'exception';
+  }
+  if (reason === undefined && typeof value !== 'string')
+    reason = 'non-string-result';
+  if (
+    reason === undefined &&
+    !allowBlank &&
+    typeof value === 'string' &&
+    value.trim().length === 0
+  )
+    reason = 'blank-string-result';
+  if (reason !== undefined) {
+    options.reportDiagnostics?.([
+      Object.freeze({
+        code: 'TEXT_RESOLUTION_FAILED',
+        severity: 'warning',
+        source: 'runtime',
+        dataPath: snapshot.path,
+        parameters: Object.freeze({
+          node: definition.name,
+          nodeKind: 'array',
+          member: context.member,
+          ...('item' in context && context.item !== undefined
+            ? { itemId: context.item.address.itemId }
+            : {}),
+          ...(context.member === 'issue' &&
+          'issue' in context &&
+          context.issue !== undefined
+            ? { issueCode: context.issue.code }
+            : {}),
+          reason,
+        }),
+        fallbackMessage: `Text resolution failed for collection "${definition.name}".`,
+      }),
+    ]);
+    return source;
+  }
+  return value as string;
+}
+
+function createChildCollectionBinding(
+  definition: ArrayNodeTemplate,
+  address: ChildCollectionAddress,
+  runtime: FormRuntime<object>,
+  embeddedControls: boolean,
+  options: StandardDomRendererOptions,
+  renderPresentation: RenderStandardPresentation,
+): ChildCollectionBinding {
+  const ownerKey = JSON.stringify([
+    'child-collection',
+    address.parentCollectionPath,
+    address.parentItemId,
+    address.relativePath,
+  ]);
+  const section = document.createElement('fieldset');
+  section.className = 'collection-group';
+  const baseId = `se-${utf16(options.formId ?? 'reference-standard')}--${utf16(ownerKey)}`;
+  section.id = `${baseId}--group`;
+  const legend = document.createElement('legend');
+  legend.textContent = definition.label;
+  legend.tabIndex = -1;
+  legend.id = `${baseId}--label`;
+  section.append(legend);
+  const description =
+    definition.description === undefined
+      ? undefined
+      : supportingText(`${baseId}--description`, definition.description);
+  const hint =
+    definition.hint === undefined
+      ? undefined
+      : supportingText(`${baseId}--hint`, definition.hint);
+  if (description) section.append(description);
+  if (hint) section.append(hint);
+  if (definition.tooltip !== undefined) section.title = definition.tooltip;
+  const issueList = document.createElement('ul');
+  issueList.id = `${baseId}--issues`;
+  issueList.hidden = true;
+  section.append(issueList);
+  const insert = document.createElement('div');
+  insert.className = 'collection-insert';
+  insert.hidden = !embeddedControls || options.createChildItem === undefined;
+  const idInput = document.createElement('input');
+  idInput.setAttribute('aria-label', 'New child id');
+  const add = button('Add child');
+  insert.append(idInput, add);
+  section.append(insert);
+  const addChild = (): void => {
+    const itemId = idInput.value.trim();
+    if (itemId.length === 0) return;
+    if (add.disabled || options.createChildItem === undefined) return;
+    let item: unknown;
+    try {
+      item = options.createChildItem(address, itemId);
+    } catch {
+      return;
+    }
+    if (item === undefined) return;
+    runtime.requestInsertChildItem(address, itemId, item, { kind: 'end' });
+  };
+  add.addEventListener('click', addChild);
+  const identity = document.createElement('p');
+  identity.setAttribute('role', 'alert');
+  identity.hidden = true;
+  section.append(identity);
+  const host = document.createElement('div');
+  host.className = 'collection-items';
+  section.append(host);
+  const items = new Map<string, ReturnType<typeof createChildItemBinding>>();
+  const failedItems = new Set<string>();
+  let current: ChildArrayRuntimeSnapshot | undefined;
+  let lastTextSnapshot: ChildArrayRuntimeSnapshot | undefined;
+  let lastTextLocale: string | undefined;
+  return {
+    element: section,
+    reconcile(snapshot, locale) {
+      const oldItems = current?.items ?? [];
+      current = snapshot;
+      const common = {
+        formId: options.formId ?? 'reference-standard',
+        locale,
+        node: definition,
+        instance: snapshot,
+        contextKind: 'child-collection-node' as const,
+      };
+      const needsText =
+        lastTextSnapshot !== snapshot || lastTextLocale !== locale;
+      lastTextSnapshot = snapshot;
+      lastTextLocale = locale;
+      const diagnostics: Diagnostic[] = [];
+      const batchOptions = {
+        ...options,
+        reportDiagnostics: (batch: readonly Diagnostic[]) =>
+          diagnostics.push(...batch),
+      };
+      if (needsText) {
+        legend.textContent = resolveChildText(
+          definition.label,
+          { ...common, member: 'label' },
+          definition,
+          snapshot,
+          batchOptions,
+        );
+        if (description && definition.description !== undefined)
+          description.textContent = resolveChildText(
+            definition.description,
+            { ...common, member: 'description' },
+            definition,
+            snapshot,
+            batchOptions,
+            true,
+          );
+        if (hint && definition.hint !== undefined)
+          hint.textContent = resolveChildText(
+            definition.hint,
+            { ...common, member: 'hint' },
+            definition,
+            snapshot,
+            batchOptions,
+            true,
+          );
+        if (definition.tooltip !== undefined)
+          section.title = resolveChildText(
+            definition.tooltip,
+            { ...common, member: 'tooltip' },
+            definition,
+            snapshot,
+            batchOptions,
+            true,
+          );
+      }
+      issueList.hidden = !snapshot.showIssues || snapshot.issues.length === 0;
+      const describedBy = [
+        description?.id,
+        hint?.id,
+        issueList.hidden ? undefined : issueList.id,
+      ].filter((id): id is string => id !== undefined);
+      if (describedBy.length)
+        section.setAttribute('aria-describedby', describedBy.join(' '));
+      else section.removeAttribute('aria-describedby');
+      identity.hidden = snapshot.identityState.kind === 'valid';
+      add.disabled =
+        !embeddedControls ||
+        options.createChildItem === undefined ||
+        insertionUnavailable(snapshot);
+      insert.hidden = add.disabled;
+      if (needsText)
+        identity.textContent =
+          snapshot.identityState.kind === 'valid'
+            ? ''
+            : resolveChildText(
+                'Collection items have invalid identity.',
+                {
+                  formId: common.formId,
+                  locale,
+                  collection: definition,
+                  instance: snapshot,
+                  contextKind: 'child-collection',
+                  member: 'identity-error',
+                },
+                definition,
+                snapshot,
+                batchOptions,
+              );
+      if (needsText) {
+        issueList.replaceChildren(
+          ...snapshot.issues.map((issue) => {
+            const element = document.createElement('li');
+            element.textContent = resolveChildText(
+              issue.fallbackMessage ?? issue.code,
+              { ...common, member: 'issue', issue },
+              definition,
+              snapshot,
+              batchOptions,
+              true,
+            );
+            return element;
+          }),
+        );
+      }
+      if (diagnostics.length)
+        options.reportDiagnostics?.(Object.freeze(diagnostics));
+      const keys = new Set(snapshot.items.map((item) => item.key));
+      const active =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : undefined;
+      const focusedIndex =
+        oldItems.findIndex((entry) =>
+          items.get(entry.key)?.element.contains(active ?? null),
+        ) ?? -1;
+      for (const [key, binding] of items)
+        if (!keys.has(key)) {
+          binding.dispose();
+          items.delete(key);
+        }
+      for (const key of failedItems)
+        if (!keys.has(key)) failedItems.delete(key);
+      for (const item of snapshot.items) {
+        if (failedItems.has(item.key)) continue;
+        let binding = items.get(item.key);
+        if (binding === undefined) {
+          try {
+            binding = createChildItemBinding(
+              definition,
+              item,
+              runtime,
+              () => current,
+              embeddedControls,
+              options,
+              renderPresentation,
+            );
+          } catch {
+            failedItems.add(item.key);
+            options.reportDiagnostics?.([
+              Object.freeze({
+                code: 'ITEM_HOST_INSTANTIATION_FAILED',
+                severity: 'error',
+                source: 'runtime',
+                dataPath: snapshot.path,
+                parameters: Object.freeze({
+                  node: definition.name,
+                  itemId: item.address.itemId,
+                }),
+                fallbackMessage: 'Item host could not be instantiated.',
+              }),
+            ]);
+            continue;
+          }
+          items.set(item.key, binding);
+        }
+        binding.reconcile(item, locale);
+        if (host.children.item(item.index) !== binding.element)
+          host.insertBefore(binding.element, host.children.item(item.index));
+      }
+      if (active && focusedIndex >= 0) {
+        if (active.isConnected) active.focus();
+        else {
+          const removed = oldItems[focusedIndex];
+          if (removed && !keys.has(removed.key)) {
+            const replacement =
+              snapshot.items[focusedIndex] ?? snapshot.items[focusedIndex - 1];
+            (replacement
+              ? items
+                  .get(replacement.key)
+                  ?.element.querySelector<HTMLElement>('legend')
+              : legend
+            )?.focus();
+          }
+        }
+      }
+    },
+    dispose() {
+      add.removeEventListener('click', addChild);
+      for (const binding of items.values()) binding.dispose();
+      items.clear();
+    },
+  };
+}
+
+function createChildItemBinding(
+  collection: ArrayNodeTemplate,
+  initial: ChildItemRuntimeSnapshot,
+  runtime: FormRuntime<object>,
+  getCollection: () => ChildArrayRuntimeSnapshot | undefined,
+  embeddedControls: boolean,
+  options: StandardDomRendererOptions,
+  renderPresentation: RenderStandardPresentation,
+) {
+  const fieldset = document.createElement('fieldset');
+  fieldset.className = 'collection-item';
+  fieldset.dataset['itemId'] = initial.address.itemId;
+  const baseId = `se-${utf16(options.formId ?? 'reference-standard')}--${utf16(initial.key)}`;
+  fieldset.id = `${baseId}--group`;
+  const legend = document.createElement('legend');
+  legend.textContent = `Item ${initial.index + 1}`;
+  legend.tabIndex = -1;
+  legend.id = `${baseId}--legend`;
+  fieldset.append(legend);
+  const issues = document.createElement('ul');
+  issues.id = `${baseId}--issues`;
+  issues.hidden = true;
+  fieldset.append(issues);
+  const fieldBindings: Array<{
+    path: readonly string[];
+    binding: FieldBinding;
+  }> = [];
+  const objectBindings: Array<{
+    key: string;
+    group: HTMLFieldSetElement;
+    issues: HTMLUListElement;
+  }> = [];
+  const cleanups: Array<() => void> = [];
+  const render = (node: FormNodeTemplate): HTMLElement => {
+    if (node.kind === 'object') {
+      const group = document.createElement('fieldset');
+      const title = document.createElement('legend');
+      title.textContent = node.label;
+      group.append(title);
+      appendSupportingText(group, node.description, node.hint);
+      if (node.tooltip !== undefined) group.title = node.tooltip;
+      const objectIssues = document.createElement('ul');
+      objectIssues.hidden = true;
+      group.append(objectIssues);
+      const a = initial.address;
+      const key = JSON.stringify([
+        'child-node',
+        a.collection.parentCollectionPath,
+        a.collection.parentItemId,
+        a.collection.relativePath,
+        a.itemId,
+        node.relativePath,
+      ]);
+      objectBindings.push({ key, group, issues: objectIssues });
+      for (const entry of node.presentation)
+        group.append(
+          renderPresentation(
+            entry,
+            ['child-presentation-owner', initial.key],
+            (child) => render(child as FormNodeTemplate),
+            cleanups,
+          ),
+        );
+      return group;
+    }
+    if (node.kind === 'array')
+      throw new Error('Unsupported third collection level');
+    const target: ChildNodeAddress = {
+      kind: 'child-node',
+      item: initial.address,
+      relativePath: node.relativePath,
+    };
+    const binding = createFieldBinding(
+      node,
+      {
+        focus: () => runtime.focusChild(target),
+        blur: () => runtime.blurChild(target),
+        set: (value) => runtime.requestSetChildItemValue(target, value),
+        remove: () => runtime.requestRemoveChildItemValue(target),
+        locale: () => runtime.getSnapshot().locale,
+      },
+      options,
+      '',
+      `se-${utf16(options.formId ?? 'reference-standard')}--${utf16(JSON.stringify(['child-node', initial.address.collection.parentCollectionPath, initial.address.collection.parentItemId, initial.address.collection.relativePath, initial.address.itemId, node.relativePath]))}--control`,
+    );
+    fieldBindings.push({ path: node.relativePath, binding });
+    return binding.element;
+  };
+  for (const entry of collection.item.presentation)
+    fieldset.append(
+      renderPresentation(
+        entry,
+        ['child-presentation-owner', initial.key],
+        (node) => render(node as FormNodeTemplate),
+        cleanups,
+      ),
+    );
+  const actions = document.createElement('div');
+  actions.className = 'field-actions';
+  actions.hidden = !embeddedControls;
+  const earlier = button('Move earlier');
+  const later = button('Move later');
+  const remove = button('Remove item');
+  earlier.id = `${baseId}--move-earlier`;
+  later.id = `${baseId}--move-later`;
+  remove.id = `${baseId}--remove`;
+  actions.append(earlier, later, remove);
+  fieldset.append(actions);
+  const move = (offset: number) => {
+    const items = getCollection()?.items ?? [];
+    const index = items.findIndex((item) => item.key === initial.key);
+    const anchor = items[index + offset];
+    if (anchor !== undefined)
+      runtime.requestMoveChildItem(initial.address, {
+        kind: offset < 0 ? 'before' : 'after',
+        itemId: anchor.address.itemId,
+      });
+  };
+  const onEarlier = () => move(-1);
+  const onLater = () => move(1);
+  const onRemove = () => {
+    runtime.requestRemoveChildItem(initial.address);
+  };
+  earlier.addEventListener('click', onEarlier);
+  later.addEventListener('click', onLater);
+  remove.addEventListener('click', onRemove);
+  const releaseEarlier = preserveBoundaryButton(earlier);
+  const releaseLater = preserveBoundaryButton(later);
+  let lastSnapshot: ChildItemRuntimeSnapshot | undefined;
+  let lastInstance: ChildArrayRuntimeSnapshot | undefined;
+  let lastLocale: string | undefined;
+  return {
+    element: fieldset,
+    reconcile(snapshot: ChildItemRuntimeSnapshot, locale: string) {
+      const instance = getCollection();
+      if (
+        instance &&
+        (lastSnapshot !== snapshot ||
+          lastInstance !== instance ||
+          lastLocale !== locale)
+      ) {
+        lastSnapshot = snapshot;
+        lastInstance = instance;
+        lastLocale = locale;
+        const diagnostics: Diagnostic[] = [];
+        const batchOptions = {
+          ...options,
+          reportDiagnostics: (batch: readonly Diagnostic[]) =>
+            diagnostics.push(...batch),
+        };
+        const common = {
+          contextKind: 'child-collection' as const,
+          formId: options.formId ?? 'reference-standard',
+          locale,
+          collection,
+          instance,
+          item: snapshot,
+        };
+        const text = (
+          source: string,
+          member:
+            | 'item-label'
+            | 'remove-item'
+            | 'move-item-earlier'
+            | 'move-item-later',
+        ) =>
+          resolveChildText(
+            source,
+            { ...common, member },
+            collection,
+            instance,
+            batchOptions,
+          );
+        const position = snapshot.index + 1;
+        legend.textContent = text(`Item ${position}`, 'item-label');
+        remove.textContent = text(`Remove item ${position}`, 'remove-item');
+        earlier.textContent = text(
+          `Move item ${position} earlier`,
+          'move-item-earlier',
+        );
+        later.textContent = text(
+          `Move item ${position} later`,
+          'move-item-later',
+        );
+        issues.replaceChildren(
+          ...snapshot.issues.map((issue) => {
+            const element = document.createElement('li');
+            element.textContent = resolveChildText(
+              issue.fallbackMessage ?? issue.code,
+              { ...common, member: 'issue', issue },
+              collection,
+              instance,
+              batchOptions,
+              true,
+            );
+            return element;
+          }),
+        );
+        if (diagnostics.length)
+          options.reportDiagnostics?.(Object.freeze(diagnostics));
+      }
+      issues.hidden = !snapshot.showIssues || snapshot.issues.length === 0;
+      if (issues.hidden) fieldset.removeAttribute('aria-describedby');
+      else fieldset.setAttribute('aria-describedby', issues.id);
+      setMoveUnavailable(earlier, snapshot.index === 0);
+      setMoveUnavailable(
+        later,
+        snapshot.index === (getCollection()?.items.length ?? 0) - 1,
+      );
+      for (const record of fieldBindings) {
+        const address = snapshot.address;
+        const key = JSON.stringify([
+          'child-node',
+          address.collection.parentCollectionPath,
+          address.collection.parentItemId,
+          address.collection.relativePath,
+          address.itemId,
+          record.path,
+        ]);
+        const field = snapshot.fields.find(
+          (candidate) => candidate.key === key,
+        );
+        if (field !== undefined) record.binding.reconcile(field, locale);
+      }
+      const pending = [...snapshot.children];
+      while (pending.length) {
+        const node = pending.pop()!;
+        if (node.nodeKind !== 'object') continue;
+        const record = objectBindings.find(
+          (candidate) => candidate.key === node.key,
+        );
+        if (record) {
+          record.group.disabled =
+            node.presence.kind === 'incompatible' ||
+            (node.presence.kind === 'blocked' &&
+              node.presence.reason === 'incompatible-ancestor');
+          record.issues.replaceChildren(
+            ...node.issues.map((issue) => {
+              const li = document.createElement('li');
+              li.textContent = issue.fallbackMessage ?? issue.code;
+              return li;
+            }),
+          );
+          record.issues.hidden = !node.showIssues || node.issues.length === 0;
+        }
+        pending.push(...node.children);
+      }
+    },
+    dispose() {
+      earlier.removeEventListener('click', onEarlier);
+      later.removeEventListener('click', onLater);
+      remove.removeEventListener('click', onRemove);
+      releaseEarlier();
+      releaseLater();
+      for (const cleanup of cleanups) cleanup();
+      for (const record of fieldBindings) record.binding.dispose();
+      fieldset.remove();
+    },
+  };
 }
 
 function stringPath(path: readonly (string | number)[]): readonly string[] {
@@ -2169,18 +3027,32 @@ function setNestedValue(
   for (let index = 0; index < path.length - 1; index += 1) {
     const segment = path[index];
     if (segment === undefined) return;
-    const existing = cursor[segment];
+    const descriptor = Object.getOwnPropertyDescriptor(cursor, segment);
+    const existing: unknown =
+      descriptor && 'value' in descriptor ? descriptor.value : undefined;
     const child =
       typeof existing === 'object' &&
       existing !== null &&
       !Array.isArray(existing)
         ? (existing as Record<string, unknown>)
         : {};
-    if (existing !== child) cursor[segment] = child;
+    if (existing !== child)
+      Object.defineProperty(cursor, segment, {
+        value: child,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
     cursor = child;
   }
   const leaf = path.at(-1);
-  if (leaf !== undefined) cursor[leaf] = value;
+  if (leaf !== undefined)
+    Object.defineProperty(cursor, leaf, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
 }
 
 function labelledInput(id: string, text: string) {
@@ -2316,12 +3188,41 @@ function appendSupportingText(
   container: HTMLElement,
   description?: string,
   hint?: string,
-): void {
+  baseId?: string,
+): readonly HTMLElement[] {
+  const elements: HTMLElement[] = [];
   if (description !== undefined)
-    container.append(supportingText('', description));
-  if (hint !== undefined) container.append(supportingText('', hint));
+    elements.push(
+      supportingText(baseId ? `${baseId}--description` : '', description),
+    );
+  if (hint !== undefined)
+    elements.push(supportingText(baseId ? `${baseId}--hint` : '', hint));
+  container.append(...elements);
+  return elements;
+}
+
+function fieldRelatedId(base: string, suffix: string): string {
+  return /--(?:control|group)$/u.test(base)
+    ? base.replace(/--(?:control|group)$/u, `--${suffix}`)
+    : `${base}-${suffix}`;
 }
 
 function domId(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+function setMoveUnavailable(
+  control: HTMLButtonElement,
+  unavailable: boolean,
+): void {
+  control.setAttribute('aria-disabled', String(unavailable));
+  control.disabled = unavailable && document.activeElement !== control;
+}
+
+function preserveBoundaryButton(control: HTMLButtonElement): () => void {
+  const onBlur = (): void => {
+    control.disabled = control.getAttribute('aria-disabled') === 'true';
+  };
+  control.addEventListener('blur', onBlur);
+  return () => control.removeEventListener('blur', onBlur);
 }

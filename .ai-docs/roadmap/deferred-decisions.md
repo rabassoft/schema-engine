@@ -101,7 +101,7 @@ Cada decisión debe registrar:
 - **Estado:** Promoted and completed for the bounded M10 stable object
   collection and bounded M31 atomic string-enum array field. The bounded M36
   free-list extension is governed by [SPEC-022](../specs/022-controlled-primitive-array-field.md).
-  All other array forms remain deferred.
+  The bounded two-level identified collection extension was implemented in M38 under completed PLAN-040; all other array forms remain deferred.
 - **Pregunta:** ¿Cómo modelar elementos, índices, identidad estable, inserción, borrado y movimiento?
 - **Motivo:** Requiere nuevas operaciones y una identidad diferente de la posición.
 - **Retomar cuando:** Se haya definido el modelo de objetos anidados.
@@ -131,6 +131,17 @@ Cada decisión debe registrar:
   repite el grafo congelado, matriz completa, las 26 filas y ambos Chromium en
   secuencia sin hallazgos. El resto de arrays continúa Deferred; release,
   publicación y Git permanecen separados.
+
+- **Extensión acotada PLAN-040 Accepted:** una profundidad adicional de
+  colecciones hijas homogéneas con identidad propia dentro de un item
+  identificado, con varias plantillas hijas permitidas. Los deltas de
+  [core](../plans/040-core-delta.md), [proyección](../plans/040-projection-delta.md),
+  [baseline/scopes](../plans/040-baseline-scope-delta.md) e
+  [inventario](../plans/040-public-inventory-delta.md) y el plan superaron
+  [review 360 ciclo 5](../reviews/360-plan-040-contract-review-cycle-5.md)
+  sin hallazgos y el titular autorizó continuar. M38 completó PLAN-040 y superó la
+  [revisión de integración](../reviews/366-plan-040-integration-review.md). Tercer nivel, movimientos entre padres
+  y demás formas no seleccionadas siguen Deferred; sin release ni publicación.
 
 ## D-007: Composición y condicionales de JSON Schema
 

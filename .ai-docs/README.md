@@ -145,6 +145,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 ## Current and latest completed implementation plans
 
 - [PLAN-039: Nullable String Enums](./plans/039-nullable-string-enums.md) — Completed after [review 354](./reviews/354-nullable-string-enums.md).
+- [PLAN-040: Two levels of identified object collections](./plans/040-nested-identified-collections.md) — Completed after [core review 361](./reviews/361-plan-040-core-implementation-review.md) and [integration review 366](./reviews/366-plan-040-integration-review.md). [Pre-delivery review](./reviews/368-m38-local-candidate-review.md) and [local candidate guide](./releases/0.5.0-lab.0.md).
 - [PLAN-038: Ordered Primitive Lists](./plans/038-controlled-free-primitive-array-field.md) — Completed after [review 353](./reviews/353-ordered-primitive-lists.md).
 - [PLAN-037 completed revision 0: First Client-Rendered React Adapter](./plans/037-first-react-adapter.md)
   — Review 341 cycle 2 passes all fifteen plan areas and exact 36-row ownership

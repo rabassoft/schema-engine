@@ -91,6 +91,93 @@ never insert, remove or reorder items. Unselected managed data and baseline
 unmanaged properties remain untouched. The helper runs no validator, listener,
 operation, storage or network effect.
 
+## Two levels of identified collections in current source
+
+The PLAN-040 implementation extends identified object collections with one
+identified child object collection inside a parent item. Configure each
+collection template with an application-owned identity property:
+
+```ts
+const schema = {
+  type: 'object',
+  properties: {
+    sections: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id'],
+        properties: {
+          id: { type: 'string' },
+          fields: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['id'],
+              properties: { id: { type: 'string' }, label: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+const compiled = compileFormDefinition({
+  schema,
+  collectionPolicies: [
+    { path: ['sections'], itemIdentityProperty: 'id' },
+    {
+      kind: 'child',
+      parentCollectionPath: ['sections'],
+      relativePath: ['fields'],
+      itemIdentityProperty: 'id',
+    },
+  ],
+});
+if (!compiled.success) throw new Error('Invalid collection definition');
+```
+
+A child address contains both the parent identity and the path within its item;
+the child ID is unique within that concrete list, so another section may use
+the same child ID. For a runtime created with `compiled.definition`:
+
+```ts
+const collection = {
+  kind: 'child-collection',
+  parentCollectionPath: ['sections'],
+  parentItemId: 'billing',
+  relativePath: ['fields'],
+} as const;
+const item = { kind: 'child-item', collection, itemId: 'title' } as const;
+const node = { kind: 'child-node', item, relativePath: ['label'] } as const;
+
+runtime.requestSetChildItemValue(node, 'Invoice title');
+runtime.requestInsertChildItem(
+  collection,
+  'summary',
+  { id: 'summary', label: 'Summary' },
+  { kind: 'end' },
+);
+const snapshot = runtime.getChildNodeSnapshot(node);
+```
+
+The host supplies nonblank stable IDs and inserted objects, subscribes to
+operations, and applies each accepted intention against its latest value with
+`applyFormOperation(compiled.definition, currentValue, operation)` before
+supplying the result back to the runtime. Identity fields are read-only. If IDs are recycled, the host must expire
+outstanding intentions for the old identity; stale or ambiguous targets fail
+without changing the original root. Positional paths in snapshots and
+validation issues are observations, not stable write addresses. A
+`LineageFormScope` uses `targets: [collection, item, node]` for child-aware
+validation and visibility; `commitLineageScopeToBaseline` returns a candidate
+for the host to accept after its own persistence decision. Existing
+`FormScope` methods remain available for broad parent selections.
+
+This source capability is in progress under PLAN-040 and is not included in
+published `0.4.1`. It does not add a third collection level, primitive arrays
+inside item templates, generated identities, cross-parent moves or persistence.
+See the [shared scenario](../../apps/reference-scenarios/README.md) for a
+working host example.
+
 ## Conditional primitive fields in current source
 
 Ordinary primitive UI fields may declare either one strict equality predicate
@@ -336,8 +423,8 @@ flattens, clones, bundles or dereferences it for validation. Primitive/array
 conjunction, repeated-property merging, alternatives, conditions, external or
 dynamic resources and semantic `$ref` siblings remain unsupported.
 
-External/dynamic references, anchors, other arrays of primitives, arrays inside
-collection item templates, tuples, general composition beyond the bounded
+External/dynamic references, anchors, other arrays of primitives, primitive arrays and
+third-level collections inside item templates, tuples, general composition beyond the bounded
 static-object subset, generated/editable identity, async transport/Ajv,
 persistence, workflow, compound conditional expressions, dynamic conditional
 semantics and custom collection renderers remain outside the current boundary.
