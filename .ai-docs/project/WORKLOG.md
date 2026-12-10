@@ -6,6 +6,20 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — Configuration editor research integrated on the M35 base
+
+- Reconciled the product purpose from `83f8d7f` and the reviewed research from
+  `3328016` with M35 source `0cda685`. D-048 remains Deferred. Source on this
+  branch includes the bounded M30/M32 conditions and the private M35 React
+  adapter. The published baseline remains the M23 release.
+- The [study](./CONFIGURATION-EDITOR-STUDY.md) and its [independent review](../reviews/configuration-editor-study-review.md)
+  preserve the 13 compiler probes, selection and stale-operation evidence,
+  and coverage limits. The reviewer's second full pass closed with zero findings.
+- The owner authorized local documentation integration and deferred the
+  inspector experiment. On resumption, test two composed public inspectors
+  before deciding whether nested collection editing needs a new core contract.
+  Angular DOM coverage and the type-generation comparison are still pending.
+
 ## 2026-08-07 — Angular Integration examples organized as tabs
 
 ### Completed

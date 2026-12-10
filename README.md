@@ -1,6 +1,47 @@
 # Schema Engine
 
-Framework-agnostic metadata-driven UI ecosystem. The first increment focuses on a controlled dynamic-form runtime using JSON Schema and UI Schema, with Angular and native HTML controls as the reference adapter.
+Schema Engine is a framework-neutral ecosystem for compiling metadata into
+validated, normalized user-interface definitions and executing them through
+controlled runtimes. Its first implemented vertical is a dynamic-form runtime
+using JSON Schema and UI Schema, with Angular as its first reference adapter.
+The source tree also includes a private client-rendered React adapter and an
+independent Standard/DOM reference.
+
+## What is Schema Engine?
+
+Schema Engine addresses the point at which copying forms, tables or property
+panels—or replacing that copying with application-specific configuration—no
+longer scales across products. It aims to provide shared contracts that can:
+
+- validate configuration and report deterministic diagnostics before a target
+  renderer interprets it;
+- normalize domain and presentation metadata into framework-neutral
+  definitions;
+- let applications project the same data model differently according to a
+  view's purpose, an application-selected operating variant and effective
+  authorization context;
+- preserve the application as the source of truth for data, accepted
+  operations, persistence and business authorization; and
+- let framework and design-system adapters render normalized definitions
+  without owning portable domain behavior.
+
+This is a long-term product direction, not a claim that every view family is
+implemented today. Forms, tables and property inspectors have different
+runtime semantics; they may share metadata, paths, diagnostics, validation and
+extension seams without being forced into one universal UI grammar. The
+current Public + Experimental boundary implements controlled forms only.
+Tables, property-inspector products, remote metadata, general expression evaluation
+and authorization-aware projection remain inactive until their own
+SPEC, ADR, review and plan gates promote them; this future boundary is recorded
+as [D-048](.ai-docs/roadmap/deferred-decisions.md#d-048-proyección-multi-vista-validada-y-contextual).
+
+Schema Engine can consume metadata and data that an application obtained in
+one response, but transport is not the engine's responsibility. Likewise, a
+validated presentation can reflect permissions supplied by the application;
+it never replaces server-side authorization. See the
+[project philosophy](.ai-docs/project/PROJECT-PHILOSOPHY.md) for the complete
+product model and [current project status](.ai-docs/project/STATUS.md) for the
+exact implemented boundary.
 
 ## Start here
 
@@ -14,7 +55,7 @@ Framework-agnostic metadata-driven UI ecosystem. The first increment focuses on 
   [contribution policy](./CONTRIBUTING.md) and
   [Code of Conduct](./CODE_OF_CONDUCT.md).
 
-The repository contains the completed M1-M34 controlled-form ecosystem,
+The repository contains the completed M1–M35 controlled-form ecosystem,
 verified public Experimental packages and the sanitized public history,
 governance and protected controls completed by PLAN-024. Its G0 review passed;
 SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003 v0.1.2, SPEC-004 v0.1.1, SPEC-005

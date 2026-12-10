@@ -1,0 +1,87 @@
+# Editores de contratos de configuración
+
+**Estudio de viabilidad · 10 de diciembre de 2026 · pendiente de decisión arquitectónica.** La primera entrega propuesta es demostrar que un usuario puede seleccionar un elemento de una vista previa, modificarlo desde un inspector generado y ver el resultado en el documento de la aplicación. La primera ampliación de core que merece evaluarse es una colección de objetos dentro de otra. Cada una resuelve un problema distinto y tiene su propia prueba de aceptación.
+
+## Qué código sirve de base
+
+| Evidencia local                                                           | Qué acredita                                                                                                                                                                              |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `83f8d7f`, checkout de `codex/product-purpose-clarification`              | Aclara el propósito del producto e incorpora D-048 como dirección diferida. Su checkpoint funcional llega a M22 y preparación de M23.                                                     |
+| `0cda685`, punta local de `codex/m23-main-reselection-evidence`           | Código de M1–M35 y G0, SPEC-001–021 aceptadas y PLAN-037 completado. Es la base de las sondas de este estudio.                                                                            |
+| `028a98c`, fuente que documenta el checkpoint de M23 en la rama funcional | La publicación allí verificada corresponde a core y Angular base 0.4.1 y piloto 0.2.1. Las ampliaciones M24–M35 se comprueban en el código posterior. No se consultó el registro en vivo. |
+
+Las dos ramas divergen de `4a244b9`. Hay un commit documental exclusivo del checkout y cinco commits exclusivos de la rama funcional. Para integrar tras una decisión del propietario, abrir un worktree en la revisión funcional, conservar ambas referencias y trasladar por contenido el propósito y D-048. Seis de los siete documentos del commit de propósito también cambiaron en la rama funcional. Reconciliar README, índices, STATUS, WORKLOG y registro diferido desde el checkpoint M35, preservando el historial y la filosofía. La revisión de este estudio no autoriza esa integración.
+
+Para reproducir la comparación local, usar `git log --left-right --oneline 83f8d7f...0cda685` y `git show 0cda685:.ai-docs/project/STATUS.md`. Los identificadores de SPEC siguientes remiten al árbol de esa revisión. En este checkout, [STATUS](./STATUS.md) documenta la rama abierta y [D-048](../roadmap/deferred-decisions.md#d-048) conserva la frontera de producto.
+
+## Evidencia de uso
+
+Se examinaron en lectura dos modelos de configuración y, en un consumidor Angular distinto, el contrato, la plantilla y el constructor del formulario. La evidencia pública se expresa mediante formas neutrales.
+
+- **Consumo observado.** La plantilla y el constructor recorren la lista de secciones y la de campos de cada sección. La plantilla usa claves del elemento, posición, visibilidad booleana y estado de colapso. Dentro de cada campo, el constructor recorre una tercera lista de validadores y lee su tipo y sus parámetros. Estos elementos carecen de una identidad única declarada. También ejecuta el callback de validación cruzada. Su bucle no acredita que use la lista declarada de nombres de campo de esa regla.
+- **Contrato declarado.** Los modelos aportan listas numéricas y de texto, mapas de strings o de objetos tipados, una opción enumerada que admite null y varias uniones de tipos. Hay opciones marcadas como legacy en el contrato de tabla. Un modelo de formulario admite grupos de condiciones recursivos; la lectura del consumidor autorizado solo demuestra comparaciones booleanas en los puntos observados. Falta evidencia del uso de esos árboles para priorizar recursión.
+- **Bindings.** El host suministra funciones, plantillas, tipos de componente y proveedores. El documento puede guardar un identificador de binding y parámetros con esquema. La resolución e invocación pertenecen al host. Un índice abierto o valor `any`/`unknown` necesita un contrato concreto o una extensión declarada antes de contar como editable.
+
+## Qué pasa hoy por el compilador
+
+Se ejecutó `compileFormDefinition` del árbol `0cda685` sobre 13 propiedades de prueba en objetos raíz Draft 2020-12. En colecciones de objetos se declaró una propiedad string requerida de identidad y su política. La tabla resume el resultado observado y diagnósticos representativos. Es una prueba de compilación; la interacción completa queda para los incrementos.
+
+| Forma neutral                                                                             | Casos | Resultado observado                                                                                      |
+| ----------------------------------------------------------------------------------------- | ----: | -------------------------------------------------------------------------------------------------------- |
+| Objetos con identidad, lista de enum string con `uniqueItems: true`, hoja string anulable |     3 | Compilan.                                                                                                |
+| `number[]` y `string[]` de valores libres                                                 |     2 | Rechazados. Para números aparecen diagnósticos de tipo y colección; para texto, de valores de keyword.   |
+| Colección en la plantilla de un elemento                                                  |     1 | `UNSUPPORTED_FIELD_TYPE`, razón `nested-array-not-supported`.                                            |
+| `additionalProperties` con esquema string o de objeto                                     |     2 | `UNSUPPORTED_SCHEMA_KEYWORD`.                                                                            |
+| String o lista de strings, número o string, booleano u objeto                             |     3 | Ramas incompatibles en los dos casos de `oneOf`; unión de tipos sin null rechazada para número o string. |
+| Enum de strings con miembro null y tipo anulable                                          |     1 | `INCOMPATIBLE_SCHEMA_KEYWORD`.                                                                           |
+| Referencia local que vuelve al mismo esquema                                              |     1 | `CYCLIC_SCHEMA_REFERENCE`.                                                                               |
+
+SPEC-002/003 permiten objetos ordinarios anidados y colecciones de objetos bajo ellos. Una colección **dentro de un elemento** necesita una dirección que identifique también al padre. SPEC-017 representa la selección múltiple cerrada como un campo atómico. SPEC-019 ya proyecta una propiedad objeto con ramas discriminadas por un string y conserva los datos de ramas inactivas. Las tres uniones de la tabla requieren otros contratos. Hay además validación reemplazable, composición estática acotada, scopes y adaptadores Angular y React con referencia Standard. Se pueden contrastar código y pruebas con `git show 0cda685:packages/core/src/contracts.ts` y `git show 0cda685:packages/core/test/collection-compiler.test.ts`.
+
+## Secuencia de decisión y criterios de salida
+
+### 0. Probar el inspector con la API disponible
+
+En una referencia Angular, usar una lista neutral de elementos identificados. La vista previa muestra los componentes del ejemplo. En cada aplicación los sustituirían los componentes reales del host. Compilar el esquema de propiedades del elemento como objeto raíz del inspector y darle el valor y el baseline correspondientes a la misma identidad. El outlet de campos usa un contexto interno para instancias de colección; demostrar la solución con entradas públicas.
+
+Al emitir la intención, capturar el destino original y su expectativa. Si se selecciona B mientras está pendiente la edición de A, la aplicación puede invalidarla o aplicarla exclusivamente a A. La prueba usa A y B con el mismo valor inicial para que un error de destino sea visible. Aplicar contra el documento más reciente y alimentar de nuevo inspector y vista previa tras la decisión del host. Selección por teclado y retirada del inspector al desaparecer el elemento forman parte de la prueba. Añadir `caption` al esquema debe producir un control, validación y una edición observable del elemento correcto; conservar el baseline hasta una confirmación explícita de la aplicación.
+
+**Evidencia parcial en core.** En `0cda685` se ejecutó `applyFormOperation` con dos elementos reordenados que compartían el mismo texto inicial. Una intención con la identidad original actualizó solo ese elemento a `""`, conservó el hermano por referencia y el dato adicional del elemento, y dejó intacta la entrada. Un valor cambiado devolvió `STALE_OPERATION`; una identidad eliminada o duplicada devolvió `STALE_COLLECTION_OPERATION`. En los tres rechazos se conservó la raíz original. La prueba DOM del inspector separado sigue pendiente.
+
+**Ensayar primero dos niveles sin ampliar core.** Reutilizar la misma colección M10 para editar los hijos del grupo seleccionado en un segundo runtime cuya raíz es ese grupo. El host captura la identidad del padre y la dirección del hijo, resuelve al padre en el último documento confirmado, comprueba su identidad única, aplica la operación estricta local y reintegra el grupo inmutablemente en un solo cambio. Enlazar la proyección y el baseline por identidad. Registrar el trabajo necesario para asociar errores al destino correcto y rechazar un padre obsoleto. Probar dos padres con un hijo homónimo, ambos reordenamientos, borrado del padre, cambio de selección y conservación de hermanos desconocidos.
+
+Si este montaje permite añadir propiedades solo en el esquema y cumple la misma matriz de integridad, adoptarlo y posponer el corte 1. Si exige lógica de escritura por propiedad o no permite localizar inequívocamente edición, validación o baseline desde el documento completo, registrar el caso mínimo reproducible y comparar el coste de resolverlo una vez en el host con el de ampliar las APIs públicas.
+
+### 1. Dos niveles de colecciones de objetos si el ensayo lo justifica
+
+Fixture `groups[].entries[]` con la misma identidad de hijo en dos grupos distintos. El host aporta identidades string estables, valores iniciales y anclas de movimiento. Ampliar primero SPEC-003 y la política del dialecto para delimitar `CollectionPolicy`, plantillas, direcciones, snapshots y operaciones. Distinguir la ruta de la plantilla del destino concreto formado por identidades de ancestros y del hijo. Probar edición, alta, baja y movimiento dentro de cada lista, movimiento del padre, padre eliminado y destino obsoleto. Mantener sin ambigüedad las operaciones M10 existentes. La identidad protegida del elemento no es editable; si un nombre de negocio también es su clave, su renombrado queda sin cubrir hasta resolverlo con el host. El movimiento entre padres y los elementos sin identidad estable quedan fuera de este corte. Esto deja descubierta, por ejemplo, la tercera lista de validadores observada en el consumidor. Además, aquel constructor reúne todos los controles en un único diccionario por nombre de campo: su integración debe diagnosticar nombres repetidos entre grupos antes de que un control sobrescriba a otro. La prueba neutral con identidades locales repetidas comprueba el direccionamiento del motor; la regla de unicidad de la aplicación tiene su propia prueba. Revisar impacto en scopes, confirmación parcial del baseline, rutas posicionales de problemas de validación, foco y adaptadores. La aplicación controla los valores. El motor no sintetiza identificadores.
+
+### 2. Listas libres ordenadas
+
+Para `thresholds: number[]` y `labels: string[]`, proponer una variante normalizada de campo y una proyección editable. Alta, edición, baja y reordenación pueden reemplazar la lista completa con la expectativa del valor anterior. Probar duplicados, cadena vacía, cero, lista vacía, conflictos de edición y distinción entre borrar la propiedad y vaciarla. Determinar por separado la admisión en plantillas de elemento. La semántica cerrada de SPEC-017 tiene pruebas de regresión propias.
+
+### 3. Enum anulable
+
+Limitarlo inicialmente a strings enumerados más null. La definición de opciones, la validación y la proyección deben distinguir una opción vacía permitida, null explícito y propiedad ausente. Comprobar datos preexistentes fuera de catálogo sin normalización destructiva. Para cubrir un enum utilizado en una columna, probar también su ubicación en una plantilla de colección.
+
+### Candidatos pendientes de evidencia y diseño
+
+Un mapa tipado implica alta, edición, baja y renombrado atómico de una clave, rechazo de colisiones y direccionamiento literal de claves con puntos o barras. Empezar por valores primitivos, después objetos si existe consumidor. Una unión escalar o estructural necesita una rama inequívoca y elección explícita del usuario. Mostrar el valor que se reemplazaría, permitir cancelar y aplicar una única sustitución validada contra el valor controlado original. Para recursión, identificar primero un consumidor del árbol completo, un caso terminal y límites de profundidad de edición. Ninguno de estos cortes requiere ejecutar reglas del host.
+
+**Tres responsabilidades.** Editar una condición significa modificar un objeto de datos bajo un esquema. Mostrar o habilitar una hoja del inspector puede usar las condiciones existentes de SPEC-016/018, incluidos grupos planos `all`/`any` en los destinos admitidos. Ejecutar una regla sobre datos de negocio, resolver permisos, invocar servicios o persistir es responsabilidad de la aplicación. Las futuras familias de vistas y un diseñador universal siguen diferidos.
+
+## Desalineación y prueba de cobertura
+
+Propuesta para contratos nuevos o extraídos: JSON Schema como autoridad de la parte serializable, UI Schema para presentación y tipos derivados en desarrollo. Para contratos TypeScript que ya tienen propietario, definir explícitamente qué campos forman parte del documento editable. Una herramienta no puede decidir esa frontera leyendo una firma. Comparación de enfoques, pendiente de prueba local de herramientas y de aprobación de dependencias:
+
+| Opción                                          | Uso previsto y prueba de selección                                                                                                                                                                                                |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `json-schema-to-typescript`                     | Generar declaraciones desde el esquema en el workspace del consumidor. Verificar opcionalidad, null y listas; comprobar el tratamiento de propiedades adicionales y la compatibilidad con el dialecto admitido por el compilador. |
+| `ts-json-schema-generator`                      | Comparar en el mismo fixture si el tipo del consumidor tiene que seguir siendo la autoridad. Inspeccionar la salida real para uniones, referencias y diccionarios; compilar ese esquema con Schema Engine.                        |
+| Esquema explícito y comprobación con TypeScript | Alternativa inicial si ambos generadores añaden más trabajo que el que ahorran. Mantener una matriz por propiedad y pruebas de claves, presencia y asignabilidad en ambas direcciones con el tipo de datos del host.              |
+
+En CI, regenerar el artefacto cuando proceda y fallar si difiere del versionado. Comparar conjuntos de claves de forma explícita, también dentro de objetos y elementos, porque TypeScript permite propiedades extra en asignaciones estructurales. Probar por separado las restricciones que carecen de representación en TypeScript. Las herramientas de generación quedan fuera del runtime. El criterio por propiedad es **editar, validar y recuperar el valor con el mismo significado**, incluyendo su presencia. La preservación opaca y la entrada de JSON libre quedan fuera del cómputo de cobertura.
+
+Para cada incremento, compilar el esquema y validar positivos y negativos, ejercer operaciones inmutables y la confirmación o rechazo por el host, contrastar DOM Angular y conformance de contratos y consumidores afectados. Incluir ausencia, null, false, 0, texto y contenedores vacíos según el tipo, valores iniciales incompatibles, hermanos desconocidos preservados y diagnósticos con destino preciso. Añadir una propiedad soportada al esquema sin editar el formulario es una prueba de extremo a extremo. Al integrar, ejecutar formato, lint, tipos, tests, builds, comprobaciones de paquetes, documentación y diff aplicables. Solo una revisión completa sin hallazgos puede cerrar el incremento.
+
+**Decisión pendiente.** Considerar conjuntamente el worktree de integración y el alcance de los cortes 0 y 1. Empezar por 0. Promover el cambio público de 1 solo si la demostración evidencia la necesidad y tras ADR, SPEC y plan aprobados. Los demás cortes son una prioridad de investigación.

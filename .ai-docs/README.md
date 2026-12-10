@@ -1,5 +1,19 @@
 # Architecture Documentation
 
+## Project identity
+
+- [What Schema Engine is and why it exists](./project/PROJECT-PHILOSOPHY.md) —
+  non-normative complete product purpose, conceptual layers, ownership and
+  authorization boundaries, related view families and the mandatory
+  current-versus-future distinction.
+- [Public overview](../README.md#what-is-schema-engine) — concise onboarding
+  answer linked to the current implemented boundary.
+- [Configuration editor feasibility study](./project/CONFIGURATION-EDITOR-STUDY.md) —
+  pinned implementation evidence, consumer needs and proposed increments.
+  The study records the original branch comparison. The
+  [independent review](./reviews/configuration-editor-study-review.md) closed
+  with zero findings. See the M35 status below for the resumption point.
+
 ## Project state
 
 - [Current status](./project/STATUS.md) — canonical present-tense checkpoint.

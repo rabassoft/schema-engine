@@ -1262,6 +1262,43 @@ Cada decisión debe registrar:
   promovió el diseño; ADR-022/SPEC-007 fijaron el contrato y PLAN-019 implementó
   el paquete y ambos shells. Publicación, commit y push no están autorizados.
 
+<a id="d-048"></a>
+
+## D-048: Proyección multi-vista validada y contextual
+
+- **Estado:** Deferred; la aclaración de propósito del 14 de agosto de 2026 no
+  promueve diseño normativo, API ni implementación.
+- **Pregunta:** ¿Qué contratos neutrales demostrados deben compartir futuras
+  familias de vista —como formularios, tablas o property inspectors— para
+  compilar estructuras validadas según su propósito, variante operativa y un
+  contexto efectivo proporcionado por la aplicación?
+- **Incluye como dirección no normativa:** separación entre metadata de
+  dominio, metadata propia de cada familia de vista, contexto de aplicación,
+  definición normalizada y proyección target; validación estructural y de
+  compatibilidad; y selección determinista de una proyección concreta.
+- **Límite de autorización:** la aplicación y el servidor conservan la
+  autoridad sobre permisos y operaciones protegidas. Una futura proyección
+  puede reflejar un contexto efectivo proporcionado por la aplicación, pero no
+  deriva roles, concede permisos ni constituye un control de seguridad.
+- **Límite multi-vista:** las familias pueden compartir paths, metadata de
+  campo, textos, diagnósticos, puertos de validación y principios de extensión,
+  pero no se presupone un runtime, estado o UI Schema universal. Formularios,
+  tablas e inspectores mantienen semánticas propias hasta que implementación y
+  consumidores concretos demuestren qué abstracciones son realmente comunes.
+- **Relación con decisiones existentes:** D-014 conserva en Research cualquier
+  render plan o modelo intermedio generalizado; D-018 ya cubre la visibilidad y habilitación acotadas de M30/M32;
+  la evaluación general de expresiones y el grafo de dependencias siguen diferidos; D-033 conserva property inspector, CRUD,
+  builder y remote metadata como productos superiores. Esta entrada no altera
+  ninguno de esos estados ni el límite de permisos de negocio de SPEC-001.
+- **Motivo:** la visión completa del producto debe sobrevivir a la evolución
+  incremental sin cargar el runtime de formularios con semánticas hipotéticas
+  ni presentar como activas capacidades aún no validadas.
+- **Retomar cuando:** exista un consumidor concreto que necesite al menos dos
+  proyecciones de un mismo modelo y pueda demostrar tanto la reutilización real
+  como la separación de ownership y autorización.
+- **Documento esperado:** revisión de preparación que seleccione el slice
+  mínimo y determine si requiere uno o varios ADR/SPEC por familia de vista.
+
 ## 4. Próximo trabajo de decisión
 
 1. **M22 repository delivery:** PLAN-024 y checkpoints 1–9 están canónicamente
@@ -1303,6 +1340,7 @@ explícitas.
 
 | Fecha      | Cambio                                                                                                                                                 |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 14-08-2026 | D-048 registra la visión multi-vista contextual como Deferred; no promueve permisos, variantes, tablas, property inspector ni un render plan.          |
 | 04-08-2026 | PLAN-035 revision 2 y M33 quedan Completed tras review 326 ciclo 3 repetir matriz completa, 17 filas y Chromium 15+18 sin hallazgos.                   |
 | 03-08-2026 | PLAN-034 revision 0 y M32 quedan Completed tras review 313 ciclo 2 repetir matriz congelada, 22 filas y Chromium 14+17 sin hallazgos.                  |
 | 03-08-2026 | PLAN-034 checkpoint 5 completa SPEC-018 fila 21 tras review 312 ciclo 3; checkpoint 6 queda siguiente, sin release/Git.                                |
