@@ -1133,3 +1133,7 @@ plugins, persistencia, productos ni trabajo comercial.
   dieciocho áreas con cero hallazgos. Checkpoint 10, PLAN-037 revision 0 y M35
   quedan Completed sin versión pública React, release, publicación ni mutación
   Git; el alcance más amplio D-026/D-044 permanece Deferred.
+
+### M36 — Listas primitivas ordenadas — completado
+
+[PLAN-038](../plans/038-controlled-free-primitive-array-field.md) y [SPEC-022](../specs/022-controlled-primitive-array-field.md) entregan en el workspace listas de strings y números finitos en propiedades ordinarias. Una edición reemplaza el campo completo y conserva duplicados y orden. La [revisión 353](../reviews/353-ordered-primitive-lists.md) cerró el incremento.

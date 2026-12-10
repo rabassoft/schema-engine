@@ -923,3 +923,19 @@ describe('controlled discriminated object compiler', () => {
     ).toBe(false);
   });
 });
+
+it.each(['outer', 'branch'])(
+  'rejects free primitive lists in M33 %s properties',
+  (location) => {
+    const schema = validSchema();
+    const pet = petSchema(schema);
+    const property = { type: 'array', items: { type: 'string' } };
+    if (location === 'outer') {
+      (pet.properties as Record<string, unknown>).tags = property;
+    } else {
+      const first = (pet.oneOf as Record<string, unknown>[])[0]!;
+      (first.properties as Record<string, unknown>).tags = property;
+    }
+    expect(compileFormDefinition({ schema }).success).toBe(false);
+  },
+);

@@ -169,11 +169,11 @@ at the root and on direct nested-object and collection-item template owners
 through the Public Experimental container SPI with mandatory native fallback.
 Published `0.3.x` artifacts remain the earlier root-only historical contract.
 Published `0.4.0` includes these local forests and is available by exact
-version, `next` or `latest`. Primitive arrays other than the exact current-source
-atomic string-enum field, arrays inside
-collection item templates, tuples, external references, composition, workflow,
-generated identity, implicit Add controls and custom collection renderers remain
-outside the supported boundary.
+version, `next` or `latest`. Current source supports both the atomic string-enum field and free ordered string or number lists. Arrays inside collection item templates, tuples, external references and generated identity remain deferred.
+
+## Configuration fields in current workspace source
+
+The native provider includes `SchemaPrimitiveArrayRendererComponent` for free string and finite-number lists. The ordered editor exposes add, edit, move, remove and clear. It uses the application's confirmed value. The reference catalog demonstrates this behavior in **Controlled primitive lists**.
 
 ## License and source
 

@@ -78,6 +78,9 @@ import {
 import { actualType, describeActualValue } from './internal/value.js';
 import {
   detachDenseStringArray,
+  detachPrimitiveArray,
+  inspectPrimitiveArray,
+  orderedPrimitiveArraysEqual,
   inspectDenseStringArray,
   orderedDenseStringArraysEqual,
 } from './internal/string-enum-array.js';
@@ -1041,8 +1044,14 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     }
     let operationValue = nextValue;
     if (type === 'set-value') {
-      if (field.kind === 'string-enum-array') {
-        const detached = detachDenseStringArray(nextValue);
+      if (
+        field.kind === 'string-enum-array' ||
+        field.kind === 'primitive-array'
+      ) {
+        const detached =
+          field.kind === 'primitive-array'
+            ? detachPrimitiveArray(nextValue, field.itemType)
+            : detachDenseStringArray(nextValue);
         if (!detached.success) {
           return actionFailure([
             runtimeDiagnostic(
@@ -1118,7 +1127,13 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         present &&
         (Object.is(actual, operationValue) ||
           (field.kind === 'string-enum-array' &&
-            orderedDenseStringArraysEqual(actual, operationValue)))) ||
+            orderedDenseStringArraysEqual(actual, operationValue)) ||
+          (field.kind === 'primitive-array' &&
+            orderedPrimitiveArraysEqual(
+              actual,
+              operationValue,
+              field.itemType,
+            )))) ||
       (type === 'remove-value' && !present)
     )
       return actionSuccess(false, false);
@@ -2723,9 +2738,11 @@ function invalidDefinitionOption(
     {
       member: 'definition',
       expected:
-        defect.reason === 'invalid-string-enum-array-field'
-          ? 'valid FormDefinition with string-enum-array fields'
-          : 'valid collection FormDefinition',
+        defect.reason === 'invalid-primitive-array-field'
+          ? 'valid FormDefinition with primitive-array fields'
+          : defect.reason === 'invalid-string-enum-array-field'
+            ? 'valid FormDefinition with string-enum-array fields'
+            : 'valid collection FormDefinition',
       reason: 'invalid-value',
       ...describeActualValue(value),
       definitionReason: defect.reason,
@@ -3833,11 +3850,19 @@ function fieldDirty(
   return (
     current.kind === 'value' &&
     baseline.kind === 'value' &&
-    (definition.kind === 'string-enum-array' &&
-    inspectDenseStringArray(current.value).success &&
-    inspectDenseStringArray(baseline.value).success
-      ? !orderedDenseStringArraysEqual(current.value, baseline.value)
-      : !Object.is(current.value, baseline.value))
+    (definition.kind === 'primitive-array' &&
+    inspectPrimitiveArray(current.value, definition.itemType).success &&
+    inspectPrimitiveArray(baseline.value, definition.itemType).success
+      ? !orderedPrimitiveArraysEqual(
+          current.value,
+          baseline.value,
+          definition.itemType,
+        )
+      : definition.kind === 'string-enum-array' &&
+          inspectDenseStringArray(current.value).success &&
+          inspectDenseStringArray(baseline.value).success
+        ? !orderedDenseStringArraysEqual(current.value, baseline.value)
+        : !Object.is(current.value, baseline.value))
   );
 }
 
@@ -3986,7 +4011,9 @@ function assignedIssueKey(
     const collectionPath = path.slice(0, firstNumeric);
     const key = canonicalDataPathKey(collectionPath);
     const node = nodes.get(key);
-    return node?.kind === 'array' || node?.kind === 'string-enum-array'
+    return node?.kind === 'array' ||
+      node?.kind === 'string-enum-array' ||
+      node?.kind === 'primitive-array'
       ? key
       : undefined;
   }
@@ -4043,7 +4070,13 @@ function collectScopeTree(
 }
 function fieldType(
   field: FieldDefinition | FieldTemplate,
-): 'string' | 'number' | 'integer' | 'boolean' | 'string-enum-array' {
+):
+  | 'string'
+  | 'number'
+  | 'integer'
+  | 'boolean'
+  | 'string-enum-array'
+  | 'primitive-array' {
   return field.kind === 'number' ? field.numericType : field.kind;
 }
 function compatible(

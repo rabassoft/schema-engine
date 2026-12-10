@@ -35,6 +35,7 @@ const FEATURES: ReadonlySet<ReferenceFeature> = new Set([
   'schema-defaults',
   'conditional-field-state',
   'string-enum-array',
+  'primitive-array',
   'discriminated-object-alternatives',
   'linear-wizard',
 ]);

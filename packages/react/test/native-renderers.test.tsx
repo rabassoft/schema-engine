@@ -16,6 +16,7 @@ import type {
   ReactFieldRendererProps,
   ReactFieldTextSnapshot,
 } from '../src/contracts.js';
+import { NativePrimitiveArrayRenderer } from '../src/internal/native/primitive-array.js';
 import {
   NativeBooleanRenderer,
   NativeFixedRenderer,
@@ -344,6 +345,256 @@ describe('React native primitive renderers', () => {
         ),
       );
       expect(host.querySelector('select')?.disabled).toBe(true);
+      expect(setValue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('native primitive array', () => {
+    const listField = {
+      ...baseNode,
+      kind: 'primitive-array',
+      nullable: false,
+      itemType: 'string',
+    } as unknown as ReactFieldRendererProps['field'];
+
+    it('initializes missing and preserves empty as present', () => {
+      const setValue = vi.fn(() => SUCCESS);
+      const removeValue = vi.fn(() => SUCCESS);
+      render(
+        createElement(
+          NativePrimitiveArrayRenderer,
+          rendererProps(listField, snapshot({ kind: 'missing' }), {
+            setValue,
+            removeValue,
+          }),
+        ),
+      );
+      act(() =>
+        [...host.querySelectorAll('button')]
+          .find((b) => b.textContent === 'Initialize empty list')
+          ?.click(),
+      );
+      expect(setValue).toHaveBeenLastCalledWith([]);
+      expect(removeValue).not.toHaveBeenCalled();
+      render(
+        createElement(
+          NativePrimitiveArrayRenderer,
+          rendererProps(listField, snapshot({ kind: 'value', value: [] }), {
+            setValue,
+            removeValue,
+          }),
+        ),
+      );
+      expect(host.textContent).toContain('No items');
+      act(() =>
+        [...host.querySelectorAll('button')]
+          .find((b) => b.textContent === 'Add item')
+          ?.click(),
+      );
+      expect(setValue).toHaveBeenLastCalledWith(['']);
+      act(() =>
+        [...host.querySelectorAll('button')]
+          .find((b) => b.textContent === 'Clear')
+          ?.click(),
+      );
+      expect(removeValue).toHaveBeenCalledOnce();
+    });
+
+    it('reorders without modifying the confirmed values', () => {
+      const setValue = vi.fn(() => SUCCESS);
+      render(
+        createElement(
+          NativePrimitiveArrayRenderer,
+          rendererProps(
+            listField,
+            snapshot({ kind: 'value', value: ['same', 'same', 'line\nnext'] }),
+            { setValue },
+          ),
+        ),
+      );
+      clickButton('Move item 3 earlier');
+      expect(setValue).toHaveBeenLastCalledWith(['same', 'line\nnext', 'same']);
+      expect(host.querySelectorAll('textarea')[2]?.value).toBe('line\nnext');
+      expect(
+        [...host.querySelectorAll('button')].find(
+          (button) => button.textContent === 'Move item 1 earlier',
+        )?.disabled,
+      ).toBe(true);
+    });
+
+    it('discards incomplete numeric drafts on external replacement', () => {
+      const numbers = {
+        ...baseNode,
+        kind: 'primitive-array',
+        nullable: false,
+        itemType: 'number',
+      } as unknown as ReactFieldRendererProps['field'];
+      const setValue = vi.fn<(value: unknown) => RuntimeActionResult>(
+        () => SUCCESS,
+      );
+      render(
+        createElement(
+          NativePrimitiveArrayRenderer,
+          rendererProps(numbers, snapshot({ kind: 'value', value: [1] }), {
+            setValue,
+          }),
+        ),
+      );
+      setInput(host.querySelector('input'), '-');
+      expect(setValue).not.toHaveBeenCalled();
+      expect(host.querySelector('input')?.value).toBe('-');
+      render(
+        createElement(
+          NativePrimitiveArrayRenderer,
+          rendererProps(numbers, snapshot({ kind: 'value', value: [1] }), {
+            setValue,
+          }),
+        ),
+      );
+      expect(host.querySelector('input')?.value).toBe('1');
+      setInput(host.querySelector('input'), '-0');
+      expect(setValue).not.toHaveBeenCalled();
+      void act(() =>
+        host
+          .querySelector('input')
+          ?.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+          ),
+      );
+      expect(
+        Object.is((setValue.mock.calls.at(-1)?.[0] as number[])[0], -0),
+      ).toBe(true);
+    });
+
+    it('keeps a text draft until blur and ignores custom array iterators', () => {
+      const setValue = vi.fn<(value: unknown) => RuntimeActionResult>(
+        () => SUCCESS,
+      );
+      const values = ['a', 'b'];
+      Object.defineProperty(values, Symbol.iterator, {
+        value: () => {
+          throw new Error('must not iterate');
+        },
+      });
+      Object.defineProperty(values, 'map', {
+        value: () => {
+          throw new Error('must not map');
+        },
+      });
+      render(
+        createElement(
+          NativePrimitiveArrayRenderer,
+          rendererProps(listField, snapshot({ kind: 'value', value: values }), {
+            setValue,
+          }),
+        ),
+      );
+      const textarea = host.querySelector('textarea');
+      if (!textarea) throw new Error('Expected textarea');
+      const descriptor = Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        'value',
+      );
+      if (!descriptor?.set) throw new Error('Expected textarea setter');
+      descriptor.set.bind(textarea)('hello');
+      void act(() =>
+        textarea.dispatchEvent(new Event('input', { bubbles: true })),
+      );
+      expect(setValue).not.toHaveBeenCalled();
+      void act(() =>
+        textarea.dispatchEvent(new FocusEvent('focusout', { bubbles: true })),
+      );
+      expect(setValue).toHaveBeenLastCalledWith(['hello', 'b']);
+    });
+
+    it('discards an unfinished draft when moving a row', () => {
+      const setValue = vi.fn<(value: unknown) => RuntimeActionResult>(
+        () => SUCCESS,
+      );
+      render(
+        createElement(
+          NativePrimitiveArrayRenderer,
+          rendererProps(
+            listField,
+            snapshot({ kind: 'value', value: ['first', 'second'] }),
+            { setValue },
+          ),
+        ),
+      );
+      const textarea = host.querySelector('textarea');
+      const button = [...host.querySelectorAll('button')].find(
+        (item) => item.textContent === 'Move item 1 later',
+      );
+      if (!textarea || !button) throw new Error('Expected row controls');
+      const descriptor = Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        'value',
+      );
+      if (!descriptor?.set) throw new Error('Expected textarea setter');
+      descriptor.set.bind(textarea)('draft');
+      void act(() =>
+        textarea.dispatchEvent(new Event('input', { bubbles: true })),
+      );
+      void act(() =>
+        textarea.dispatchEvent(
+          new FocusEvent('focusout', { bubbles: true, relatedTarget: button }),
+        ),
+      );
+      act(() => button.click());
+      expect(setValue).toHaveBeenCalledTimes(1);
+      expect(setValue).toHaveBeenCalledWith(['second', 'first']);
+    });
+
+    it('associates group context and status even without rows', () => {
+      for (const presence of [
+        { kind: 'missing' } as const,
+        { kind: 'value', value: [] } as const,
+        { kind: 'value', value: [7] } as const,
+      ]) {
+        render(
+          createElement(
+            NativePrimitiveArrayRenderer,
+            rendererProps(
+              listField,
+              snapshot(presence, { valid: false, showIssues: true }),
+            ),
+          ),
+        );
+        const group = host.querySelector('[role="group"]');
+        expect(group?.getAttribute('aria-required')).toBe('true');
+        expect(group?.getAttribute('aria-invalid')).toBe('true');
+        const ids = group?.getAttribute('aria-describedby')?.split(' ') ?? [];
+        expect(ids).toEqual(
+          expect.arrayContaining([
+            expect.stringMatching(/description$/),
+            expect.stringMatching(/hint$/),
+            expect.stringMatching(/issues$/),
+          ]),
+        );
+        if (presence.kind === 'value')
+          expect(ids).toContainEqual(expect.stringMatching(/status$/));
+      }
+    });
+
+    it('keeps invalid data and exposes only clear', () => {
+      const setValue = vi.fn(() => SUCCESS);
+      render(
+        createElement(
+          NativePrimitiveArrayRenderer,
+          rendererProps(
+            listField,
+            snapshot({ kind: 'value', value: ['ok', 2] }),
+            { setValue },
+          ),
+        ),
+      );
+      expect(host.textContent).toContain('List cannot be edited');
+      expect(host.querySelector('textarea')).toBeNull();
+      expect(
+        [...host.querySelectorAll('button')].some(
+          (b) => b.textContent === 'Clear',
+        ),
+      ).toBe(true);
       expect(setValue).not.toHaveBeenCalled();
     });
   });

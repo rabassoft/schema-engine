@@ -10,6 +10,7 @@ import { SchemaFixedValueRendererComponent } from './fixed-value-renderer.js';
 import { SchemaNumberRendererComponent } from './number-renderer.js';
 import { SchemaStringEnumRendererComponent } from './string-enum-renderer.js';
 import { SchemaStringEnumArrayRendererComponent } from './string-enum-array-renderer.js';
+import { SchemaPrimitiveArrayRendererComponent } from './primitive-array-renderer.js';
 import { SchemaStringRendererComponent } from './string-renderer.js';
 
 const nativeRegistrations: readonly AngularRendererRegistration[] =
@@ -19,6 +20,13 @@ const nativeRegistrations: readonly AngularRendererRegistration[] =
       renderer: SchemaFixedValueRendererComponent,
       tester: (field: FieldDefinition | FieldTemplate) =>
         hasOwnFixedValue(field) ? 30 : null,
+      priority: 0,
+    }),
+    Object.freeze({
+      id: 'native-primitive-array',
+      renderer: SchemaPrimitiveArrayRendererComponent,
+      tester: (field: FieldDefinition | FieldTemplate) =>
+        field.kind === 'primitive-array' ? 30 : null,
       priority: 0,
     }),
     Object.freeze({

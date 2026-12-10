@@ -6,6 +6,11 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — Deliver ordered primitive lists
+
+- Delivered ordered free lists for strings and finite numbers after the [M36 design and implementation reviews](../reviews/353-ordered-primitive-lists.md). The editors preserve duplicates and distinguish initializing an empty list from removing the property. External replacements invalidate pending row edits.
+- Repeated independent reviews to zero findings; verification evidence is recorded in review 353. The work is local.
+
 ## 2026-12-10 — Confirm a projected label into the source
 
 - Exercised the consumer's initialization and form builder in memory with

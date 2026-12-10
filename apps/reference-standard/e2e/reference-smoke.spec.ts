@@ -20,6 +20,7 @@ const scenarios = [
   ['explicit-schema-defaults', 'Explicit schema defaults'],
   ['conditional-field-state', 'Controlled conditional field state'],
   ['string-enum-array', 'Controlled multiple choices'],
+  ['primitive-array', 'Controlled primitive lists'],
   ['discriminated-object-alternatives', 'Controlled object alternatives'],
   ['linear-wizard', 'Controlled linear wizard'],
 ] as const;
@@ -221,6 +222,33 @@ test('navigates all scenarios with normalized accessible interaction', async ({
     'aria-expanded',
     'true',
   );
+});
+
+test('edits a multiline label and reorders duplicate thresholds', async ({
+  page,
+}) => {
+  await selectScenario(page, 'primitive-array', 'Controlled primitive lists');
+  const labels = page.getByRole('group', { name: 'Labels', exact: true });
+  await labels.getByRole('button', { name: 'Initialize empty list' }).click();
+  await labels.getByRole('button', { name: 'Add item' }).click();
+  const first = labels.getByRole('textbox', { name: 'Item 1' });
+  await first.fill('first\nsecond');
+  await first.press('Control+Enter');
+  const thresholds = page.getByRole('group', {
+    name: 'Thresholds',
+    exact: true,
+  });
+  await thresholds.getByRole('button', { name: 'Move item 1 later' }).click();
+  await expect(thresholds.getByRole('textbox', { name: 'Item 1' })).toHaveValue(
+    '2',
+  );
+  await expect(thresholds.getByRole('textbox', { name: 'Item 2' })).toHaveValue(
+    '0',
+  );
+  await expect(thresholds.getByRole('textbox', { name: 'Item 3' })).toHaveValue(
+    '0',
+  );
+  await expect(first).toHaveValue('first\nsecond');
 });
 
 test('projects and validates the shared semantic-format scenario', async ({

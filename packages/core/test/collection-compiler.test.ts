@@ -232,6 +232,7 @@ describe('M10 collection compiler', () => {
     schema.properties.rows.items = {
       title: 'Not allowed',
       type: 'string',
+      enum: ['a'],
       properties: null,
     } as never;
     const result = compileFormDefinition({

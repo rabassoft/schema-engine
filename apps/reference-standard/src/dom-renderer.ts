@@ -33,6 +33,8 @@ import type {
   WizardTextMember,
 } from '@rabassoft/schema-engine';
 
+import { createPrimitiveArrayField } from './primitive-array-field.js';
+
 interface FieldBinding {
   readonly element: HTMLElement;
   reconcile(snapshot: FieldRuntimeSnapshot, locale: string): void;
@@ -952,13 +954,17 @@ export class StandardDomRenderer {
       });
       return binding.element;
     }
-    const binding = createFieldBinding(node, {
+    const intentions: FieldIntentions = {
       focus: () => this.runtime.focus(node.path),
       blur: () => this.runtime.blur(node.path),
       set: (value) => this.runtime.requestSetValue(node.path, value),
       remove: () => this.runtime.requestRemoveValue(node.path),
       locale: () => this.runtime.getSnapshot().locale,
-    });
+    };
+    const binding =
+      node.kind === 'primitive-array'
+        ? createPrimitiveArrayField(node, intentions, this.options)
+        : createFieldBinding(node, intentions);
     this.bindings.set(node.key, binding);
     cleanups.push(() => {
       if (this.bindings.get(node.key) === binding)
@@ -1038,7 +1044,8 @@ type RenderStandardPresentation = (
 ) => HTMLElement;
 
 function createFieldBinding(
-  definition: FieldDefinition | FieldTemplate,
+  definition:
+    Exclude<FieldDefinition, { kind: 'primitive-array' }> | FieldTemplate,
   intentions: FieldIntentions,
   idScope = '',
 ): FieldBinding {
@@ -2090,7 +2097,8 @@ function labelledInput(id: string, text: string) {
 const MISSING = '__schema_engine_missing__';
 
 function createControl(
-  definition: FieldDefinition | FieldTemplate,
+  definition:
+    Exclude<FieldDefinition, { kind: 'primitive-array' }> | FieldTemplate,
 ): HTMLInputElement | HTMLSelectElement {
   if (definition.kind === 'string-enum-array') {
     throw new Error('String-enum array renderer is not registered.');

@@ -5,6 +5,7 @@ export { AngularRendererResolver, provideSchemaRenderer } from './renderer.js';
 export { provideSchemaEngineAngular } from './provider.js';
 export { SchemaFormDirective } from './form.directive.js';
 export { SchemaFieldOutletDirective } from './field-outlet.directive.js';
+export { SchemaPrimitiveArrayRendererComponent } from './native/primitive-array-renderer.js';
 export { SchemaStringRendererComponent } from './native/string-renderer.js';
 export { SchemaStringEnumRendererComponent } from './native/string-enum-renderer.js';
 export { SchemaStringEnumArrayRendererComponent } from './native/string-enum-array-renderer.js';

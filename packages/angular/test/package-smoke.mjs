@@ -10,6 +10,7 @@ import {
   AngularRendererResolver,
   SchemaPresentationEntryOutletComponent,
   SchemaPresentationPanelOutletComponent,
+  SchemaPrimitiveArrayRendererComponent,
   SchemaBooleanRendererComponent,
   SchemaFixedValueRendererComponent,
   SchemaFieldOutletDirective,
@@ -37,6 +38,7 @@ assert.equal(typeof provideSchemaTextResolver, 'function');
 assert.equal(typeof provideSchemaPresentationContainer, 'function');
 assert.equal(typeof SchemaPresentationEntryOutletComponent, 'function');
 assert.equal(typeof SchemaPresentationPanelOutletComponent, 'function');
+assert.equal(typeof SchemaPrimitiveArrayRendererComponent, 'function');
 assert.equal(typeof SchemaStringRendererComponent, 'function');
 assert.equal(typeof SchemaStringEnumRendererComponent, 'function');
 assert.equal(typeof SchemaStringEnumArrayRendererComponent, 'function');
@@ -53,6 +55,7 @@ assert.deepEqual(Object.keys(angularApi).sort(), [
   'SchemaNumberRendererComponent',
   'SchemaPresentationEntryOutletComponent',
   'SchemaPresentationPanelOutletComponent',
+  'SchemaPrimitiveArrayRendererComponent',
   'SchemaStringEnumArrayRendererComponent',
   'SchemaStringEnumRendererComponent',
   'SchemaStringRendererComponent',

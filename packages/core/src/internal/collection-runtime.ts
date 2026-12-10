@@ -231,7 +231,8 @@ export function firstManagedDataAccessor(
       continue;
     }
     if (
-      frame.node.kind === 'string-enum-array' &&
+      (frame.node.kind === 'string-enum-array' ||
+        frame.node.kind === 'primitive-array') &&
       entry.kind === 'value' &&
       Array.isArray(entry.value)
     ) {

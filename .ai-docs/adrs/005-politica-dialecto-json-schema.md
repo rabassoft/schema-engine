@@ -1,9 +1,9 @@
 # ADR 005: Política de dialecto y compatibilidad de JSON Schema
 
-- **Estado:** Accepted revision 11
+- **Estado:** Accepted revision 12
 - **Fecha:** 13 de julio de 2026
 - **Fecha de aceptación:** 13 de julio de 2026
-- **Revisión aceptada:** 11 — compatibilidad de presentación M33
+- **Revisión aceptada:** 12 — listas primitivas ordenadas M36
 - **Fecha de aceptación de revisión 1:** 14 de julio de 2026
 - **Relacionado con:** [`SPEC-001`](../specs/001-controlled-form-runtime.md)
 - **Revisado parcialmente por:**
@@ -18,11 +18,7 @@
 - **Revisión 3 coordinada con:**
   [`ADR-016`](./016-resolucion-referencias-locales.md) Accepted
 - **Fecha de aceptación de revisión 3:** 14 de julio de 2026
-- **Autoridad vigente:** las secciones 1–20 conservan la conducta Accepted de
-  M1–M33 promovida; revision 11 preserva la familia
-  `INVALID_UI_PRESENTATION` de SPEC-005/SPEC-009 para presentación M33
-  malformed y limita `INCOMPATIBLE_UI_OPTION` a una presentación válida, bajo
-  SPEC-019 v0.1.2 y PLAN-035 revision 2 Approved
+- **Autoridad vigente:** las secciones 1–20 conservan la conducta de M1–M33, incluida la precedencia de los diagnósticos de presentación M33 fijada en revisión 11. La sección 21 amplía exclusivamente la clasificación de las listas primitivas según SPEC-022.
 - **Revisión 2 completa:** ciclo 3 pasó las nueve áreas sin hallazgos y Ricard
   aceptó formalmente revision 2
 - **Revisión 3 completa y aceptada:**
@@ -2215,3 +2211,7 @@ exclusiones y documentación con cero hallazgos después de corregir el conflict
 en ciclo 1. ADR-005 revision 11 queda Accepted junto con SPEC-019 v0.1.2 y
 PLAN-035 revision 2, sin cambio de código requerido, dependencia, versión de
 paquete, release, publicación o Git.
+
+## 21. Listas primitivas ordenadas (revisión 12)
+
+[ADR-039](./039-controlled-free-primitive-array-field.md) y [SPEC-022](../specs/022-controlled-primitive-array-field.md) amplían la clasificación de arrays de la sección 17. Una propiedad ordinaria admite un campo atómico de lista libre si sus items inline declaran string o number en la forma de SPEC-022. La presencia de enum en un item string conserva la ruta de clasificación y los diagnósticos de SPEC-017. Las colecciones de objetos siguen su política de identidad. Las listas libres en plantillas de colección y en alternativas discriminadas continúan diferidas.

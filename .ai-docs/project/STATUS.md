@@ -12,12 +12,12 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0 and SPEC-021 v0.1.0
-- **Last implementation plan:** PLAN-037 revision 0, Completed
-- **Last completed implementation plan:** PLAN-037 revision 0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0 and SPEC-022 v0.1.0
+- **Last implementation plan:** PLAN-038 revision 0, Completed
+- **Last completed implementation plan:** PLAN-038 revision 0
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-038 revision 0
-- **Implemented capability:** M1–M35 and G0
+- **Last accepted ADR:** ADR-039 revision 0
+- **Implemented capability:** M1–M36 and G0
 - **Published packages:** core/base `0.4.1` and pilot `0.2.1` resolve exactly,
   through `next`, `latest` and unqualified installation; all remain Public +
   Experimental + Active
@@ -27,7 +27,7 @@
 
 ## Current objective
 
-The Angular label pilot confirms a projected label into its source and reconstructs the view.
+The Angular label pilot and ordered primitive lists are verified locally.
 
 ## In progress
 
@@ -35,19 +35,21 @@ None.
 
 ## Latest completed work
 
+- M36 supports ordered string and finite-number lists at ordinary fields. Angular, Standard and React edit the whole list and retain duplicates and the application’s last confirmed value.
+
 - The one-label Angular pilot follows the visible field to its owning section and field, confirms into the source, rebuilds the preview and reopens the inspector with the confirmed label and original baseline.
 - The nested inspector protects keys, rejects drafts after identity reuse or withdrawal, and shows both locations of a host key conflict.
 - The study records compiler boundary probes and an isolated third-level list experiment.
 
 ## Exact next action
 
-Review the local label pilot for integration into develop through the protected PR flow when requested.
+Review the local label pilot and M36 increment for integration into develop through the protected PR flow when requested.
 
 ## Blockers and conflicts
 
-- No known functional-contract conflict at the M35 checkpoint.
+- No known functional-contract conflict at the M36 checkpoint.
 - Dependency changes, releases and external operations have separate gates.
-  Local M35 source capabilities exceed the published M23 package surface.
+  Local source capabilities exceed the published M23 package surface.
 
 ## Open questions
 
@@ -56,9 +58,12 @@ Review the local label pilot for integration into develop through the protected 
 
 ## Latest verification
 
+- M36 verification and independent review are recorded in [review 353](../reviews/353-ordered-primitive-lists.md).
 - All 88 Angular reference unit tests and 26 Chromium journeys passed. Workspace builds, types, unit suites, package smoke checks, formatting, lint and documentation checks passed. The final independent review had zero outstanding findings.
 
 ## Task document map
+
+- Ordered lists: [SPEC-022](../specs/022-controlled-primitive-array-field.md), [PLAN-038](../plans/038-controlled-free-primitive-array-field.md) and [review 353](../reviews/353-ordered-primitive-lists.md).
 
 - [Reproduce the label round trip](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#piloto-de-una-etiqueta-desde-la-vista-hasta-el-origen) and [coverage decisions](./CONFIGURATION-EDITOR-STUDY.md#opciones-concretas-para-la-cobertura-pendiente)
 

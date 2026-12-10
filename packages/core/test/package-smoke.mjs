@@ -752,3 +752,15 @@ assert.equal(collectionApplied.success, true);
 if (!collectionApplied.success) throw new Error('Collection set failed');
 assert.equal(collectionApplied.value.rows[0].name, 'Grace');
 collectionRuntime.runtime.dispose();
+
+for (const itemType of ['string', 'number']) {
+  const compiled = compileFormDefinition({
+    schema: {
+      type: 'object',
+      properties: { list: { type: 'array', items: { type: itemType } } },
+    },
+  });
+  assert.equal(compiled.success, true);
+  assert.equal(compiled.definition.fields[0].kind, 'primitive-array');
+  assert.equal(compiled.definition.fields[0].itemType, itemType);
+}

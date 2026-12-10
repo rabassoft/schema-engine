@@ -7,12 +7,15 @@ import type {
   FieldRuntimeSnapshot,
   FieldTemplate,
   FieldTextMember,
+  PrimitiveArrayTextMember,
+  PrimitiveArrayTextResolutionContext,
   StringChoiceDefinition,
   TextResolutionContext,
 } from '@rabassoft/schema-engine';
 import type { ReactFieldTextSnapshot } from '../contracts.js';
 import type { InternalReactHandleContext } from './controller.js';
 import { adapterDiagnostic, freezeDiagnostics } from './diagnostics.js';
+import { readPrimitiveArrayItems } from './native/primitive-array.js';
 
 type FieldTextResolutionContext = Extract<
   TextResolutionContext,
@@ -101,6 +104,71 @@ export function projectFieldText(
     'empty-selection',
     true,
   );
+  const primitiveArray =
+    field.kind === 'primitive-array'
+      ? (() => {
+          const resolveList = (
+            source: string,
+            member: PrimitiveArrayTextMember,
+            position?: number,
+          ): string => {
+            const listContext = Object.freeze({
+              formId,
+              locale,
+              field,
+              member,
+              ...(position === undefined ? {} : { position }),
+            }) as PrimitiveArrayTextResolutionContext;
+            return resolveFieldText(
+              context,
+              source,
+              listContext,
+              diagnostics,
+              snapshot.path,
+              true,
+            );
+          };
+          const count =
+            snapshot.presence.kind === 'value'
+              ? (readPrimitiveArrayItems(
+                  snapshot.presence.value,
+                  field.itemType,
+                )?.length ?? 0)
+              : 0;
+          return Object.freeze({
+            initialize: resolveList('Initialize empty list', 'list-initialize'),
+            add: resolveList('Add item', 'list-add'),
+            empty: resolveList('No items', 'list-empty'),
+            unavailable: resolveList(
+              'List cannot be edited',
+              'list-unavailable',
+            ),
+            items: Object.freeze(
+              Array.from({ length: count }, (_, index) => {
+                const position = index + 1;
+                return Object.freeze({
+                  item: resolveList(`Item ${position}`, 'list-item', position),
+                  remove: resolveList(
+                    `Remove item ${position}`,
+                    'list-remove',
+                    position,
+                  ),
+                  earlier: resolveList(
+                    `Move item ${position} earlier`,
+                    'list-move-earlier',
+                    position,
+                  ),
+                  later: resolveList(
+                    `Move item ${position} later`,
+                    'list-move-later',
+                    position,
+                  ),
+                });
+              }),
+            ),
+          });
+        })()
+      : undefined;
   const issueMessages = snapshot.issues.map((issue) =>
     resolveFieldText(
       context,
@@ -125,6 +193,7 @@ export function projectFieldText(
       missingSelectionLabel,
       emptySelectionLabel,
       issueMessages: Object.freeze(issueMessages),
+      ...(primitiveArray === undefined ? {} : { primitiveArray }),
     }),
     diagnostics: freezeDiagnostics(diagnostics),
   });

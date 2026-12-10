@@ -21,6 +21,8 @@ import {
 import { actualType, describeActualValue } from './internal/value.js';
 import {
   inspectDenseStringArray,
+  inspectPrimitiveArray,
+  orderedPrimitiveArraysEqual,
   orderedDenseStringArraysEqual,
 } from './internal/string-enum-array.js';
 import {
@@ -42,7 +44,13 @@ interface ParsedOperation {
 interface ManagedField {
   readonly name: string;
   readonly type:
-    'string' | 'number' | 'integer' | 'boolean' | 'string-enum-array';
+    | 'string'
+    | 'number'
+    | 'integer'
+    | 'boolean'
+    | 'string-enum-array'
+    | 'primitive-array';
+  readonly itemType?: 'string' | 'number' | undefined;
   readonly nullable: boolean;
 }
 
@@ -149,7 +157,8 @@ function apply<TData extends object>(
     }
     if (
       parsedOperation.type === 'set-value' &&
-      managed.type !== 'string-enum-array'
+      managed.type !== 'string-enum-array' &&
+      managed.type !== 'primitive-array'
     ) {
       const compatibility = validateCompatibleValue(
         managed,
@@ -179,7 +188,10 @@ function apply<TData extends object>(
   }
 
   if (parsedOperation.type === 'set-value') {
-    if (managedField?.type === 'string-enum-array') {
+    if (
+      managedField?.type === 'string-enum-array' ||
+      managedField?.type === 'primitive-array'
+    ) {
       const compatibility = validateCompatibleValue(
         managedField,
         parsedOperation.value,
@@ -193,7 +205,13 @@ function apply<TData extends object>(
       present &&
       (Object.is(actual, parsedOperation.value) ||
         (managedField?.type === 'string-enum-array' &&
-          orderedDenseStringArraysEqual(actual, parsedOperation.value)))
+          orderedDenseStringArraysEqual(actual, parsedOperation.value)) ||
+        (managedField?.type === 'primitive-array' &&
+          orderedPrimitiveArraysEqual(
+            actual,
+            parsedOperation.value,
+            managedField.itemType!,
+          )))
     ) {
       return success(currentValue, false);
     }
@@ -577,7 +595,10 @@ function validateDefinition(
     const field = member(fieldsMember.value, String(index));
     if (field.kind !== 'value' || !isObject(field.value)) continue;
     const kind = member(field.value, 'kind');
-    if (kind.kind === 'value' && kind.value === 'string-enum-array') {
+    if (
+      kind.kind === 'value' &&
+      (kind.value === 'string-enum-array' || kind.value === 'primitive-array')
+    ) {
       containsStringEnumArray = true;
       break;
     }
@@ -624,7 +645,8 @@ function validateDefinition(
       (kind.value !== 'string' &&
         kind.value !== 'number' &&
         kind.value !== 'boolean' &&
-        kind.value !== 'string-enum-array')
+        kind.value !== 'string-enum-array' &&
+        kind.value !== 'primitive-array')
     ) {
       diagnostics.push(
         formDiagnostic('unsupported-field-kind', dataPath, index),
@@ -649,6 +671,19 @@ function validateDefinition(
     fields.set(key, {
       name: path.at(-1) as string,
       type: fieldType,
+      ...(kind.value === 'primitive-array'
+        ? {
+            itemType:
+              member(fieldMember.value, 'itemType').kind === 'value'
+                ? (
+                    member(fieldMember.value, 'itemType') as {
+                      kind: 'value';
+                      value: 'string' | 'number';
+                    }
+                  ).value
+                : undefined,
+          }
+        : {}),
       nullable: nullable.kind === 'value' && nullable.value === true,
     });
   }
@@ -1063,8 +1098,11 @@ function validateCompatibleValue(
   value: unknown,
   dataPath: readonly string[],
 ): Diagnostic | undefined {
-  if (field.type === 'string-enum-array') {
-    const inspection = inspectDenseStringArray(value);
+  if (field.type === 'string-enum-array' || field.type === 'primitive-array') {
+    const inspection =
+      field.type === 'primitive-array'
+        ? inspectPrimitiveArray(value, field.itemType!)
+        : inspectDenseStringArray(value);
     if (inspection.success) return undefined;
     return runtimeDiagnostic(
       'INCOMPATIBLE_OPERATION_VALUE',

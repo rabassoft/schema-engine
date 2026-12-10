@@ -99,8 +99,9 @@ Cada decisión debe registrar:
 ## D-006: Arrays
 
 - **Estado:** Promoted and completed for the bounded M10 stable object
-  collection and bounded M31 atomic string-enum array field; every wider array
-  capability remains Deferred
+  collection and bounded M31 atomic string-enum array field. The bounded M36
+  free-list extension is governed by [SPEC-022](../specs/022-controlled-primitive-array-field.md).
+  All other array forms remain deferred.
 - **Pregunta:** ¿Cómo modelar elementos, índices, identidad estable, inserción, borrado y movimiento?
 - **Motivo:** Requiere nuevas operaciones y una identidad diferente de la posición.
 - **Retomar cuando:** Se haya definido el modelo de objetos anidados.
@@ -247,6 +248,7 @@ Cada decisión debe registrar:
   [`PLAN-014 revision 0`](../plans/014-nullable-primitive-leaves.md) autoriza
   únicamente sus checkpoints 1–6 tras review 035 ciclo 3 sin hallazgos; todos
   quedaron completados tras review 041 ciclo 2 sin hallazgos.
+
 - **Frontera:** No se promueven unions generales, containers nullable,
   `enum + null`, coerción, defaults, versiones, publicación ni APIs Stable.
 

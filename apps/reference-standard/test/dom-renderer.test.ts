@@ -25,6 +25,65 @@ afterEach(() => {
 });
 
 describe('StandardDomRenderer', () => {
+  it('edits ordered primitive lists only after confirmation and drops drafts on replacement', () => {
+    const { host, application } = mount('primitive-array');
+    const labels = field(host, 'labels');
+    const numbers = field(host, 'thresholds');
+    clickButton(labels, 'Initialize empty list');
+    expect(application.getState().value).toHaveProperty('labels', []);
+    clickButton(labels, 'Add item');
+    const row = labels.querySelector('textarea')!;
+    row.value = 'first\nsecond';
+    row.dispatchEvent(new Event('input', { bubbles: true }));
+    row.dispatchEvent(new FocusEvent('blur'));
+    expect(application.getState().value).toHaveProperty('labels', [
+      'first\nsecond',
+    ]);
+    application.setDecisionMode('reject');
+    clickButton(numbers, 'Move item 1 later');
+    expect(application.getState().value).toHaveProperty(
+      'thresholds',
+      [0, 2, 0],
+    );
+    application.setDecisionMode('confirm');
+    clickButton(numbers, 'Move item 1 later');
+    expect(application.getState().value).toHaveProperty(
+      'thresholds',
+      [2, 0, 0],
+    );
+    const number = numbers.querySelector('input')!;
+    number.value = '-';
+    number.dispatchEvent(new Event('input', { bubbles: true }));
+    const historyCount = application.getState().history.length;
+    number.dispatchEvent(new FocusEvent('blur'));
+    expect(application.getState().history).toHaveLength(historyCount);
+    expect(number.value).toBe('2');
+    row.value = 'pending';
+    row.dispatchEvent(new Event('input', { bubbles: true }));
+    application.commitBaseline();
+    expect(row.value).toBe('pending');
+    application.replaceValue({
+      ...application.getState().value,
+      labels: ['replacement'],
+    });
+    row.dispatchEvent(new FocusEvent('blur'));
+    expect(application.getState().value).toHaveProperty('labels', [
+      'replacement',
+    ]);
+    const beforeRemove = application.getState().history.length;
+    const remove = [...labels.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Remove item 1',
+    )!;
+    row.value = 'unconfirmed';
+    row.dispatchEvent(new Event('input'));
+    row.dispatchEvent(new FocusEvent('blur', { relatedTarget: remove }));
+    remove.click();
+    expect(application.getState().history).toHaveLength(beforeRemove + 1);
+    expect(application.getState().value).toHaveProperty('labels', []);
+    clickButton(labels, 'Clear');
+    expect(application.getState().value).not.toHaveProperty('labels');
+  });
+
   it('projects a once-mounted controlled wizard with application-confirmed adjacent navigation', async () => {
     const harness = mount('linear-wizard');
     const wizard = harness.host.querySelector<HTMLElement>('.schema-wizard');

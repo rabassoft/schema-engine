@@ -64,7 +64,7 @@ describe('React renderer registry', () => {
     }
   });
 
-  it('prepends the six exact closed native registrations in rank order', () => {
+  it('prepends the seven exact closed native registrations in rank order', () => {
     const result = createReactNativeRendererRegistry();
     if (!result.success) throw new Error('Expected native registry.');
     for (const [name, id, rank, index] of [
@@ -84,6 +84,19 @@ describe('React renderer registry', () => {
     }
   });
 
+  it('resolves a free primitive array to its native renderer', () => {
+    const result = createReactNativeRendererRegistry();
+    if (!result.success) throw new Error('Expected native registry.');
+    const list = {
+      ...field,
+      kind: 'primitive-array',
+      nullable: false,
+      itemType: 'string',
+    } as unknown as typeof field;
+    const resolution = resolveReactRenderer(result.registry, list);
+    expect(resolution.registration?.id).toBe('native-primitive-array');
+  });
+
   it('lets later consumer registrations override natives only by rank or priority', () => {
     const sameRank = () => null;
     const higherPriority = () => null;
@@ -101,7 +114,7 @@ describe('React renderer registry', () => {
     expect(resolution.registration).toMatchObject({
       id: 'higher-priority',
       priority: 1,
-      index: 7,
+      index: 8,
     });
     expect(resolution.registration?.component).toBe(higherPriority);
   });
@@ -118,7 +131,7 @@ describe('React renderer registry', () => {
           parameters: {
             id: 'native-string',
             firstIndex: 3,
-            duplicateIndex: 6,
+            duplicateIndex: 7,
           },
         },
       ],

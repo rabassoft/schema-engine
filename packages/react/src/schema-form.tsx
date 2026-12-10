@@ -124,6 +124,7 @@ interface OwnerProjectionMemo {
   readonly projectionGeneration: number;
   readonly locale: string;
   readonly issues: FieldRuntimeSnapshot['issues'];
+  readonly listValue?: unknown;
   readonly resolution: RendererResolution;
   readonly texts?: ReactFieldTextSnapshot;
 }
@@ -363,7 +364,12 @@ function prepareProjection<TData extends object>(
       previousMemo.projectionGeneration ===
         composition.context.projectionGeneration &&
       previousMemo.locale === locale &&
-      previousMemo.issues === snapshot.issues;
+      previousMemo.issues === snapshot.issues &&
+      (field.kind !== 'primitive-array' ||
+        previousMemo.listValue ===
+          (snapshot.presence.kind === 'value'
+            ? snapshot.presence.value
+            : undefined));
     const projected = reuseTexts
       ? Object.freeze({
           texts: previousMemo.texts,
@@ -380,6 +386,14 @@ function prepareProjection<TData extends object>(
         projectionGeneration: composition.context.projectionGeneration,
         locale,
         issues: snapshot.issues,
+        ...(field.kind === 'primitive-array'
+          ? {
+              listValue:
+                snapshot.presence.kind === 'value'
+                  ? snapshot.presence.value
+                  : undefined,
+            }
+          : {}),
         resolution: resolved,
         texts: projected.texts,
       }),
@@ -462,7 +476,8 @@ function prepareProjection<TData extends object>(
       node.kind === 'string' ||
       node.kind === 'number' ||
       node.kind === 'boolean' ||
-      node.kind === 'string-enum-array'
+      node.kind === 'string-enum-array' ||
+      node.kind === 'primitive-array'
     ) {
       if (snapshot.nodeKind !== 'field') return undefined;
       return projectField(

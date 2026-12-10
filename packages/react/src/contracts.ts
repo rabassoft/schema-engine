@@ -141,6 +141,18 @@ export interface ReactFieldTextSnapshot {
   readonly missingSelectionLabel: string;
   readonly emptySelectionLabel: string;
   readonly issueMessages: readonly string[];
+  readonly primitiveArray?: {
+    readonly initialize: string;
+    readonly add: string;
+    readonly empty: string;
+    readonly unavailable: string;
+    readonly items: readonly {
+      readonly item: string;
+      readonly remove: string;
+      readonly earlier: string;
+      readonly later: string;
+    }[];
+  };
 }
 
 export interface ReactFieldRendererProps {

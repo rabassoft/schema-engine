@@ -18,6 +18,8 @@
   [visual walkthrough](./project/ANGULAR-NESTED-INSPECTOR-TRIAL.md#reproducir-la-colisión-en-el-inspector-visual)
   reproduces a conflict at both owning fields.
 
+[SPEC-022 v0.1.0](./specs/022-controlled-primitive-array-field.md) defines ordered, homogeneous free string and number lists in the workspace. Each edit replaces the whole list with a strict expectation on the previous value.
+
 ## Project state
 
 - [Current status](./project/STATUS.md) — canonical present-tense checkpoint.
@@ -43,6 +45,8 @@
   `latest` resolve `0.4.1`, completing coordinated M23 default routing.
 
 ## Specifications
+
+- [SPEC-022 v0.1.0: Controlled Free Primitive Array Field](./specs/022-controlled-primitive-array-field.md) — Accepted.
 
 - [SPEC-001 v0.1.15: Controlled Form Runtime](./specs/001-controlled-form-runtime.md)
 - [SPEC-002 v0.1.2: Nested Object Controlled Runtime Extension](./specs/002-nested-object-runtime.md)
@@ -139,6 +143,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 
 ## Current and latest completed implementation plans
 
+- [PLAN-038: Ordered Primitive Lists](./plans/038-controlled-free-primitive-array-field.md) — Completed after [review 353](./reviews/353-ordered-primitive-lists.md).
 - [PLAN-037 completed revision 0: First Client-Rendered React Adapter](./plans/037-first-react-adapter.md)
   — Review 341 cycle 2 passes all fifteen plan areas and exact 36-row ownership
   with zero findings; checkpoints 1–10 complete the frozen dependency graph,
@@ -167,6 +172,8 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
   matrix, all seven checkpoints and all 24 rows with zero findings.
 
 ## Acceptance reviews
+
+- [Review 353 — Ordered primitive lists](./reviews/353-ordered-primitive-lists.md)
 
 - [PLAN-037 final implementation review](./reviews/352-plan-037-final-implementation-review.md) — Cycle 1 audits all 36 rows and repeats eighteen frozen areas with zero findings, completing checkpoint 10, PLAN-037 and M35
 - [PLAN-037 checkpoint 9 implementation review](./reviews/351-plan-037-checkpoint-9-review.md) — Cycle 1 corrects stale local-candidate M21 aliases; cycle 2 passes sixteen integration areas and rows 32–35 with zero findings
@@ -1004,6 +1011,8 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
   SPEC-009 rows with zero findings, completing PLAN-023/M21.
 
 ## Architecture Decision Records
+
+- [ADR-039: Controlled Free Primitive Array Field](./adrs/039-controlled-free-primitive-array-field.md) — Accepted revision 0.
 
 - [ADR index](./adrs/000-index.md)
 - [ADR-037: Controlled linear declarative wizard and neutral step progress](./adrs/037-controlled-linear-declarative-wizard.md)

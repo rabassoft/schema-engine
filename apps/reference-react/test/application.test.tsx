@@ -59,6 +59,22 @@ describe('independent React reference application', () => {
     expect(stateEvidence()).toContain('Pending name');
   });
 
+  it('opens the shared list scenario and confirms initialization and an item', () => {
+    act(() => setSelect(scenarioSelect(), 'primitive-array'));
+    click('Initialize empty list');
+    expect(stateEvidence()).toContain('"labels": []');
+    const group = [...host.querySelectorAll('[role="group"]')].find((item) =>
+      item.textContent?.includes('Labels'),
+    );
+    const add = [...(group?.querySelectorAll('button') ?? [])].find(
+      (item) => item.textContent === 'Add item',
+    );
+    if (!add) throw new Error('Expected labels Add item button');
+    act(() => add.click());
+    expect(stateEvidence()).toContain('"labels": [');
+    expect(group?.querySelector('textarea')).not.toBeNull();
+  });
+
   it('switches theme and exposes editable schema controls and snippets', () => {
     const theme = host.querySelector<HTMLSelectElement>('[aria-label="Theme"]');
     if (theme === null) throw new Error('Expected theme selector.');

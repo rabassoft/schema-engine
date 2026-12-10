@@ -7,6 +7,27 @@ import { createAjvSchemaValidator } from '../src/index.js';
 const DIALECT = 'https://json-schema.org/draft/2020-12/schema';
 
 describe('createAjvSchemaValidator', () => {
+  it('retains the indexed type issue and original data for an ordered primitive list', () => {
+    const schema = {
+      type: 'object',
+      properties: { thresholds: { type: 'array', items: { type: 'number' } } },
+      required: ['thresholds'],
+    };
+    const validator = createAjvSchemaValidator();
+    expect(validator.validate(schema, { thresholds: [0, 3, 0] }).valid).toBe(
+      true,
+    );
+    expect(validator.validate(schema, { thresholds: [] }).valid).toBe(true);
+    expect(validator.validate(schema, {}).issues[0]?.path).toEqual([
+      'thresholds',
+    ]);
+    const thresholds = Object.freeze([0, '3', 0]);
+    expect(validator.validate(schema, { thresholds }).issues).toMatchObject([
+      { code: 'type', path: ['thresholds', 1] },
+    ]);
+    expect(thresholds).toEqual([0, '3', 0]);
+  });
+
   it('collects all Draft 2020-12 issues with specific immutable paths', () => {
     const validator = createAjvSchemaValidator();
     const schema = {

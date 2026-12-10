@@ -7,7 +7,7 @@ React Server Components and React Native are not supported.
 
 PLAN-037 checkpoints 2–7 implement the controlled `useSchemaForm` bridge, its
 opaque handle/action contracts, the exact renderer registry, committed
-`SchemaForm` boundary, six Internal native primitive renderers, normalized
+`SchemaForm` boundary, seven Internal native primitive renderers, normalized
 compound projection, stable collection ownership, discriminated branches,
 conditions, fixed presentation hosts, neutral validation/scope/baseline
 actions and the controlled wizard. The independent React reference shell now
@@ -20,6 +20,8 @@ evidence only: no compatible public core range or React package version has
 been selected.
 
 Use only the package root. Deep imports are unsupported.
+
+The current source renders free string and finite-number lists as ordered fields. The shared **Controlled primitive lists** scenario exercises these fields through the React reference host.
 
 ## Controlled client example
 
