@@ -21,6 +21,7 @@ import {
   SchemaFormDirective,
   type AngularControlledFormConfig,
 } from '@rabassoft/schema-engine-angular';
+import { FlatControlInspectorComponent } from './flat-control-inspector.component.js';
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
 
 type Entry = {
@@ -105,97 +106,121 @@ const initial: Document = {
 @Component({
   selector: 'nested-inspector',
   standalone: true,
-  imports: [SchemaFormDirective],
+  imports: [SchemaFormDirective, FlatControlInspectorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="reference-card" aria-labelledby="trial-title">
       <h2 id="trial-title">Nested inspector trial</h2>
-      <p>
-        Select a group, edit generated fields, and confirm pending intentions
-        against the latest document.
-      </p>
-      <nav #groupNav aria-label="Select group">
-        @for (option of groupOptions(); track option.key) {
-          <button
-            type="button"
-            [attr.aria-pressed]="
-              selectedId() === option.group.id && !option.duplicate
-            "
-            [disabled]="option.duplicate"
-            [attr.data-group-id]="option.group.id"
-            (click)="select(option.group.id)"
-          >
-            {{ option.group.name }}
-          </button>
-        }
+      <nav aria-label="Inspector example">
+        <button
+          type="button"
+          [attr.aria-pressed]="!flatMode()"
+          (click)="flatMode.set(false)"
+        >
+          Nested groups
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="flatMode()"
+          (click)="flatMode.set(true)"
+        >
+          Flat control names
+        </button>
       </nav>
-      <section aria-label="Group preview">
-        @if (selected(); as group) {
-          <h3>{{ group.name }}</h3>
-          <ul>
-            @for (entry of group.entries; track entry.id) {
-              <li>
-                {{ entry.name }}
-                @if (entry.caption !== undefined) {
-                  — {{ entry.caption }}
-                }
-              </li>
-            }
-          </ul>
-        }
-      </section>
-      <button type="button" (click)="commitBaseline()">Commit baseline</button>
-      <button type="button" (click)="reset()">Reset trial</button>
-      <p role="status">
-        {{ status() }} · {{ dirty() ? 'Modified' : 'Matches baseline' }}
-      </p>
-      <h3>Groups inspector</h3>
-      @for (epoch of [outerEpoch()]; track epoch) {
-        <form
-          aria-label="Groups inspector"
-          [schemaForm]="outerConfig()"
-          (schemaOperation)="captureOuter($event)"
-        ></form>
-      }
-      <button type="button" (click)="insertGroup()">Insert group</button>
-      <button type="button" (click)="moveGroup()">
-        Move first group after second
-      </button>
-      <button type="button" (click)="removeGroup()">
-        Remove selected group
-      </button>
-      @if (innerConfig(); as config) {
-        <h3>Entries inspector for {{ selectedId() }}</h3>
-        @for (epoch of [innerEpoch()]; track epoch) {
+      <div [hidden]="flatMode()">
+        <p>
+          Select a group, edit generated fields, and confirm pending intentions
+          against the latest document.
+        </p>
+        <nav #groupNav aria-label="Select group">
+          @for (option of groupOptions(); track option.key) {
+            <button
+              type="button"
+              [attr.aria-pressed]="
+                selectedId() === option.group.id && !option.duplicate
+              "
+              [disabled]="option.duplicate"
+              [attr.data-group-id]="option.group.id"
+              (click)="select(option.group.id)"
+            >
+              {{ option.group.name }}
+            </button>
+          }
+        </nav>
+        <section aria-label="Group preview">
+          @if (selected(); as group) {
+            <h3>{{ group.name }}</h3>
+            <ul>
+              @for (entry of group.entries; track entry.id) {
+                <li>
+                  {{ entry.name }}
+                  @if (entry.caption !== undefined) {
+                    — {{ entry.caption }}
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+        <button type="button" (click)="commitBaseline()">
+          Commit baseline
+        </button>
+        <button type="button" (click)="reset()">Reset trial</button>
+        <p role="status">
+          {{ status() }} · {{ dirty() ? 'Modified' : 'Matches baseline' }}
+        </p>
+        <h3>Groups inspector</h3>
+        @for (epoch of [outerEpoch()]; track epoch) {
           <form
-            #inner="schemaForm"
-            aria-label="Entries inspector"
-            [schemaForm]="config"
-            (schemaOperation)="captureInner($event)"
+            aria-label="Groups inspector"
+            [schemaForm]="outerConfig()"
+            (schemaOperation)="captureOuter($event)"
           ></form>
         }
-        <button type="button" (click)="insertEntry()">Insert entry</button>
-        <button type="button" (click)="moveEntry()">
-          Move first entry after second
+        <button type="button" (click)="insertGroup()">Insert group</button>
+        <button type="button" (click)="moveGroup()">
+          Move first group after second
         </button>
-        <button type="button" (click)="removeEntry()">Remove last entry</button>
-      } @else {
-        <p>Select a uniquely identified group to inspect its entries.</p>
-      }
-      @if (pending(); as intention) {
-        <p>Pending for {{ intention.parentId ?? 'groups' }}</p>
-        <pre data-testid="pending-proposal">{{ proposalText() }}</pre>
-        <button type="button" (click)="confirm()">Confirm pending</button>
-        <button type="button" (click)="cancel()">Cancel pending</button>
-      }
-      <h3>Validation paths in document</h3>
-      <pre data-testid="validation-paths">{{ validationPaths() }}</pre>
-      <h3>Document</h3>
-      <pre data-testid="trial-document">{{ documentText() }}</pre>
+        <button type="button" (click)="removeGroup()">
+          Remove selected group
+        </button>
+        @if (innerConfig(); as config) {
+          <h3>Entries inspector for {{ selectedId() }}</h3>
+          @for (epoch of [innerEpoch()]; track epoch) {
+            <form
+              #inner="schemaForm"
+              aria-label="Entries inspector"
+              [schemaForm]="config"
+              (schemaOperation)="captureInner($event)"
+            ></form>
+          }
+          <button type="button" (click)="insertEntry()">Insert entry</button>
+          <button type="button" (click)="moveEntry()">
+            Move first entry after second
+          </button>
+          <button type="button" (click)="removeEntry()">
+            Remove last entry
+          </button>
+        } @else {
+          <p>Select a uniquely identified group to inspect its entries.</p>
+        }
+        @if (pending(); as intention) {
+          <p>Pending for {{ intention.parentId ?? 'groups' }}</p>
+          <pre data-testid="pending-proposal">{{ proposalText() }}</pre>
+          <button type="button" (click)="confirm()">Confirm pending</button>
+          <button type="button" (click)="cancel()">Cancel pending</button>
+        }
+        <h3>Validation paths in document</h3>
+        <pre data-testid="validation-paths">{{ validationPaths() }}</pre>
+        <h3>Document</h3>
+        <pre data-testid="trial-document">{{ documentText() }}</pre>
+      </div>
+      <div [hidden]="!flatMode()"><flat-control-inspector /></div>
     </section>
   `,
 })
 export class NestedInspectorComponent {
+  readonly flatMode = signal(false);
   @ViewChild('groupNav') groupNav?: ElementRef<HTMLElement>;
   private readonly dom = inject(DOCUMENT);
   private readonly injector = inject(Injector);

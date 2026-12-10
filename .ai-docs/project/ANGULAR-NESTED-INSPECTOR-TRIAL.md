@@ -59,10 +59,20 @@ Para este incremento las identidades de sección y campo quedan protegidas. Se a
 
 El fixture representa las secciones con `groups[]` y los campos con `fields[]`. Usa `key` como identidad protegida en ambas colecciones. Comprueba las claves antes de construir el formulario y al confirmar una propuesta sobre el documento vigente. Un diagnóstico de colisión identifica las dos ubicaciones y, si interviene una confirmación generada, el campo que la genera. Un rechazo conserva el documento, el formulario y el baseline aceptados. La regla de unicidad global pertenece al host que construye el formulario plano. En el ensayo genérico sigue siendo válido repetir una identidad de hijo en dos grupos diferentes.
 
-La caracterización del consumidor se hizo en memoria con ejemplos neutrales. La prueba versionada monta un `FormGroup` independiente para verificar qué nombres se registrarían. Tras una edición válida de la configuración reconstruye los controles vacíos. La migración de valores introducidos en un formulario en uso queda fuera del ensayo. [Fixture del host](../../apps/reference-angular/test/field-key-host.fixture.ts) y [casos de prueba](../../apps/reference-angular/test/field-key-host.test.ts).
+La caracterización del consumidor se hizo en memoria con ejemplos neutrales. La prueba versionada monta un `FormGroup` independiente para verificar qué nombres se registrarían. Tras una edición válida de la configuración reconstruye los controles vacíos. La migración de valores introducidos en un formulario en uso queda fuera del ensayo. [Validación del host](../../apps/reference-angular/src/app/field-key-host.ts) y [casos de prueba](../../apps/reference-angular/test/field-key-host.test.ts).
 
 Desde la raíz del workspace se puede repetir la prueba con
 
 ```sh
 pnpm --filter @schema-engine-internal/reference-angular exec vitest run test/field-key-host.test.ts
 ```
+
+### Reproducir la colisión en el inspector visual
+
+1. Ejecutar `pnpm reference:dev` y abrir `/#nested-inspector`. Elegir **Flat control names**. El ejemplo empieza con un documento válido: en **Alpha**, `access` es un campo de texto; en **Beta**, `access_confirm` es un campo explícito.
+2. En **Alpha**, cambiar el tipo de `access` a `password`. Ese tipo necesita un control de confirmación llamado `access_confirm`. Durante la edición, el inspector señala tanto el campo que genera la clave (`groups[0].fields[0].key`) como el que ya la declara (`groups[1].fields[0].key`). Aunque se pulse **Confirm pending**, el documento conserva su última configuración válida y los valores ya escritos en el formulario de vista previa se mantienen.
+3. Cancelar la propuesta o corregir el tipo. Confirmar una edición válida actualiza el documento y la vista previa. Las claves de grupo y campo siguen protegidas.
+
+Para probar dos nombres explícitos, elegir **Beta** y cambiar a `text` el segundo campo, cuya clave `access` se usa inicialmente solo para presentación. Ahora compite con el control `access` de **Alpha**. Ambos casos se pueden provocar con las identidades protegidas. Si el host carga una configuración válida más reciente mientras hay una edición pendiente, el inspector vuelve a calcular el conflicto y las dos rutas sobre esa versión. La confirmación comprueba la misma versión vigente.
+
+[Inspector del ejemplo](../../apps/reference-angular/src/app/flat-control-inspector.component.ts) · [Prueba del recorrido visual en Chromium](../../apps/reference-angular/e2e/field-key-inspector.spec.ts).

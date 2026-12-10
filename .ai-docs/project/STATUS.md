@@ -27,8 +27,8 @@
 
 ## Current objective
 
-Keep the two-inspector composition and the flat-control consumer's key rules
-available as reference evidence for a future integration decision.
+Use the Angular reference to evaluate nested edits and flat-control naming
+conflicts before choosing a consumer integration.
 
 ## In progress
 
@@ -36,6 +36,9 @@ None.
 
 ## Latest completed work
 
+- Added the neutral flat-control host to the visual inspector. A pending
+  conflict shows both owning locations and their origins. Rejection retains
+  the accepted document, baseline and preview form, including entered values.
 - Documented the first consumer comparison and tested the neutral flat-form
   host's key policy for loading and confirming edits. Its two collection
   identities are protected. Explicit and generated control names share one
@@ -49,7 +52,6 @@ None.
   passed CI independently. D-048 remains Deferred.
 - The independent study review reproduced 13 compiler probes, an immutable
   edit after reordering and three rejections. Its second pass had zero findings.
-- PLAN-037 closed all ten checkpoints for the first React adapter.
 
 ## Exact next action
 
@@ -72,8 +74,9 @@ and handle pending edits.
 
 ## Latest verification
 
-- Angular reference passed 69 unit tests including 20 flat-form host cases,
-  and all 23 existing Chromium journeys. Workspace builds,
+- Angular reference passed 76 unit tests and 25 Chromium journeys, including
+  two new browser regressions for live conflict reporting and recovery. The
+  second independent review closed with zero findings. Workspace builds,
   typechecks, tests, package smoke checks, lint, formatting, documentation,
   reference boundaries and repository policy passed.
 - The configuration-editor study and its independent review are archived from
@@ -82,7 +85,7 @@ and handle pending edits.
 
 ## Task document map
 
-- [Consumer key comparison and host fixture](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#contraste-con-el-primer-consumidor-angular), [Angular two-inspector trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md), [configuration-editor study](./CONFIGURATION-EDITOR-STUDY.md) and [independent study review](../reviews/configuration-editor-study-review.md)
+- [Reproduce a visual conflict](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#reproducir-la-colisión-en-el-inspector-visual), [consumer key comparison and host fixture](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#contraste-con-el-primer-consumidor-angular), [Angular two-inspector trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md), [configuration-editor study](./CONFIGURATION-EDITOR-STUDY.md) and [independent study review](../reviews/configuration-editor-study-review.md)
 - [Product purpose](./PROJECT-PHILOSOPHY.md) and [deferred D-048](../roadmap/deferred-decisions.md#d-048)
 - [M35 architecture](../adrs/038-first-react-adapter-and-reference-shell.md), [SPEC-021](../specs/021-first-react-adapter.md), [completed PLAN-037](../plans/037-first-react-adapter.md) and [final review 352](../reviews/352-plan-037-final-implementation-review.md)
 - [Roadmap](./ROADMAP.md) and [work log](./WORKLOG.md)

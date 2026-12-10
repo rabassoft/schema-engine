@@ -6,6 +6,26 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — Flat-control conflicts in the Angular visual inspector
+
+- Connected the private reference inspector to the same host used by the
+  neutral fixture. Live edits report a conflicting control name and both
+  owners with their group, field, document path and explicit or generated
+  origin. The editor keeps identity keys protected.
+- The [walkthrough](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#reproducir-la-colisión-en-el-inspector-visual)
+  covers a password's generated confirmation and a presentation field
+  changed to an ordinary control. [Chromium regressions](../../apps/reference-angular/e2e/field-key-inspector.spec.ts)
+  verify rejection, preservation of a previously accepted edit and preview
+  input, cancellation and successful correction.
+- Independent review found a mismatch when a newer host document arrived
+  during an edit. The inspector now derives the accepted document, baseline
+  and form from the same reactive host state and reevaluates the pending
+  operation against the latest document. The second complete independent
+  review closed with zero outstanding findings.
+- All 76 Angular reference unit tests and 25 Chromium journeys passed.
+  Workspace build, type, unit, package, lint, formatting, documentation,
+  reference-boundary and public-tree checks passed.
+
 ## 2026-12-10 — Flat Angular form control names
 
 - Compared the two-inspector trial with the first consumer's use of section

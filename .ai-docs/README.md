@@ -14,7 +14,9 @@
   [independent review](./reviews/configuration-editor-study-review.md) closed
   with zero findings. The [Angular two-inspector trial](./project/ANGULAR-NESTED-INSPECTOR-TRIAL.md)
   records how the host edits nested collections with the M35 API and how a
-  flat Angular form checks explicit and generated control names.
+  flat Angular form checks explicit and generated control names. The
+  [visual walkthrough](./project/ANGULAR-NESTED-INSPECTOR-TRIAL.md#reproducir-la-colisión-en-el-inspector-visual)
+  reproduces a conflict at both owning fields.
 
 ## Project state
 
