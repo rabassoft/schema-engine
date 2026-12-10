@@ -49,11 +49,25 @@ Cada decisión debe registrar:
 
 ## D-003: Validación asíncrona
 
-- **Estado:** Deferred
+- **Estado:** Promoted; the bounded M26 slice is completed under Accepted
+  ADR-029, SPEC-012 and completed PLAN-028
 - **Pregunta:** ¿Cómo integrar validaciones remotas o dependientes de servicios?
 - **Motivo:** Requiere pending, cancelación, debounce, `AbortSignal`, orden de respuestas y errores de red.
 - **Retomar cuando:** La validación síncrona y su normalización estén estabilizadas.
 - **Documento esperado:** ADR de validación asíncrona y composición de validadores.
+- **Selección M26:** Tras completar M25, review 235 ciclo 1 compara los
+  candidatos restantes y selecciona D-003 porque la validación síncrona ya está
+  estabilizada en ambos targets. El diseño debe mantener estado controlado,
+  resolver pending/cancelación/resultados stale y separar trigger/debounce/HTTP
+  de los renderers. Ajv `$async`, schemas remotos y toda implementación siguen
+  inactivos hasta ADR/SPEC/plan aceptados.
+- **Arquitectura M26:** ADR-029 revision 0 está Accepted tras review 236 ciclo
+  2 sin hallazgos. Core coordina el lifecycle neutral; la integración posee
+  debounce/transporte y adapta cancelación. SPEC-012 v0.1.0 fija el contrato
+  observable Accepted tras review 237 ciclo 2 sin hallazgos. PLAN-028 revision
+  0 queda Completed tras reviews 238–244: sus seis checkpoints y la matriz
+  final pasan sin hallazgos. Ajv `$async`, transporte incorporado, debounce,
+  retry automático y schemas remotos continúan Deferred.
 
 ## D-004: Validación parcial real
 
@@ -84,7 +98,9 @@ Cada decisión debe registrar:
 
 ## D-006: Arrays
 
-- **Estado:** Promoted
+- **Estado:** Promoted and completed for the bounded M10 stable object
+  collection and bounded M31 atomic string-enum array field; every wider array
+  capability remains Deferred
 - **Pregunta:** ¿Cómo modelar elementos, índices, identidad estable, inserción, borrado y movimiento?
 - **Motivo:** Requiere nuevas operaciones y una identidad diferente de la posición.
 - **Retomar cuando:** Se haya definido el modelo de objetos anidados.
@@ -101,10 +117,25 @@ Cada decisión debe registrar:
   aprobado explícitamente. Sus siete checkpoints y M10 están completados tras
   una revisión integral repetida y matriz final sin hallazgos. Publicación y
   todo alcance no listado siguen sin autorización.
+- **Selección M31:** Ricard acepta el 3 de agosto de 2026 la frontera de
+  [review 292](../reviews/292-d006-m31-string-enum-array-promotion-readiness.md)
+  ciclo 3:
+  un campo atómico de array homogéneo, ordenado y `uniqueItems: true`, cuyos
+  items pertenecen a un enum string cerrado. No adopta identidad ni operaciones
+  de colección M10. ADR-034 revisión 0 queda Accepted tras review 293 ciclo 3
+  pasar doce áreas sin hallazgos. ADR-005 revisión 8 queda Accepted tras review
+  294 ciclo 2 pasar diez áreas sin hallazgos. SPEC-017 v0.1.0 queda Accepted
+  tras review 295 ciclo 2 pasar nueve áreas y 26 filas sin hallazgos. PLAN-033
+  revision 0 queda Completed tras reviews 297–303: review final 303 ciclo 2
+  repite el grafo congelado, matriz completa, las 26 filas y ambos Chromium en
+  secuencia sin hallazgos. El resto de arrays continúa Deferred; release,
+  publicación y Git permanecen separados.
 
 ## D-007: Composición y condicionales de JSON Schema
 
-- **Estado:** Deferred
+- **Estado:** Promoted and completed only for bounded M28 static object-`allOf`;
+  every unlisted composition, conditional and resource capability remains
+  Deferred
 - **Incluye:** `$ref`, `allOf`, `anyOf`, `oneOf`, `if/then/else`, `dependentSchemas` y vocabularios.
 - **Motivo:** Exige resolver semántica de evaluación antes de derivar UI.
 - **Retomar cuando:** Se seleccione el dialecto y exista una capa de resolución de schema.
@@ -115,6 +146,57 @@ Cada decisión debe registrar:
   slice estático local de `$defs` + `$ref` por JSON Pointer. Composición,
   condicionales, referencias externas/dinámicas y vocabularios permanecen aquí
   Deferred.
+- **Evaluación post-M27:** La
+  [revisión 258](../reviews/258-post-m27-functional-capability-selection.md)
+  confirma que dialecto y resolución ya satisfacen el trigger técnico y
+  recomienda únicamente un slice estático de composición de objetos con
+  `allOf`. Ricard aceptó expresamente la recomendación el 3 de agosto de 2026;
+  M28 y ADR-031 quedan limitados al diseño arquitectónico aceptado. Review 259
+  ciclo 5 revisó completamente la ADR con cero hallazgos y Ricard aceptó
+  formalmente revision 0 el 3 de agosto de 2026. ADR-005 revision 7 completa
+  review 260 ciclo 5 con cero hallazgos y queda Accepted bajo la regla
+  autorizada sin ampliación de alcance. SPEC-014 v0.1.0 queda Accepted bajo la
+  misma regla tras review 261 ciclo 5. PLAN-030 revision 0 queda Approved tras
+  review 262 ciclo 2 sin hallazgos. Checkpoints 1–5 completan reviews 263–267
+  con cero hallazgos y cubren las 21 filas; checkpoint 6 y M28 quedan
+  completados tras review 268 ciclo 2 repetir la matriz completa sin hallazgos.
+  El resto de D-007 continúa Deferred.
+- **Evaluación M33:** La
+  [revisión 314](../reviews/314-d007-m33-discriminated-object-alternatives-promotion-readiness.md)
+  ciclo 2 pasa quince áreas sin hallazgos y recomienda solo una alternativa
+  `oneOf` en una propiedad object ordinaria, gobernada por un discriminador
+  string-enum requerido y controlado por la aplicación, con al menos dos
+  ramas en correspondencia biyectiva. Documento raíz,
+  colecciones/items, arrays, alternativas recursivas, evaluación general y
+  mutación de valores continúan Deferred. Ricard acepta la recomendación el 3
+  de agosto de 2026: queda promovida únicamente la pregunta arquitectónica M33
+  acotada y ADR-036 se reserva para ella. La selección no acepta una
+  arquitectura ni autoriza revisión de ADR-005, SPEC, plan o implementación.
+  ADR-036 revision 0 queda Accepted tras review 315 ciclo 2 pasar quince áreas
+  sin hallazgos después de dos correcciones; autoriza únicamente preparar y
+  revisar ADR-005 revision 9. El resto de D-007 continúa Deferred.
+  ADR-036 revision 1 y ADR-005 revision 9 quedan Accepted tras review 316 ciclo
+  2 pasar dieciséis áreas sin hallazgos después de cinco correcciones;
+  autorizan únicamente preparar y revisar SPEC-019.
+  SPEC-019 v0.1.0 queda Accepted tras review 317 ciclo 2 pasar quince áreas y
+  sus 17 filas sin hallazgos después de tres correcciones; autoriza únicamente
+  preparar y revisar PLAN-035. PLAN-035 revision 0 queda Approved tras review
+  318 ciclo 2 pasar doce áreas y ownership exacto de las 17 filas sin
+  hallazgos; autoriza checkpoints 1–6 en orden, sin release ni Git. Durante
+  checkpoint 1 Ricard acepta la corrección owner-relative: outer/common omite
+  `branchIndex` y branch lo conserva obligatorio. ADR-005 revision 10,
+  SPEC-019 v0.1.1 y PLAN-035 revision 1 pasan review 319 ciclo 1 sin hallazgos;
+  no se amplía D-007 ni se activa release/Git. Durante el mismo checkpoint,
+  Ricard acepta preservar `INVALID_UI_PRESENTATION` de SPEC-005/SPEC-009 para
+  todo owner forest M33 inválido y emitir la incompatibilidad dinámica solo
+  para uno válido. ADR-005 revision 11, SPEC-019 v0.1.2 y PLAN-035 revision 2
+  pasan review 320 ciclo 2 con cero hallazgos; el resto de D-007, release y Git
+  permanecen inactivos.
+  PLAN-035 revision 2 queda Completed tras reviews 321–326: los seis
+  checkpoints y las 17 filas pasan la matriz final de review 326 ciclo 3 con
+  cero hallazgos. M33 implementa únicamente el slice promovido; root,
+  colecciones/items/arrays, alternativas recursivas/generales, composición y
+  mutación siguen Deferred dentro de D-007. No se activa release ni Git.
 
 ## D-008: Enum de strings y renderer select
 
@@ -185,7 +267,8 @@ Cada decisión debe registrar:
 ## D-011: UI Schema avanzado
 
 - **Estado:** Implemented only for the narrow completed M18 root-layout and M20
-  nested-object/item boundaries; every unlisted capability remains Deferred
+  nested-object/item boundaries and the bounded completed M34 root wizard;
+  every unlisted capability remains Deferred
 - **Incluye:** grids, tabs, accordions, secciones, wizards, slots, acciones y layouts responsivos.
 - **Motivo:** Primero se validará la separación entre semántica de datos y presentación básica.
 - **Retomar cuando:** Existan objetos anidados y un contrato de layout neutral.
@@ -239,14 +322,27 @@ Cada decisión debe registrar:
   ciclo 3. Sus ocho checkpoints, las 27 filas, consumidores lower/latest
   native/pilot y referencias Angular/Standard pasan sin cambiar dependencias,
   versiones, release, Git ni estado externo.
-- **Permanece Deferred:** wizards, workflow, slots, acciones, scopes,
+- **Promoción M34 aceptada:** Ricard aceptó el 4 de agosto de 2026 la frontera
+  refinada de [review 327](../reviews/327-d011-d012-m34-declarative-wizard-promotion-readiness.md)
+  ciclo 8. Promueve solo una pregunta arquitectónica para un wizard único,
+  root-only, lineal y controlado por la aplicación con scopes derivados y
+  progreso efímero neutral; reserva ADR-037 sin aceptar arquitectura, SPEC,
+  plan ni implementación en ese gate. Ricard seleccionó después la excepción síncrona/provisional
+  para evitar deadlock con datos futuros; review 328 ciclo 5 pasa quince áreas
+  sin hallazgos y ADR-037 revision 0 queda Accepted. SPEC-020 v0.1.0 está
+  Accepted y PLAN-036 revision 0 Approved tras revisión completa; solo sus seis
+  checkpoints quedaron autorizados; reviews 331–336 implementan los seis y
+  final review 336 ciclo 2 completa M34 con cero hallazgos.
+- **Permanece Deferred:** wizards fuera del slice M34, workflow, slots,
+  acciones, scopes fuera del slice M34,
   condiciones, layout nested/item fuera del slice local promovido, breakpoints
   arbitrarios, estado controlado o persistido y todo renderer kit salvo la
   arquitectura estrecha del único piloto Angular Aria 22 aceptada por ADR-024.
 
 ## D-012: Scopes declarativos en UI Schema
 
-- **Estado:** Deferred
+- **Estado:** Implemented only for the bounded completed M34 root-step scopes;
+  every other declarative-scope capability remains Deferred
 - **Pregunta:** ¿Deben los pasos y secciones declararse en metadatos?
 - **Motivo:** En la primera versión los scopes pertenecen a la aplicación.
 - **Retomar cuando:** Se diseñe UI Schema avanzado.
@@ -260,6 +356,15 @@ Cada decisión debe registrar:
   Ricard aceptó formalmente este límite el 15 de julio de 2026.
 - **Límite M18:** review 098 no genera scopes desde tabs, panels, accordions ni
   grid; la aplicación conserva toda autoridad de validación y workflow.
+- **Promoción M34 aceptada:** review 327 ciclo 8 permite que cada step estático
+  derive un `FormScope` exacto y que un único completion scope una todos sus
+  targets e issues globales. No registra ni restringe scopes de aplicación, no
+  genera scopes de items y no activa workflow. ADR-037 revision 0 está Accepted;
+  review 328 ciclo 5 cierra con cero hallazgos tras seleccionar el tratamiento
+  síncrono/provisional de `next`. SPEC-020 v0.1.0 está Accepted y PLAN-036
+  revision 0 Approved tras revisión completa; solo sus seis checkpoints quedan
+  autorizados; reviews 331–336 implementan los seis y final review 336 ciclo 2
+  completa M34 con cero hallazgos.
 
 ## D-013: Actualización dinámica de FormDefinition
 
@@ -311,10 +416,50 @@ Cada decisión debe registrar:
 
 ## D-018: Expression engine y dependency graph
 
-- **Estado:** Deferred
+- **Estado:** Implemented only for the bounded Accepted M30 and M32
+  architectures and observable contracts; every wider expression, dependency
+  and conditional-state capability remains Deferred
 - **Incluye:** visible, enabled, readonly, required dinámico, computed y defaults condicionales.
 - **Motivo:** Requiere lenguaje, sandbox, dependencias, evaluación incremental y diagnósticos.
 - **Retomar cuando:** Los formularios estáticos y objetos anidados estén consolidados.
+- **Selección M30:** Ricard acepta el 03-08-2026 la recomendación de promover
+  únicamente visibilidad y estado enabled declarativos para campos primitivos
+  ordinarios. [Review 279](../reviews/279-d018-m30-conditional-field-state-promotion-readiness.md)
+  ciclo 2 pasa doce áreas sin hallazgos y reserva ADR-033 solo para predicados
+  de igualdad sobre valores controlados. No activa expresiones arbitrarias,
+  composición booleana, dependency graph, required/computed/default dinámico,
+  templates/items de colección o validación condicional.
+  ADR-033 revision 0 queda Accepted tras review 280 ciclo 2 corregir tres
+  ambigüedades y pasar doce áreas sin hallazgos. SPEC-016 v0.1.1 queda Accepted
+  tras review 283 ciclo 1 resolver C-002 y repetir diecisiete áreas y 24 filas
+  sin hallazgos; PLAN-032 revision 1 queda Approved tras review 284 ciclo 1
+  pasar doce áreas, el acuerdo autónomo y ownership exacto sin hallazgos.
+  Reviews 285–290 ciclo 2 completan sus checkpoints 1–6 y las 24 filas. Review
+  291 ciclo 1 repite la matriz completa y cierra PLAN-032 revision 1/M30 sin
+  hallazgos.
+- **Selección M32:** Ricard acepta el 03-08-2026 continuar con funcionalidad
+  neutral antes de React en el orden M32 condiciones compuestas, M33
+  alternativas de objeto discriminadas, M34 wizard declarativo y después
+  React. [Review 304](../reviews/304-d018-m32-compound-condition-promotion-readiness.md)
+  ciclo 2 pasa catorce áreas sin hallazgos y promueve únicamente grupos planos
+  no vacíos `all`/`any` de predicados de igualdad M30 para `visible`/`enabled`
+  sobre campos primitivos ordinarios. Reserva ADR-035 solo para esa
+  arquitectura. ADR-035 revision 0 queda Accepted tras review 305 ciclo 2
+  corregir seis ambigüedades y pasar doce áreas sin hallazgos; autoriza solo
+  preparar/revisar SPEC-018. SPEC-018 v0.1.0 queda Accepted tras review 306
+  ciclo 2 corregir siete defectos y pasar quince áreas y 22 filas sin
+  hallazgos; autoriza solo preparar/revisar PLAN-034. PLAN-034 revision 0 queda
+  Approved tras review 307 ciclo 3 corregir dos hallazgos y pasar doce áreas y
+  las 22 filas sin hallazgos; autoriza solo checkpoints 1–6 en orden. Checkpoint
+  1 completa las filas 1–9 tras review 308 ciclo 2 pasar doce áreas sin
+  hallazgos. Checkpoint 2 completa las filas 10–17 tras review 309 ciclo 2
+  pasar doce áreas sin hallazgos. Checkpoint 3 completa la fila 18 tras review
+  310 ciclo 1 pasar diez áreas sin hallazgos. Checkpoint 4 completa las filas
+  19–20 tras review 311 ciclo 2. Checkpoint 5 completa la fila 21 tras review
+  312 ciclo 3. Review 313 ciclo 2 repite la matriz congelada y completa
+  checkpoint 6, la fila 22, PLAN-034 revision 0 y M32 sin hallazgos.
+  Los gates posteriores completaron M33 y M34; React y el resto de D-018
+  permanecen Deferred.
 
 ## D-019: Commands, undo/redo e historial
 
@@ -428,10 +573,28 @@ Cada decisión debe registrar:
 
 ## D-026: Capabilities de adaptadores
 
-- **Estado:** Deferred
+- **Estado:** Promoted only for the bounded M35 client-rendered React adapter
+  architecture question accepted from review 338; every advanced or generic
+  adapter capability remains Deferred
 - **Incluye:** SSR, hydration, portals, dynamic components, zoneless y otras capacidades.
 - **Motivo:** No deben modelarse capacidades hipotéticas antes de comparar dos adaptadores reales.
 - **Retomar cuando:** Comience el segundo adaptador de framework.
+- **Promoción M35 aceptada:** Ricard acepta el 4 de agosto de 2026 la
+  [revisión 338](../reviews/338-d026-d044-m35-react-adapter-promotion-readiness.md)
+  ciclo 2. Solo se promueve la pregunta arquitectónica de un paquete React
+  Public + Experimental, client-only, con proyección HTML nativa completa de la
+  superficie neutral M1–M34 y un shell privado independiente admitido por
+  D-044. ADR-038 revision 0 está Accepted tras review 339 ciclo 5 cerrar con
+  cero hallazgos. SPEC-021 v0.1.0 está Accepted tras review 340 ciclo 2 cerrar
+  36 filas sin hallazgos. PLAN-037 revision 0 está Approved por Ricard el 6 de
+  agosto de 2026 tras review 341 ciclo 2 cerrar ownership exacto sin hallazgos;
+  checkpoints 1–10, PLAN-037 revision 0 y M35 están completos tras reviews
+  343–352; final review 352 ciclo 1 repite las 36 filas con cero hallazgos;
+  no existe versión pública, release, publicación ni acción Git autorizada.
+- **Permanece Deferred:** SSR, hydration, React Server Components, portals,
+  streaming, Suspense/lazy renderers, capability negotiation, dynamic
+  components neutrales, controller/registry universal y cualquier abstracción
+  compartida no demostrada por dos adaptadores reales.
 
 ## D-027: Estrategia de instanciación dinámica en Angular
 
@@ -520,7 +683,8 @@ Cada decisión debe registrar:
 
 ## D-036: Const y presentación de valores fijos
 
-- **Estado:** Deferred
+- **Estado:** Implemented only for the bounded M25 primitive fixed-presentation
+  slice; every broader readonly/hidden/const policy remains Deferred
 - **Pregunta:** ¿Debe `const` producir una presentación fixed, readonly, hidden
   o ningún renderer?
 - **Motivo:** La assertion de datos no determina por sí sola la interacción ni
@@ -529,10 +693,23 @@ Cada decisión debe registrar:
   se defina quién controla su presencia y visualización.
 - **Documento esperado:** ADR de semántica normalizada y presentación de
   valores fijos.
+- **Revisión de preparación M25:** review 218 ciclo 1 encuentra viable un slice
+  primitivo acotado y recomienda una presentación fija estática que muestra el
+  valor controlado real, no emite operaciones y conserva Ajv como autoridad de
+  assertion. Ricard aceptó esa decisión y el rechazo temprano de contradicción
+  `const`/string-`enum` el 1 de agosto de 2026.
+- **Arquitectura:** ADR-028 revision 0, ADR-005 revision 6 y ADR-022 revision 3
+  están Accepted tras review 219 ciclo 2 sin hallazgos.
+- **Contrato observable:** SPEC-011 v0.1.0 está Accepted tras review 220 ciclo
+  4 sin hallazgos.
+- **Entrega completada:** PLAN-027 revision 1 está Completed tras review 234
+  ciclo 3 sin hallazgos. El alcance restante sigue inactivo.
 
 ## D-037: Format y renderers semánticos especializados
 
-- **Estado:** Deferred
+- **Estado:** Implemented only for the bounded M24
+  `email`/`date`/`date-time` increment; every other format and policy remains
+  Deferred
 - **Pregunta:** ¿Qué formatos se soportan y cuáles actúan como annotation,
   assertion o hint de presentación?
 - **Motivo:** ADR-005 trata `format` como anotación ignorada; cambiarlo requiere
@@ -540,13 +717,22 @@ Cada decisión debe registrar:
 - **Retomar cuando:** Exista un caso consumidor concreto para un formato y se
   defina su vocabulario, validación y fallback visual.
 - **Documento esperado:** ADR que revise explícitamente ADR-005.
+- **Promoción M24 aceptada:** review 209 ciclo 1 pasó sin hallazgos y promueve
+  únicamente normalización neutral, assertion oficial Ajv y proyección
+  Angular/Standard de los tres formatos seleccionados.
+- **Arquitectura y contrato:** ADR-027 revision 0, coordinada con ADR-005
+  revision 5 y ADR-022 revision 2, y SPEC-010 v0.1.0 están Accepted tras
+  reviews 210–211 sin hallazgos. PLAN-026 revision 0 está Completed tras review
+  217 ciclo 4; no activa ningún otro formato o política D-037.
 
 ## D-038: Utilidad para confirmar un scope en el baseline
 
-- **Estado:** Deferred
+- **Estado:** Implemented through completed M27; ADR-030 revision 0 and
+  SPEC-013 v0.1.1 are Accepted, and PLAN-029 revision 1 completed all six
+  checkpoints after final review 257 cycle 2 passed with zero findings
 - **Pregunta:** ¿Debe el core exponer una utilidad pura
-  `commitScopeToBaseline(baselineValue, currentValue, scope)` para construir una
-  actualización parcial del baseline?
+  `commitScopeToBaseline(definition, baselineValue, currentValue, scope)` para
+  construir una actualización parcial del baseline?
 - **Motivo:** SPEC-001 llegó a prometer el helper, pero PLAN-003, la API pública
   y la implementación no lo promovieron. El prototipo mantiene a la aplicación
   como única propietaria del baseline y permite que lo actualice de forma
@@ -556,10 +742,25 @@ Cada decisión debe registrar:
   structural sharing y diagnósticos.
 - **Documento esperado:** SPEC o plan que defina el contrato puro, su relación
   con scopes y su frontera de API pública.
+- **Selección M27:** Review 245 cycle 1 compara los candidatos restantes y
+  selecciona una utilidad pura framework-neutral porque objetos profundos,
+  colecciones con identidad estable, scopes y dos consumidores de referencia
+  independientes ya proporcionan la semántica y evidencia necesarias. La
+  aplicación conserva baseline/persistencia; ADR-030 debe resolver targets,
+  ausencia, solapamiento, colecciones, sharing y diagnósticos antes de cualquier
+  SPEC o implementación.
+- **Propuesta revisada:** ADR-030 revision 0 elige un único helper Public
+  Experimental puro, fallo atómico, copia solo gestionada, confirmación
+  estructural exclusiva mediante el path de array y targets estables parciales
+  no estructurales. Review 246 ciclo 2 pasa con cero hallazgos y la decisión
+  queda Accepted. SPEC-013 v0.1.1 resuelve C-001, supera review 250 ciclo 1 con
+  cero hallazgos y queda Accepted. PLAN-029 revision 1 supera review 251 ciclo
+  1 y quedó Approved; sus seis checkpoints quedaron Completed tras review final
+  257 ciclo 2 con cero hallazgos.
 
 ## D-039: Aplicación explícita de defaults del schema
 
-- **Estado:** Deferred
+- **Estado:** Partially promoted — bounded M29 completed; wider scope Deferred
 - **Pregunta:** ¿Debe el core exponer
   `applySchemaDefaults(schema, value)` u otra operación explícita de
   inicialización?
@@ -572,6 +773,22 @@ Cada decisión debe registrar:
   normalizada, además de presencia, recursividad y diagnósticos.
 - **Documento esperado:** SPEC de inicialización explícita y, si afecta a la
   arquitectura o API pública, ADR y plan aprobados.
+- **Evaluación post-M27:** La revisión 258 mantiene D-039 Deferred. M27 aporta
+  un patrón útil de candidato puro y aceptación explícita, pero no sustituye el
+  caso consumidor de creación de entidades ni decide si la inicialización
+  recibe schema crudo, modelo resuelto o definición normalizada.
+- **Evaluación post-M28:** La revisión 269 confirma que referencias locales y
+  composición object-`allOf` acotada mejoran la preparación técnica, y sitúa un
+  diseño D-039 puro/application-triggered como recomendación por defecto si se
+  prioriza funcionalidad core. Ricard selecciona esa dirección el 03-08-2026:
+  M29/ADR-032 promueven solo un candidato explícito para defaults de hojas
+  primitivas en árboles object. Defaults de root/containers/arrays/items,
+  factories, defaults condicionales/dinámicos y aceptación automática
+  permanecen Deferred. ADR-032 revision 0 queda Accepted tras review 270 ciclo
+  2; SPEC-015 v0.1.0 queda Accepted tras review 271 ciclo 1 y autoriza
+  PLAN-031 revision 0, completado tras review final 278 ciclo 2 repetir la
+  matriz completa y las 21 filas sin hallazgos. El resto de D-039 permanece
+  Deferred.
 
 ## D-040: Publicación real de paquetes
 
@@ -780,11 +997,11 @@ Cada decisión debe registrar:
 
 ## D-043: Publicación del repositorio y automatización segura de releases
 
-- **Estado:** Promoted for M23 delivery; ADR-026 revision 1 and
+- **Estado:** Promoted and completed for M23 delivery; ADR-026 revision 1 and
   coordinated ADR-018 revision 7 are Accepted after review 179 cycle 2.
   Completed PLAN-024/review 177 deliver M22 repository sanitization,
   publication, governance, protected controls and fail-closed workflow
-  preparation. PLAN-025 revision 0 is Approved after review 180 cycle 2;
+  preparation. PLAN-025 revision 0 was Approved after review 180 cycle 2;
   checkpoints 1–6 are complete after reviews 181–186. Review 186 cycle 5
   verifies the complete read-only preflight with all three trust lists empty
   and zero findings. Checkpoint 7 configures and post-observes all three
@@ -803,8 +1020,37 @@ Cada decisión debe registrar:
   `develop@ed1cd2d`; PR #22 promotes it as protected `main@028a98c` and PR #23
   reconciles it as `develop@0933924`, with all required/post-merge CI passing.
   Review 194 cycle 3 selects corrected deterministic candidates from exact
-  protected `main` with zero findings; stage rejection, replacement staging,
-  approvals, provenance release and backup deletion remain gated
+  protected `main` with zero findings. Reviews 195–196 verify replacement
+  staging after rejection of the obsolete stages. Review 197 cycle 2 completes
+  core checkpoint 9, review 198 cycle 1 completes base checkpoint 10 and review
+  199 cycle 2 completes pilot checkpoint 11: the full M23 line is public under
+  `next` with exact provenance. Review 200 cycle 1 passes checkpoint 12's
+  read-only pilot-`latest` preflight. Review 201 cycle 1 corrects three stale
+  documentation/policy claims, cycle 2 corrects two final current-state claims
+  and cycle 3 verifies the intended pilot alias already active without
+  repeating the mutation; base/core aliases, token restrictions and backup
+  deletion remain gated. Review 202 cycles 1–2 corrects two stale
+  release/current-state claims and cycle 3 repeats the separately executed base
+  Angular alias and exact-byte review with zero findings; core, tokens and
+  backup deletion remain gated. Review 203 cycles 1–2 corrects four stale
+  onboarding/review/current-state claims and cycle 3 repeats the separately
+  executed core alias, coordinated default routing, signatures/attestations and
+  all eight consumer invocations with zero findings; token restrictions and
+  backup deletion remain gated. Review 204 cycle 3 then verifies all three
+  public package policies, exact stage-only trusted publishers, account 2FA and
+  zero tokens without mutation or findings; the three stronger package-policy
+  changes remain separately gated. Review 205 cycle 1 then verifies only the
+  core stronger policy, unchanged trust/access/aliases, zero tokens and
+  unchanged Angular policies with zero findings; base and pilot remain
+  separately gated. Review 206 cycle 2 then verifies core/base strict policies,
+  unchanged trust/access/aliases, zero tokens and unchanged pilot policy with
+  zero findings; only the pilot remains separately gated. Review 207 cycle 1
+  then verifies all three strict policies, unchanged trust/access/aliases and
+  zero tokens with zero findings, completing checkpoint 15. Review 208 cycle 1
+  corrects four final verification findings, cycle 2 corrects final Approved
+  wording, cycle 3 corrects the final public-tree evidence and cycle 4 repeats
+  the complete
+  closure with zero findings, completing PLAN-025 revision 0 and M23
 - **Pregunta:** ¿Cuándo y cómo sanear/publicar GitHub y activar metadata pública,
   trusted publishing OIDC, staged approval, restricciones de tokens y
   provenance verificable?
@@ -847,7 +1093,7 @@ Cada decisión debe registrar:
   publisher stage-only, aprobaciones 2FA por paquete y provenance automática.
   [`ADR-026 revision 1`](../adrs/026-public-repository-and-secure-releases.md) y
   [`ADR-018 revision 7`](../adrs/018-licencia-dual-publicacion-experimental.md)
-  quedan Accepted tras review 179 ciclo 2. PLAN-025 revisión 0 queda Approved
+  quedan Accepted tras review 179 ciclo 2. PLAN-025 revisión 0 quedó Approved
   tras review 180 ciclo 2; checkpoints 1–3 quedan completos tras reviews
   181–183 ciclo 2. Checkpoint 4 entrega PR #13 a `develop@39a0d60`, pasa CI
   requerida/post-merge y review 184 ciclo 1, y produce candidatos limpios
@@ -872,8 +1118,15 @@ Cada decisión debe registrar:
   `develop@ed1cd2d`; PR #22 promueve a `main@028a98c` y PR #23 reconcilia a
   `develop@0933924`, con todas las CI requeridas/post-merge superadas. Review
   194 ciclo 3 selecciona desde ese `main` los bytes deterministas corregidos
-  sin hallazgos. El rechazo de los stages obsoletos y todo npm posterior
-  permanecen gated.
+  sin hallazgos. Ricard rechaza por separado los tres stages obsoletos; reviews
+  195–196 verifican el reemplazo exacto. Review 197 ciclo 2 verifica core
+  `0.4.1` público bajo `next`; review 198 ciclo 1 verifica base `0.4.1`, peer,
+  firma, provenance y consumidores exactos. Review 199 ciclo 2 verifica piloto
+  `0.2.1`, contrato, provenance y matriz exact/`next`; aliases, tokens y demás
+  acciones permanecen gated. Review 200 ciclo 1 pasa el preflight read-only de
+  `latest` piloto sin mutación. Review 201 ciclo 1 corrige tres afirmaciones
+  documentales/políticas obsoletas, ciclo 2 corrige dos resúmenes finales y
+  ciclo 3 verifica después el alias piloto ya activo y el estado mixto exacto.
 
 ## D-044: Plataforma multi-framework de referencia, consumo y demostración
 
@@ -917,6 +1170,16 @@ Cada decisión debe registrar:
 - **Documento entregado:** PLAN-016 revisión 0 está Completed. Cada shell
   posterior requiere su propio alcance aceptado. No requiere SPEC nueva
   mientras no cambie comportamiento público.
+- **Promoción M35 aceptada:** Review 338 ciclo 2 autorizó únicamente diseñar en
+  ADR-038 la admisión coordinada del primer paquete React y su shell privado.
+  ADR-038 revision 0 está Accepted tras review 339 ciclo 5 pasar dieciocho áreas
+  sin hallazgos. SPEC-021 v0.1.0 queda Accepted tras review 340 ciclo 2 pasar
+  sus 36 filas sin hallazgos. PLAN-037 revision 0 queda Approved por Ricard el
+  6 de agosto de 2026 tras review 341 ciclo 2 sin hallazgos. Los checkpoints
+  1–10, PLAN-037 revision 0 y M35 están completos tras reviews 343–352; final
+  review 352 ciclo 1 repite las 36 filas con cero hallazgos. El shell
+  conserva catálogo neutral, bootstrap, lifecycle, estilos, tests y build
+  independientes; toda publicación sigue inactiva.
 
 ## D-045: Familias de compatibilidad Angular legacy
 
@@ -999,13 +1262,51 @@ Cada decisión debe registrar:
   promovió el diseño; ADR-022/SPEC-007 fijaron el contrato y PLAN-019 implementó
   el paquete y ambos shells. Publicación, commit y push no están autorizados.
 
+<a id="d-048"></a>
+
+## D-048: Proyección multi-vista validada y contextual
+
+- **Estado:** Deferred; la aclaración de propósito del 14 de agosto de 2026 no
+  promueve diseño normativo, API ni implementación.
+- **Pregunta:** ¿Qué contratos neutrales demostrados deben compartir futuras
+  familias de vista —como formularios, tablas o property inspectors— para
+  compilar estructuras validadas según su propósito, variante operativa y un
+  contexto efectivo proporcionado por la aplicación?
+- **Incluye como dirección no normativa:** separación entre metadata de
+  dominio, metadata propia de cada familia de vista, contexto de aplicación,
+  definición normalizada y proyección target; validación estructural y de
+  compatibilidad; y selección determinista de una proyección concreta.
+- **Límite de autorización:** la aplicación y el servidor conservan la
+  autoridad sobre permisos y operaciones protegidas. Una futura proyección
+  puede reflejar un contexto efectivo proporcionado por la aplicación, pero no
+  deriva roles, concede permisos ni constituye un control de seguridad.
+- **Límite multi-vista:** las familias pueden compartir paths, metadata de
+  campo, textos, diagnósticos, puertos de validación y principios de extensión,
+  pero no se presupone un runtime, estado o UI Schema universal. Formularios,
+  tablas e inspectores mantienen semánticas propias hasta que implementación y
+  consumidores concretos demuestren qué abstracciones son realmente comunes.
+- **Relación con decisiones existentes:** D-014 conserva en Research cualquier
+  render plan o modelo intermedio generalizado; D-018 ya cubre la visibilidad y habilitación acotadas de M30/M32;
+  la evaluación general de expresiones y el grafo de dependencias siguen diferidos; D-033 conserva property inspector, CRUD,
+  builder y remote metadata como productos superiores. Esta entrada no altera
+  ninguno de esos estados ni el límite de permisos de negocio de SPEC-001.
+- **Motivo:** la visión completa del producto debe sobrevivir a la evolución
+  incremental sin cargar el runtime de formularios con semánticas hipotéticas
+  ni presentar como activas capacidades aún no validadas.
+- **Retomar cuando:** exista un consumidor concreto que necesite al menos dos
+  proyecciones de un mismo modelo y pueda demostrar tanto la reutilización real
+  como la separación de ownership y autorización.
+- **Documento esperado:** revisión de preparación que seleccione el slice
+  mínimo y determine si requiere uno o varios ADR/SPEC por familia de vista.
+
 ## 4. Próximo trabajo de decisión
 
 1. **M22 repository delivery:** PLAN-024 y checkpoints 1–9 están canónicamente
    completados tras review 177 ciclo 3 y PRs protegidas #9–#11.
-2. **M23 design:** review 178 option A y las revisiones Accepted ADR-026 r1 /
-   ADR-018 r7 fijan el PATCH stage-only. El siguiente gate es preparar y revisar
-   PLAN-025; implementación, npm y el backup privado permanecen gated.
+2. **M23 delivery:** PLAN-025 revisión 0 y M23 están Completed tras review 208
+   ciclo 4. Core/base `0.4.1` y piloto `0.2.1` están verificados exactos y
+   mediante `next`, `latest` y resolución unqualified, con provenance y
+   políticas estrictas. Otra release y el backup privado permanecen gated.
 3. **M20 delivery:** SPEC-009 v0.1.0 y PLAN-022 revisión 0 permanecen
    Completed tras review 144 ciclo 3; constituyen el contrato/comportamiento que
    M21 pretende entregar sin ampliarlo.
@@ -1016,9 +1317,9 @@ Cada decisión debe registrar:
 5. **M18 delivery:** SPEC-008 v0.1.0 y ADR-023/ADR-024 permanecen Accepted;
    PLAN-020 revisión 0 y M18 están Completed tras review 113 ciclo 2 sin
    hallazgos.
-6. **D-043:** M22 está completado y M23 tiene diseño normativo Accepted.
-   PLAN-025, metadata npm y la primera release OIDC/provenance requieren sus
-   gates posteriores.
+6. **D-043:** el slice promovido está completado por M22/PLAN-024 y
+   M23/PLAN-025. Publicación OIDC/provenance, aliases coordinados y restricciones
+   de tokens están verificados.
 7. **D-045:** conserva Angular legacy como trabajo futuro sin versión mínima ni
    familia de artefactos seleccionada.
 8. **D-046/M16:** checkpoints 1–8 y el prerrequisito M17 están completos;
@@ -1037,160 +1338,214 @@ explícitas.
 
 ## 5. Historial
 
-| Fecha      | Cambio                                                                                                                                             |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 27-07-2026 | Review 189 bloquea checkpoint 8: tres stages sin aprobar tienen TAR/contenido exactos, pero `.tgz` distinto por gzip macOS/Linux.                  |
-| 27-07-2026 | Run M23 `30304490264` pasa verify en 4m44s y espera aprobación separada de `npm-publish`; stage aún no inicia.                                     |
-| 27-07-2026 | PLAN-025 checkpoint 8 lanza run exacto `30304490264` en `main@4bcb6ea`; aprobación de entorno y staging siguen gated.                              |
-| 27-07-2026 | Review 188 ciclo 2 pasa el gate read-only previo al dispatch M23; source, workflow, entorno, trust, candidatos y registro son exactos.             |
-| 27-07-2026 | Review 187 ciclo 1 completa checkpoint 7 con las tres relaciones stage-only exactas; stages y versiones M23 siguen ausentes.                       |
-| 27-07-2026 | PLAN-025 checkpoint 7 configura y post-observa la relación stage-only de base Angular; core no deriva y Angular Aria sigue vacía.                  |
-| 27-07-2026 | PLAN-025 checkpoint 7 configura y post-observa solo la relación trusted publisher stage-only de core; ambas relaciones Angular siguen vacías.      |
-| 27-07-2026 | Review 186 ciclo 5 confirma las tres listas trust vacías y completa checkpoint 6 sin hallazgos ni mutación.                                        |
-| 27-07-2026 | Review 186 ciclo 4 verifica el preflight autenticado salvo tres lecturas trust con 2FA; sin mutación externa.                                      |
-| 27-07-2026 | PLAN-025 checkpoint 5 promueve/reconcilia ramas protegidas y review 185 selecciona candidatos exactos de `main@4bcb6ea`; npm sigue gated.          |
-| 27-07-2026 | PLAN-025 checkpoint 4 entrega PR #13 a `develop@39a0d60`; review 184 valida rebuild limpio byte-idéntico y deja `main`/npm gated.                  |
-| 20-07-2026 | Review 163 ciclo 3 completa checkpoint 10 tras recuperación: core/base `next/latest: 0.4.0`, piloto `0.2.0` y ocho matrices pasan.                 |
-| 20-07-2026 | Review 162 ciclo 2 completa checkpoint 9: base `latest` pasa a `0.4.0`; piloto permanece `0.2.0`, core `0.3.0` y settings no cambian.              |
-| 20-07-2026 | Review 161 ciclo 5 completa el preflight read-only de checkpoint 9 sin hallazgos; solo el dist-tag base `latest` espera aprobación inmediata.      |
-| 20-07-2026 | Review 160 ciclo 3 completa checkpoint 8: solo piloto `latest` pasa a `0.2.0`; core/base defaults y todo settings permanecen sin cambios.          |
-| 20-07-2026 | Review 159 ciclo 1 completa el preflight read-only de checkpoint 8 sin hallazgos; solo el dist-tag piloto `latest` espera aprobación inmediata.    |
-| 20-07-2026 | Review 158 ciclo 2 completa checkpoint 7: piloto `0.2.0` byte-idéntico bajo `next`; todos los `latest` y settings permanecen sin cambios.          |
-| 20-07-2026 | Review 157 ciclo 2 completa preflight piloto checkpoint 7 sin hallazgos; piloto `0.2.0` sigue sin publicar y conserva gate inmediato separado.     |
-| 20-07-2026 | Review 156 ciclo 2 completa checkpoint 6: base Angular `0.4.0` byte-idéntico bajo `next`; `latest`, piloto y settings permanecen sin cambios.      |
-| 20-07-2026 | Review 155 ciclo 1 completa preflight base checkpoint 6 sin hallazgos; Angular `0.4.0` sigue sin publicar y conserva gate inmediato separado.      |
-| 20-07-2026 | Review 154 ciclo 5 completa checkpoint 5: core `0.4.0` byte-idéntico bajo `next`; `latest`, base, piloto y settings permanecen sin cambios.        |
-| 20-07-2026 | Review 153 ciclo 3 completa preflight checkpoint 5 sin hallazgos; core `0.4.0` sigue sin publicar y conserva aprobación inmediata separada.        |
-| 20-07-2026 | PLAN-023 checkpoint 5 read-only se pausa en identidad/perfil/org/access `E401`; Ricard restaura sesión y no se consultó paquete/tag ni mutó npm.   |
-| 20-07-2026 | PLAN-023 checkpoint 4 fija/sube `07755b4` y selecciona candidatos limpios byte-idénticos tras review 152 ciclo 3; registry sigue gated.            |
-| 20-07-2026 | PLAN-023 checkpoint 3 completa matriz/27 filas/candidatos dirty-tree/dry runs tras review 151 ciclo 2; checkpoint 4 Git queda gated.               |
-| 20-07-2026 | PLAN-023 checkpoint 2 completa notas/onboarding/checks M21 tras review 150 ciclo 5; sin candidato, lockfile, Git, registry ni acción externa.      |
-| 20-07-2026 | PLAN-023 checkpoint 1 completa descriptor/manifests/tooling M21 tras review 149 ciclo 2; no crea candidato ni toca Git/npm.                        |
-| 20-07-2026 | PLAN-023 revisión 0 queda Approved tras review 148 ciclo 2; autoriza solo checkpoints locales 1–3 y mantiene Git/npm gated.                        |
-| 20-07-2026 | ADR-018 revisión 5 queda Accepted tras review 147 ciclo 5; autoriza solo PLAN-023 para M21 `0.4.0`/piloto `0.2.0`.                                 |
-| 20-07-2026 | Review 146 ciclo 3 promueve solo ADR-018 revisión 5 para M21 core/base `0.4.0` y piloto `0.2.0`; todo cambio/acción sigue gated.                   |
-| 19-07-2026 | PLAN-022/M20 completan ocho checkpoints y 27 filas tras review 144 ciclo 3; no cambian dependencia, versión, release, Git ni estado externo.       |
-| 19-07-2026 | PLAN-022 revisión 0 queda Approved tras review 136 ciclo 2; autoriza ocho checkpoints M20 locales sin dependencia, versión, Git ni acción externa. |
-| 19-07-2026 | SPEC-009 v0.1.0 queda Accepted tras review 135 ciclo 6; cierra el contrato local M20 y autoriza únicamente preparar/revisar PLAN-022.              |
-| 19-07-2026 | ADR-025 revisión 0 queda Accepted tras review 134 ciclo 4; autoriza únicamente preparar/revisar SPEC-009 para el slice local D-011/M20.            |
-| 19-07-2026 | Review 133 ciclo 3 promueve solo el diseño D-011/M20 de bosques locales nested/item y autoriza redactar/revisar ADR-025.                           |
-| 19-07-2026 | PLAN-021/M19 completan checkpoint 11 tras review 132 ciclo 4; matriz completa y 22 filas pasan sin hallazgos, sin nueva mutación externa.          |
-| 19-07-2026 | PLAN-021 checkpoint 10 coordina core/base `next/latest: 0.3.0` tras review 131 ciclo 1; `latest`/unqualified pasan y checkpoint 11 sigue gated.    |
-| 19-07-2026 | PLAN-021 checkpoint 10 pre-transition pasa review 130 ciclo 1; solo el dist-tag core `latest` exacto espera ejecución manual de Ricard.            |
-| 19-07-2026 | PLAN-021 checkpoint 9 mueve solo base `latest` a `0.3.0` tras review 129 ciclo 1; core queda `latest: 0.2.0` en la ventana mixta prevista.         |
-| 19-07-2026 | PLAN-021 checkpoint 9 pre-transition pasa review 128 ciclo 1; solo el dist-tag base `latest` exacto espera aprobación inmediata.                   |
-| 19-07-2026 | PLAN-021 checkpoint 8 reobserva y retiene el `latest: 0.1.0` piloto sin mutación tras review 127 ciclo 2; checkpoint 9 sigue gated.                |
-| 19-07-2026 | PLAN-021 checkpoint 7 completa piloto `0.1.0` exacto/`next` tras review 126 ciclo 4; npm creó su `latest`, pendiente de checkpoint 8 read-only.    |
-| 19-07-2026 | PLAN-021 checkpoint 7 pre-publication pasa review 125 ciclo 5; solo el publish piloto exacto espera aprobación inmediata.                          |
-| 19-07-2026 | PLAN-021 checkpoint 6 completa base Angular `0.3.0` bajo `next` tras review 124 ciclo 2; ambos `latest` siguen `0.2.0` y piloto ausente.           |
-| 19-07-2026 | PLAN-021 checkpoint 6 pre-publication pasa review 123 ciclo 3; solo el publish base exacto espera aprobación inmediata.                            |
-| 19-07-2026 | PLAN-021 checkpoint 5 completa core `0.3.0` bajo `next` tras review 122 ciclo 3; `latest` sigue `0.2.0` y checkpoint 6 queda gated.                |
-| 19-07-2026 | PLAN-021 checkpoint 5 pre-publication pasa review 121 ciclo 2; solo el publish core exacto espera aprobación inmediata.                            |
-| 19-07-2026 | PLAN-021 checkpoint 5 read-only se pausa en `npm whoami` `E401`; Ricard debe restaurar la sesión y no se intentó ninguna mutación.                 |
-| 19-07-2026 | PLAN-021 checkpoint 4 fija/sube `ce3ef3d` y selecciona candidatos limpios byte-idénticos tras review 120 ciclo 3; registry sigue gated.            |
-| 19-07-2026 | PLAN-021 checkpoint 3 completa gate local/candidatos/dry runs/22 filas tras review 119 ciclo 5; checkpoint 4 Git queda gated.                      |
-| 19-07-2026 | PLAN-021 checkpoint 2 completa release notes/onboarding/checks M19 tras review 118 ciclo 3; checkpoint local 3 sigue sin Git ni registry.          |
-| 19-07-2026 | PLAN-021 checkpoint 1 completa descriptor/tooling/evidence M19 tras review 117 ciclo 2; checkpoint local 2 sigue sin Git ni acción externa.        |
-| 19-07-2026 | PLAN-021 revisión 0 queda Approved tras review 116 ciclo 3; checkpoint local 1 es el siguiente paso y todos los gates Git/npm siguen separados.    |
-| 19-07-2026 | ADR-018 revisión 4 queda Accepted tras review 115 ciclo 4; PLAN-021 es el siguiente gate y no hay acción externa autorizada.                       |
-| 19-07-2026 | Review 114 ciclo 2 selecciona M19 y promueve solo ADR-018 revisión 4 para la release coordinada `0.3.0`/piloto `0.1.0`.                            |
-| 18-07-2026 | PLAN-020/M18 completan checkpoint 8 y las 22 filas tras review 113 ciclo 2 sin hallazgos; no queda implementación activa.                          |
-| 18-07-2026 | PLAN-020 checkpoint 7 completa lower/latest clean consumers y las 22 filas tras review 112 ciclo 1.                                                |
-| 18-07-2026 | PLAN-020 checkpoint 7 local pasa review 111 ciclo 3; solo la lane latest-compatible registry-backed permanece gated.                               |
-| 18-07-2026 | PLAN-020 checkpoint 6 completa el piloto Aria aislado y su boundary de tema tras review 110 ciclo 2.                                               |
-| 18-07-2026 | PLAN-020 checkpoint 5 resuelve Aria/CDK 22.0.5 y pasa review 109 ciclo 1 sin hallazgos.                                                            |
-| 18-07-2026 | PLAN-020 checkpoint 5 local pasa review 108 ciclo 3; versiones/esqueleto están listos y el comando Aria/CDK conserva su gate de red separado.      |
-| 18-07-2026 | PLAN-020 checkpoint 4 completa escenario/proyección Standard y Angular independiente tras review 107 ciclo 5; checkpoint 5 es la siguiente acción. |
-| 18-07-2026 | PLAN-020 checkpoint 3 completa SPI Angular base/proyección nativa tras review 106 ciclo 3; checkpoint 4 es la siguiente acción.                    |
-| 18-07-2026 | PLAN-020 checkpoint 2 completa validación manual/invariancia runtime tras review 105 ciclo 3; checkpoint 3 es la siguiente acción.                 |
-| 18-07-2026 | PLAN-020 checkpoint 1 completa contratos/compiler/fixtures core tras review 104 ciclo 3; checkpoint 2 es la siguiente acción.                      |
-| 18-07-2026 | PLAN-020 revisión 0 queda Approved tras review 103 ciclo 2; checkpoint 1 es la siguiente acción y los gates externos siguen separados.             |
-| 18-07-2026 | SPEC-008 v0.1.0 queda Accepted tras review 102 ciclo 5; PLAN-020 es el siguiente gate y aún no autoriza implementación.                            |
-| 18-07-2026 | ADR-024 revisión 1 queda Accepted tras review 101 ciclo 4; Angular Aria 22 es el único piloto y SPEC-008 es el siguiente gate.                     |
-| 18-07-2026 | Review 100 ciclo 4 promueve el seam Angular Experimental estrecho de D-025; ADR-024 es el siguiente gate y SPEC-008 sigue bloqueada.               |
-| 18-07-2026 | ADR-023 revisión 1 queda Accepted tras review 099 ciclo 3; D-025 promotion readiness es el siguiente gate y SPEC-008 continúa bloqueada.           |
-| 18-07-2026 | Review 098 ciclo 2 promueve el slice estático neutral de D-011 para ADR-023/M18; D-025 conserva un gate separado antes de SPEC/plan.               |
-| 18-07-2026 | PLAN-018 revisión 1/D-046/M16 quedan Completed; review final 095 ciclo 2 repite catorce áreas y toda la matriz sin hallazgos.                      |
-| 18-07-2026 | PLAN-018 checkpoint 7 completa Chromium/aislamiento/onboarding; review 094 ciclo 2 cierra sin hallazgos.                                           |
-| 18-07-2026 | PLAN-018 checkpoint 6 completa workspace/evidencia/snippets; review 093 ciclo 1 cierra sin hallazgos.                                              |
-| 18-07-2026 | PLAN-018 checkpoint 5 completa CodeMirror/configuración/active Ajv; review 092 ciclo 2 cierra sin hallazgos.                                       |
-| 18-07-2026 | PLAN-018 revisión 1 queda Approved para checkpoints 5–8; checkpoint 5 espera el gate exacto de dependencias.                                       |
-| 18-07-2026 | PLAN-018 revisión 1 queda Proposed tras review 091 ciclo 3 sin hallazgos; checkpoints 5–8 esperan aprobación formal.                               |
-| 18-07-2026 | ADR-021 revisión 1 queda Accepted; autoriza redactar/revisar PLAN-018 revisión 1, no implementar checkpoint 5 todavía.                             |
-| 17-07-2026 | ADR-021 revisión 1 queda Proposed tras review 090 ciclo 3 sin hallazgos; aceptación formal y revisión de PLAN-018 siguen pendientes.               |
-| 17-07-2026 | PLAN-019/M17 completa el paquete Ajv privado y ambos shells; review 089 ciclo 2 cierra sin hallazgos y PLAN-018 checkpoint 5 puede reanudarse.     |
-| 17-07-2026 | Review 082 promueve D-047/M17 para diseñar un paquete privado Ajv síncrono y reutilizable; publicación y capacidades avanzadas siguen fuera.       |
-| 17-07-2026 | PLAN-018 checkpoint 1 completa Vite/skeleton/watch/boundaries; review 078 ciclo 2 cierra sin hallazgos tras corregir tipos CSS.                    |
-| 17-07-2026 | PLAN-018 revisión 0 queda Approved tras review 077 ciclo 1 sin hallazgos; checkpoint 1 espera el gate exacto de Vite.                              |
-| 17-07-2026 | ADR-021 revisión 0 queda Accepted tras review 076 ciclo 1 sin hallazgos; autoriza solo preparar y revisar PLAN-018.                                |
-| 17-07-2026 | Review 075 promueve D-046/M16 solo para ADR-021: shell privado Standard/DOM directo al core, sin adapter ni contrato Public.                       |
-| 17-07-2026 | PLAN-016 checkpoints 1–2 completan workspace privado y authoring seguro del catálogo; review 057 ciclo 3 cierra sin hallazgos.                     |
-| 16-07-2026 | Review 053 promueve D-044/M15 para ADR-020 y registra D-045 Deferred para futuras familias Angular anteriores a 19.                                |
-| 16-07-2026 | D-044 se amplía a plataforma multi-framework; el primer alcance candidato sigue limitado a catálogo neutral y shell Angular.                       |
-| 16-07-2026 | PLAN-015 cierra la release coordinada 0.2.0; D-044 queda Candidate para revisar una aplicación Angular de referencia, consumo y demo.              |
-| 15-07-2026 | ADR-018 r3/PLAN-013 r4 cierran M13 con release manual/2FA verificada; D-043 difiere repositorio público, OIDC y provenance.                        |
-| 15-07-2026 | PLAN-012 y M12 se completan; review 026 ciclo 6 cierra sin hallazgos tras siete correcciones; la matriz completa pasó en ciclo 3.                  |
-| 15-07-2026 | SPEC-005 v0.1.1 queda Accepted tras review 024 ciclo 2 sin hallazgos; autoriza preparar PLAN-012, no implementar.                                  |
-| 15-07-2026 | SPEC-005 v0.1.0 queda Draft para D-042; requiere revisión y aceptación antes de PLAN-012.                                                          |
-| 15-07-2026 | ADR-017 revision 0 queda Accepted tras review 023 ciclo 3 sin hallazgos; autoriza preparar SPEC, no plan ni implementación.                        |
-| 15-07-2026 | ADR-017 revision 0 queda Proposed; review 023 ciclo 3 pasa ocho áreas sin hallazgos tras dos correcciones documentales.                            |
-| 15-07-2026 | Ricard acepta review 022; D-042 queda Promoted solo para grupos de presentación estáticos y D-011/D-012 siguen Deferred.                           |
-| 15-07-2026 | PLAN-011 y M11 se completan; review 021 ciclo 2 y toda la matriz pasan sin hallazgos tras corregir provenance de políticas.                        |
-| 15-07-2026 | PLAN-011 checkpoint 4 completa los 19 escenarios, paquetes y consumidores; 326 core/68 Angular tests pasan.                                        |
-| 15-07-2026 | PLAN-011 checkpoint 3 integra `$defs`/`$ref`, ciclos, orden y provenance en el compiler; 304 tests core pasan.                                     |
-| 15-07-2026 | PLAN-011 checkpoint 2 completa registry/decoder/resolver Internal y 297 tests core pasan; compiler/reference behavior sigue intacto.               |
-| 15-07-2026 | PLAN-011 checkpoint 1 completa fundamentos Internal inmutables y 252 tests core pasan; referencias siguen inactivas.                               |
-| 15-07-2026 | PLAN-011 revisión 0 queda Approved; checkpoint 1 inicia solo fundamentos Internal inmutables sin activar referencias.                              |
-| 15-07-2026 | PLAN-011 revisión 0 supera revisión completa ciclo 1 sin hallazgos y permanece Proposed pendiente de aprobación formal.                            |
-| 15-07-2026 | PLAN-011 revisión 0 queda Proposed con 19 escenarios y cinco checkpoints; requiere revisión completa y aprobación antes de implementar.            |
-| 15-07-2026 | SPEC-004 v0.1.1 queda Accepted tras revisión completa ciclo 5 sin hallazgos; se autoriza preparar/revisar PLAN-011, no implementar.                |
-| 14-07-2026 | SPEC-004 v0.1.1 corrige nueve hallazgos y la revisión completa ciclo 5 pasa sin hallazgos; aceptación formal pendiente.                            |
-| 14-07-2026 | SPEC-004 v0.1.0 queda Draft con el contrato observable D-041; requiere revisión completa y aceptación antes de cualquier plan.                     |
-| 14-07-2026 | ADR-005 revision 3 queda Accepted tras revisión completa sin hallazgos; se autoriza redactar SPEC-004, no plan ni implementación.                  |
-| 14-07-2026 | ADR-016 queda Accepted tras revisión completa sin hallazgos; se autoriza redactar ADR-005 revisión 3, no SPEC ni implementación.                   |
-| 14-07-2026 | Ricard acepta review 016; D-041 queda Promoted para diseño local estático y se propone ADR-016 sin autorizar implementación.                       |
-| 14-07-2026 | La revisión de preparación M11 recomienda separar resolución local estática de D-007 completo; aceptación pendiente.                               |
-| 14-07-2026 | PLAN-010 checkpoint 7 repite revisión y matriz completas sin hallazgos; PLAN-010 y M10 quedan completados sin publicar.                            |
-| 14-07-2026 | PLAN-010 checkpoint 6 migra docs, declaraciones, paquetes, artefactos y consumidores; checkpoint 7 queda pendiente.                                |
-| 14-07-2026 | PLAN-010 checkpoint 5 completa la proyección Angular estable y accesible de colecciones/ítems; checkpoint 6 queda pendiente.                       |
-| 14-07-2026 | PLAN-010 checkpoint 4 completa runtime, snapshots, requests, scopes, interacción y sharing de colecciones; checkpoint 5 queda pendiente.           |
-| 14-07-2026 | PLAN-010 checkpoint 3 completa las cinco operaciones de colección y sus fixtures puras/form; checkpoint 4 queda pendiente.                         |
-| 14-07-2026 | PLAN-010 checkpoint 2 completa policies, compiler array/item/UI, templates inmutables y fixtures con matriz verde.                                 |
-| 14-07-2026 | PLAN-010 checkpoint 1 completa contratos Public, helpers Internal, validación de definición y paquetes/consumidores.                               |
-| 14-07-2026 | PLAN-010 revisión 0 se aprueba tras revisión completa sin hallazgos; M10 queda autorizado, checkpoint 1 aún no iniciado.                           |
-| 14-07-2026 | Se acepta la revisión de promoción M10; D-006 queda Promoted para diseño normativo, sin autorizar implementación.                                  |
-| 14-07-2026 | Revisión de promoción M10 pasa sin hallazgos y recomienda D-006 para diseño estrecho; aceptación sigue pendiente.                                  |
-| 14-07-2026 | PLAN-009 checkpoint 7 supera revisión integral repetida y matriz completa; M9 queda completado sin activar M10 ni publicación.                     |
-| 14-07-2026 | PLAN-009 checkpoint 6 migra paquetes, declaraciones, artefactos y consumidores limpios; checkpoint 7 queda pendiente.                              |
-| 14-07-2026 | PLAN-009 checkpoint 5 completa la proyección Angular recursiva y accesible; checkpoint 6 queda pendiente.                                          |
-| 14-07-2026 | PLAN-009 checkpoint 4 completa runtime, snapshots, scopes y sharing anidados; checkpoint 5 queda pendiente.                                        |
-| 14-07-2026 | PLAN-009 checkpoint 3 completa operaciones profundas y fixtures con matriz verde; checkpoint 4 queda pendiente.                                    |
-| 14-07-2026 | PLAN-009 checkpoint 2 completa el compiler schema/UI recursivo y sus fixtures con matriz verde; checkpoint 3 queda pendiente.                      |
-| 14-07-2026 | PLAN-009 checkpoint 1 completa contratos/helpers neutrales y migración plana con matriz verde; checkpoint 2 queda pendiente.                       |
-| 14-07-2026 | Se aprueba PLAN-009 revisión 1 tras la revisión repetida sin hallazgos; la implementación de M9 aún no ha comenzado.                               |
-| 14-07-2026 | PLAN-009 revisión 1 corrige cuatro hallazgos y supera la revisión completa repetida; aprobación e implementación siguen pendientes.                |
-| 14-07-2026 | Se aceptan ADR-014 revision 2 y SPEC-002 v0.1.2 tras revisión sin hallazgos; PLAN-009 sigue pendiente y M9 inactivo.                               |
-| 14-07-2026 | ADR-014 revision 2 propuesta y SPEC-002 v0.1.2 corrigen seis hallazgos; la revisión repetida pasa y la aceptación queda pendiente.                 |
-| 14-07-2026 | Se aceptan coordinadamente ADR-014 revision 1 y ADR-005 revision 1; SPEC-002 y la implementación de M9 siguen pendientes.                          |
-| 14-07-2026 | Se acepta la revisión de promoción, D-005 pasa a Promoted para diseño y se proponen ADR-014, ADR-005 revisión 1 y SPEC-002.                        |
-| 14-07-2026 | PLAN-008 y M8 se completan con candidatos privados 0.1.0 verificados; D-040 y D-034 continúan Deferred.                                            |
-| 14-07-2026 | PLAN-008 revision 2 supera la revisión formal repetida; M8 sigue inactivo y D-040 continúa Deferred.                                               |
-| 14-07-2026 | Se acepta ADR-013 revision 1; D-040 sigue Deferred y PLAN-008 puede pasar a revisión sin activar M8.                                               |
-| 14-07-2026 | ADR-013 revision 1 supera la revisión formal repetida; D-040 continúa Deferred y la aceptación sigue pendiente.                                    |
-| 14-07-2026 | Se propone ADR-013 y PLAN-008 para preparar artefactos 0.1 locales; D-040 separa y difiere la publicación real.                                    |
-| 14-07-2026 | Se acepta ADR-012 revision 1, D-010 queda Promoted y M7 avanza a sincronización de SPEC y preparación de PLAN-007.                                 |
-| 14-07-2026 | ADR-012 revision 1 supera sus ocho criterios tras precisar foco, accesibilidad y migración; D-010 sigue Candidate.                                 |
-| 14-07-2026 | Se propone ADR-012 para revisar la limpieza explícita nativa; D-010 permanece Candidate y M7 no está activo.                                       |
-| 14-07-2026 | G0 se completa y SPEC-001 v0.1.14 queda Accepted sin promover ninguna decisión diferida ni API a Stable.                                           |
-| 14-07-2026 | G0 difiere como D-038 y D-039 los helpers no implementados de baseline parcial y aplicación explícita de defaults.                                 |
-| 14-07-2026 | PLAN-006 y M6 se completan con enum string normalizado y select Angular controlado, manteniendo las exclusiones diferidas.                         |
-| 13-07-2026 | M6 comienza y completa el paso 1 de contratos neutrales de PLAN-006 sin activar otra decisión aplazada.                                            |
-| 13-07-2026 | Se aprueba PLAN-006 revisión 1 y sus contratos se promueven a SPEC-001 Draft v0.1.13 sin iniciar M6.                                               |
-| 13-07-2026 | Se acepta ADR-011, D-008 se promueve y `const`/`format` se separan como D-036 y D-037 sin activar su implementación.                               |
-| 13-07-2026 | D-024 registra custom renderers como resueltos por ADR-007/009 y aplaza el bridge Angular hasta existir un consumidor concreto.                    |
-| 13-07-2026 | Se acepta ADR-010, ADR-002 queda Superseded y D-028 se promueve con versionado y compatibilidad explícitos.                                        |
-| 13-07-2026 | Se propone ADR-010 para resolver D-028 y sustituir el lockstep Angular del ADR-002 pre-SPEC.                                                       |
-| 13-07-2026 | Se acepta ADR-009 y D-029 se promueve con la frontera pública y la política de estabilidad iniciales.                                              |
-| 13-07-2026 | Se propone ADR-009 para delimitar la API pública y su política de estabilidad; D-029 permanece Candidate hasta su aceptación.                      |
-| 13-07-2026 | La selección del dialecto de JSON Schema se promueve a ADR-005 y se elimina de las próximas decisiones pendientes.                                 |
-| 13-07-2026 | Creación del registro con las decisiones aplazadas durante la definición de SPEC-001.                                                              |
+| Fecha      | Cambio                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 14-08-2026 | D-048 registra la visión multi-vista contextual como Deferred; no promueve permisos, variantes, tablas, property inspector ni un render plan.          |
+| 04-08-2026 | PLAN-035 revision 2 y M33 quedan Completed tras review 326 ciclo 3 repetir matriz completa, 17 filas y Chromium 15+18 sin hallazgos.                   |
+| 03-08-2026 | PLAN-034 revision 0 y M32 quedan Completed tras review 313 ciclo 2 repetir matriz congelada, 22 filas y Chromium 14+17 sin hallazgos.                  |
+| 03-08-2026 | PLAN-034 checkpoint 5 completa SPEC-018 fila 21 tras review 312 ciclo 3; checkpoint 6 queda siguiente, sin release/Git.                                |
+| 03-08-2026 | PLAN-034 checkpoint 4 completa SPEC-018 filas 19–20 tras review 311 ciclo 2; checkpoint 5 queda siguiente, sin release/Git.                            |
+| 03-08-2026 | PLAN-034 checkpoint 3 completa SPEC-018 fila 18 tras review 310 ciclo 1 pasar diez áreas sin hallazgos; checkpoint 4 queda siguiente.                  |
+| 03-08-2026 | PLAN-034 checkpoint 2 completa SPEC-018 filas 10–17 tras review 309 ciclo 2 pasar doce áreas sin hallazgos; checkpoint 3 queda siguiente.              |
+| 03-08-2026 | PLAN-034 checkpoint 1 completa SPEC-018 filas 1–9 tras review 308 ciclo 2 pasar doce áreas sin hallazgos; checkpoint 2 queda siguiente.                |
+| 03-08-2026 | PLAN-034 revision 0 queda Approved tras review 307 ciclo 3 pasar doce áreas y ownership exacto de 22 filas; autoriza checkpoints 1–6, sin release/Git. |
+| 03-08-2026 | SPEC-018 v0.1.0 queda Accepted tras review 306 ciclo 2 pasar quince áreas y 22 filas sin hallazgos; autoriza solo PLAN-034, sin código.                |
+| 03-08-2026 | ADR-035 revision 0 queda Accepted tras review 305 ciclo 2 pasar doce áreas sin hallazgos; autoriza solo SPEC-018, sin plan/código.                     |
+| 03-08-2026 | Ricard selecciona D-018/M32; review 304 ciclo 2 promueve solo grupos planos all/any de condiciones M30 y reserva ADR-035, sin SPEC/plan/código.        |
+| 03-08-2026 | PLAN-033 revision 0 y M31 quedan Completed tras review 303 ciclo 2 repetir matriz congelada, 26 filas y ambos Chromium sin hallazgos; sin release/Git. |
+| 03-08-2026 | PLAN-033 revision 0 queda Approved tras review 296 ciclo 2; autoriza checkpoints 1–7 en orden, sin release/Git.                                        |
+| 03-08-2026 | SPEC-017 v0.1.0 queda Accepted tras review 295 ciclo 2 pasar 26 filas sin hallazgos; autoriza solo PLAN-033, sin código.                               |
+| 03-08-2026 | ADR-005 revision 8 queda Accepted tras review 294 ciclo 2 sin hallazgos; autoriza solo SPEC-017, sin plan/código.                                      |
+| 03-08-2026 | ADR-034 revision 0 queda Accepted tras review 293 ciclo 3 sin hallazgos; autoriza solo ADR-005 revision 8, sin SPEC/plan/código.                       |
+| 03-08-2026 | Review 292 ciclo 3 corrige el gate ADR-005r8 y promueve D-006/M31 solo para ADR-034; sin SPEC, contrato ni código.                                     |
+| 03-08-2026 | PLAN-032 revision 1 y M30 quedan Completed tras review 291 ciclo 1 repetir matriz congelada y 24 filas sin hallazgos; sin release/Git.                 |
+| 03-08-2026 | PLAN-032 revision 1 queda Approved tras review 284 ciclo 1 sin hallazgos; formaliza ejecución autónoma de checkpoints 1–7 con paradas acotadas.        |
+| 03-08-2026 | SPEC-016 v0.1.1 queda Accepted tras review 283 ciclo 1 sin hallazgos; C-002 omite `actualType` en índices ausentes/no enumerables.                     |
+| 03-08-2026 | PLAN-032 revision 0 queda Approved tras review 282 ciclo 1 sin hallazgos; autoriza checkpoints 1–7 en orden, sin release/Git.                          |
+| 03-08-2026 | SPEC-016 v0.1.0 queda Accepted tras review 281 ciclo 3 pasar diecisiete áreas y 24 filas sin hallazgos; autoriza solo PLAN-032, sin código.            |
+| 03-08-2026 | ADR-033 revision 0 queda Accepted tras review 280 ciclo 2 sin hallazgos; autoriza solo preparar/revisar SPEC-016, sin plan ni código.                  |
+| 03-08-2026 | Ricard selecciona D-018/M30; review 279 ciclo 2 promueve visibilidad/enabled por igualdad y deja snapshots item en defaults constantes.                |
+| 03-08-2026 | PLAN-031 revision 0 y M29 quedan Completed tras review 278 ciclo 2 repetir la matriz completa y las 21 filas sin hallazgos; sin release/Git.           |
+| 03-08-2026 | PLAN-031 revision 0 queda Approved tras review 272 ciclo 2 sin hallazgos; autoriza checkpoints 1–6 en orden, sin release ni Git.                       |
+| 03-08-2026 | SPEC-015 v0.1.0 queda Accepted tras review 271 ciclo 1 sin hallazgos; autoriza solo preparar/revisar PLAN-031, sin implementación.                     |
+| 03-08-2026 | Ricard selecciona D-039/M29; ADR-032 revision 0 queda Accepted tras review 270 ciclo 2 sin hallazgos y autoriza solo preparar SPEC-015.                |
+| 03-08-2026 | Review 269 compara candidatos post-M28 sin hallazgos; recomienda D-039 solo como default técnico y deja selección de producto pendiente.               |
+| 03-08-2026 | PLAN-030 revision 0 y M28 quedan Completed tras review 268 ciclo 2 repetir matriz completa y 21 filas sin hallazgos; sin release/Git.                  |
+| 03-08-2026 | PLAN-030 checkpoints 2–5 completan reviews 264–267 sin hallazgos; las 21 filas quedan cubiertas y checkpoint 6 de cierre está activo.                  |
+| 03-08-2026 | PLAN-030 checkpoint 1 completa review 263 ciclo 4 sin hallazgos y 587 tests core; checkpoint 2 queda como siguiente acción.                            |
+| 03-08-2026 | PLAN-030 revision 0 queda Approved tras review 262 ciclo 2 sin hallazgos; solo checkpoint 1 queda activo, sin acciones externas/Git.                   |
+| 03-08-2026 | PLAN-030 revision 0 Draft distribuye las 21 filas de SPEC-014 en seis checkpoints; revisión/aprobación pendiente, sin implementación.                  |
+| 03-08-2026 | SPEC-014 v0.1.0 queda Accepted tras review 261 ciclo 5; autoriza solo preparar/revisar PLAN-030, sin implementación activa.                            |
+| 03-08-2026 | SPEC-014 v0.1.0 Draft supera review 261 ciclo 5 con cero hallazgos; aceptación pendiente, sin plan/implementación activa.                              |
+| 03-08-2026 | ADR-005 revision 7 queda Accepted tras review 260 ciclo 5; autoriza solo preparar/revisar la SPEC M28, sin plan/implementación activa.                 |
+| 03-08-2026 | ADR-005 revision 7 Draft supera review 260 ciclo 5 con cero hallazgos; aceptación pendiente, sin SPEC/plan/implementación activa.                      |
+| 03-08-2026 | ADR-031 revision 0 queda Accepted tras review 259 ciclo 5; autoriza solo preparar/revisar ADR-005 revision 7, sin SPEC/plan/implementación activa.     |
+| 03-08-2026 | Draft ADR-031 supera review 259 ciclo 5 con cero hallazgos; aceptación formal pendiente, sin ADR-005r7/SPEC/plan/implementación activa.                |
+| 03-08-2026 | Ricard selecciona el slice D-007 recomendado; M28 reserva ADR-031 solo para diseño estático object-`allOf`, sin SPEC/plan/implementación activa.       |
+| 03-08-2026 | Review 258 ciclo 2 recomienda un slice estático de objetos con `allOf`; D-007 sigue Deferred hasta selección y no existe M28/ADR/contrato activo.      |
+| 02-08-2026 | SPEC-013 v0.1.1 y PLAN-029 revision 1 resuelven C-001 tras reviews 250/251 sin cambiar el alcance; checkpoint 1 se reanuda.                            |
+| 02-08-2026 | PLAN-029 revision 0 queda Approved tras review 248 ciclo 3; checkpoint 1 activa la implementación M27 sin export Public todavía.                       |
+| 02-08-2026 | SPEC-013 v0.1.0 queda Accepted bajo autorización tras review 247 ciclo 3; PLAN-029 se puede preparar/revisar, sin implementación activa.               |
+| 02-08-2026 | Draft SPEC-013 v0.1.0 supera review 247 ciclo 3 con cero hallazgos; aceptación formal pendiente y ninguna implementación activa.                       |
+| 02-08-2026 | ADR-030 revision 0 queda Accepted tras review 246 ciclo 2; se autoriza preparar/revisar SPEC-013, sin activar contrato ni implementación.              |
+| 02-08-2026 | ADR-030 revision 0 supera review 246 ciclo 2 con cero hallazgos; la aceptación formal M27 queda pendiente y no hay contrato/implementación activa.     |
+| 02-08-2026 | Review 245 ciclo 1 selecciona D-038 para diseño arquitectónico M27 acotado; ADR-030 es el siguiente gate y no hay contrato/implementación activa.      |
+| 02-08-2026 | PLAN-028/M26 completa sus seis checkpoints tras review 244 ciclo 2; el siguiente gate es seleccionar otra capacidad Deferred acotada.                  |
+| 02-08-2026 | PLAN-028 checkpoint 5 completa escenario/efectos/paridad Angular-Standard tras review 243 ciclo 5; checkpoint 6 global es el siguiente gate.           |
+| 02-08-2026 | PLAN-028 checkpoint 4 completa forwarding/Signal/retry Angular tras review 242 ciclo 2; escenario compartido es el siguiente gate.                     |
+| 02-08-2026 | PLAN-028 checkpoint 3 completa normalización, composición, scopes, sharing, retry/disposal tras review 241 ciclo 2; Angular es el siguiente gate.      |
+| 27-07-2026 | Review 189 bloquea checkpoint 8: tres stages sin aprobar tienen TAR/contenido exactos, pero `.tgz` distinto por gzip macOS/Linux.                      |
+| 27-07-2026 | Run M23 `30304490264` pasa verify en 4m44s y espera aprobación separada de `npm-publish`; stage aún no inicia.                                         |
+| 27-07-2026 | PLAN-025 checkpoint 8 lanza run exacto `30304490264` en `main@4bcb6ea`; aprobación de entorno y staging siguen gated.                                  |
+| 27-07-2026 | Review 188 ciclo 2 pasa el gate read-only previo al dispatch M23; source, workflow, entorno, trust, candidatos y registro son exactos.                 |
+| 27-07-2026 | Review 187 ciclo 1 completa checkpoint 7 con las tres relaciones stage-only exactas; stages y versiones M23 siguen ausentes.                           |
+| 27-07-2026 | PLAN-025 checkpoint 7 configura y post-observa la relación stage-only de base Angular; core no deriva y Angular Aria sigue vacía.                      |
+| 27-07-2026 | PLAN-025 checkpoint 7 configura y post-observa solo la relación trusted publisher stage-only de core; ambas relaciones Angular siguen vacías.          |
+| 27-07-2026 | Review 186 ciclo 5 confirma las tres listas trust vacías y completa checkpoint 6 sin hallazgos ni mutación.                                            |
+| 27-07-2026 | Review 186 ciclo 4 verifica el preflight autenticado salvo tres lecturas trust con 2FA; sin mutación externa.                                          |
+| 27-07-2026 | PLAN-025 checkpoint 5 promueve/reconcilia ramas protegidas y review 185 selecciona candidatos exactos de `main@4bcb6ea`; npm sigue gated.              |
+| 27-07-2026 | PLAN-025 checkpoint 4 entrega PR #13 a `develop@39a0d60`; review 184 valida rebuild limpio byte-idéntico y deja `main`/npm gated.                      |
+| 20-07-2026 | Review 163 ciclo 3 completa checkpoint 10 tras recuperación: core/base `next/latest: 0.4.0`, piloto `0.2.0` y ocho matrices pasan.                     |
+| 20-07-2026 | Review 162 ciclo 2 completa checkpoint 9: base `latest` pasa a `0.4.0`; piloto permanece `0.2.0`, core `0.3.0` y settings no cambian.                  |
+| 20-07-2026 | Review 161 ciclo 5 completa el preflight read-only de checkpoint 9 sin hallazgos; solo el dist-tag base `latest` espera aprobación inmediata.          |
+| 20-07-2026 | Review 160 ciclo 3 completa checkpoint 8: solo piloto `latest` pasa a `0.2.0`; core/base defaults y todo settings permanecen sin cambios.              |
+| 20-07-2026 | Review 159 ciclo 1 completa el preflight read-only de checkpoint 8 sin hallazgos; solo el dist-tag piloto `latest` espera aprobación inmediata.        |
+| 20-07-2026 | Review 158 ciclo 2 completa checkpoint 7: piloto `0.2.0` byte-idéntico bajo `next`; todos los `latest` y settings permanecen sin cambios.              |
+| 20-07-2026 | Review 157 ciclo 2 completa preflight piloto checkpoint 7 sin hallazgos; piloto `0.2.0` sigue sin publicar y conserva gate inmediato separado.         |
+| 20-07-2026 | Review 156 ciclo 2 completa checkpoint 6: base Angular `0.4.0` byte-idéntico bajo `next`; `latest`, piloto y settings permanecen sin cambios.          |
+| 20-07-2026 | Review 155 ciclo 1 completa preflight base checkpoint 6 sin hallazgos; Angular `0.4.0` sigue sin publicar y conserva gate inmediato separado.          |
+| 20-07-2026 | Review 154 ciclo 5 completa checkpoint 5: core `0.4.0` byte-idéntico bajo `next`; `latest`, base, piloto y settings permanecen sin cambios.            |
+| 20-07-2026 | Review 153 ciclo 3 completa preflight checkpoint 5 sin hallazgos; core `0.4.0` sigue sin publicar y conserva aprobación inmediata separada.            |
+| 20-07-2026 | PLAN-023 checkpoint 5 read-only se pausa en identidad/perfil/org/access `E401`; Ricard restaura sesión y no se consultó paquete/tag ni mutó npm.       |
+| 20-07-2026 | PLAN-023 checkpoint 4 fija/sube `07755b4` y selecciona candidatos limpios byte-idénticos tras review 152 ciclo 3; registry sigue gated.                |
+| 20-07-2026 | PLAN-023 checkpoint 3 completa matriz/27 filas/candidatos dirty-tree/dry runs tras review 151 ciclo 2; checkpoint 4 Git queda gated.                   |
+| 20-07-2026 | PLAN-023 checkpoint 2 completa notas/onboarding/checks M21 tras review 150 ciclo 5; sin candidato, lockfile, Git, registry ni acción externa.          |
+| 20-07-2026 | PLAN-023 checkpoint 1 completa descriptor/manifests/tooling M21 tras review 149 ciclo 2; no crea candidato ni toca Git/npm.                            |
+| 20-07-2026 | PLAN-023 revisión 0 queda Approved tras review 148 ciclo 2; autoriza solo checkpoints locales 1–3 y mantiene Git/npm gated.                            |
+| 20-07-2026 | ADR-018 revisión 5 queda Accepted tras review 147 ciclo 5; autoriza solo PLAN-023 para M21 `0.4.0`/piloto `0.2.0`.                                     |
+| 20-07-2026 | Review 146 ciclo 3 promueve solo ADR-018 revisión 5 para M21 core/base `0.4.0` y piloto `0.2.0`; todo cambio/acción sigue gated.                       |
+| 19-07-2026 | PLAN-022/M20 completan ocho checkpoints y 27 filas tras review 144 ciclo 3; no cambian dependencia, versión, release, Git ni estado externo.           |
+| 19-07-2026 | PLAN-022 revisión 0 queda Approved tras review 136 ciclo 2; autoriza ocho checkpoints M20 locales sin dependencia, versión, Git ni acción externa.     |
+| 19-07-2026 | SPEC-009 v0.1.0 queda Accepted tras review 135 ciclo 6; cierra el contrato local M20 y autoriza únicamente preparar/revisar PLAN-022.                  |
+| 19-07-2026 | ADR-025 revisión 0 queda Accepted tras review 134 ciclo 4; autoriza únicamente preparar/revisar SPEC-009 para el slice local D-011/M20.                |
+| 19-07-2026 | Review 133 ciclo 3 promueve solo el diseño D-011/M20 de bosques locales nested/item y autoriza redactar/revisar ADR-025.                               |
+| 19-07-2026 | PLAN-021/M19 completan checkpoint 11 tras review 132 ciclo 4; matriz completa y 22 filas pasan sin hallazgos, sin nueva mutación externa.              |
+| 19-07-2026 | PLAN-021 checkpoint 10 coordina core/base `next/latest: 0.3.0` tras review 131 ciclo 1; `latest`/unqualified pasan y checkpoint 11 sigue gated.        |
+| 19-07-2026 | PLAN-021 checkpoint 10 pre-transition pasa review 130 ciclo 1; solo el dist-tag core `latest` exacto espera ejecución manual de Ricard.                |
+| 19-07-2026 | PLAN-021 checkpoint 9 mueve solo base `latest` a `0.3.0` tras review 129 ciclo 1; core queda `latest: 0.2.0` en la ventana mixta prevista.             |
+| 19-07-2026 | PLAN-021 checkpoint 9 pre-transition pasa review 128 ciclo 1; solo el dist-tag base `latest` exacto espera aprobación inmediata.                       |
+| 19-07-2026 | PLAN-021 checkpoint 8 reobserva y retiene el `latest: 0.1.0` piloto sin mutación tras review 127 ciclo 2; checkpoint 9 sigue gated.                    |
+| 19-07-2026 | PLAN-021 checkpoint 7 completa piloto `0.1.0` exacto/`next` tras review 126 ciclo 4; npm creó su `latest`, pendiente de checkpoint 8 read-only.        |
+| 19-07-2026 | PLAN-021 checkpoint 7 pre-publication pasa review 125 ciclo 5; solo el publish piloto exacto espera aprobación inmediata.                              |
+| 19-07-2026 | PLAN-021 checkpoint 6 completa base Angular `0.3.0` bajo `next` tras review 124 ciclo 2; ambos `latest` siguen `0.2.0` y piloto ausente.               |
+| 19-07-2026 | PLAN-021 checkpoint 6 pre-publication pasa review 123 ciclo 3; solo el publish base exacto espera aprobación inmediata.                                |
+| 19-07-2026 | PLAN-021 checkpoint 5 completa core `0.3.0` bajo `next` tras review 122 ciclo 3; `latest` sigue `0.2.0` y checkpoint 6 queda gated.                    |
+| 19-07-2026 | PLAN-021 checkpoint 5 pre-publication pasa review 121 ciclo 2; solo el publish core exacto espera aprobación inmediata.                                |
+| 19-07-2026 | PLAN-021 checkpoint 5 read-only se pausa en `npm whoami` `E401`; Ricard debe restaurar la sesión y no se intentó ninguna mutación.                     |
+| 19-07-2026 | PLAN-021 checkpoint 4 fija/sube `ce3ef3d` y selecciona candidatos limpios byte-idénticos tras review 120 ciclo 3; registry sigue gated.                |
+| 19-07-2026 | PLAN-021 checkpoint 3 completa gate local/candidatos/dry runs/22 filas tras review 119 ciclo 5; checkpoint 4 Git queda gated.                          |
+| 19-07-2026 | PLAN-021 checkpoint 2 completa release notes/onboarding/checks M19 tras review 118 ciclo 3; checkpoint local 3 sigue sin Git ni registry.              |
+| 19-07-2026 | PLAN-021 checkpoint 1 completa descriptor/tooling/evidence M19 tras review 117 ciclo 2; checkpoint local 2 sigue sin Git ni acción externa.            |
+| 19-07-2026 | PLAN-021 revisión 0 queda Approved tras review 116 ciclo 3; checkpoint local 1 es el siguiente paso y todos los gates Git/npm siguen separados.        |
+| 19-07-2026 | ADR-018 revisión 4 queda Accepted tras review 115 ciclo 4; PLAN-021 es el siguiente gate y no hay acción externa autorizada.                           |
+| 19-07-2026 | Review 114 ciclo 2 selecciona M19 y promueve solo ADR-018 revisión 4 para la release coordinada `0.3.0`/piloto `0.1.0`.                                |
+| 18-07-2026 | PLAN-020/M18 completan checkpoint 8 y las 22 filas tras review 113 ciclo 2 sin hallazgos; no queda implementación activa.                              |
+| 18-07-2026 | PLAN-020 checkpoint 7 completa lower/latest clean consumers y las 22 filas tras review 112 ciclo 1.                                                    |
+| 18-07-2026 | PLAN-020 checkpoint 7 local pasa review 111 ciclo 3; solo la lane latest-compatible registry-backed permanece gated.                                   |
+| 18-07-2026 | PLAN-020 checkpoint 6 completa el piloto Aria aislado y su boundary de tema tras review 110 ciclo 2.                                                   |
+| 18-07-2026 | PLAN-020 checkpoint 5 resuelve Aria/CDK 22.0.5 y pasa review 109 ciclo 1 sin hallazgos.                                                                |
+| 18-07-2026 | PLAN-020 checkpoint 5 local pasa review 108 ciclo 3; versiones/esqueleto están listos y el comando Aria/CDK conserva su gate de red separado.          |
+| 18-07-2026 | PLAN-020 checkpoint 4 completa escenario/proyección Standard y Angular independiente tras review 107 ciclo 5; checkpoint 5 es la siguiente acción.     |
+| 18-07-2026 | PLAN-020 checkpoint 3 completa SPI Angular base/proyección nativa tras review 106 ciclo 3; checkpoint 4 es la siguiente acción.                        |
+| 18-07-2026 | PLAN-020 checkpoint 2 completa validación manual/invariancia runtime tras review 105 ciclo 3; checkpoint 3 es la siguiente acción.                     |
+| 18-07-2026 | PLAN-020 checkpoint 1 completa contratos/compiler/fixtures core tras review 104 ciclo 3; checkpoint 2 es la siguiente acción.                          |
+| 18-07-2026 | PLAN-020 revisión 0 queda Approved tras review 103 ciclo 2; checkpoint 1 es la siguiente acción y los gates externos siguen separados.                 |
+| 18-07-2026 | SPEC-008 v0.1.0 queda Accepted tras review 102 ciclo 5; PLAN-020 es el siguiente gate y aún no autoriza implementación.                                |
+| 18-07-2026 | ADR-024 revisión 1 queda Accepted tras review 101 ciclo 4; Angular Aria 22 es el único piloto y SPEC-008 es el siguiente gate.                         |
+| 18-07-2026 | Review 100 ciclo 4 promueve el seam Angular Experimental estrecho de D-025; ADR-024 es el siguiente gate y SPEC-008 sigue bloqueada.                   |
+| 18-07-2026 | ADR-023 revisión 1 queda Accepted tras review 099 ciclo 3; D-025 promotion readiness es el siguiente gate y SPEC-008 continúa bloqueada.               |
+| 18-07-2026 | Review 098 ciclo 2 promueve el slice estático neutral de D-011 para ADR-023/M18; D-025 conserva un gate separado antes de SPEC/plan.                   |
+| 18-07-2026 | PLAN-018 revisión 1/D-046/M16 quedan Completed; review final 095 ciclo 2 repite catorce áreas y toda la matriz sin hallazgos.                          |
+| 18-07-2026 | PLAN-018 checkpoint 7 completa Chromium/aislamiento/onboarding; review 094 ciclo 2 cierra sin hallazgos.                                               |
+| 18-07-2026 | PLAN-018 checkpoint 6 completa workspace/evidencia/snippets; review 093 ciclo 1 cierra sin hallazgos.                                                  |
+| 18-07-2026 | PLAN-018 checkpoint 5 completa CodeMirror/configuración/active Ajv; review 092 ciclo 2 cierra sin hallazgos.                                           |
+| 18-07-2026 | PLAN-018 revisión 1 queda Approved para checkpoints 5–8; checkpoint 5 espera el gate exacto de dependencias.                                           |
+| 18-07-2026 | PLAN-018 revisión 1 queda Proposed tras review 091 ciclo 3 sin hallazgos; checkpoints 5–8 esperan aprobación formal.                                   |
+| 18-07-2026 | ADR-021 revisión 1 queda Accepted; autoriza redactar/revisar PLAN-018 revisión 1, no implementar checkpoint 5 todavía.                                 |
+| 17-07-2026 | ADR-021 revisión 1 queda Proposed tras review 090 ciclo 3 sin hallazgos; aceptación formal y revisión de PLAN-018 siguen pendientes.                   |
+| 17-07-2026 | PLAN-019/M17 completa el paquete Ajv privado y ambos shells; review 089 ciclo 2 cierra sin hallazgos y PLAN-018 checkpoint 5 puede reanudarse.         |
+| 17-07-2026 | Review 082 promueve D-047/M17 para diseñar un paquete privado Ajv síncrono y reutilizable; publicación y capacidades avanzadas siguen fuera.           |
+| 17-07-2026 | PLAN-018 checkpoint 1 completa Vite/skeleton/watch/boundaries; review 078 ciclo 2 cierra sin hallazgos tras corregir tipos CSS.                        |
+| 17-07-2026 | PLAN-018 revisión 0 queda Approved tras review 077 ciclo 1 sin hallazgos; checkpoint 1 espera el gate exacto de Vite.                                  |
+| 17-07-2026 | ADR-021 revisión 0 queda Accepted tras review 076 ciclo 1 sin hallazgos; autoriza solo preparar y revisar PLAN-018.                                    |
+| 17-07-2026 | Review 075 promueve D-046/M16 solo para ADR-021: shell privado Standard/DOM directo al core, sin adapter ni contrato Public.                           |
+| 17-07-2026 | PLAN-016 checkpoints 1–2 completan workspace privado y authoring seguro del catálogo; review 057 ciclo 3 cierra sin hallazgos.                         |
+| 16-07-2026 | Review 053 promueve D-044/M15 para ADR-020 y registra D-045 Deferred para futuras familias Angular anteriores a 19.                                    |
+| 16-07-2026 | D-044 se amplía a plataforma multi-framework; el primer alcance candidato sigue limitado a catálogo neutral y shell Angular.                           |
+| 16-07-2026 | PLAN-015 cierra la release coordinada 0.2.0; D-044 queda Candidate para revisar una aplicación Angular de referencia, consumo y demo.                  |
+| 15-07-2026 | ADR-018 r3/PLAN-013 r4 cierran M13 con release manual/2FA verificada; D-043 difiere repositorio público, OIDC y provenance.                            |
+| 15-07-2026 | PLAN-012 y M12 se completan; review 026 ciclo 6 cierra sin hallazgos tras siete correcciones; la matriz completa pasó en ciclo 3.                      |
+| 15-07-2026 | SPEC-005 v0.1.1 queda Accepted tras review 024 ciclo 2 sin hallazgos; autoriza preparar PLAN-012, no implementar.                                      |
+| 15-07-2026 | SPEC-005 v0.1.0 queda Draft para D-042; requiere revisión y aceptación antes de PLAN-012.                                                              |
+| 15-07-2026 | ADR-017 revision 0 queda Accepted tras review 023 ciclo 3 sin hallazgos; autoriza preparar SPEC, no plan ni implementación.                            |
+| 15-07-2026 | ADR-017 revision 0 queda Proposed; review 023 ciclo 3 pasa ocho áreas sin hallazgos tras dos correcciones documentales.                                |
+| 15-07-2026 | Ricard acepta review 022; D-042 queda Promoted solo para grupos de presentación estáticos y D-011/D-012 siguen Deferred.                               |
+| 15-07-2026 | PLAN-011 y M11 se completan; review 021 ciclo 2 y toda la matriz pasan sin hallazgos tras corregir provenance de políticas.                            |
+| 15-07-2026 | PLAN-011 checkpoint 4 completa los 19 escenarios, paquetes y consumidores; 326 core/68 Angular tests pasan.                                            |
+| 15-07-2026 | PLAN-011 checkpoint 3 integra `$defs`/`$ref`, ciclos, orden y provenance en el compiler; 304 tests core pasan.                                         |
+| 15-07-2026 | PLAN-011 checkpoint 2 completa registry/decoder/resolver Internal y 297 tests core pasan; compiler/reference behavior sigue intacto.                   |
+| 15-07-2026 | PLAN-011 checkpoint 1 completa fundamentos Internal inmutables y 252 tests core pasan; referencias siguen inactivas.                                   |
+| 15-07-2026 | PLAN-011 revisión 0 queda Approved; checkpoint 1 inicia solo fundamentos Internal inmutables sin activar referencias.                                  |
+| 15-07-2026 | PLAN-011 revisión 0 supera revisión completa ciclo 1 sin hallazgos y permanece Proposed pendiente de aprobación formal.                                |
+| 15-07-2026 | PLAN-011 revisión 0 queda Proposed con 19 escenarios y cinco checkpoints; requiere revisión completa y aprobación antes de implementar.                |
+| 15-07-2026 | SPEC-004 v0.1.1 queda Accepted tras revisión completa ciclo 5 sin hallazgos; se autoriza preparar/revisar PLAN-011, no implementar.                    |
+| 14-07-2026 | SPEC-004 v0.1.1 corrige nueve hallazgos y la revisión completa ciclo 5 pasa sin hallazgos; aceptación formal pendiente.                                |
+| 14-07-2026 | SPEC-004 v0.1.0 queda Draft con el contrato observable D-041; requiere revisión completa y aceptación antes de cualquier plan.                         |
+| 14-07-2026 | ADR-005 revision 3 queda Accepted tras revisión completa sin hallazgos; se autoriza redactar SPEC-004, no plan ni implementación.                      |
+| 14-07-2026 | ADR-016 queda Accepted tras revisión completa sin hallazgos; se autoriza redactar ADR-005 revisión 3, no SPEC ni implementación.                       |
+| 14-07-2026 | Ricard acepta review 016; D-041 queda Promoted para diseño local estático y se propone ADR-016 sin autorizar implementación.                           |
+| 14-07-2026 | La revisión de preparación M11 recomienda separar resolución local estática de D-007 completo; aceptación pendiente.                                   |
+| 14-07-2026 | PLAN-010 checkpoint 7 repite revisión y matriz completas sin hallazgos; PLAN-010 y M10 quedan completados sin publicar.                                |
+| 14-07-2026 | PLAN-010 checkpoint 6 migra docs, declaraciones, paquetes, artefactos y consumidores; checkpoint 7 queda pendiente.                                    |
+| 14-07-2026 | PLAN-010 checkpoint 5 completa la proyección Angular estable y accesible de colecciones/ítems; checkpoint 6 queda pendiente.                           |
+| 14-07-2026 | PLAN-010 checkpoint 4 completa runtime, snapshots, requests, scopes, interacción y sharing de colecciones; checkpoint 5 queda pendiente.               |
+| 14-07-2026 | PLAN-010 checkpoint 3 completa las cinco operaciones de colección y sus fixtures puras/form; checkpoint 4 queda pendiente.                             |
+| 14-07-2026 | PLAN-010 checkpoint 2 completa policies, compiler array/item/UI, templates inmutables y fixtures con matriz verde.                                     |
+| 14-07-2026 | PLAN-010 checkpoint 1 completa contratos Public, helpers Internal, validación de definición y paquetes/consumidores.                                   |
+| 14-07-2026 | PLAN-010 revisión 0 se aprueba tras revisión completa sin hallazgos; M10 queda autorizado, checkpoint 1 aún no iniciado.                               |
+| 14-07-2026 | Se acepta la revisión de promoción M10; D-006 queda Promoted para diseño normativo, sin autorizar implementación.                                      |
+| 14-07-2026 | Revisión de promoción M10 pasa sin hallazgos y recomienda D-006 para diseño estrecho; aceptación sigue pendiente.                                      |
+| 14-07-2026 | PLAN-009 checkpoint 7 supera revisión integral repetida y matriz completa; M9 queda completado sin activar M10 ni publicación.                         |
+| 14-07-2026 | PLAN-009 checkpoint 6 migra paquetes, declaraciones, artefactos y consumidores limpios; checkpoint 7 queda pendiente.                                  |
+| 14-07-2026 | PLAN-009 checkpoint 5 completa la proyección Angular recursiva y accesible; checkpoint 6 queda pendiente.                                              |
+| 14-07-2026 | PLAN-009 checkpoint 4 completa runtime, snapshots, scopes y sharing anidados; checkpoint 5 queda pendiente.                                            |
+| 14-07-2026 | PLAN-009 checkpoint 3 completa operaciones profundas y fixtures con matriz verde; checkpoint 4 queda pendiente.                                        |
+| 14-07-2026 | PLAN-009 checkpoint 2 completa el compiler schema/UI recursivo y sus fixtures con matriz verde; checkpoint 3 queda pendiente.                          |
+| 14-07-2026 | PLAN-009 checkpoint 1 completa contratos/helpers neutrales y migración plana con matriz verde; checkpoint 2 queda pendiente.                           |
+| 14-07-2026 | Se aprueba PLAN-009 revisión 1 tras la revisión repetida sin hallazgos; la implementación de M9 aún no ha comenzado.                                   |
+| 14-07-2026 | PLAN-009 revisión 1 corrige cuatro hallazgos y supera la revisión completa repetida; aprobación e implementación siguen pendientes.                    |
+| 14-07-2026 | Se aceptan ADR-014 revision 2 y SPEC-002 v0.1.2 tras revisión sin hallazgos; PLAN-009 sigue pendiente y M9 inactivo.                                   |
+| 14-07-2026 | ADR-014 revision 2 propuesta y SPEC-002 v0.1.2 corrigen seis hallazgos; la revisión repetida pasa y la aceptación queda pendiente.                     |
+| 14-07-2026 | Se aceptan coordinadamente ADR-014 revision 1 y ADR-005 revision 1; SPEC-002 y la implementación de M9 siguen pendientes.                              |
+| 14-07-2026 | Se acepta la revisión de promoción, D-005 pasa a Promoted para diseño y se proponen ADR-014, ADR-005 revisión 1 y SPEC-002.                            |
+| 14-07-2026 | PLAN-008 y M8 se completan con candidatos privados 0.1.0 verificados; D-040 y D-034 continúan Deferred.                                                |
+| 14-07-2026 | PLAN-008 revision 2 supera la revisión formal repetida; M8 sigue inactivo y D-040 continúa Deferred.                                                   |
+| 14-07-2026 | Se acepta ADR-013 revision 1; D-040 sigue Deferred y PLAN-008 puede pasar a revisión sin activar M8.                                                   |
+| 14-07-2026 | ADR-013 revision 1 supera la revisión formal repetida; D-040 continúa Deferred y la aceptación sigue pendiente.                                        |
+| 14-07-2026 | Se propone ADR-013 y PLAN-008 para preparar artefactos 0.1 locales; D-040 separa y difiere la publicación real.                                        |
+| 14-07-2026 | Se acepta ADR-012 revision 1, D-010 queda Promoted y M7 avanza a sincronización de SPEC y preparación de PLAN-007.                                     |
+| 14-07-2026 | ADR-012 revision 1 supera sus ocho criterios tras precisar foco, accesibilidad y migración; D-010 sigue Candidate.                                     |
+| 14-07-2026 | Se propone ADR-012 para revisar la limpieza explícita nativa; D-010 permanece Candidate y M7 no está activo.                                           |
+| 14-07-2026 | G0 se completa y SPEC-001 v0.1.14 queda Accepted sin promover ninguna decisión diferida ni API a Stable.                                               |
+| 14-07-2026 | G0 difiere como D-038 y D-039 los helpers no implementados de baseline parcial y aplicación explícita de defaults.                                     |
+| 14-07-2026 | PLAN-006 y M6 se completan con enum string normalizado y select Angular controlado, manteniendo las exclusiones diferidas.                             |
+| 13-07-2026 | M6 comienza y completa el paso 1 de contratos neutrales de PLAN-006 sin activar otra decisión aplazada.                                                |
+| 13-07-2026 | Se aprueba PLAN-006 revisión 1 y sus contratos se promueven a SPEC-001 Draft v0.1.13 sin iniciar M6.                                                   |
+| 13-07-2026 | Se acepta ADR-011, D-008 se promueve y `const`/`format` se separan como D-036 y D-037 sin activar su implementación.                                   |
+| 13-07-2026 | D-024 registra custom renderers como resueltos por ADR-007/009 y aplaza el bridge Angular hasta existir un consumidor concreto.                        |
+| 13-07-2026 | Se acepta ADR-010, ADR-002 queda Superseded y D-028 se promueve con versionado y compatibilidad explícitos.                                            |
+| 13-07-2026 | Se propone ADR-010 para resolver D-028 y sustituir el lockstep Angular del ADR-002 pre-SPEC.                                                           |
+| 13-07-2026 | Se acepta ADR-009 y D-029 se promueve con la frontera pública y la política de estabilidad iniciales.                                                  |
+| 13-07-2026 | Se propone ADR-009 para delimitar la API pública y su política de estabilidad; D-029 permanece Candidate hasta su aceptación.                          |
+| 13-07-2026 | La selección del dialecto de JSON Schema se promueve a ADR-005 y se elimina de las próximas decisiones pendientes.                                     |
+| 13-07-2026 | Creación del registro con las decisiones aplazadas durante la definición de SPEC-001.                                                                  |

@@ -11,20 +11,27 @@ import {
 } from '@angular/core';
 import {
   applyFormOperation,
+  commitScopeToBaseline,
   compileFormDefinition,
+  deriveSchemaDefaultCandidate,
   type CompileFormDefinitionInput,
   type CompileFormResult,
   type Diagnostic,
   type FormOperation,
+  type RuntimeActionResult,
   type ValidationVisibility,
+  type WizardIntention,
 } from '@rabassoft/schema-engine';
 import {
   SchemaFormDirective,
   type AngularControlledFormConfig,
 } from '@rabassoft/schema-engine-angular';
 import {
+  fixedValueControlStates,
   referenceScenarios,
   type ReferenceScenario,
+  type ReferenceScopeConfirmationTarget,
+  type ReferenceServiceValidation,
 } from '@schema-engine-internal/reference-scenarios';
 
 import { InspectorPanelComponent } from './inspector-panel.component.js';
@@ -33,6 +40,10 @@ import { referenceSnippets } from './generated/reference-snippets.js';
 import { serializeInspector } from './inspector-serialization.js';
 import { ReferenceJsonEditorComponent } from './reference-json-editor.component.js';
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
+import {
+  AngularReferenceAsyncValidator,
+  type AngularServiceRequestEvidence,
+} from './reference-async-validator.js';
 import {
   ReferenceTabsComponent,
   type ReferenceTab,
@@ -53,6 +64,41 @@ interface ScenarioSelection {
   readonly scenario: ReferenceScenario;
   readonly compilation: CompileFormResult;
 }
+
+type ScopeCandidateState =
+  | {
+      readonly status: 'available';
+      readonly targetId: string;
+      readonly label: string;
+      readonly value: Readonly<object>;
+      readonly changed: boolean;
+      readonly diagnostics: readonly Diagnostic[];
+    }
+  | {
+      readonly status: 'unconfirmable';
+      readonly targetId: string;
+      readonly label: string;
+      readonly diagnostics: readonly Diagnostic[];
+    }
+  | {
+      readonly status: 'accepted';
+      readonly targetId: string;
+      readonly label: string;
+      readonly value: Readonly<object>;
+      readonly changed: boolean;
+      readonly diagnostics: readonly Diagnostic[];
+    };
+
+type DefaultCandidateState =
+  | {
+      readonly status: 'available';
+      readonly value: Readonly<object>;
+      readonly diagnostics: readonly Diagnostic[];
+    }
+  | {
+      readonly status: 'accepted' | 'cancelled' | 'no-effect' | 'failed';
+      readonly diagnostics: readonly Diagnostic[];
+    };
 
 interface AppliedConfiguration {
   readonly input: CompileFormDefinitionInput;
@@ -135,8 +181,8 @@ const snippetEntries = Object.freeze([
 ]);
 
 type ConfigurationTabId = 'schema' | 'ui-schema';
-type EvidenceTabId =
-  'state' | 'definition' | 'runtime' | 'diagnostics' | 'integration';
+type EvidenceTabId = 'state' | 'definition' | 'runtime' | 'diagnostics';
+type IntegrationTabId = (typeof snippetEntries)[number]['id'];
 
 const configurationTabs = Object.freeze<readonly ReferenceTab[]>([
   Object.freeze({ id: 'schema', label: 'Schema' }),
@@ -148,8 +194,11 @@ const evidenceTabs = Object.freeze<readonly ReferenceTab[]>([
   Object.freeze({ id: 'definition', label: 'Definition' }),
   Object.freeze({ id: 'runtime', label: 'Runtime' }),
   Object.freeze({ id: 'diagnostics', label: 'Diagnostics' }),
-  Object.freeze({ id: 'integration', label: 'Integration' }),
 ]);
+
+const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
+  snippetEntries.map(({ id, label }) => Object.freeze({ id, label })),
+);
 
 @Component({
   selector: 'reference-form',
@@ -168,632 +217,860 @@ const evidenceTabs = Object.freeze<readonly ReferenceTab[]>([
       aria-labelledby="reference-scenario-heading"
     >
       <header class="reference-card scenario-card">
-        <h2 class="eyebrow" id="reference-scenario-heading">
-          Reference scenario
-        </h2>
-        <nav class="scenario-navigation" aria-label="Reference scenarios">
-          <label for="scenario-selector">Scenario</label>
-          <select
-            id="scenario-selector"
-            aria-describedby="scenario-summary"
-            [value]="selectedScenario().id"
-            (change)="selectFromEvent($event)"
-          >
-            @for (scenario of scenarios; track scenario.id) {
-              <option [value]="scenario.id">{{ scenario.title }}</option>
-            }
-          </select>
-          <p id="scenario-summary">{{ selectedScenario().summary }}</p>
-          <div class="explanation-grid">
-            @for (entry of selectedScenario().explanation; track entry.id) {
-              <article>
-                <h3>{{ entry.title }}</h3>
-                <p>{{ entry.body }}</p>
-              </article>
-            }
-          </div>
-        </nav>
+        <details class="card-disclosure" open>
+          <summary class="collapsible-card-summary">
+            <h2 class="eyebrow" id="reference-scenario-heading">
+              Reference scenario
+            </h2>
+          </summary>
+          <div class="collapsible-card-content scenario-card-content">
+            <nav class="scenario-navigation" aria-label="Reference scenarios">
+              <label for="scenario-selector">Scenario</label>
+              <select
+                id="scenario-selector"
+                aria-describedby="scenario-summary"
+                [value]="selectedScenario().id"
+                (change)="selectFromEvent($event)"
+              >
+                @for (scenario of scenarios; track scenario.id) {
+                  <option [value]="scenario.id">{{ scenario.title }}</option>
+                }
+              </select>
+              <p id="scenario-summary">{{ selectedScenario().summary }}</p>
+              <div class="explanation-grid">
+                @for (entry of selectedScenario().explanation; track entry.id) {
+                  <article>
+                    <h3>{{ entry.title }}</h3>
+                    <p>{{ entry.body }}</p>
+                  </article>
+                }
+              </div>
+            </nav>
 
-        <p
-          class="state-pill"
-          role="status"
-          aria-live="polite"
-          data-testid="reference-state"
-        >
-          <span>{{ dirty() ? 'Modified' : 'Matches baseline' }}</span>
-          <span>locale {{ locale() }}</span>
-          <span>{{ validationVisibility() }} validation</span>
-          <span>{{ pendingEntries().length }} pending</span>
-        </p>
+            <p
+              class="state-pill"
+              role="status"
+              aria-live="polite"
+              data-testid="reference-state"
+            >
+              <span>{{ dirty() ? 'Modified' : 'Matches baseline' }}</span>
+              <span>locale {{ locale() }}</span>
+              <span>{{ validationVisibility() }} validation</span>
+              <span>{{ pendingEntries().length }} pending</span>
+            </p>
+          </div>
+        </details>
       </header>
 
-      <section
-        class="reference-card consumer-workspace"
-        aria-labelledby="interactive-consumer-heading"
-      >
-        <div class="card-heading">
-          <h2 class="eyebrow" id="interactive-consumer-heading">
-            Interactive consumer
-          </h2>
-        </div>
-        <div class="workspace-split">
-          <section
-            class="workspace-panel preview-workspace"
-            aria-labelledby="form-preview-heading"
-          >
-            <section
-              class="application-controls"
-              aria-labelledby="application-controls-heading"
-            >
-              <div>
-                <h4 id="application-controls-heading">Application controls</h4>
-                <p class="scope-guidance">
-                  Reset keeps the applied configuration and unapplied editor
-                  text while restoring scenario and shell state.
-                </p>
-              </div>
-              <div class="button-row">
-                <button type="button" (click)="resetScenario()">
-                  Reset scenario
-                </button>
-                <button type="button" (click)="commitBaseline()">
-                  Commit baseline
-                </button>
-                <button
-                  type="button"
-                  [attr.aria-pressed]="locale() === 'en'"
-                  (click)="setLocale('en')"
-                >
-                  Locale en
-                </button>
-                <button
-                  type="button"
-                  [attr.aria-pressed]="locale() === 'es'"
-                  (click)="setLocale('es')"
-                >
-                  Locale es
-                </button>
-                <button
-                  type="button"
-                  [attr.aria-pressed]="validationVisibility() === 'touched'"
-                  (click)="setValidationVisibility('touched')"
-                >
-                  Touched issues
-                </button>
-                <button
-                  type="button"
-                  [attr.aria-pressed]="validationVisibility() === 'all'"
-                  (click)="setValidationVisibility('all')"
-                >
-                  All issues
-                </button>
-              </div>
-            </section>
-
-            <div class="preview-heading">
-              <div>
-                <h4 id="form-preview-heading">Form preview</h4>
-              </div>
-              <fieldset class="decision-control">
-                <legend>Operation decision</legend>
-                <button
-                  type="button"
-                  data-testid="decision-confirm"
-                  [attr.aria-pressed]="decisionMode() === 'confirm'"
-                  (click)="setDecisionMode('confirm')"
-                >
-                  Confirm
-                </button>
-                <button
-                  type="button"
-                  data-testid="decision-reject"
-                  [attr.aria-pressed]="decisionMode() === 'reject'"
-                  (click)="setDecisionMode('reject')"
-                >
-                  Reject
-                </button>
-                <button
-                  type="button"
-                  data-testid="decision-pending"
-                  [attr.aria-pressed]="decisionMode() === 'pending'"
-                  (click)="setDecisionMode('pending')"
-                >
-                  Pending
-                </button>
-              </fieldset>
-            </div>
-
-            @if (selectedScenario().id === 'stable-team') {
-              <fieldset class="collection-controls">
-                <legend>Team collection controls</legend>
-                <div class="field-grid">
-                  <label for="team-item-id">New member ID</label>
-                  <input
-                    id="team-item-id"
-                    [value]="collectionDraftId()"
-                    (input)="updateCollectionDraftId($event)"
-                  />
-                  <label for="team-item-name">New member name</label>
-                  <input
-                    id="team-item-name"
-                    [value]="collectionDraftName()"
-                    (input)="updateCollectionDraftName($event)"
-                  />
-                </div>
-                <div class="button-row">
-                  <button type="button" (click)="insertTeamMember()">
-                    Insert member at end
-                  </button>
-                  <button
-                    type="button"
-                    [disabled]="teamMembers().length < 2"
-                    (click)="moveFirstTeamMemberLater()"
-                  >
-                    Move first member after second
-                  </button>
-                  <button
-                    type="button"
-                    [disabled]="teamMembers().length === 0"
-                    (click)="removeLastTeamMember()"
-                  >
-                    Remove last member
-                  </button>
-                </div>
-              </fieldset>
-            }
-
-            <div class="form-surface">
-              @for (mount of formMounts(); track mount.epoch) {
-                <!-- reference-snippet:start controlled-form-template -->
-                <form
-                  aria-label="Selected schema form"
-                  [schemaForm]="mount.config"
-                  (schemaOperation)="handleOperation($event)"
-                  (schemaDiagnostics)="recordRuntimeDiagnostics($event)"
-                ></form>
-                <!-- reference-snippet:end controlled-form-template -->
-              } @empty {
-                <p role="alert">The selected scenario could not be compiled.</p>
-              }
-            </div>
-
-            @if (pendingEntries().length > 0) {
+      <div class="consumer-workspace">
+        <section
+          class="reference-card consumer-card"
+          aria-labelledby="interactive-consumer-heading"
+        >
+          <details class="card-disclosure" open>
+            <summary class="collapsible-card-summary">
+              <h2 class="eyebrow" id="interactive-consumer-heading">
+                Interactive consumer
+              </h2>
+            </summary>
+            <div class="collapsible-card-content">
               <section
-                class="pending-card"
-                aria-labelledby="pending-heading"
-                data-testid="pending-list"
+                class="workspace-panel preview-workspace"
+                aria-labelledby="form-preview-heading"
               >
-                <h4 id="pending-heading">Pending intentions</h4>
-                @for (entry of pendingEntries(); track entry.id) {
-                  <p>
-                    {{ entry.operation.type }}
-                    <button
-                      type="button"
-                      [attr.aria-label]="
-                        'Confirm pending operation ' +
-                        entry.id +
-                        ': ' +
-                        entry.operation.type
-                      "
-                      (click)="resolvePending(entry.id, 'confirm')"
-                    >
-                      Confirm pending
+                <section
+                  class="application-controls"
+                  aria-labelledby="application-controls-heading"
+                >
+                  <div>
+                    <h4 id="application-controls-heading">
+                      Application controls
+                    </h4>
+                    <p class="scope-guidance">
+                      Reset keeps the applied configuration and unapplied editor
+                      text while restoring scenario and shell state.
+                    </p>
+                  </div>
+                  <div class="button-row">
+                    <button type="button" (click)="resetScenario()">
+                      Reset scenario
+                    </button>
+                    <button type="button" (click)="commitBaseline()">
+                      Commit baseline
                     </button>
                     <button
                       type="button"
-                      [attr.aria-label]="
-                        'Reject pending operation ' +
-                        entry.id +
-                        ': ' +
-                        entry.operation.type
-                      "
-                      (click)="resolvePending(entry.id, 'reject')"
+                      [attr.aria-pressed]="locale() === 'en'"
+                      (click)="setLocale('en')"
                     >
-                      Reject pending
+                      Locale en
                     </button>
-                  </p>
-                }
-              </section>
-            }
-          </section>
-          <section
-            class="workspace-panel schema-workspace"
-            aria-labelledby="schemas-heading"
-          >
-            <div class="schema-heading">
-              <h4 id="schemas-heading">Schemas</h4>
-              <p>
-                Edit, validate and apply JSON Schema and UI Schema while the
-                form preview remains visible alongside.
-              </p>
-            </div>
-            <reference-tabs
-              tabSetId="configuration"
-              label="Schema documents"
-              [tabs]="configurationTabs"
-              [activeId]="configurationTab()"
-              (activeIdChange)="setConfigurationTab($event)"
-            />
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="locale() === 'es'"
+                      (click)="setLocale('es')"
+                    >
+                      Locale es
+                    </button>
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="validationVisibility() === 'touched'"
+                      (click)="setValidationVisibility('touched')"
+                    >
+                      Touched issues
+                    </button>
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="validationVisibility() === 'all'"
+                      (click)="setValidationVisibility('all')"
+                    >
+                      All issues
+                    </button>
+                  </div>
+                </section>
 
-            <div
-              #configurationStatus
-              class="configuration-status"
-              aria-live="polite"
-              tabindex="-1"
-            >
-              <span
-                class="status-badge"
-                [attr.data-status]="draftResult().status"
-              >
-                {{ draftStatusLabel() }}
-              </span>
-              @if (draftModified()) {
-                <span>Modified draft</span>
-              } @else {
-                <span>Matches applied configuration</span>
-              }
-            </div>
-            <div class="button-row configuration-actions">
-              <button type="button" (click)="validateConfiguration()">
-                Validate configuration
-              </button>
-              <button
-                type="button"
-                [disabled]="!draftModified()"
-                (click)="applyConfiguration($event.currentTarget)"
-              >
-                Apply configuration
-              </button>
-              <button
-                type="button"
-                [disabled]="!draftModified()"
-                (click)="cancelConfigurationChanges()"
-              >
-                Cancel changes
-              </button>
-              <button
-                type="button"
-                [disabled]="!canRestoreOriginalConfiguration()"
-                (click)="restoreScenarioConfiguration($event.currentTarget)"
-              >
-                Restore scenario configuration
-              </button>
-            </div>
-            <p class="scope-guidance">
-              Cancel restores only the last applied editor text. Restore
-              reinstalls the scenario's original configuration and resets the
-              form and shell state.
-            </p>
-
-            @if (pendingConfigurationAction(); as action) {
-              <section
-                #configurationConfirmation
-                class="configuration-confirmation"
-                role="alertdialog"
-                aria-labelledby="configuration-confirmation-heading"
-                aria-describedby="configuration-confirmation-description"
-                aria-modal="false"
-                tabindex="-1"
-              >
-                <h4 id="configuration-confirmation-heading">
-                  Confirm configuration reset
-                </h4>
-                <p id="configuration-confirmation-description">
-                  @if (action === 'apply') {
-                    Applying this configuration will reset the form value,
-                    baseline, operation history and shell controls.
-                  } @else {
-                    Restoring the scenario will discard active configuration,
-                    draft text and current form state.
-                  }
-                </p>
-                <div class="button-row">
-                  <button type="button" (click)="confirmConfigurationAction()">
-                    {{
-                      action === 'apply'
-                        ? 'Apply and reset form'
-                        : 'Restore scenario'
-                    }}
-                  </button>
-                  <button type="button" (click)="cancelConfigurationAction()">
-                    Keep current state
-                  </button>
+                <div class="preview-heading">
+                  <div>
+                    <h4 id="form-preview-heading">Form preview</h4>
+                  </div>
+                  <fieldset class="decision-control">
+                    <legend>Operation decision</legend>
+                    <button
+                      type="button"
+                      data-testid="decision-confirm"
+                      [attr.aria-pressed]="decisionMode() === 'confirm'"
+                      (click)="setDecisionMode('confirm')"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="decision-reject"
+                      [attr.aria-pressed]="decisionMode() === 'reject'"
+                      (click)="setDecisionMode('reject')"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="decision-pending"
+                      [attr.aria-pressed]="decisionMode() === 'pending'"
+                      (click)="setDecisionMode('pending')"
+                    >
+                      Pending
+                    </button>
+                  </fieldset>
                 </div>
-              </section>
-            }
 
-            @if (
-              draftResult().syntaxIssues.length > 0 ||
-              draftResult().diagnostics.length > 0
-            ) {
-              <section
-                class="draft-diagnostics"
-                aria-labelledby="draft-diagnostics-heading"
-              >
-                <h4 id="draft-diagnostics-heading">
-                  Configuration diagnostics
-                </h4>
-                <ol>
-                  @for (
-                    issue of draftResult().syntaxIssues;
-                    track issue.document
-                  ) {
-                    <li class="diagnostic-row diagnostic-row--error">
-                      <span class="diagnostic-severity">Error</span>
-                      <code>JSON syntax</code>
-                      <span>{{ issue.message }}</span>
+                @if (selectedScenario().id === 'stable-team') {
+                  <fieldset class="collection-controls">
+                    <legend>Team collection controls</legend>
+                    <div class="field-grid">
+                      <label for="team-item-id">New member ID</label>
+                      <input
+                        id="team-item-id"
+                        [value]="collectionDraftId()"
+                        (input)="updateCollectionDraftId($event)"
+                      />
+                      <label for="team-item-name">New member name</label>
+                      <input
+                        id="team-item-name"
+                        [value]="collectionDraftName()"
+                        (input)="updateCollectionDraftName($event)"
+                      />
+                    </div>
+                    <div class="button-row">
+                      <button type="button" (click)="insertTeamMember()">
+                        Insert member at end
+                      </button>
                       <button
                         type="button"
-                        (click)="focusConfigurationDocument(issue.document)"
+                        [disabled]="teamMembers().length < 2"
+                        (click)="moveFirstTeamMemberLater()"
                       >
-                        Focus
-                        {{
-                          issue.document === 'schema'
-                            ? 'JSON Schema'
-                            : 'UI Schema'
-                        }}
-                        editor
+                        Move first member after second
                       </button>
-                    </li>
-                  }
-                  @for (diagnostic of draftResult().diagnostics; track $index) {
-                    <li
-                      class="diagnostic-row"
-                      [class.diagnostic-row--error]="
-                        diagnostic.severity === 'error'
-                      "
-                      [class.diagnostic-row--warning]="
-                        diagnostic.severity === 'warning'
-                      "
-                    >
-                      <span class="diagnostic-severity">
-                        {{ diagnostic.severity }}
-                      </span>
-                      <code>{{ diagnostic.code }}</code>
-                      <span>{{ diagnosticMessage(diagnostic) }}</span>
-                      @if (diagnostic.documentPath; as path) {
-                        <span>Document path {{ formatPath(path) }}</span>
-                      }
-                      @if (diagnostic.dataPath; as path) {
-                        <span>Data path {{ formatPath(path) }}</span>
-                      }
-                      @if (diagnostic.source !== 'runtime') {
+                      <button
+                        type="button"
+                        [disabled]="teamMembers().length === 0"
+                        (click)="removeLastTeamMember()"
+                      >
+                        Remove last member
+                      </button>
+                    </div>
+                  </fieldset>
+                }
+
+                @if (selectedScenario().id === 'fixed-values') {
+                  <fieldset class="collection-controls">
+                    <legend>Fixed value controls</legend>
+                    <div class="button-row">
+                      @for (control of fixedValueControls; track control.id) {
                         <button
                           type="button"
-                          (click)="
-                            focusConfigurationDocument(diagnostic.source)
-                          "
+                          [attr.data-testid]="'fixed-control-' + control.id"
+                          (click)="replaceValue(control.value)"
                         >
-                          Focus {{ diagnostic.source }} editor
+                          {{ control.label }}
                         </button>
                       }
-                    </li>
+                    </div>
+                  </fieldset>
+                }
+
+                @if (selectedScenario().serviceValidation; as service) {
+                  <fieldset
+                    class="collection-controls service-validation-controls"
+                    data-testid="service-validation-controls"
+                  >
+                    <legend>{{ service.labels.heading }}</legend>
+                    <p class="scope-guidance">
+                      This is a fake application service. The buttons settle
+                      validation work; they never change the form value.
+                    </p>
+                    <ul class="control-legend">
+                      <li>
+                        <strong>pending</strong>: waiting for the application
+                      </li>
+                      <li>
+                        <strong>resolved-valid / resolved-invalid</strong>:
+                        completed with or without a validation issue
+                      </li>
+                      <li>
+                        <strong>cancelled</strong>: replaced by a newer value;
+                        <strong>rejected / threw</strong>: service failure
+                      </li>
+                    </ul>
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      data-testid="async-validation-state"
+                    >
+                      {{ asyncValidationStatus() }}
+                    </p>
+                    <div class="button-row">
+                      <button
+                        type="button"
+                        [disabled]="!hasPendingServiceRequest()"
+                        (click)="resolveServiceValidation(true)"
+                      >
+                        {{ service.labels.settleValid }}
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="!hasPendingServiceRequest()"
+                        (click)="resolveServiceValidation(false)"
+                      >
+                        {{ service.labels.settleInvalid }}
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="!hasPendingServiceRequest()"
+                        (click)="rejectServiceValidation()"
+                      >
+                        {{ service.labels.reject }}
+                      </button>
+                      <button type="button" (click)="throwOnNextValidation()">
+                        {{ service.labels.throwNext }}
+                      </button>
+                      <button type="button" (click)="retryAsyncValidation()">
+                        {{ service.labels.retry }}
+                      </button>
+                    </div>
+                    <reference-inspector-panel
+                      label="Service request evidence"
+                      testId="inspector-service-requests"
+                      [expanded]="true"
+                      [value]="serviceRequestEvidence()"
+                    />
+                  </fieldset>
+                }
+
+                @if (selectedScenario().scopeConfirmation; as confirmation) {
+                  <fieldset
+                    class="collection-controls scope-confirmation-controls"
+                    data-testid="scope-confirmation-controls"
+                  >
+                    <legend>{{ confirmation.labels.heading }}</legend>
+                    <p class="scope-guidance">
+                      {{ confirmation.labels.guidance }}
+                    </p>
+                    <div class="button-row">
+                      @for (target of confirmation.targets; track target.id) {
+                        <button
+                          type="button"
+                          [attr.data-testid]="'prepare-scope-' + target.id"
+                          (click)="prepareScopeCandidate(target)"
+                        >
+                          {{ target.label }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        data-testid="accept-scope-candidate"
+                        [disabled]="scopeCandidate()?.status !== 'available'"
+                        (click)="acceptScopeCandidate()"
+                      >
+                        {{ confirmation.labels.accept }}
+                      </button>
+                    </div>
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      data-testid="scope-candidate-status"
+                    >
+                      {{ scopeCandidateStatus() }}
+                    </p>
+                    <reference-inspector-panel
+                      label="Prepared baseline candidate"
+                      testId="inspector-scope-candidate"
+                      [expanded]="true"
+                      [value]="scopeCandidate()"
+                    />
+                  </fieldset>
+                }
+
+                @if (selectedScenario().schemaDefaults; as defaults) {
+                  <fieldset
+                    class="collection-controls schema-default-controls"
+                    data-testid="schema-default-controls"
+                  >
+                    <legend>{{ defaults.labels.heading }}</legend>
+                    <p class="scope-guidance">{{ defaults.labels.guidance }}</p>
+                    <div class="button-row">
+                      <button
+                        type="button"
+                        data-testid="derive-default-candidate"
+                        (click)="deriveDefaultCandidate()"
+                      >
+                        {{ defaults.labels.derive }}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="cancel-default-candidate"
+                        [disabled]="defaultCandidate()?.status !== 'available'"
+                        (click)="cancelDefaultCandidate()"
+                      >
+                        {{ defaults.labels.cancel }}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="accept-default-candidate"
+                        [disabled]="defaultCandidate()?.status !== 'available'"
+                        (click)="acceptDefaultCandidate()"
+                      >
+                        {{ defaults.labels.accept }}
+                      </button>
+                    </div>
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      data-testid="default-candidate-status"
+                    >
+                      {{ defaultCandidateStatus() }}
+                    </p>
+                    <reference-inspector-panel
+                      label="Prepared schema-default candidate"
+                      testId="inspector-default-candidate"
+                      [expanded]="true"
+                      [value]="defaultCandidate()"
+                    />
+                  </fieldset>
+                }
+
+                <div class="form-surface">
+                  @for (mount of formMounts(); track mount.epoch) {
+                    <!-- reference-snippet:start controlled-form-template -->
+                    <form
+                      aria-label="Selected schema form"
+                      [schemaForm]="mount.config"
+                      (schemaOperation)="handleOperation($event)"
+                      (schemaWizardIntention)="handleWizardIntention($event)"
+                      (schemaDiagnostics)="recordRuntimeDiagnostics($event)"
+                    ></form>
+                    <!-- reference-snippet:end controlled-form-template -->
+                  } @empty {
+                    <p role="alert">
+                      The selected scenario could not be compiled.
+                    </p>
                   }
-                </ol>
+                </div>
+
+                @if (pendingEntries().length > 0) {
+                  <section
+                    class="pending-card"
+                    aria-labelledby="pending-heading"
+                    data-testid="pending-list"
+                  >
+                    <h4 id="pending-heading">Pending intentions</h4>
+                    @for (entry of pendingEntries(); track entry.id) {
+                      <p>
+                        {{ entry.operation.type }}
+                        <button
+                          type="button"
+                          [attr.aria-label]="
+                            'Confirm pending operation ' +
+                            entry.id +
+                            ': ' +
+                            entry.operation.type
+                          "
+                          (click)="resolvePending(entry.id, 'confirm')"
+                        >
+                          Confirm pending
+                        </button>
+                        <button
+                          type="button"
+                          [attr.aria-label]="
+                            'Reject pending operation ' +
+                            entry.id +
+                            ': ' +
+                            entry.operation.type
+                          "
+                          (click)="resolvePending(entry.id, 'reject')"
+                        >
+                          Reject pending
+                        </button>
+                      </p>
+                    }
+                  </section>
+                }
               </section>
-            }
-            @switch (configurationTab()) {
-              @case ('schema') {
-                <section
-                  class="tab-panel"
-                  id="configuration-panel-schema"
-                  role="tabpanel"
-                  aria-labelledby="configuration-tab-schema"
-                  tabindex="0"
+            </div>
+          </details>
+        </section>
+
+        <section
+          class="reference-card tool-card tool-card--configuration schema-workspace"
+          aria-labelledby="schemas-heading"
+        >
+          <details class="card-disclosure" open>
+            <summary class="collapsible-card-summary">
+              <h2 class="eyebrow" id="schemas-heading">Schemas</h2>
+            </summary>
+            <div class="collapsible-card-content">
+              <div class="schema-heading">
+                <p>
+                  Edit, validate and apply JSON Schema and UI Schema while the
+                  form preview remains visible alongside.
+                </p>
+              </div>
+              <div
+                #configurationStatus
+                class="configuration-status"
+                aria-live="polite"
+                tabindex="-1"
+              >
+                <span
+                  class="status-badge"
+                  [attr.data-status]="draftResult().status"
                 >
-                  <h4>JSON Schema draft</h4>
-                  <p id="schema-editor-help">
-                    Edit JSON, then validate or apply the complete
-                    configuration.
+                  {{ draftStatusLabel() }}
+                </span>
+                @if (draftModified()) {
+                  <span>Modified draft</span>
+                } @else {
+                  <span>Matches applied configuration</span>
+                }
+              </div>
+              <p class="scope-guidance">
+                Cancel restores only the last applied editor text. Restore
+                reinstalls the scenario's original configuration and resets the
+                form and shell state.
+              </p>
+
+              <div class="tab-interface tab-interface--configuration">
+                <reference-tabs
+                  tabSetId="configuration"
+                  label="Schema documents"
+                  [tabs]="configurationTabs"
+                  [activeId]="configurationTab()"
+                  (activeIdChange)="setConfigurationTab($event)"
+                />
+
+                @switch (configurationTab()) {
+                  @case ('schema') {
+                    <section
+                      class="tab-panel"
+                      id="configuration-panel-schema"
+                      role="tabpanel"
+                      aria-labelledby="configuration-tab-schema"
+                      tabindex="0"
+                    >
+                      <h4>JSON Schema draft</h4>
+                      <p id="schema-editor-help">
+                        Edit JSON, then validate or apply the complete
+                        configuration.
+                      </p>
+                      <reference-json-editor
+                        #schemaEditor
+                        label="JSON Schema editor"
+                        instructionsId="schema-editor-help"
+                        [value]="schemaDraft()"
+                        (valueChange)="updateSchemaDraft($event)"
+                      />
+                    </section>
+                  }
+                  @case ('ui-schema') {
+                    <section
+                      class="tab-panel"
+                      id="configuration-panel-ui-schema"
+                      role="tabpanel"
+                      aria-labelledby="configuration-tab-ui-schema"
+                      tabindex="0"
+                    >
+                      <h4>UI Schema draft</h4>
+                      <p id="ui-schema-editor-help">
+                        Presentation metadata is compiled together with the
+                        current JSON Schema draft.
+                      </p>
+                      <reference-json-editor
+                        #uiSchemaEditor
+                        label="UI Schema editor"
+                        instructionsId="ui-schema-editor-help"
+                        [value]="uiSchemaDraft()"
+                        (valueChange)="updateUiSchemaDraft($event)"
+                      />
+                    </section>
+                  }
+                }
+              </div>
+              <div class="button-row configuration-actions">
+                <button type="button" (click)="validateConfiguration()">
+                  Validate
+                </button>
+                <button
+                  type="button"
+                  [disabled]="!draftModified()"
+                  (click)="applyConfiguration($event.currentTarget)"
+                >
+                  Apply
+                </button>
+                <button
+                  type="button"
+                  [disabled]="!draftModified()"
+                  (click)="cancelConfigurationChanges()"
+                >
+                  Cancel edits
+                </button>
+                <button
+                  type="button"
+                  [disabled]="!canRestoreOriginalConfiguration()"
+                  (click)="restoreScenarioConfiguration($event.currentTarget)"
+                >
+                  Restore original
+                </button>
+              </div>
+              @if (pendingConfigurationAction(); as action) {
+                <section
+                  #configurationConfirmation
+                  class="configuration-confirmation"
+                  role="alertdialog"
+                  aria-labelledby="configuration-confirmation-heading"
+                  aria-describedby="configuration-confirmation-description"
+                  aria-modal="false"
+                  tabindex="-1"
+                >
+                  <h4 id="configuration-confirmation-heading">
+                    Confirm configuration reset
+                  </h4>
+                  <p id="configuration-confirmation-description">
+                    @if (action === 'apply') {
+                      Applying this configuration will reset the form value,
+                      baseline, operation history and shell controls.
+                    } @else {
+                      Restoring the scenario will discard active configuration,
+                      draft text and current form state.
+                    }
                   </p>
-                  <reference-json-editor
-                    #schemaEditor
-                    label="JSON Schema editor"
-                    instructionsId="schema-editor-help"
-                    [value]="schemaDraft()"
-                    (valueChange)="updateSchemaDraft($event)"
-                  />
+                  <div class="button-row">
+                    <button
+                      type="button"
+                      (click)="confirmConfigurationAction()"
+                    >
+                      Confirm configuration
+                    </button>
+                    <button type="button" (click)="cancelConfigurationAction()">
+                      Keep current configuration
+                    </button>
+                  </div>
                 </section>
               }
-              @case ('ui-schema') {
+
+              @if (
+                draftResult().syntaxIssues.length > 0 ||
+                draftResult().diagnostics.length > 0
+              ) {
                 <section
-                  class="tab-panel"
-                  id="configuration-panel-ui-schema"
-                  role="tabpanel"
-                  aria-labelledby="configuration-tab-ui-schema"
-                  tabindex="0"
+                  class="draft-diagnostics"
+                  aria-labelledby="draft-diagnostics-heading"
                 >
-                  <h4>UI Schema draft</h4>
-                  <p id="ui-schema-editor-help">
-                    Presentation metadata is compiled together with the current
-                    JSON Schema draft.
-                  </p>
-                  <reference-json-editor
-                    #uiSchemaEditor
-                    label="UI Schema editor"
-                    instructionsId="ui-schema-editor-help"
-                    [value]="uiSchemaDraft()"
-                    (valueChange)="updateUiSchemaDraft($event)"
-                  />
+                  <h4 id="draft-diagnostics-heading">
+                    Configuration diagnostics
+                  </h4>
+                  <ol>
+                    @for (
+                      issue of draftResult().syntaxIssues;
+                      track issue.document
+                    ) {
+                      <li class="diagnostic-row diagnostic-row--error">
+                        <span class="diagnostic-severity">Error</span>
+                        <code>JSON syntax</code>
+                        <span>{{ issue.message }}</span>
+                        <button
+                          type="button"
+                          (click)="focusConfigurationDocument(issue.document)"
+                        >
+                          Focus
+                          {{
+                            issue.document === 'schema'
+                              ? 'JSON Schema'
+                              : 'UI Schema'
+                          }}
+                          editor
+                        </button>
+                      </li>
+                    }
+                    @for (
+                      diagnostic of draftResult().diagnostics;
+                      track $index
+                    ) {
+                      <li
+                        class="diagnostic-row"
+                        [class.diagnostic-row--error]="
+                          diagnostic.severity === 'error'
+                        "
+                        [class.diagnostic-row--warning]="
+                          diagnostic.severity === 'warning'
+                        "
+                      >
+                        <span class="diagnostic-severity">
+                          {{ diagnostic.severity }}
+                        </span>
+                        <code>{{ diagnostic.code }}</code>
+                        <span>{{ diagnosticMessage(diagnostic) }}</span>
+                        @if (diagnostic.documentPath; as path) {
+                          <span>Document path {{ formatPath(path) }}</span>
+                        }
+                        @if (diagnostic.dataPath; as path) {
+                          <span>Data path {{ formatPath(path) }}</span>
+                        }
+                        @if (diagnostic.source !== 'runtime') {
+                          <button
+                            type="button"
+                            (click)="
+                              focusConfigurationDocument(diagnostic.source)
+                            "
+                          >
+                            Focus {{ diagnostic.source }} editor
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ol>
                 </section>
               }
-            }
-          </section>
-        </div>
-      </section>
+            </div>
+          </details>
+        </section>
+      </div>
 
       <section
         class="reference-card tool-card tool-card--evidence"
         aria-labelledby="observable-evidence-heading"
       >
-        <div class="card-heading">
-          <h2 class="eyebrow" id="observable-evidence-heading">
-            Observable evidence
-          </h2>
-        </div>
-        <reference-tabs
-          tabSetId="evidence"
-          label="Evidence views"
-          [tabs]="evidenceTabs"
-          [activeId]="evidenceTab()"
-          (activeIdChange)="setEvidenceTab($event)"
-        />
+        <details class="card-disclosure" open>
+          <summary class="collapsible-card-summary">
+            <h2 class="eyebrow" id="observable-evidence-heading">
+              Observable evidence
+            </h2>
+          </summary>
+          <div class="collapsible-card-content">
+            <div class="tab-interface tab-interface--evidence">
+              <reference-tabs
+                tabSetId="evidence"
+                label="Evidence views"
+                [tabs]="evidenceTabs"
+                [activeId]="evidenceTab()"
+                (activeIdChange)="setEvidenceTab($event)"
+              />
 
-        @switch (evidenceTab()) {
-          @case ('state') {
-            <section
-              class="tab-panel"
-              id="evidence-panel-state"
-              role="tabpanel"
-              aria-labelledby="evidence-tab-state"
-              tabindex="0"
-            >
-              <reference-inspector-panel
-                label="Value"
-                testId="inspector-value"
-                [expanded]="true"
-                [value]="value()"
-              />
-              <reference-inspector-panel
-                label="Baseline value"
-                testId="inspector-baseline"
-                [value]="baselineValue()"
-              />
-            </section>
-          }
-          @case ('definition') {
-            <section
-              class="tab-panel"
-              id="evidence-panel-definition"
-              role="tabpanel"
-              aria-labelledby="evidence-tab-definition"
-              tabindex="0"
-            >
-              <reference-inspector-panel
-                label="Normalized definition"
-                testId="inspector-definition"
-                [value]="definition()"
-              />
-            </section>
-          }
-          @case ('runtime') {
-            <section
-              class="tab-panel"
-              id="evidence-panel-runtime"
-              role="tabpanel"
-              aria-labelledby="evidence-tab-runtime"
-              tabindex="0"
-            >
-              <reference-inspector-panel
-                label="Runtime snapshot"
-                testId="inspector-snapshot"
-                [value]="runtimeSnapshot()"
-              />
-              <reference-inspector-panel
-                label="Operation history"
-                testId="inspector-history"
-                [value]="history()"
-              />
-            </section>
-          }
-          @case ('diagnostics') {
-            <section
-              class="tab-panel diagnostics-panel"
-              id="evidence-panel-diagnostics"
-              role="tabpanel"
-              aria-labelledby="evidence-tab-diagnostics"
-              tabindex="0"
-            >
-              <reference-inspector-panel
-                label="Compiler diagnostics"
-                testId="inspector-compiler-diagnostics"
-                [value]="compilerDiagnostics()"
-              />
-              <reference-inspector-panel
-                label="Runtime diagnostics"
-                testId="inspector-runtime-diagnostics"
-                [value]="runtimeDiagnostics()"
-              />
-              <reference-inspector-panel
-                label="JSON Schema validation issues"
-                testId="inspector-issues"
-                [value]="validationIssues()"
-              />
-              @if (activeConfigurationDiffersFromOriginal()) {
-                <p class="validation-caveat" role="note">
-                  The active configuration differs from the scenario original.
-                  These issues come from the active Draft 2020-12 schema through
-                  the reusable synchronous Ajv integration.
-                </p>
-              }
-            </section>
-          }
-          @case ('integration') {
-            <section
-              class="tab-panel integration-panel"
-              id="evidence-panel-integration"
-              role="tabpanel"
-              aria-labelledby="evidence-tab-integration"
-              tabindex="0"
-            >
-              <h4 id="snippets-heading">Build-checked integration excerpts</h4>
-              <p>
-                These excerpts are generated from marked regions in the compiled
-                reference-form source. Read them in order to follow the
-                controlled integration from application-owned state, through
-                operation decisions, to the Angular template boundary.
-              </p>
-              <ol
-                class="integration-flow"
-                aria-label="Angular integration flow"
-              >
-                <li>
-                  <strong>Own state:</strong> keep value and baseline in the
-                  application.
-                </li>
-                <li>
-                  <strong>Decide operations:</strong> confirm, reject or defer
-                  every request.
-                </li>
-                <li>
-                  <strong>Bind the form:</strong> pass configuration in and
-                  receive events out.
-                </li>
-              </ol>
-              @defer {
-                @for (snippet of snippets; track snippet.id) {
-                  <article [attr.data-testid]="'snippet-' + snippet.id">
-                    <h5>{{ snippet.label }}</h5>
-                    <dl class="snippet-explanation">
-                      <dt>What it demonstrates</dt>
-                      <dd>{{ snippet.purpose }}</dd>
-                      <dt>Application responsibility</dt>
-                      <dd>{{ snippet.responsibility }}</dd>
-                    </dl>
-                    <reference-code-example
-                      [label]="snippet.label"
-                      [language]="snippet.language"
-                      [source]="snippet.source"
+              @switch (evidenceTab()) {
+                @case ('state') {
+                  <section
+                    class="tab-panel"
+                    id="evidence-panel-state"
+                    role="tabpanel"
+                    aria-labelledby="evidence-tab-state"
+                    tabindex="0"
+                  >
+                    <reference-inspector-panel
+                      label="Value"
+                      testId="inspector-value"
+                      [expanded]="true"
+                      [value]="value()"
                     />
-                  </article>
+                    <reference-inspector-panel
+                      label="Baseline value"
+                      testId="inspector-baseline"
+                      [value]="baselineValue()"
+                    />
+                  </section>
                 }
-              } @placeholder {
-                <p>Loading highlighted integration excerpts…</p>
+                @case ('definition') {
+                  <section
+                    class="tab-panel"
+                    id="evidence-panel-definition"
+                    role="tabpanel"
+                    aria-labelledby="evidence-tab-definition"
+                    tabindex="0"
+                  >
+                    <reference-inspector-panel
+                      label="Normalized definition"
+                      testId="inspector-definition"
+                      [value]="definition()"
+                    />
+                  </section>
+                }
+                @case ('runtime') {
+                  <section
+                    class="tab-panel"
+                    id="evidence-panel-runtime"
+                    role="tabpanel"
+                    aria-labelledby="evidence-tab-runtime"
+                    tabindex="0"
+                  >
+                    <reference-inspector-panel
+                      label="Runtime snapshot"
+                      testId="inspector-snapshot"
+                      [value]="runtimeSnapshot()"
+                    />
+                    <reference-inspector-panel
+                      label="Operation history"
+                      testId="inspector-history"
+                      [value]="history()"
+                    />
+                  </section>
+                }
+                @case ('diagnostics') {
+                  <section
+                    class="tab-panel diagnostics-panel"
+                    id="evidence-panel-diagnostics"
+                    role="tabpanel"
+                    aria-labelledby="evidence-tab-diagnostics"
+                    tabindex="0"
+                  >
+                    <reference-inspector-panel
+                      label="Compiler diagnostics"
+                      testId="inspector-compiler-diagnostics"
+                      [value]="compilerDiagnostics()"
+                    />
+                    <reference-inspector-panel
+                      label="Runtime diagnostics"
+                      testId="inspector-runtime-diagnostics"
+                      [value]="runtimeDiagnostics()"
+                    />
+                    <reference-inspector-panel
+                      label="JSON Schema validation issues"
+                      testId="inspector-issues"
+                      [value]="validationIssues()"
+                    />
+                    @if (activeConfigurationDiffersFromOriginal()) {
+                      <p class="validation-caveat" role="note">
+                        The active configuration differs from the scenario
+                        original. These issues come from the active Draft
+                        2020-12 schema through the reusable synchronous Ajv
+                        integration.
+                      </p>
+                    }
+                  </section>
+                }
               }
-            </section>
-          }
-        }
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section
+        class="reference-card tool-card tool-card--integration"
+        aria-labelledby="integration-heading"
+        data-testid="integration-panel"
+      >
+        <details class="card-disclosure" open>
+          <summary class="collapsible-card-summary">
+            <h2 class="eyebrow" id="integration-heading">Integration</h2>
+          </summary>
+          <div class="collapsible-card-content integration-panel">
+            <h4 id="snippets-heading">Build-checked integration excerpts</h4>
+            <p>
+              These excerpts are generated from marked regions in the compiled
+              reference-form source. Read them in order to follow the controlled
+              integration from application-owned state, through operation
+              decisions, to the Angular template boundary.
+            </p>
+            <ol class="integration-flow" aria-label="Angular integration flow">
+              <li>
+                <strong>Own state:</strong> keep value and baseline in the
+                application.
+              </li>
+              <li>
+                <strong>Decide operations:</strong> confirm, reject or defer
+                every request.
+              </li>
+              <li>
+                <strong>Bind the form:</strong> pass configuration in and
+                receive events out.
+              </li>
+            </ol>
+            <reference-tabs
+              tabSetId="integration"
+              label="Integration examples"
+              [tabs]="integrationTabs"
+              [activeId]="integrationTab()"
+              (activeIdChange)="setIntegrationTab($event)"
+            />
+            @defer {
+              @for (snippet of snippets; track snippet.id) {
+                <article
+                  class="integration-snippet"
+                  [id]="'integration-panel-' + snippet.id"
+                  role="tabpanel"
+                  [attr.aria-labelledby]="'integration-tab-' + snippet.id"
+                  [hidden]="snippet.id !== integrationTab()"
+                  [attr.data-testid]="'snippet-' + snippet.id"
+                  tabindex="0"
+                >
+                  <h5>{{ snippet.label }}</h5>
+                  <dl class="snippet-explanation">
+                    <dt>What it demonstrates</dt>
+                    <dd>{{ snippet.purpose }}</dd>
+                    <dt>Application responsibility</dt>
+                    <dd>{{ snippet.responsibility }}</dd>
+                  </dl>
+                  <reference-code-example
+                    [label]="snippet.label"
+                    [language]="snippet.language"
+                    [source]="snippet.source"
+                  />
+                </article>
+              }
+            } @placeholder {
+              <p>Loading highlighted integration excerpts…</p>
+            }
+          </div>
+        </details>
       </section>
     </section>
   `,
 })
 export class ReferenceFormComponent {
+  readonly fixedValueControls = fixedValueControlStates;
   private readonly injector = inject(Injector);
   private readonly validator = inject(REFERENCE_SCHEMA_VALIDATOR);
   readonly scenarios = referenceScenarios;
   readonly snippets = snippetEntries;
   readonly configurationTabs = configurationTabs;
   readonly evidenceTabs = evidenceTabs;
+  readonly integrationTabs = integrationTabs;
   // reference-snippet:start application-signals
   private readonly selectionState = signal<ScenarioSelection>(
     Object.freeze({
@@ -818,6 +1095,18 @@ export class ReferenceFormComponent {
   private readonly runtimeDiagnosticsState = signal<readonly Diagnostic[]>(
     Object.freeze([]),
   );
+  private readonly serviceRequestEvidenceState = signal<
+    readonly AngularServiceRequestEvidence[]
+  >(Object.freeze([]));
+  private readonly asyncValidatorState = signal<
+    AngularReferenceAsyncValidator | undefined
+  >(undefined);
+  private readonly scopeCandidateState = signal<
+    ScopeCandidateState | undefined
+  >(undefined);
+  private readonly defaultCandidateState = signal<
+    DefaultCandidateState | undefined
+  >(undefined);
   // reference-snippet:end application-signals
   private readonly formState = signal<SchemaFormDirective<object> | undefined>(
     undefined,
@@ -844,6 +1133,9 @@ export class ReferenceFormComponent {
   private configurationActionTrigger: HTMLElement | undefined;
   private readonly configurationTabState = signal<ConfigurationTabId>('schema');
   private readonly evidenceTabState = signal<EvidenceTabId>('state');
+  private readonly integrationTabState = signal<IntegrationTabId>(
+    'application-signals',
+  );
   private nextHistoryId = 1;
 
   readonly selectedScenario = computed(() => this.selectionState().scenario);
@@ -860,6 +1152,10 @@ export class ReferenceFormComponent {
   readonly decisionMode = this.decisionModeState.asReadonly();
   readonly history = this.historyState.asReadonly();
   readonly runtimeDiagnostics = this.runtimeDiagnosticsState.asReadonly();
+  readonly serviceRequestEvidence =
+    this.serviceRequestEvidenceState.asReadonly();
+  readonly scopeCandidate = this.scopeCandidateState.asReadonly();
+  readonly defaultCandidate = this.defaultCandidateState.asReadonly();
   readonly collectionDraftId = this.collectionDraftIdState.asReadonly();
   readonly collectionDraftName = this.collectionDraftNameState.asReadonly();
   readonly activeCompileInput = computed(
@@ -873,6 +1169,7 @@ export class ReferenceFormComponent {
     this.pendingConfigurationActionState.asReadonly();
   readonly configurationTab = this.configurationTabState.asReadonly();
   readonly evidenceTab = this.evidenceTabState.asReadonly();
+  readonly integrationTab = this.integrationTabState.asReadonly();
   readonly draftModified = computed(() => {
     const active = this.activeConfigurationState();
     return (
@@ -929,6 +1226,8 @@ export class ReferenceFormComponent {
   >(() => {
     const selection = this.selectionState();
     if (!selection.compilation.success) return undefined;
+    const asyncValidator = this.asyncValidatorState()?.validator;
+    const root = selection.compilation.definition.presentation[0];
     return Object.freeze({
       formId: `reference-${selection.scenario.id}`,
       definition: selection.compilation.definition,
@@ -937,6 +1236,10 @@ export class ReferenceFormComponent {
       baselineValue: this.baselineValue(),
       locale: this.locale(),
       validator: this.validator,
+      ...(asyncValidator === undefined ? {} : { asyncValidator }),
+      ...(root?.kind === 'wizard'
+        ? { wizardState: { selectedStepId: root.steps[0]?.id ?? '' } }
+        : {}),
       validationVisibility: this.validationVisibility(),
     });
   });
@@ -948,6 +1251,49 @@ export class ReferenceFormComponent {
     ]);
   });
   readonly runtimeSnapshot = computed(() => this.formDirective?.snapshot());
+  readonly asyncValidationStatus = computed(() => {
+    const state = this.runtimeSnapshot()?.asyncValidation;
+    if (state === undefined)
+      return 'Asynchronous validation is not configured.';
+    if (state.status === 'blocked') return 'Blocked by synchronous validation.';
+    if (state.status === 'pending')
+      return `Generation ${state.generation} pending.`;
+    if (state.status === 'failed') {
+      return `Generation ${state.generation} failed: ${state.reason}.`;
+    }
+    return `Generation ${state.generation} settled ${state.valid ? 'valid' : 'invalid'}.`;
+  });
+  readonly hasPendingServiceRequest = computed(() =>
+    this.serviceRequestEvidence().some(({ status }) => status === 'pending'),
+  );
+  readonly scopeCandidateStatus = computed(() => {
+    const candidate = this.scopeCandidate();
+    if (candidate === undefined) return 'No baseline candidate prepared.';
+    if (candidate.status === 'unconfirmable') {
+      return `${candidate.label}: unconfirmable; baseline and dirty state are unchanged.`;
+    }
+    if (candidate.status === 'accepted') {
+      return `${candidate.label}: baseline updated; form Value intentionally stayed unchanged and unrelated edits remain dirty.`;
+    }
+    return `${candidate.label}: candidate prepared; baseline and dirty state are unchanged until acceptance.`;
+  });
+  readonly defaultCandidateStatus = computed(() => {
+    const candidate = this.defaultCandidate();
+    if (candidate === undefined) return 'No schema-default candidate derived.';
+    if (candidate.status === 'available') {
+      return 'Candidate derived; controlled value and operation history are unchanged.';
+    }
+    if (candidate.status === 'accepted') {
+      return 'Candidate explicitly accepted as the application-owned value.';
+    }
+    if (candidate.status === 'cancelled') {
+      return 'Candidate cancelled; controlled value remains unchanged.';
+    }
+    if (candidate.status === 'no-effect') {
+      return 'Derivation has no effect because every supported default path is present.';
+    }
+    return 'Candidate derivation failed; controlled value remains unchanged.';
+  });
 
   @ViewChild(SchemaFormDirective)
   private get formDirective(): SchemaFormDirective<object> | undefined {
@@ -976,6 +1322,7 @@ export class ReferenceFormComponent {
   }
 
   loadScenario(scenario: ReferenceScenario): void {
+    this.installAsyncValidator(scenario.serviceValidation);
     const original = prepareConfiguration(scenario.compileInput);
     const configuration = prepareConfiguration(original.input);
     const compilation = compileFormDefinition(configuration.input);
@@ -998,6 +1345,97 @@ export class ReferenceFormComponent {
     this.baselineValueState.set(this.value());
   }
 
+  prepareScopeCandidate(target: ReferenceScopeConfirmationTarget): void {
+    const definition = this.definition();
+    if (definition === undefined) return;
+    const result = commitScopeToBaseline(
+      definition,
+      this.baselineValue(),
+      this.value(),
+      target.scope,
+    );
+    this.scopeCandidateState.set(
+      result.success
+        ? Object.freeze({
+            status: 'available',
+            targetId: target.id,
+            label: target.label,
+            value: result.value,
+            changed: result.changed,
+            diagnostics: result.diagnostics,
+          })
+        : Object.freeze({
+            status: 'unconfirmable',
+            targetId: target.id,
+            label: target.label,
+            diagnostics: result.diagnostics,
+          }),
+    );
+  }
+
+  acceptScopeCandidate(): void {
+    const candidate = this.scopeCandidate();
+    if (candidate?.status !== 'available') return;
+    this.baselineValueState.set(candidate.value);
+    this.scopeCandidateState.set(
+      Object.freeze({
+        status: 'accepted',
+        targetId: candidate.targetId,
+        label: candidate.label,
+        value: candidate.value,
+        changed: candidate.changed,
+        diagnostics: candidate.diagnostics,
+      }),
+    );
+  }
+
+  deriveDefaultCandidate(): void {
+    const result = deriveSchemaDefaultCandidate(
+      this.activeCompileInput().schema,
+      this.value(),
+    );
+    this.defaultCandidateState.set(
+      result.success
+        ? result.changed
+          ? Object.freeze({
+              status: 'available',
+              value: result.value,
+              diagnostics: result.diagnostics,
+            })
+          : Object.freeze({
+              status: 'no-effect',
+              diagnostics: result.diagnostics,
+            })
+        : Object.freeze({
+            status: 'failed',
+            diagnostics: result.diagnostics,
+          }),
+    );
+  }
+
+  cancelDefaultCandidate(): void {
+    const candidate = this.defaultCandidate();
+    if (candidate?.status !== 'available') return;
+    this.defaultCandidateState.set(
+      Object.freeze({
+        status: 'cancelled',
+        diagnostics: candidate.diagnostics,
+      }),
+    );
+  }
+
+  acceptDefaultCandidate(): void {
+    const candidate = this.defaultCandidate();
+    if (candidate?.status !== 'available') return;
+    this.valueState.set(candidate.value);
+    this.defaultCandidateState.set(
+      Object.freeze({
+        status: 'accepted',
+        diagnostics: candidate.diagnostics,
+      }),
+    );
+  }
+
   replaceValue(value: Readonly<object>): void {
     this.valueState.set(value);
   }
@@ -1014,12 +1452,36 @@ export class ReferenceFormComponent {
     this.decisionModeState.set(mode);
   }
 
+  resolveServiceValidation(valid: boolean): void {
+    this.asyncValidatorState()?.resolveCurrent(valid);
+  }
+
+  resolveServiceRequest(id: number, valid: boolean): boolean {
+    return this.asyncValidatorState()?.resolveRequest(id, valid) ?? false;
+  }
+
+  rejectServiceValidation(): void {
+    this.asyncValidatorState()?.rejectCurrent();
+  }
+
+  throwOnNextValidation(): void {
+    this.asyncValidatorState()?.throwOnNextRequest();
+  }
+
+  retryAsyncValidation(): RuntimeActionResult | undefined {
+    return this.formDirective?.retryAsyncValidation();
+  }
+
   setConfigurationTab(id: string): void {
     if (isConfigurationTabId(id)) this.configurationTabState.set(id);
   }
 
   setEvidenceTab(id: string): void {
     if (isEvidenceTabId(id)) this.evidenceTabState.set(id);
+  }
+
+  setIntegrationTab(id: string): void {
+    if (isIntegrationTabId(id)) this.integrationTabState.set(id);
   }
 
   updateSchemaDraft(value: string): void {
@@ -1150,6 +1612,19 @@ export class ReferenceFormComponent {
       case 'pending':
         this.appendHistory(operation, 'pending', []);
     }
+  }
+
+  handleWizardIntention(intention: WizardIntention): void {
+    if (intention.kind === 'complete') return;
+    if (this.decisionMode() === 'reject') {
+      this.formDirective?.rejectWizardIntention(intention.requestId);
+      return;
+    }
+    if (this.decisionMode() === 'pending') return;
+    this.formDirective?.confirmWizardSelection({
+      requestId: intention.requestId,
+      selectedStepId: intention.toStepId,
+    });
   }
 
   resolvePending(id: number, decision: 'confirm' | 'reject'): void {
@@ -1340,6 +1815,7 @@ export class ReferenceFormComponent {
     );
     this.pendingConfigurationActionState.set(undefined);
     this.configurationActionTrigger = undefined;
+    this.installAsyncValidator(this.selectedScenario().serviceValidation);
     this.runtimeEpochState.update((epoch) => epoch + 1);
     this.resetApplicationState(this.selectedScenario());
     this.focusConfigurationStatusAfterRender();
@@ -1353,7 +1829,28 @@ export class ReferenceFormComponent {
     this.decisionModeState.set('confirm');
     this.collectionDraftIdState.set('new-member');
     this.collectionDraftNameState.set('New member');
+    this.scopeCandidateState.set(undefined);
+    this.defaultCandidateState.set(undefined);
     this.clearOperationState();
+  }
+
+  private installAsyncValidator(
+    definition: ReferenceServiceValidation | undefined,
+  ): void {
+    this.serviceRequestEvidenceState.set(Object.freeze([]));
+    if (definition === undefined) {
+      this.asyncValidatorState.set(undefined);
+      return;
+    }
+    const controller = new AngularReferenceAsyncValidator(
+      definition,
+      (evidence) => {
+        if (this.asyncValidatorState() === controller) {
+          this.serviceRequestEvidenceState.set(evidence);
+        }
+      },
+    );
+    this.asyncValidatorState.set(controller);
   }
 }
 
@@ -1388,9 +1885,12 @@ function isEvidenceTabId(value: string): value is EvidenceTabId {
     value === 'state' ||
     value === 'definition' ||
     value === 'runtime' ||
-    value === 'diagnostics' ||
-    value === 'integration'
+    value === 'diagnostics'
   );
+}
+
+function isIntegrationTabId(value: string): value is IntegrationTabId {
+  return snippetEntries.some(({ id }) => id === value);
 }
 
 function prepareConfiguration(

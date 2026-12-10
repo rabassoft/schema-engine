@@ -5,20 +5,21 @@ Engine.
 
 ## Release status
 
-- Public verified Experimental `0.4.0` is available exactly and under both
-  `next` and `latest` during coordinated delivery.
-- Source package manifest: proposed metadata-only `0.4.1`; it is not generated,
-  staged or public. Verified public `0.4.0` remains the installable line and is
-  identical to the clean candidate selected from commit `07755b4c`.
-- Required core `0.4.0` is likewise public and verified under `next`.
+- Public verified Experimental `0.4.1` is available exactly and under `next`,
+  `latest` and unqualified resolution from protected commit `028a98c`, with
+  repository-backed npm provenance.
+- Core `latest` and unqualified resolution now select verified `0.4.1`, so the
+  default dependency pair is coordinated M23 evidence.
+- Required core `0.4.1` is likewise public and verified under `next`; the
+  packed core peer floor remains `^0.4.0`.
 - API classification: Public + Experimental + Active.
 - Installing or versioning this package does not promote any API to Stable.
-- Recommended channel: an explicit version, `next` or `latest`. The observed
-  aliases resolve the same Experimental `0.4.0` and do not imply stability.
+- Recommended M23 channel: exact `0.4.1`, `next` or `latest`. Routing does not
+  imply stability.
 - Experimental incompatible changes require at least a MINOR release and an
   approved contract; no support SLA is provided.
 
-The following commands install the verified public Experimental `0.4.0` pair:
+The following commands install the verified public Experimental `0.4.1` pair:
 
 ```sh
 npm install @rabassoft/schema-engine@next
@@ -51,8 +52,9 @@ bound.
 
 ## Supported import and boundary
 
-> Exact base Angular `0.4.0`, `next`, `latest` and unqualified consumers are
-> verified with public core `0.4.0`.
+> Exact base Angular `0.4.1` and `next` consumers are verified with public core
+> `0.4.1`. Base Angular `latest` and unqualified installs now resolve verified
+> `0.4.1` together with core.
 
 Import only from `@rabassoft/schema-engine-angular`. Deep imports into `dist`,
 `src`, or other physical paths are unsupported.
@@ -79,15 +81,96 @@ Native string, number/integer and boolean renderers expose a localized explicit
 set-null intention and a visible confirmed-null status for accepted nullable
 leaves. String enum remains excluded. Manually authored
 `AngularFieldTextSnapshot` values must supply the required `setNullLabel` and
-`nullValueLabel` strings in addition to `clearLabel`; this is a coordinated
-Experimental source migration with core's required `nullable` member.
+`nullValueLabel`, `fixedMissingLabel`, `fixedUnavailableLabel` and
+`fixedIncompatibleLabel` strings in addition to `clearLabel`; this is a
+coordinated Experimental source migration with core's required `nullable`
+member.
+
+Current source also exports `SchemaFixedValueRendererComponent`. The native
+provider selects it at rank 30 for an own normalized `fixedValue`; it presents
+only the actual controlled value or its localized static state, remains
+non-focusable and emits no mutation or focus intention.
+
+Current source projects normalized semantic strings as native `email` and
+`date` inputs while keeping `date-time` textual so RFC 3339 timezone data is
+preserved exactly. Native validity is presentational; runtime issues still come
+only from the configured replaceable validator. String-enum select precedence
+is unchanged.
+
+Current source also accepts the optional core `asyncValidator` through the
+existing controlled configuration, projects immutable async state through the
+existing snapshot Signal and exposes `retryAsyncValidation()` on
+`SchemaFormDirective`. Core owns generations, cancellation and stale-result
+suppression; the adapter and renderers own no scheduler, transport or retry
+policy.
+
+Current source also projects core predicate or flat `all`/`any` conditional
+primitive-field state. Angular consumes only the resulting snapshot booleans;
+it does not inspect or evaluate condition definitions. The
+Internal field host keeps the selected renderer mounted while removing a
+hidden field from display, sequential focus and the accessibility tree. Native
+editable controls and their clear/set-null actions are disabled when the
+snapshot is disabled. A custom renderer must likewise honor
+`snapshot.enabled` for accessible presentation; the outlet routes stale custom
+outputs through core's final rejection gate while either `snapshot.visible` or
+`snapshot.enabled` is false. Conditional transitions do not re-run renderer
+selection or replace private Signal Forms edit buffers.
+
+This is a coordinated Experimental source migration: custom renderers and
+manually authored renderer snapshot fakes must consume the newly required
+`visible` and `enabled` flags. The capability is not present in published
+`0.4.1`; a later core/Angular MINOR and its release remain separately gated.
+
+Current source also exports `SchemaStringEnumArrayRendererComponent` from the
+existing root entry point. `provideSchemaEngineAngularNative()` selects it only
+for the exact atomic core `string-enum-array` definition. It uses a labelled
+native `<select multiple>` with private index tokens, preserves confirmed
+domain ordering, immediately reconciles rejected intentions, and never turns
+the field into an identity-based collection.
+
+Missing and present-empty selection status are distinct. Invalid controlled
+duplicate, unknown, non-string or sparse values are kept losslessly: native
+selection is disabled while the field host and whole-value clear action remain
+accessible. Manually authored `AngularFieldTextSnapshot` values must therefore
+also supply `missingSelectionLabel` and `emptySelectionLabel`. This Public
+Experimental source migration requires the same separately approved future
+core/Angular MINOR; published `0.4.1` remains unchanged.
+
+Current source also projects the core-owned bounded discriminated nested-object
+definition. Angular consumes only normalized `children` and the active
+`DiscriminatedObjectRuntimeSnapshot`; it neither inspects raw `oneOf` nor
+selects a branch. The existing string-enum renderer presents the discriminator,
+common child hosts are retained where identity permits and inactive branch
+hosts are removed. Consumers with exhaustive core definition or snapshot
+readers must add the new discriminated-object cases documented by core; Angular
+renderer contracts themselves do not widen. Delivery remains part of the same
+separately approved coordinated future MINOR, and published `0.4.1` is
+unchanged.
+
+Current source also projects the core-owned sole-root linear wizard natively.
+Angular consumes only normalized definitions, immutable snapshots and neutral
+wizard actions; it never reads raw UI Schema, derives validation/progress or
+confirms selection itself. The application handles `schemaWizardIntention` and
+may call `confirmWizardSelection()` or `rejectWizardIntention()`; the directive
+also forwards previous, next and complete requests. Every step host is mounted
+once, inactive hosts remain hidden/inert, confirmed navigation focuses the new
+heading and atomic host failures suppress partial projection.
+
+Consumers with exhaustive core root-presentation or text-context readers must
+add the M34 wizard cases. `AngularControlledFormConfig` inherits optional
+`wizardState`, and `SchemaFormDirective` exposes the new controlled action
+surface without exporting wizard host internals or adding an Angular renderer
+SPI. This Public Experimental source change requires a separately approved
+coordinated MINOR; published `0.4.1`, entry points and dependencies are
+unchanged.
 
 The current source projects static sections, tabs, accordions and logical grids
 at the root and on direct nested-object and collection-item template owners
 through the Public Experimental container SPI with mandatory native fallback.
 Published `0.3.x` artifacts remain the earlier root-only historical contract.
 Published `0.4.0` includes these local forests and is available by exact
-version, `next` or `latest`. Arrays of primitives, arrays inside
+version, `next` or `latest`. Primitive arrays other than the exact current-source
+atomic string-enum field, arrays inside
 collection item templates, tuples, external references, composition, workflow,
 generated identity, implicit Add controls and custom collection renderers remain
 outside the supported boundary.
@@ -103,8 +186,8 @@ The sanitized development repository is public at
 `https://github.com/rabassoft/schema-engine`. Preferred TypeScript source and a
 frozen package-local build harness are included; see `SOURCE.md`.
 
-The proposed `0.4.1` source metadata names that repository, but npm provenance
-is not claimed until a later stage-only trusted publication is approved and
-verified. Existing `0.4.0` has no retroactive repository/provenance claim.
-Issues may be used for non-code feedback; external code contributions are not
-currently accepted.
+Public `0.4.1` carries verified npm provenance bound to
+`rabassoft/schema-engine`, `.github/workflows/npm-publish.yml` and protected
+commit `028a98c`. Existing `0.4.0` has no retroactive repository/provenance
+claim. Issues may be used for non-code feedback; external code contributions
+are not currently accepted.

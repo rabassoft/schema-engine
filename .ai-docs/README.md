@@ -1,5 +1,19 @@
 # Architecture Documentation
 
+## Project identity
+
+- [What Schema Engine is and why it exists](./project/PROJECT-PHILOSOPHY.md) —
+  non-normative complete product purpose, conceptual layers, ownership and
+  authorization boundaries, related view families and the mandatory
+  current-versus-future distinction.
+- [Public overview](../README.md#what-is-schema-engine) — concise onboarding
+  answer linked to the current implemented boundary.
+- [Configuration editor feasibility study](./project/CONFIGURATION-EDITOR-STUDY.md) —
+  pinned implementation evidence, consumer needs and proposed increments.
+  The study records the original branch comparison. The
+  [independent review](./reviews/configuration-editor-study-review.md) closed
+  with zero findings. See the M35 status below for the resumption point.
+
 ## Project state
 
 - [Current status](./project/STATUS.md) — canonical present-tense checkpoint.
@@ -19,9 +33,10 @@
   exact, under `next`/`latest` and through unqualified resolution.
 - [M23 stage-only metadata release notes](./releases/0.4.1.md) — deterministic
   clean protected-`main` candidates selected for core/base `0.4.1` and pilot
-  `0.2.1`; corrected exact source is `028a98c`. Three obsolete stages exist but
-  remain blocked on gzip byte drift; stage rejection, replacement staging,
-  publication and live provenance remain unclaimed.
+  `0.2.1`; corrected exact source is `028a98c`. The three obsolete stages are
+  rejected; all three replacements are public exactly and under `next`, with
+  verified live provenance. Pilot `latest` resolves `0.2.1`; core/base
+  `latest` resolve `0.4.1`, completing coordinated M23 default routing.
 
 ## Specifications
 
@@ -52,9 +67,366 @@
 - [SPEC-009 v0.1.0: Recursive Local Presentation Layout](./specs/009-recursive-local-presentation-layout.md)
   — Accepted after review 135 cycle 6 passed all fourteen areas with zero
   findings; completed PLAN-022 implements its 27-row M20 boundary.
+- [SPEC-010 v0.1.0: Semantic String Formats](./specs/010-semantic-string-formats.md)
+  — Accepted after review 211 cycle 2; PLAN-026 implements only the bounded
+  `email`, `date` and `date-time` D-037/M24 slice.
+- [SPEC-011 v0.1.0: Primitive Const and Fixed Presentation](./specs/011-primitive-const-fixed-presentation.md)
+  — Accepted after review 220 cycle 4 for the bounded D-036/M25 slice;
+  completed PLAN-027 revision 1 implements that slice after final review 234.
+- [SPEC-012 v0.1.0: Controlled Asynchronous Validation](./specs/012-controlled-asynchronous-validation.md)
+  — Accepted after review 237 cycle 2 for the bounded D-003/M26 contract;
+  completed PLAN-028 implements its six checkpoints after final review 244.
+- [SPEC-013 v0.1.1: Scope-to-Baseline Confirmation](./specs/013-scope-baseline-confirmation.md)
+  — Accepted after review 250 cycle 1 reconciled C-001 with zero findings;
+  completed PLAN-029 revision 1 implements it after final review 257 cycle 2.
+- [SPEC-014 v0.1.0: Static Object `allOf` Composition](./specs/014-static-object-allof-composition.md)
+  — Accepted M28 compiler extension under ADR-031/ADR-005 revision 7 after
+  review 261 cycle 5 passed all fourteen areas with zero findings; completed
+  PLAN-030 implements all 21 rows after final review 268 cycle 2.
+- [SPEC-015 v0.1.0: Explicit Schema-Default Candidate](./specs/015-explicit-schema-default-candidate.md)
+  — Accepted M29 contract under ADR-032 after review 271 cycle 1 passed all
+  fourteen areas and 21 conformance rows with zero findings; completed
+  PLAN-031 implements it after final review 278 cycle 2.
+- [SPEC-016 v0.1.1: Controlled Conditional Primitive-Field State](./specs/016-controlled-conditional-primitive-field-state.md)
+  — Accepted M30 contract under ADR-033 after revision review 283 cycle 1
+  passed all seventeen areas and 24 conformance rows with zero findings;
+  completed PLAN-032 revision 1 implements checkpoints 1–7 after final review
+  291 cycle 1 passed with zero findings.
+- [SPEC-017 v0.1.0: Controlled String-Enum Array Field](./specs/017-controlled-string-enum-array-field.md)
+  — Accepted bounded M31 contract under ADR-034/ADR-005 revision 8 after review
+  295 cycle 2 passed all nine areas and 26 rows with zero findings; completed
+  PLAN-033 implements all 26 rows after final review 303 cycle 2.
+- [SPEC-018 v0.1.0: Flat Compound Conditions for Controlled Primitive-Field State](./specs/018-flat-compound-field-conditions.md)
+  — Accepted bounded M32 contract under ADR-035 after review 306 cycle 2
+  passed all fifteen areas and 22 rows with zero findings; completed PLAN-034
+  implements all 22 rows after final review 313 cycle 2.
+- [SPEC-019 v0.1.2: Controlled Discriminated Nested-Object Alternatives](./specs/019-controlled-discriminated-object-alternatives.md)
+  — Accepted bounded M33 contract under ADR-036 revision 1 and ADR-005
+  revision 11 after review 320 cycle 2 preserved Accepted presentation
+  diagnostics with zero findings; completed PLAN-035 revision 2 implements all
+  17 rows after final review 326 cycle 3 repeated the frozen matrix with zero
+  findings.
+- [SPEC-020 v0.1.0: Controlled Linear Declarative Wizard](./specs/020-controlled-linear-declarative-wizard.md)
+  — Review 329 cycle 2 passes all fifteen contract areas and 24 conformance rows
+  with zero findings after four corrections; Ricard accepts it and Approved
+  PLAN-036 revision 0 implements all rows after final review 336 cycle 2.
+- [SPEC-021 v0.1.0: First Client-Rendered React Adapter](./specs/021-first-react-adapter.md)
+  — Accepted after review 340 cycle 2 passed all eighteen contract areas and 36
+  conformance rows with zero findings; completed PLAN-037 revision 0 implements
+  all rows after final review 352 cycle 1 repeated the frozen matrix with zero
+  findings.
+
+ADR-033 revision 0 is the Accepted architecture for bounded D-018/M30
+ordinary primitive-field visibility/enabled equality predicates. Accepted
+SPEC-016 closes the observable contract; completed PLAN-032 revision 1
+implements all seven checkpoints and 24 rows after final review 291 cycle 1
+repeated the frozen matrix with zero findings.
+
+Bounded D-006/M31 defines one ordered homogeneous array of unique closed-enum
+strings controlled atomically as a field. Promotion
+[review 292](./reviews/292-d006-m31-string-enum-array-promotion-readiness.md)
+cycle 3, ADR-034 [review 293](./reviews/293-adr-034-review.md) cycle 3,
+ADR-005 revision 8
+[review 294](./reviews/294-adr-005-revision-8-review.md) cycle 2 and SPEC-017
+[review 295](./reviews/295-spec-017-review.md) cycle 2 all pass with zero
+findings. The ADRs and SPEC-017 v0.1.0 are Accepted. Completed PLAN-033
+revision 0 implements checkpoints 1–7 and all 26 rows after final review 303
+cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
+
+## Current and latest completed implementation plans
+
+- [PLAN-037 completed revision 0: First Client-Rendered React Adapter](./plans/037-first-react-adapter.md)
+  — Review 341 cycle 2 passes all fifteen plan areas and exact 36-row ownership
+  with zero findings; checkpoints 1–10 complete the frozen dependency graph,
+  controlled hook/store, custom/native renderer boundary, normalized compound
+  projection, neutral validation/scopes/baseline and controlled wizard after
+  reviews 343–348, the independent React reference shell after review 349 and
+  exact private artifacts/lower-current consumers after review 350 and the
+  complete repository integration matrix after review 351 and final 36-row
+  closure after review 352.
+- [PLAN-036 completed revision 0: Controlled Linear Declarative Wizard](./plans/036-controlled-linear-declarative-wizard.md)
+  — Review 330 cycle 3 passes all twelve plan areas and exact 24-row ownership
+  with zero findings after three corrections; reviews 331–336 implement all
+  checkpoints and final review 336 cycle 2 repeats the frozen matrix with zero
+  findings.
+- [PLAN-035 revision 2: Controlled Discriminated Nested-Object Alternatives](./plans/035-controlled-discriminated-object-alternatives.md)
+  — Completed after final review 326 cycle 3 repeated all six checkpoints, the
+  frozen graph and all 17 rows with zero findings.
+- [PLAN-034 revision 0: Flat Compound Conditions for Controlled Primitive-Field State](./plans/034-flat-compound-field-conditions.md)
+  — Completed after review 313 cycle 2 repeated the frozen matrix, all six
+  checkpoints and all 22 rows with zero findings.
+- [PLAN-033 revision 0: Controlled String-Enum Array Field](./plans/033-controlled-string-enum-array-field.md)
+  — Completed after final review 303 cycle 2 repeated the complete frozen
+  matrix, all seven checkpoints and all 26 rows with zero findings.
+- [PLAN-032 revision 1: Controlled Conditional Primitive-Field State](./plans/032-controlled-conditional-primitive-field-state.md)
+  — Completed after final review 291 cycle 1 repeated the complete frozen
+  matrix, all seven checkpoints and all 24 rows with zero findings.
 
 ## Acceptance reviews
 
+- [PLAN-037 final implementation review](./reviews/352-plan-037-final-implementation-review.md) — Cycle 1 audits all 36 rows and repeats eighteen frozen areas with zero findings, completing checkpoint 10, PLAN-037 and M35
+- [PLAN-037 checkpoint 9 implementation review](./reviews/351-plan-037-checkpoint-9-review.md) — Cycle 1 corrects stale local-candidate M21 aliases; cycle 2 passes sixteen integration areas and rows 32–35 with zero findings
+- [PLAN-037 checkpoint 8 implementation review](./reviews/350-plan-037-checkpoint-8-review.md) — Cycles 1–2 correct reconstruction, fixture, inventory and isolation defects; cycle 3 passes sixteen areas and rows 4/31 plus repeated row 2 with zero findings
+- [PLAN-037 checkpoint 7 implementation review](./reviews/349-plan-037-checkpoint-7-review.md) — Cycles 1–2 correct ownership, editor, tabs, stale evidence, collection, styling, build and browser evidence; cycle 3 passes sixteen areas and rows 29–30 with zero findings
+- [PLAN-037 checkpoint 6 implementation review](./reviews/348-plan-037-checkpoint-6-review.md) — Cycles 1–2 correct hidden-owner, wizard text/order, global issue and validation evidence findings; cycle 3 passes sixteen areas and rows 26–28 with zero findings
+- [PLAN-037 checkpoint 5 implementation review](./reviews/347-plan-037-checkpoint-5-review.md) — Cycles 1–2 correct compound lifecycle, stable-buffer, text, focus, gate and accessibility findings; cycle 3 passes sixteen areas and rows 21–25 with zero findings
+- [PLAN-037 checkpoint 4 implementation review](./reviews/346-plan-037-checkpoint-4-review.md) — Cycle 1 corrects seven text-cache, buffer, focus, selection, ancestor and fixed-semantics findings; cycle 2 passes sixteen areas and rows 19–20 with zero findings
+- [PLAN-037 checkpoint 3 implementation review](./reviews/345-plan-037-checkpoint-3-review.md) — Cycles 1–3 correct eleven registry, cache, isolation and evidence findings; cycle 4 passes sixteen areas and rows 2/14–18 with zero findings
+- [PLAN-037 checkpoint 2 implementation review](./reviews/344-plan-037-checkpoint-2-review.md) — Cycles 1–2 correct thirteen hook, lifecycle, diagnostics and evidence findings; cycle 3 passes fifteen areas and rows 5–13 with zero findings
+- [PLAN-037 checkpoint 1 implementation review](./reviews/343-plan-037-checkpoint-1-review.md) — Cycles 1–3 correct seven resolved-graph, type-regression and generic-boundary findings; cycle 4 passes fourteen areas with zero findings and accepts the frozen React foundation
+- [PLAN-037 checkpoint 1 pre-install review](./reviews/342-plan-037-checkpoint-1-pre-install-review.md) — Cycle 1 corrects three license-packaging, stale-state and unresolved-lock assertion findings; cycle 2 passes ten local preparation areas with zero findings and pauses at the separate dependency execution gate
+- [PLAN-037 complete review](./reviews/341-plan-037-review.md) — Cycle 1 corrects five API-ownership, dependency, command/port and execution-authority ambiguities; cycle 2 passes fifteen areas and exact 36-row ownership with zero findings
+- [SPEC-021 complete review](./reviews/340-spec-021-review.md) — Cycle 1 corrects seven action, identity, render-purity, composition, reconciliation, diagnostics and interaction findings; cycle 2 passes eighteen areas and 36 rows with zero findings and Ricard accepts v0.1.0
+- [ADR-038 complete review](./reviews/339-adr-038-review.md) — Cycles 1–4 correct twelve lifecycle, API, failure-isolation and persistent-state findings; cycle 5 passes eighteen areas with zero findings and Ricard accepts revision 0
+- [PLAN-036 final implementation review](./reviews/336-plan-036-final-implementation-review.md) — Cycle 1 reconciles closure state and repeats a transient latest-pilot build; cycle 2 passes all fifteen frozen-matrix areas and all 24 rows with zero findings, completing PLAN-036/M34
+- [PLAN-036 checkpoint 5 review](./reviews/335-plan-036-checkpoint-5-review.md) — Cycle 1 corrects package-source inventory, concrete migration evidence and stale persistent checkpoint state; cycle 2 passes fourteen declaration/package/consumer areas and SPEC-020 row 23 with zero findings
+- [PLAN-036 checkpoint 4 review](./reviews/334-plan-036-checkpoint-4-review.md) — Cycles 1–2 correct scenario-count/lint plus Standard text/accessibility findings; cycle 3 passes fifteen lifecycle/text/target/scenario/browser areas and SPEC-020 rows 18–22 with zero findings
+- [PLAN-036 checkpoint 3 review](./reviews/333-plan-036-checkpoint-3-review.md) — Cycle 1 proves exact value/baseline/interaction/operation/validator/collection/condition invariants and passes ten areas plus SPEC-020 row 17 with zero findings
+- [PLAN-036 checkpoint 2 review](./reviews/332-plan-036-checkpoint-2-review.md) — Cycles 1–2 correct eight state/effect, evidence, visibility, immutability and explicitly authorized budget findings; cycle 3 passes fourteen areas and SPEC-020 rows 6–16 with zero findings
+- [PLAN-036 complete review](./reviews/330-plan-036-review.md) — Cycles 1–2 correct row-18 integration ownership, migration guidance and stale public onboarding; cycle 3 passes all twelve areas and exact 24-row ownership with zero findings and Ricard approves revision 0
+- [PLAN-036 checkpoint 1 review](./reviews/331-plan-036-checkpoint-1-review.md) — Cycles 1–2 correct four exhaustive-narrowing, lint, diagnostic and interim-subscription findings; cycle 3 passes fourteen areas and SPEC-020 rows 1–5 with zero findings
+- [SPEC-020 complete review](./reviews/329-spec-020-review.md) — Cycle 1 corrects four Public-inventory, snapshot, text-context and diagnostic-closure defects; cycle 2 passes all fifteen areas and 24 rows with zero findings and Ricard accepts v0.1.0 for PLAN-036 preparation/review only
+- [ADR-037 complete review](./reviews/328-adr-037-review.md) — Cycles 1–4 correct thirteen scope, text, control, stale-intention, host, ID, result, DOM, async-progress and conformance findings; cycle 5 passes all fifteen areas with zero findings and Ricard accepts ADR-037 revision 0 for SPEC-020 preparation/review only
+- [D-011/D-012 M34 declarative-wizard promotion readiness](./reviews/327-d011-d012-m34-declarative-wizard-promotion-readiness.md) — Cycles 1–7 correct eleven navigation, lifecycle, scope and interaction-progress findings; cycle 8 passes all sixteen areas with zero findings; Ricard accepts the refined bounded recommendation, promotes only the M34 architecture question and reserves ADR-037
+- [PLAN-035 final implementation review](./reviews/326-plan-035-final-implementation-review.md) — Cycle 1 corrects the numeric-control browser locator; cycle 2 corrects stale closure wording/evidence; cycle 3 repeats fifteen frozen-matrix areas and all 17 rows with zero findings, completing PLAN-035/M33
+- [PLAN-035 checkpoint 5 review](./reviews/325-plan-035-checkpoint-5-review.md) — Cycle 1 corrects five evidence, consumer, package-tooling and onboarding defects; cycle 2 passes all fourteen declarations/package/consumer areas and row 16 with zero findings
+- [PLAN-035 checkpoint 4 review](./reviews/324-plan-035-checkpoint-4-review.md) — Cycle 1 corrects two target integrations and shared scenario evidence; cycle 2 passes fourteen shared/Angular/Standard/Chromium areas and row 15 with zero findings
+- [PLAN-035 checkpoint 3 review](./reviews/323-plan-035-checkpoint-3-review.md) — Cycle 1 corrects active owner scopes, inactive issue ownership and evidence; cycle 2 passes fourteen scope/validation/helper areas and rows 13–14 with zero findings
+- [PLAN-035 checkpoint 2 review](./reviews/322-plan-035-checkpoint-2-review.md) — Cycle 1 corrects five manual/runtime/action evidence defects; cycle 2 passes fourteen areas and rows 8–12 with zero findings
+- [PLAN-035 checkpoint 1 review](./reviews/321-plan-035-checkpoint-1-review.md) — Cycle 1 corrects five compiler/presentation/evidence defects; cycle 2 passes fourteen areas and rows 1–7 with zero findings
+- [M33 owner-relative descendant diagnostic review](./reviews/319-m33-owner-relative-descendant-diagnostic-review.md) — Cycle 1 passes all fourteen ADR-005 revision 10, SPEC-019 v0.1.1 and PLAN-035 revision 1 areas with zero findings and resolves the checkpoint-1 normative blocker
+- [M33 presentation diagnostic compatibility review](./reviews/320-m33-presentation-diagnostic-compatibility-review.md) — Cycle 2 preserves SPEC-005/SPEC-009 diagnostics, repeats all fourteen coordinated areas and the 17-row map with zero findings
+- [PLAN-035 complete review](./reviews/318-plan-035-review.md) — Cycle 1 corrects stale M33 onboarding; cycle 2 passes all twelve areas and exact 17-row ownership with zero findings and approves revision 0
+- [PLAN-034 final implementation review](./reviews/313-plan-034-final-implementation-review.md) — Cycle 1 corrects missing external publication tools; cycle 2 repeats the frozen graph, complete matrix, all 22 rows and sequential Chromium 14+17 with zero findings, completing PLAN-034/M32
+- [PLAN-034 checkpoint 5 review](./reviews/312-plan-034-checkpoint-5-review.md) — Cycles 1–2 correct package truth and clean-consumer narrowing/projection evidence; cycle 3 passes all twelve declarations/package/consumer areas and row 21 with zero findings
+- [PLAN-034 checkpoint 4 review](./reviews/311-plan-034-checkpoint-4-review.md) — Cycle 1 corrects strict deep-freeze evidence; cycle 2 passes all twelve shared/Standard/browser areas and rows 19–20 with zero findings
+- [PLAN-034 checkpoint 3 review](./reviews/310-plan-034-checkpoint-3-review.md) — Cycle 1 passes all ten Angular projection areas and SPEC-018 row 18 with zero findings
+- [PLAN-034 checkpoint 2 review](./reviews/309-plan-034-checkpoint-2-review.md) — Cycle 1 corrects runtime retention of non-enumerable descriptors; cycle 2 passes all twelve areas and SPEC-018 rows 10–17 with zero findings
+- [PLAN-034 checkpoint 1 review](./reviews/308-plan-034-checkpoint-1-review.md) — Cycle 1 corrects one compiler diagnostic and three evidence/lint defects; cycle 2 passes all twelve areas and SPEC-018 rows 1–9 with zero findings
+- [PLAN-034 complete review](./reviews/307-plan-034-review.md) — Cycle 1 corrects complete first-owning M30 compatibility evidence; cycle 2 finds repository formatting; cycle 3 passes all twelve areas and exact 22-row ownership with zero findings and approves revision 0
+- [SPEC-018 complete review](./reviews/306-spec-018-review.md) — Cycle 1 corrects seven authority, diagnostic and migration defects; cycle 2 passes all fifteen areas and 22 rows with zero findings and accepts v0.1.0
+- [ADR-035 complete review](./reviews/305-adr-035-review.md) — Cycle 1 corrects six authority, migration, descriptor, array-shape and runtime wording defects; cycle 2 passes all twelve areas with zero findings and accepts revision 0
+- [D-018/M32 compound-condition promotion readiness](./reviews/304-d018-m32-compound-condition-promotion-readiness.md) — Cycle 1 corrects one Public migration ambiguity; cycle 2 passes all fourteen areas with zero findings and reserves ADR-035 only for flat non-empty all/any composition of existing M30 equality predicates
+- [PLAN-033 final implementation review](./reviews/303-plan-033-final-implementation-review.md) — Cycle 1 identifies parallel-browser server interference; cycle 2 serializes both suites and passes the frozen graph, 78 files/1103 tests, packages/consumers/source, policies/security, 701 boundaries, Chromium 17+14 and all 26 rows with zero findings
+- [PLAN-033 checkpoint 6 review](./reviews/302-plan-033-checkpoint-6-review.md) — Cycle 1 corrects two declaration-evidence defects; cycle 2 passes all ten areas and SPEC-017 row 25 with zero findings
+- [PLAN-033 checkpoint 5 review](./reviews/301-plan-033-checkpoint-5-review.md) — Cycles 1–3 correct selector, status, fixture and formatting defects; cycle 4 passes all twelve areas and SPEC-017 row 24 with zero findings
+- [PLAN-033 checkpoint 4 review](./reviews/300-plan-033-checkpoint-4-review.md) — Cycle 1 corrects four Angular projection/evidence defects; cycle 2 passes all twelve areas and SPEC-017 rows 16 and 22–23 with zero findings
+- [PLAN-033 checkpoint 3 review](./reviews/299-plan-033-checkpoint-3-review.md) — Cycle 1 corrects issue assignment; cycle 2 passes all twelve areas and SPEC-017 rows 17–21 with zero findings
+- [PLAN-033 checkpoint 2 review](./reviews/298-plan-033-checkpoint-2-review.md) — Cycle 1 corrects two descriptor-safety defects; cycle 2 passes all twelve areas and SPEC-017 rows 10–15 with zero findings
+- [PLAN-033 checkpoint 1 review](./reviews/297-plan-033-checkpoint-1-review.md) — Cycle 1 corrects four implementation/evidence defects; cycle 2 passes all twelve areas and SPEC-017 rows 1–9 with zero findings
+- [PLAN-033 complete review](./reviews/296-plan-033-review.md) — Cycle 1 corrects one checkpoint buildability defect; cycle 2 passes all seven areas and exact 26-row ownership with zero findings and approves revision 0
+- [SPEC-017 complete review](./reviews/295-spec-017-review.md) — Cycle 1 corrects six declaration, runtime, target and index defects; cycle 2 passes all nine areas and 26 conformance rows with zero findings and accepts v0.1.0
+- [ADR-005 revision 8 complete review](./reviews/294-adr-005-revision-8-review.md) — Cycle 1 corrects five M10-envelope, catalog, required-enum and condition-policy defects; cycle 2 passes all ten areas with zero findings and accepts revision 8
+- [ADR-034 complete review](./reviews/293-adr-034-review.md) — Cycle 1 corrects five architecture defects; cycle 2 exposes a stale post-acceptance link count; cycle 3 passes all twelve areas with zero findings and accepts revision 0
+- [D-006/M31 string-enum array promotion review](./reviews/292-d006-m31-string-enum-array-promotion-readiness.md) — Cycles 1–2 correct ordering, empty/missing and the ADR-005r8 policy gate; cycle 3 passes all fourteen areas with zero findings and reserves ADR-034 only
+- [PLAN-032 final implementation review](./reviews/291-plan-032-final-implementation-review.md) — Cycle 1 passes the frozen graph, 74 files/1035 unit tests, package/clean/source consumers, policies/security, 671 boundaries, Chromium 16+13, all 24 rows, docs and diff hygiene with zero findings
+- [PLAN-032 checkpoint 6 review](./reviews/290-plan-032-checkpoint-6-review.md) — Cycle 1 corrected four package/source/documentation/hygiene defects; cycle 2 passes all ten areas and SPEC-016 row 24 with zero findings
+- [PLAN-032 checkpoint 5 review](./reviews/289-plan-032-checkpoint-5-review.md) — Cycle 1 corrected three scenario/evidence defects; cycle 2 passes all fourteen areas and SPEC-016 rows 22–23 with zero findings
+- [PLAN-032 checkpoint 4 review](./reviews/288-plan-032-checkpoint-4-review.md) — Cycle 1 corrected four outlet/native/tooling/evidence defects; cycle 2 passes all twelve areas and SPEC-016 row 21 with zero findings
+- [PLAN-032 checkpoint 3 review](./reviews/287-plan-032-checkpoint-3-review.md) — Cycle 1 corrected the nested fixture generator and focused evidence gaps; cycle 2 passes all twelve areas and SPEC-016 rows 15–20 with zero findings
+- [PLAN-032 checkpoint 2 review](./reviews/286-plan-032-checkpoint-2-review.md) — Cycle 1 corrected three validation/mapping/evidence defects; cycle 2 passes all twelve areas and SPEC-016 row 14 with zero findings
+- [PLAN-032 checkpoint 1 review](./reviews/285-plan-032-checkpoint-1-review.md) — Cycle 1 corrected four compiler/evidence defects; cycle 2 passes all thirteen areas and SPEC-016 rows 1–13 with zero findings
+- [PLAN-032 revision 1 complete review](./reviews/284-plan-032-revision-1-review.md) — Cycle 1 passes all twelve plan areas, autonomous execution agreement and exact 24-row ownership with zero findings, approving checkpoints 1–7 in order
+- [SPEC-016 revision 1 complete review](./reviews/283-spec-016-revision-1-review.md) — Cycle 1 resolves C-002 and repeats all seventeen contract areas and 24 rows with zero findings, accepting v0.1.1
+- [PLAN-032 complete review](./reviews/282-plan-032-review.md) — Cycle 1 passes all eleven plan areas and exact 24-row ownership with zero findings, approving checkpoints 1–7 in order
+- [SPEC-016 complete review](./reviews/281-spec-016-review.md) — Cycles 1–2 corrected seven baseline, diagnostic, schema-blocking, buffer and evidence defects; cycle 3 passes all seventeen areas and 24 rows with zero findings and accepts v0.1.0
+- [ADR-033 complete review](./reviews/280-adr-033-review.md) — Cycle 1 corrected schema-blocked diagnostic cascading, premature manual linking and fixed-field enabled ambiguity; cycle 2 passes all twelve areas with zero findings and accepts revision 0
+- [D-018/M30 promotion review](./reviews/279-d018-m30-conditional-field-state-promotion-readiness.md) — Cycle 1 corrected the shared item-snapshot migration boundary; cycle 2 passes all twelve areas with zero findings and reserves ADR-033 for the bounded design
+- [PLAN-031 final implementation review](./reviews/278-plan-031-final-implementation-review.md) — Cycle 1 corrected one formatting finding and stale current-state surfaces; cycle 2 repeats the complete frozen matrix and all 21 SPEC-015 rows with zero findings, completing PLAN-031/M29
+- [PLAN-031 checkpoint 5 review](./reviews/277-plan-031-checkpoint-5-review.md) — Cycle 1 corrected the closed scenario feature/transition/inventory evidence; cycle 2 passes all twelve independent reference areas and row 21 with zero findings
+- [PLAN-031 checkpoint 4 review](./reviews/276-plan-031-checkpoint-4-review.md) — Cycle 1 passes all ten declarations/package/consumer areas and row 20 with zero findings
+- [PLAN-031 checkpoint 3 review](./reviews/275-plan-031-checkpoint-3-review.md) — Cycle 1 corrected container-default classification and diagnostic ordering; cycle 2 passes all twelve schema-graph areas and rows 8–11/17/19 with zero findings
+- [PLAN-031 checkpoint 2 review](./reviews/274-plan-031-checkpoint-2-review.md) — Cycle 1 corrected one test-lint defect; cycle 2 passes all eleven nested/reconstruction areas and rows 12–16/18 with zero findings
+- [PLAN-031 checkpoint 1 review](./reviews/273-plan-031-checkpoint-1-review.md) — Cycle 1 corrected two implementation defects; cycle 2 passes all eleven direct-default areas and rows 1–7 with zero findings
+- [PLAN-031 complete review](./reviews/272-plan-031-review.md) — Cycle 1 corrected one Public-export ownership inconsistency; cycle 2 passes all ten plan areas and exact 21-row coverage with zero findings, approving checkpoints 1–6
+- [SPEC-015 complete review](./reviews/271-spec-015-review.md) — Cycle 1 passes all fourteen contract areas and 21 conformance rows with zero findings; SPEC-015 v0.1.0 is Accepted and authorizes only PLAN-031 preparation/review
+- [ADR-032 complete review](./reviews/270-adr-032-review.md) — Cycle 1 corrected four contract inconsistencies; cycle 2 passes all fourteen areas with zero findings and accepts the bounded D-039/M29 architecture
+- [Post-M28 functional-capability selection](./reviews/269-post-m28-functional-capability-selection.md) — Cycle 1 compares the remaining core, platform, workflow and compatibility candidates with zero findings; Ricard selected bounded D-039 for M29 architecture design on 2026-08-03
+- [PLAN-030 final implementation review](./reviews/268-plan-030-final-implementation-review.md) — Cycle 1 corrected lint and stale current-state documentation; cycle 2 repeats the complete frozen matrix and all 21 SPEC-014 rows with zero findings, completing PLAN-030/M28
+- [PLAN-030 checkpoint 5 review](./reviews/267-plan-030-checkpoint-5-review.md) — Four findings were corrected across cycles 1–2; cycle 3 passes all twelve shared-authoring/consumer areas and SPEC-014 row 21 with zero findings
+- [PLAN-030 checkpoint 4 review](./reviews/266-plan-030-checkpoint-4-review.md) — Cycle 1 passes all ten package/consumer invariance areas and SPEC-014 row 20 with zero findings
+- [PLAN-030 checkpoint 3 review](./reviews/265-plan-030-checkpoint-3-review.md) — Three findings were corrected across cycles 1–2; cycle 3 passes all fifteen core conformance areas and rows 1–19 with zero findings
+- [PLAN-030 checkpoint 2 review](./reviews/264-plan-030-checkpoint-2-review.md) — Four findings were corrected across cycles 1–2; cycle 3 passes all thirteen reduction/provenance areas with zero findings
+- [PLAN-030 checkpoint 1 review](./reviews/263-plan-030-checkpoint-1-review.md) — Four implementation findings were corrected across cycles 1–3; cycle 4 passes all eleven foundation areas and 587 core tests with zero findings
+- [PLAN-030 complete review](./reviews/262-plan-030-review.md) — One stale root-onboarding finding was corrected; cycle 2 passes all fifteen plan areas with zero findings and approves revision 0
+- [SPEC-014 complete review](./reviews/261-spec-014-review.md) — Twelve findings
+  were corrected across cycles 1–4; cycle 5 passes all fourteen contract,
+  conformance and reference-evidence areas with zero findings. SPEC-014 v0.1.0
+  is Accepted under the authorized zero-finding/no-scope-expansion rule.
+- [ADR-005 revision 7 complete review](./reviews/260-adr-005-revision-7-review.md)
+  — Thirteen findings were corrected across cycles 1–4; cycle 5 passes all
+  eleven normative-policy areas with zero findings and revision 7 is Accepted.
+- [ADR-031 complete review](./reviews/259-adr-031-review.md) — Twelve findings
+  were corrected across cycles 1–4; cycle 5 passes all fourteen areas with zero
+  findings and Ricard formally accepted revision 0 on 2026-08-03.
+- [Post-M27 functional-capability selection](./reviews/258-post-m27-functional-capability-selection.md)
+  — Four stale M27 summaries were corrected; cycle 2 recommends a bounded
+  static object-`allOf` design question with zero findings. Ricard selected it
+  on 2026-08-03, promoting only M28 architecture design; no Public contract or
+  implementation is active.
+- [PLAN-029 final implementation review](./reviews/257-plan-029-final-implementation-review.md)
+  — Cycle 2 repeats the complete frozen matrix with zero findings and closes
+  PLAN-029/M27 without dependency, release or Public-surface drift.
+- [PLAN-029 checkpoint 1 review](./reviews/249-plan-029-checkpoint-1-review.md)
+  — Cycle 1 halts incomplete Internal work on SPEC-013 diagnostic conflict
+  C-001; no Public export exists.
+- [PLAN-029 complete review](./reviews/248-plan-029-review.md) — Five findings
+  corrected across cycles 1–2; cycle 3 passes all fourteen areas with zero
+  findings and approves checkpoints 1–6 in order.
+- [SPEC-013 complete review](./reviews/247-spec-013-review.md) — Five findings
+  corrected across cycles 1–2; cycle 3 passes all twelve areas with zero
+  findings and supports acceptance of the bounded M27 contract.
+- [ADR-030 complete review](./reviews/246-adr-030-review.md) — Three findings
+  corrected; cycle 2 passes all twelve areas with zero findings and supports
+  formal acceptance of the bounded M27 architecture.
+- [D-038/M27 scope-baseline promotion readiness](./reviews/245-d038-m27-scope-baseline-promotion-readiness.md)
+  — Cycle 1 selects a bounded pure application-owned baseline-confirmation
+  design question; ADR-030 is the next gate and no contract is active.
+- [PLAN-028 final implementation review](./reviews/244-plan-028-final-implementation-review.md)
+  — Cycle 1 corrects lint and stale onboarding/state text; cycle 2 repeats the
+  complete frozen matrix and closes PLAN-028/M26 with zero findings.
+- [PLAN-028 checkpoint 5 review](./reviews/243-plan-028-checkpoint-5-review.md)
+  — Seven implementation/test/documentation findings corrected; cycle 5
+  passes fourteen shared/parity areas, 52+27+60 tests, 593 boundaries and both
+  complete Chromium suites with zero findings.
+- [PLAN-028 checkpoint 4 review](./reviews/242-plan-028-checkpoint-4-review.md)
+  — Two test/environment findings corrected or isolated; cycle 2 passes all
+  ten Angular adapter areas and 131 tests with zero code findings.
+- [PLAN-028 checkpoint 3 review](./reviews/241-plan-028-checkpoint-3-review.md)
+  — Five observable/state findings corrected; cycle 2 passes all fifteen
+  areas and 516 core tests with zero findings.
+- [PLAN-028 checkpoint 2 review](./reviews/240-plan-028-checkpoint-2-review.md)
+  — Two hostile-lifecycle findings corrected; cycle 2 passes twelve areas and
+  490 core tests with zero findings.
+- [PLAN-028 checkpoint 1 review](./reviews/239-plan-028-checkpoint-1-review.md)
+  — One declaration finding corrected; cycle 2 passes all nine areas and 477
+  core tests with zero findings.
+- [SPEC-012 complete review](./reviews/237-spec-012-review.md) — Four findings
+  corrected; cycle 2 passes all eighteen areas before formal acceptance.
+- [ADR-029 complete review](./reviews/236-adr-029-review.md) — Four findings
+  corrected; cycle 2 passes all fourteen areas and accepts the bounded M26
+  async-validation architecture without starting implementation.
+- [D-003/M26 async-validation promotion readiness](./reviews/235-d003-m26-async-validation-promotion-readiness.md)
+  — Cycle 1 selects a bounded application-supplied async-validation design
+  question; Accepted ADR-029/SPEC-012 and completed PLAN-028 now deliver that
+  bounded M26 slice.
+- [PLAN-027 final implementation review](./reviews/234-plan-027-final-implementation-review.md)
+  — Cycle 3 repeats the complete frozen, workspace, package/source,
+  policy/security, boundary and Chromium matrix with zero findings and
+  completes PLAN-027/M25 without a release.
+- [PLAN-027 checkpoint 5 reference review](./reviews/233-plan-027-checkpoint-5-reference-review.md)
+  — Three findings corrected; cycle 4 verifies the shared fixed-values scenario
+  and both target-owned Chromium projections with zero findings.
+- [PLAN-027 checkpoint 4 Standard review](./reviews/232-plan-027-checkpoint-4-standard-review.md)
+  — Cycles 1–2 correct a stylesheet-harness assertion and visibility API use;
+  cycle 3 verifies the independent fixed projection, bounded localization and
+  zero intentions with zero findings.
+- [PLAN-027 checkpoint 3 Angular review](./reviews/231-plan-027-checkpoint-3-angular-review.md)
+  — Cycles 1–2 add explicit text-order evidence and recalibrate the bundle
+  error budget; cycle 3 verifies the Public fixed renderer and zero-intention
+  behavior with zero findings.
+- [PLAN-027 checkpoint 2 validator review](./reviews/230-plan-027-checkpoint-2-validator-review.md)
+  — Cycle 1 verifies ordinary Ajv primitive `const` assertion, immutable issue
+  mapping, cache reuse, formats/references and zero production drift with zero
+  findings.
+- [Standard reference visual parity review](./reviews/229-standard-reference-visual-parity-review.md)
+  — Cycle 1 corrects dark JSON syntax contrast; cycle 2 verifies four
+  first-level disclosures and dark JSON/code selection with zero findings.
+- [Angular scenario controls review](./reviews/228-angular-scenario-controls-review.md)
+  — Cycle 1 rebuilds a stale internal scenario artifact; cycle 2 verifies the
+  labelled Role sentinel and persistent advanced-tab visual state with zero
+  findings.
+- [Angular dark editor selection review](./reviews/227-angular-dark-editor-selection-review.md)
+  — Cycle 1 corrects a brittle CSS regression assertion; cycle 2 verifies dark
+  JSON and code selection contrast with zero findings.
+- [Angular Schemas disclosure review](./reviews/226-angular-schemas-disclosure-review.md)
+  — Cycle 1 verifies default-open and independent collapsible behavior for the
+  promoted first-level Schemas region, with zero findings.
+- [Angular reference workspace alignment review](./reviews/225-angular-reference-workspace-alignment-review.md)
+  — Cycle 1 verifies that Interactive consumer and Schemas are independent
+  sibling regions matching the Standard composition, with zero findings.
+- [Angular reference disclosures UX review](./reviews/224-angular-reference-disclosures-ux-review.md)
+  — Cycle 1 verifies vertical tab overflow removal and default-open,
+  accessible collapsible behavior for all three primary groups with zero
+  findings.
+- [Angular reference tabs UX review](./reviews/223-angular-reference-tabs-ux-review.md)
+  — Cycle 1 verifies the joined tab/panel hierarchy, Schema control placement,
+  light/dark presentation and unchanged accessible interaction with zero
+  findings.
+- [PLAN-027 checkpoint 1 core review](./reviews/222-plan-027-checkpoint-1-core-review.md)
+  — Cycles 1–4 correct a stale fixture, defensive traversal, review formatting
+  and two explicit conformance mappings; cycle 5 verifies the complete core
+  checkpoint with zero findings.
+- [PLAN-027 complete review](./reviews/221-plan-027-review.md) — Six findings
+  were corrected; cycle 6 passes all sixteen areas and accepted-state
+  reconciliation with zero findings and
+  approves only checkpoints 1–6.
+- [SPEC-011 complete review](./reviews/220-spec-011-review.md) — Eight findings
+  were corrected; cycle 4 repeats all seventeen areas and accepted-state
+  reconciliation with zero findings.
+- [D-036/M25 primitive const promotion readiness](./reviews/218-d036-m25-const-promotion-readiness.md)
+  — Cycle 1 promotes the bounded primitive slice after Ricard accepts fixed
+  presentation and the closed `const`/string-`enum` coherence rule.
+- [ADR-028 complete review](./reviews/219-adr-028-review.md) — Cycle 2 accepts
+  ADR-028 revision 0 with ADR-005 revision 6 and ADR-022 revision 3 after all
+  fourteen areas pass with zero findings.
+- [PLAN-026 checkpoint 4 reference review](./reviews/216-plan-026-checkpoint-4-reference-review.md)
+  — Cycle 5 repeats shared catalog, shell unit/build/boundary and both complete
+  Chromium suites with zero findings.
+- [PLAN-026 checkpoint 3 target review](./reviews/215-plan-026-checkpoint-3-target-review.md)
+  — Cycle 1 verifies independent Angular/Standard native projection with zero
+  findings.
+- [PLAN-026 checkpoint 2 validator review](./reviews/214-plan-026-checkpoint-2-validator-review.md)
+  — Cycle 3 verifies the attributed ESM subset, pinned conformance oracle and
+  browser bundles with zero findings.
+- [PLAN-026 checkpoint 1 core review](./reviews/213-plan-026-checkpoint-1-core-review.md)
+  — Cycle 1 verifies the Public neutral contract and compiler with zero
+  findings.
+- [PLAN-025 checkpoint 16 final review](./reviews/208-plan-025-checkpoint-16-final-review.md)
+  — Cycle 1 corrects four final reproducibility, verifier, audit and historical
+  policy findings; cycles 2–3 correct final documentation and cycle 4 repeats
+  the complete M23 matrix with zero findings and completes PLAN-025/M23.
+- [PLAN-025 checkpoint 15 pilot token-policy review](./reviews/207-plan-025-checkpoint-15-pilot-token-policy-review.md)
+  — Cycle 1 verifies all three strict package policies, exact stage-only trust,
+  public access, zero tokens and unchanged aliases with zero findings.
+- [PLAN-025 checkpoint 14 core-latest transition review](./reviews/203-plan-025-checkpoint-14-transition-review.md)
+  — Cycles 1–2 correct four stale onboarding/review/current-state claims; cycle
+  3 repeats the exact-byte, coordinated-alias, signature/attestation and eight
+  consumer-invocation review with zero findings.
+- [PLAN-025 checkpoint 13 base-latest transition review](./reviews/202-plan-025-checkpoint-13-transition-review.md)
+  — Cycles 1–2 correct two stale release/current-state claims; cycle 3 repeats
+  the exact base Angular `latest`, unchanged-alias and mixed-window review with
+  zero findings.
+- [PLAN-025 checkpoint 12 pilot-latest transition review](./reviews/201-plan-025-checkpoint-12-transition-review.md)
+  — Cycles 1–2 correct five stale documentation/policy and current-state
+  claims; cycle 3 reconciles the already-arrived authorized target without
+  repeating the mutation, verifies exact pilot `latest` bytes and preserves
+  unchanged core/base aliases with zero findings.
+- [PLAN-025 checkpoint 12 pilot-latest pre-transition review](./reviews/200-plan-025-checkpoint-12-pre-transition-review.md)
+  — Cycle 1 passes identity, exact bytes, signatures/provenance, aliases,
+  package contract, applicable consumers, recovery and external-boundary areas
+  with zero findings; the pilot alias mutation remains separately gated.
+- [PLAN-025 checkpoint 11 pilot approval review](./reviews/199-plan-025-checkpoint-11-pilot-approval-review.md)
+  — Cycle 1 corrects explicit-release invocation and transitive strict-peer
+  drift in the ephemeral consumer harness; cycle 2 verifies exact pilot bytes,
+  packed contract, signature, provenance and all exact/`next` native/pilot
+  consumers with zero findings.
+- [PLAN-025 checkpoint 10 base approval review](./reviews/198-plan-025-checkpoint-10-base-approval-review.md)
+  — Cycle 1 verifies exact live base bytes, packed peers, signature, provenance,
+  repository, source, channels and exact/`next` native consumers with zero
+  findings; the pilot remains a separately gated stage.
+- [PLAN-025 checkpoint 9 core approval review](./reviews/197-plan-025-checkpoint-9-core-approval-review.md)
+  — Cycle 1 corrects stale pre-publication documentation policy; cycle 2
+  verifies exact live core bytes, signature, provenance, repository, source,
+  channels and exact/`next` consumers with zero findings.
+- [PLAN-025 checkpoint 8 replacement staged-byte review](./reviews/196-plan-025-checkpoint-8-replacement-staged-byte-review.md)
+  — Cycle 1 verifies the exact run, three downloaded replacement stages,
+  selected-byte identity, source, licenses, security and unchanged live
+  registry with zero findings; review 197 subsequently completes core approval.
+- [PLAN-025 checkpoint 8 replacement pre-dispatch review](./reviews/195-plan-025-checkpoint-8-replacement-pre-dispatch-review.md)
+  — Cycle 2 reobserves exact protected source, workflow, environment, three
+  stage-only trust relations, reproduced candidates and empty registry after
+  obsolete-stage rejection; the replacement dispatch remains separately gated.
 - [R189-F01 protected-main reselection](./reviews/194-r189-f01-protected-main-reselection-review.md)
   — Cycle 1 corrects the isolated browser setup; cycle 2 corrects a broad
   stale-action guard match; cycle 3 verifies protected
@@ -81,8 +453,9 @@
   complete local correction review with zero findings;
   protected delivery and all stage mutations remain separately gated.
 - [PLAN-025 checkpoint 8 staged-byte review](./reviews/189-plan-025-checkpoint-8-staged-byte-review.md)
-  — Cycle 1 blocks on macOS/Linux gzip byte drift; three stages remain
-  unapproved and unrejected.
+  — Cycle 1 blocked on macOS/Linux gzip byte drift; its three stages were later
+  rejected separately after deterministic correction and protected-main
+  reselection.
 - [PLAN-025 checkpoint 8 pre-dispatch review](./reviews/188-plan-025-checkpoint-8-pre-dispatch-review.md)
   — Cycle 2 passes protected source, workflow, environment, trust, candidate
   and empty-registry verification with zero findings; dispatch remains gated.
@@ -629,14 +1002,38 @@
 ## Architecture Decision Records
 
 - [ADR index](./adrs/000-index.md)
+- [ADR-037: Controlled linear declarative wizard and neutral step progress](./adrs/037-controlled-linear-declarative-wizard.md)
+  — Accepted revision 0 after review 328 cycle 5; SPEC-020 v0.1.0 is Accepted
+  and completed PLAN-036 revision 0 implements bounded M34 after final review
+  336 cycle 2.
+- [ADR-036: Controlled discriminated nested-object alternatives](./adrs/036-controlled-discriminated-object-alternatives.md)
+  — Accepted revision 1 with coordinated ADR-005 revision 11; Accepted
+  SPEC-019 and completed PLAN-035 implement the bounded M33 contract after
+  final review 326 cycle 3 passed with zero findings.
+- [ADR-035: Flat compound conditions for controlled primitive-field state](./adrs/035-flat-compound-field-conditions.md)
+  — Accepted revision 0 after review 305 cycle 2; Accepted SPEC-018 and
+  completed PLAN-034 implement its bounded M32 decision after final review 313
+  cycle 2.
+- [ADR-034: Controlled homogeneous string-enum array field](./adrs/034-controlled-homogeneous-string-enum-array-field.md)
+  — Accepted revision 0 after review 293 cycle 3; accepted SPEC-017 and
+  completed PLAN-033 implement its bounded M31 decision after final review 303
+  cycle 2.
+- [ADR-029: Controlled asynchronous validation lifecycle](./adrs/029-validacion-asincrona-controlada.md)
+- [ADR-030: Pure scope-to-baseline confirmation](./adrs/030-confirmacion-parcial-baseline-scope.md)
+  — Accepted revision 0; the pure helper returns an application-owned baseline
+  candidate without mutating runtime state or owning persistence.
+- [ADR-031: Static object composition with `allOf`](./adrs/031-static-object-allof-composition.md)
+  — Accepted revision 0 for bounded D-007/M28 architecture after review 259
+  cycle 5; Accepted ADR-005 revision 7 and SPEC-014 complete its current
+  follow-up gates without activating implementation.
 - [ADR-026: Sanitized public history and secure release automation](./adrs/026-public-repository-and-secure-releases.md)
   — Accepted revision 0 with ADR-018 revision 6; completed PLAN-024 passes its
   corrected final closure after review 177 cycle 3. Future package metadata,
   OIDC/provenance and backup deletion remain separately gated.
 - [ADR-005: JSON Schema dialect and compatibility policy](./adrs/005-politica-dialecto-json-schema.md)
-  — Accepted revision 3; adds only the reviewed D-041 `$defs`/local `$ref`
-  normative contract; SPEC-004 v0.1.1 and completed PLAN-011 implement that
-  narrow slice.
+  — Accepted revision 11 preserves the SPEC-005/SPEC-009 presentation family
+  for M33 after review 320 cycle 2; SPEC-019 v0.1.2 and completed PLAN-035
+  revision 2 govern the implemented bounded slice.
 - [ADR-017: Static neutral presentation groups](./adrs/017-grupos-presentacion-estaticos.md)
   — Accepted revision 0 for D-042 after review 023 cycle 3 passed all eight
   areas with zero findings; SPEC-005 and completed PLAN-012 implement it.
@@ -716,7 +1113,13 @@
 - [PLAN-022: Recursive local presentation layout](./plans/022-recursive-local-presentation-layout.md) — Completed revision 0 after final review 144 cycle 3 repeated the complete frozen matrix and all 27 rows with zero findings
 - [PLAN-023: Coordinated Experimental M20 delivery](./plans/023-coordinated-experimental-0-4-release.md) — Completed revision 0 after final review 164 cycle 3 repeated the complete release matrix and all 27 SPEC-009 rows with zero findings
 - [PLAN-024: Sanitized public repository and secure-release preparation](./plans/024-sanitized-public-repository.md) — Completed revision 0 after review 177 cycle 3 repeated the corrected final closure with zero unresolved findings
-- [PLAN-025: Stage-only trusted publication with provenance](./plans/025-stage-only-trusted-publication.md) — Approved revision 0; checkpoints 1–7 completed after reviews 181–187
+- [PLAN-025: Stage-only trusted publication with provenance](./plans/025-stage-only-trusted-publication.md) — Completed revision 0 after final review 208 cycle 4 repeated the complete M23 matrix with zero findings
+- [PLAN-026: Semantic string formats](./plans/026-semantic-string-formats.md) — Completed revision 0 after final review 217 cycle 4 repeated the complete applicable matrix with zero findings
+- [PLAN-027: Primitive const and fixed presentation](./plans/027-primitive-const-fixed-presentation.md) — Completed revision 1 after final review 234 cycle 3 repeated the complete matrix with zero findings
+- [PLAN-028: Controlled asynchronous validation](./plans/028-controlled-asynchronous-validation.md) — Completed revision 0 after final review 244 cycle 2 repeated the complete matrix with zero findings
+- [PLAN-029: Scope-to-baseline confirmation](./plans/029-scope-baseline-confirmation.md) — Completed revision 1 after final review 257 cycle 2 repeated the complete matrix with zero findings
+- [PLAN-030: Static Object `allOf` Composition](./plans/030-static-object-allof-composition.md) — Completed revision 0 after final review 268 cycle 2 repeated the complete matrix and all 21 SPEC-014 rows with zero findings
+- [PLAN-031: Explicit Schema-Default Candidate](./plans/031-explicit-schema-default-candidate.md) — Completed revision 0 after final review 278 cycle 2 repeated the complete frozen matrix and all 21 SPEC-015 rows with zero findings
 
 Checkpoint reviews: [065](./reviews/065-plan-017-checkpoint-1-review.md),
 [066](./reviews/066-plan-017-checkpoint-2-review.md) and
@@ -734,10 +1137,9 @@ AGPL/commercial licensing and select a sanitized public-history transition.
 The sanitized repository is public and PLAN-024/M22 completed its governance,
 GitHub controls and fail-closed secure-release preparation after review 177.
 M23's stage-only metadata/provenance PATCH design is Accepted after review 179;
-PLAN-025 revision 0 is Approved after review 180 and authorizes local
-checkpoints plus separately gated protected delivery. Checkpoint 8's
-pre-dispatch gate passes after review 188 cycle 2; exact run `30304490264`
-creates three stages, but review 189 blocks them on gzip byte drift.
+PLAN-025 revision 0 and M23 are Completed after review 208 cycle 4 repeats the
+complete exact-byte, provenance, policy, consumer and local matrix with zero
+findings.
 Completed PLAN-013 published and verified core and Angular `0.1.0` without
 promoting Stable APIs.
 

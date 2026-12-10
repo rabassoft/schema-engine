@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type {
+  AsyncSchemaValidator,
+  AsyncValidationState,
   CollectionItemAddress,
   CollectionNodeAddress,
   CollectionPlacement,
@@ -9,6 +11,8 @@ import type {
   CreateControlledFormRuntimeResult,
   DataPath,
   Diagnostic,
+  DiscriminatedObjectFieldDefinition,
+  DiscriminatedObjectRuntimeSnapshot,
   ExternalStateUpdate,
   FieldDefinition,
   FieldTemplate,
@@ -22,7 +26,8 @@ import type {
   ItemRuntimeSnapshot,
   OperationListener,
   NodeRuntimeSnapshot,
-  ObjectFieldDefinition,
+  ObjectAlternativeSelection,
+  ObjectNodeDefinition,
   ObjectPresence,
   ObjectRuntimeSnapshot,
   RuntimeTreeSnapshot,
@@ -32,7 +37,20 @@ import type {
   ValidationIssue,
   ValidationSnapshot,
   ValidationVisibility,
+  WizardActionResult,
+  WizardDefinition,
+  WizardIntention,
+  WizardIntentionListener,
+  WizardRuntimeSnapshot,
+  WizardStepSnapshot,
+  WizardStepProgress,
+  WizardStepValidationSnapshot,
+  WizardStepValidationState,
 } from './contracts.js';
+import {
+  AsyncCancellationController,
+  AsyncGenerationCounter,
+} from './internal/async-validation.js';
 import { diagnostic } from './internal/diagnostics.js';
 import {
   type NestedDefinitionDefect,
@@ -58,8 +76,53 @@ import {
   readOwnDataMember,
 } from './internal/path.js';
 import { actualType, describeActualValue } from './internal/value.js';
+import {
+  detachDenseStringArray,
+  inspectDenseStringArray,
+  orderedDenseStringArraysEqual,
+} from './internal/string-enum-array.js';
 
 const EMPTY: readonly [] = Object.freeze([]);
+
+interface AsyncGenerationRecord {
+  readonly generation: number;
+  readonly cancellation: AsyncCancellationController;
+  completed: boolean;
+}
+
+interface RuntimeFieldConditionState {
+  readonly visible: boolean;
+  readonly enabled: boolean;
+}
+
+interface ObjectAlternativeOwner {
+  readonly owner: DiscriminatedObjectFieldDefinition;
+  readonly alternativeIndex: number;
+}
+
+interface DetachedRuntimeFieldConditionPredicate {
+  readonly kind: 'predicate';
+  readonly sourcePath: readonly string[];
+  readonly equals: string | number | boolean | null;
+}
+
+interface DetachedRuntimeFieldConditionGroup {
+  readonly kind: 'group';
+  readonly operator: 'all' | 'any';
+  readonly conditions: readonly DetachedRuntimeFieldConditionPredicate[];
+}
+
+type DetachedRuntimeFieldCondition =
+  DetachedRuntimeFieldConditionPredicate | DetachedRuntimeFieldConditionGroup;
+
+interface DetachedRuntimeFieldConditions {
+  readonly visibleWhen?: DetachedRuntimeFieldCondition;
+  readonly enabledWhen?: DetachedRuntimeFieldCondition;
+}
+
+function blockedAsyncValidation(): AsyncValidationState {
+  return Object.freeze({ status: 'blocked', reason: 'sync-invalid' });
+}
 
 export function createControlledFormRuntime<TData extends object>(
   options: ControlledFormRuntimeOptions<TData>,
@@ -74,7 +137,11 @@ export function createControlledFormRuntime<TData extends object>(
     checked.options.definition.nodes,
   );
   if (!validation.success) return failedCreation(validation.diagnostics);
-  const runtime = new ControlledRuntime(checked.options, validation);
+  const runtime = new ControlledRuntime(
+    checked.options,
+    checked.conditions,
+    validation,
+  );
   return Object.freeze({
     success: true,
     runtime,
@@ -95,13 +162,18 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
   private locale: string;
   private visibility: ValidationVisibility;
   private validationValid: boolean;
+  private syncIssues: readonly ValidationIssue[];
+  private asyncIssues: readonly ValidationIssue[] = EMPTY;
   private issues: readonly ValidationIssue[];
   private snapshot: FormRuntimeSnapshot<TData>;
   private readonly touched = new Set<string>();
   private focused: string | undefined;
   private readonly forcedScopes = new Map<string, ReadonlySet<string>>();
+  private readonly wizardForcedKeys = new Set<string>();
   private readonly snapshotListeners = new Set<SnapshotListener<TData>>();
   private readonly operationListeners = new Set<OperationListener>();
+  private readonly wizardIntentionListeners =
+    new Set<WizardIntentionListener>();
   private readonly nodeByKey: ReadonlyMap<string, FormNodeDefinition>;
   private readonly fieldByKey: ReadonlyMap<string, FieldDefinition>;
   private readonly descendantNodeKeys: ReadonlyMap<string, ReadonlySet<string>>;
@@ -109,27 +181,84 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     string,
     ReadonlySet<string>
   >;
+  private readonly alternativeOwners: ReadonlyMap<
+    string,
+    ObjectAlternativeOwner
+  >;
+  private readonly conditions: ReadonlyMap<
+    string,
+    DetachedRuntimeFieldConditions
+  >;
+  private conditionState: ReadonlyMap<string, RuntimeFieldConditionState>;
   private snapshotByKey = new Map<string, RuntimeTreeSnapshot>();
   private snapshotByPath = new Map<string, RuntimeTreeSnapshot>();
+  private readonly asyncValidator: AsyncSchemaValidator | undefined;
+  private readonly asyncGenerations = new AsyncGenerationCounter();
+  private asyncValidation: AsyncValidationState | undefined;
+  private activeAsync: AsyncGenerationRecord | undefined;
   private nextOperationId = 1;
+  private readonly wizard: WizardDefinition | undefined;
+  private wizardStepIndex = 0;
+  private readonly wizardVisited: boolean[];
+  private readonly wizardAttempted: boolean[];
+  private readonly wizardPassed: boolean[];
+  private wizardPending:
+    | Extract<WizardIntention, { readonly kind: 'previous' | 'next' }>
+    | undefined;
+  private nextWizardRequestId = 1;
+  private wizardCompletionAttempted = false;
+  private wizardShowGlobalIssues = false;
   private disposed = false;
 
   constructor(
     private readonly options: ControlledFormRuntimeOptions<TData>,
+    conditions: ReadonlyMap<string, DetachedRuntimeFieldConditions>,
     validation: ValidValidation,
   ) {
+    const rootPresentation = options.definition.presentation[0];
+    this.wizard =
+      options.definition.presentation.length === 1 &&
+      rootPresentation?.kind === 'wizard'
+        ? rootPresentation
+        : undefined;
+    this.wizardVisited =
+      this.wizard?.steps.map((_, index) => index === 0) ?? [];
+    this.wizardAttempted = this.wizard?.steps.map(() => false) ?? [];
+    this.wizardPassed = this.wizard?.steps.map(() => false) ?? [];
     const indexes = buildDefinitionIndexes(options.definition.nodes);
     this.nodeByKey = indexes.nodes;
     this.fieldByKey = indexes.fields;
     this.descendantNodeKeys = indexes.descendantNodes;
     this.descendantFieldKeys = indexes.descendantFields;
+    this.alternativeOwners = indexes.alternativeOwners;
+    this.conditions = conditions;
     this.value = options.value;
     this.baseline = options.baselineValue;
     this.locale = options.locale;
     this.visibility = options.validationVisibility ?? 'touched';
     this.validationValid = validation.valid;
+    this.syncIssues = validation.issues;
     this.issues = validation.issues;
+    this.conditionState = evaluateRuntimeFieldConditions(
+      this.conditions,
+      this.value,
+    );
+    const asyncValidator = read(options, 'asyncValidator');
+    this.asyncValidator =
+      asyncValidator.kind === 'value'
+        ? (asyncValidator.value as AsyncSchemaValidator | undefined)
+        : undefined;
+    const initialAsync =
+      this.asyncValidator === undefined
+        ? undefined
+        : validation.valid
+          ? this.prepareAsyncStart()
+          : undefined;
+    if (this.asyncValidator !== undefined && !validation.valid) {
+      this.asyncValidation = blockedAsyncValidation();
+    }
     this.snapshot = this.buildSnapshot();
+    if (initialAsync !== undefined) this.invokeAsync(initialAsync);
   }
 
   getSnapshot(): FormRuntimeSnapshot<TData> {
@@ -182,6 +311,12 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     return this.addListener(listener, 'operation');
   }
 
+  subscribeWizardIntentions(
+    listener: WizardIntentionListener,
+  ): SubscribeResult {
+    return this.addListener(listener, 'wizard-intention');
+  }
+
   updateExternalState(update: ExternalStateUpdate<TData>): RuntimeActionResult {
     const disposed = this.disposedResult('updateExternalState');
     if (disposed) return disposed;
@@ -189,8 +324,8 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       return actionFailure([
         invalidExternal('update', 'non-null object', update),
       ]);
-    const keys = ['value', 'baselineValue', 'locale'].filter((key) =>
-      Object.hasOwn(update, key),
+    const keys = ['value', 'baselineValue', 'locale', 'wizardSelection'].filter(
+      (key) => Object.hasOwn(update, key),
     );
     if (keys.length === 0)
       return actionFailure([
@@ -199,6 +334,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     const valueEntry = read(update, 'value');
     const baselineEntry = read(update, 'baselineValue');
     const localeEntry = read(update, 'locale');
+    const wizardSelectionEntry = read(update, 'wizardSelection');
     if (valueEntry.kind === 'accessor')
       return actionFailure([
         invalidExternal(
@@ -226,6 +362,94 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
           'accessor-member',
         ),
       ]);
+    if (wizardSelectionEntry.kind === 'accessor')
+      return actionFailure(
+        invalidWizardState('wizardSelection', 'accessor-member').diagnostics,
+      );
+    let confirmedTargetIndex: number | undefined;
+    if (wizardSelectionEntry.kind === 'value') {
+      if (this.wizard === undefined)
+        return actionFailure(
+          invalidWizardState('wizardSelection', 'not-applicable').diagnostics,
+        );
+      if (!isRecord(wizardSelectionEntry.value))
+        return actionFailure(
+          invalidWizardState('wizardSelection', 'invalid-value').diagnostics,
+        );
+      const request = read(wizardSelectionEntry.value, 'requestId');
+      const selected = read(wizardSelectionEntry.value, 'selectedStepId');
+      if (request.kind === 'missing')
+        return actionFailure(
+          invalidWizardState('requestId', 'missing-member').diagnostics,
+        );
+      if (request.kind === 'accessor')
+        return actionFailure(
+          invalidWizardState('requestId', 'accessor-member').diagnostics,
+        );
+      if (
+        !Number.isSafeInteger(request.value) ||
+        typeof request.value !== 'number' ||
+        request.value <= 0
+      )
+        return actionFailure(
+          invalidWizardState('requestId', 'invalid-value').diagnostics,
+        );
+      if (selected.kind === 'missing')
+        return actionFailure(
+          invalidWizardState('selectedStepId', 'missing-member').diagnostics,
+        );
+      if (selected.kind === 'accessor')
+        return actionFailure(
+          invalidWizardState('selectedStepId', 'accessor-member').diagnostics,
+        );
+      if (typeof selected.value !== 'string')
+        return actionFailure(
+          invalidWizardState('selectedStepId', 'invalid-value').diagnostics,
+        );
+      if (
+        !hasExactOwnMembers(wizardSelectionEntry.value, [
+          'requestId',
+          'selectedStepId',
+        ])
+      )
+        return actionFailure(
+          invalidWizardState('wizardSelection', 'invalid-value').diagnostics,
+        );
+      const pending = this.wizardPending;
+      if (pending === undefined)
+        return runtimeFromWizardFailure(
+          staleWizardIntention(
+            'confirm',
+            'no-pending-intention',
+            request.value,
+          ),
+        );
+      if (pending.requestId !== request.value)
+        return runtimeFromWizardFailure(
+          staleWizardIntention('confirm', 'request-mismatch', request.value),
+        );
+      if (pending.toStepId !== selected.value)
+        return runtimeFromWizardFailure(
+          staleWizardIntention(
+            'confirm',
+            'target-mismatch',
+            request.value,
+            selected.value,
+          ),
+        );
+      confirmedTargetIndex = this.wizard?.steps.findIndex(
+        ({ id }) => id === selected.value,
+      );
+      if (confirmedTargetIndex === undefined || confirmedTargetIndex < 0)
+        return runtimeFromWizardFailure(
+          staleWizardIntention(
+            'confirm',
+            'target-mismatch',
+            request.value,
+            selected.value,
+          ),
+        );
+    }
     const nextValue =
       valueEntry.kind === 'value' ? valueEntry.value : this.value;
     const nextBaseline =
@@ -252,15 +476,19 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         invalidExternal('locale', 'non-empty string', nextLocale),
       ]);
     const valueChanged = nextValue !== this.value;
+    const wizardChanged =
+      confirmedTargetIndex !== undefined ||
+      (valueChanged && this.wizardPending?.kind === 'next');
     const changed =
       valueChanged ||
       nextBaseline !== this.baseline ||
-      nextLocale !== this.locale;
+      nextLocale !== this.locale ||
+      wizardChanged;
     if (!changed) return actionSuccess(false, false);
     let validation: ValidValidation = {
       success: true,
       valid: this.validationValid,
-      issues: this.issues,
+      issues: this.syncIssues,
       diagnostics: EMPTY,
     };
     if (valueChanged) {
@@ -278,7 +506,35 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     this.baseline = nextBaseline as Readonly<TData>;
     this.locale = nextLocale;
     this.validationValid = validation.valid;
-    this.issues = validation.issues;
+    if (confirmedTargetIndex !== undefined) {
+      const pending = this.wizardPending;
+      if (pending?.kind === 'next')
+        this.wizardPassed[this.wizardStepIndex] = true;
+      this.clearWizardStepFocus(this.wizardStepIndex);
+      this.wizardStepIndex = confirmedTargetIndex;
+      this.wizardVisited[confirmedTargetIndex] = true;
+      this.wizardPending = undefined;
+    } else if (valueChanged && this.wizardPending?.kind === 'next') {
+      this.wizardPending = undefined;
+    }
+    if (valueChanged) {
+      this.conditionState = evaluateRuntimeFieldConditions(
+        this.conditions,
+        this.value,
+      );
+      this.syncIssues = validation.issues;
+      this.asyncIssues = EMPTY;
+      this.issues = this.syncIssues;
+    }
+    let asyncStart: AsyncGenerationRecord | undefined;
+    if (valueChanged && this.asyncValidator !== undefined) {
+      if (validation.valid) {
+        asyncStart = this.prepareAsyncStart();
+      } else {
+        this.cancelActiveAsync();
+        this.asyncValidation = blockedAsyncValidation();
+      }
+    }
     if (valueChanged && this.focused !== undefined) {
       const focusedField = this.fieldByKey.get(this.focused);
       const presence =
@@ -286,8 +542,9 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
           ? undefined
           : resolveFieldPresence(this.value, focusedField.path);
       if (
-        presence?.kind === 'blocked' &&
-        presence.reason === 'incompatible-ancestor'
+        (presence?.kind === 'blocked' &&
+          presence.reason === 'incompatible-ancestor') ||
+        !runtimeFieldIsActive(this.conditionState.get(focusedField?.key ?? ''))
       ) {
         this.focused = undefined;
       }
@@ -297,7 +554,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     let interactionChanged = false;
     if (valueChanged) {
       for (const key of [...this.touched]) {
-        if (!this.snapshotByKey.has(key)) {
+        if (!this.snapshotByKey.has(key) && !this.alternativeOwners.has(key)) {
           this.touched.delete(key);
           interactionChanged = true;
         }
@@ -310,6 +567,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     if (interactionChanged) {
       this.snapshot = this.buildSnapshot(previousSnapshot);
     }
+    if (asyncStart !== undefined) this.invokeAsync(asyncStart);
     return actionSuccess(true, false, [
       ...collectionStateDiagnostics(
         nextValue as object,
@@ -406,9 +664,15 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
   getValidationSnapshot(scope?: FormScope): ValidationSnapshot {
     if (scope === undefined) {
       return Object.freeze({
-        valid: this.validationValid,
+        valid:
+          this.asyncValidation === undefined
+            ? this.validationValid
+            : this.snapshot.valid,
         issues: this.issues,
         diagnostics: EMPTY,
+        ...(this.asyncValidation === undefined
+          ? {}
+          : { asyncValidation: this.asyncValidation }),
       });
     }
     const parsed = this.parseScope(scope);
@@ -417,12 +681,20 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         valid: false,
         issues: EMPTY,
         diagnostics: parsed.diagnostics,
+        ...(this.asyncValidation === undefined
+          ? {}
+          : { asyncValidation: this.asyncValidation }),
       });
     const issues = this.issues.filter(
       (issue) =>
         (issue.path.length === 0 && parsed.includeGlobal) ||
         (() => {
-          const key = assignedIssueKey(issue.path, this.nodeByKey);
+          const key = effectiveAssignedIssueKey(
+            issue.path,
+            this.nodeByKey,
+            this.alternativeOwners,
+            this.value,
+          );
           const runtimeKey = assignedRuntimeIssueKey(
             issue.path,
             this.snapshotByPath,
@@ -434,9 +706,15 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         })(),
     );
     return Object.freeze({
-      valid: issues.length === 0,
+      valid:
+        this.asyncValidation === undefined
+          ? issues.length === 0
+          : this.asyncValidation.status === 'settled' && issues.length === 0,
       issues: Object.freeze(issues),
       diagnostics: parsed.diagnostics,
+      ...(this.asyncValidation === undefined
+        ? {}
+        : { asyncValidation: this.asyncValidation }),
     });
   }
 
@@ -470,18 +748,215 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     return this.commitInteraction(this.forcedScopes.delete(scopeId));
   }
 
+  retryAsyncValidation(): RuntimeActionResult {
+    const disposed = this.disposedResult('retryAsyncValidation');
+    if (disposed) return disposed;
+    if (this.asyncValidator === undefined)
+      return asyncRetryUnavailable('not-configured');
+    if (!this.validationValid) return asyncRetryUnavailable('sync-invalid');
+    if (this.asyncGenerations.exhausted())
+      return asyncRetryUnavailable('generation-exhausted');
+    if (this.wizardPending?.kind === 'next') this.wizardPending = undefined;
+    const record = this.prepareAsyncStart();
+    if (record === undefined)
+      return asyncRetryUnavailable('generation-exhausted');
+    this.snapshot = this.buildSnapshot(this.snapshot);
+    this.invokeAsync(record);
+    this.notifySnapshots();
+    return actionSuccess(true, false);
+  }
+
+  requestWizardPrevious(): WizardActionResult {
+    return this.requestWizardNavigation('previous');
+  }
+
+  requestWizardNext(): WizardActionResult {
+    return this.requestWizardNavigation('next');
+  }
+
+  requestWizardComplete(): WizardActionResult {
+    const wizard = this.wizard;
+    if (this.disposed) return wizardDisposed('requestWizardComplete');
+    if (wizard === undefined) return wizardActionUnavailable('complete');
+    if (this.wizardPending !== undefined)
+      return wizardActionUnavailable('complete', 'intention-pending');
+    if (this.wizardStepIndex !== wizard.steps.length - 1)
+      return wizardActionUnavailable('complete', 'not-last-step');
+    const step = wizard.steps[this.wizardStepIndex];
+    if (step === undefined)
+      return wizardActionUnavailable('complete', 'step-unresolved');
+    const validation = this.getValidationSnapshot(wizard.completionScope);
+    const blocked =
+      !validation.valid ||
+      (this.asyncValidation?.status === 'settled' &&
+        !this.asyncValidation.valid);
+    if (!blocked && !Number.isSafeInteger(this.nextWizardRequestId))
+      return wizardRequestExhausted('complete');
+    this.wizardCompletionAttempted = true;
+    this.wizardAttempted[this.wizardStepIndex] = true;
+    if (blocked) {
+      this.wizardAttempted.fill(true);
+      this.wizardShowGlobalIssues = true;
+      this.forceWizardScope(wizard.completionScope);
+      const previous = this.snapshot;
+      this.snapshot = this.buildSnapshot(previous);
+      const changed = this.snapshot !== previous;
+      return wizardActionSuccess(
+        changed,
+        false,
+        changed ? this.notifySnapshots() : EMPTY,
+      );
+    }
+    this.wizardPassed[this.wizardStepIndex] = true;
+    const intention: WizardIntention = Object.freeze({
+      kind: 'complete',
+      requestId: this.nextWizardRequestId,
+      wizardKey: wizard.key,
+      stepId: step.id,
+    });
+    this.nextWizardRequestId += 1;
+    const previous = this.snapshot;
+    this.snapshot = this.buildSnapshot(previous);
+    const snapshotChanged = this.snapshot !== previous;
+    const diagnostics = [
+      ...(snapshotChanged ? this.notifySnapshots() : EMPTY),
+      ...this.notifyWizardIntentions(intention),
+    ];
+    return wizardActionSuccess(snapshotChanged, true, diagnostics);
+  }
+
+  rejectWizardIntention(requestId: number): WizardActionResult {
+    if (this.disposed) return wizardDisposed('rejectWizardIntention');
+    const pending = this.wizardPending;
+    if (pending === undefined)
+      return staleWizardIntention('reject', 'no-pending-intention', requestId);
+    if (!Number.isSafeInteger(requestId) || requestId !== pending.requestId)
+      return staleWizardIntention('reject', 'request-mismatch', requestId);
+    this.wizardPending = undefined;
+    this.snapshot = this.buildSnapshot(this.snapshot);
+    return wizardActionSuccess(true, false, this.notifySnapshots());
+  }
+
+  private requestWizardNavigation(
+    action: 'previous' | 'next',
+  ): WizardActionResult {
+    if (this.disposed)
+      return wizardDisposed(
+        action === 'previous' ? 'requestWizardPrevious' : 'requestWizardNext',
+      );
+    const wizard = this.wizard;
+    if (wizard === undefined) return wizardActionUnavailable(action);
+    if (this.wizardPending !== undefined)
+      return wizardActionUnavailable(action, 'intention-pending');
+    if (action === 'previous' && this.wizardStepIndex === 0)
+      return wizardActionUnavailable(action, 'at-first-step');
+    if (action === 'next' && this.wizardStepIndex === wizard.steps.length - 1)
+      return wizardActionUnavailable(action, 'at-last-step');
+    const from = wizard.steps[this.wizardStepIndex];
+    const targetIndex = this.wizardStepIndex + (action === 'previous' ? -1 : 1);
+    const to = wizard.steps[targetIndex];
+    if (from === undefined || to === undefined)
+      return wizardActionUnavailable(action, 'step-unresolved');
+    if (action === 'next') {
+      const synchronousValid =
+        this.scopedIssues(from.scope, this.syncIssues).length === 0;
+      const composed = this.getValidationSnapshot(from.scope);
+      const gateValid =
+        synchronousValid &&
+        (this.asyncValidation === undefined ||
+          this.asyncValidation.status === 'blocked' ||
+          (this.asyncValidation.status === 'settled' && composed.valid));
+      if (!gateValid) {
+        this.wizardAttempted[this.wizardStepIndex] = true;
+        this.forceWizardScope(from.scope);
+        const previous = this.snapshot;
+        this.snapshot = this.buildSnapshot(previous);
+        const changed = this.snapshot !== previous;
+        return wizardActionSuccess(
+          changed,
+          false,
+          changed ? this.notifySnapshots() : EMPTY,
+        );
+      }
+    }
+    if (!Number.isSafeInteger(this.nextWizardRequestId))
+      return wizardRequestExhausted(action);
+    if (action === 'next') this.wizardAttempted[this.wizardStepIndex] = true;
+    const intention = Object.freeze({
+      kind: action,
+      requestId: this.nextWizardRequestId,
+      wizardKey: wizard.key,
+      fromStepId: from.id,
+      toStepId: to.id,
+    });
+    this.nextWizardRequestId += 1;
+    this.wizardPending = intention;
+    this.snapshot = this.buildSnapshot(this.snapshot);
+    return wizardActionSuccess(true, true, [
+      ...this.notifySnapshots(),
+      ...this.notifyWizardIntentions(intention),
+    ]);
+  }
+
+  private forceWizardScope(scope: FormScope): void {
+    const parsed = this.parseScope(scope);
+    if (parsed.success)
+      for (const key of parsed.nodeKeys) this.wizardForcedKeys.add(key);
+  }
+
+  private clearWizardStepFocus(stepIndex: number): void {
+    const focused = this.focused;
+    const step = this.wizard?.steps[stepIndex];
+    if (focused === undefined || step === undefined) return;
+    const parsed = this.parseScope(step.scope);
+    if (parsed.success && parsed.fieldKeys.has(focused))
+      this.focused = undefined;
+  }
+
+  private notifyWizardIntentions(
+    intention: WizardIntention,
+  ): readonly Diagnostic[] {
+    const diagnostics: Diagnostic[] = [];
+    [...this.wizardIntentionListeners].forEach((listener, listenerIndex) => {
+      try {
+        listener(intention);
+      } catch {
+        diagnostics.push(
+          runtimeDiagnostic(
+            'LISTENER_EXCEPTION',
+            { channel: 'wizard-intention', listenerIndex },
+            'Listener threw an exception.',
+            undefined,
+            'warning',
+          ),
+        );
+      }
+    });
+    return freezeDiagnostics(diagnostics);
+  }
+
   dispose(): RuntimeActionResult {
     if (this.disposed) return actionSuccess(false, false);
+    this.cancelActiveAsync();
     this.disposed = true;
     this.snapshotListeners.clear();
     this.operationListeners.clear();
+    this.wizardIntentionListeners.clear();
+    this.wizardPending = undefined;
+    this.wizardStepIndex = 0;
+    this.wizardVisited.fill(false);
+    this.wizardAttempted.fill(false);
+    this.wizardPassed.fill(false);
+    this.wizardCompletionAttempted = false;
+    this.wizardShowGlobalIssues = false;
     this.forcedScopes.clear();
+    this.wizardForcedKeys.clear();
     return actionSuccess(false, false);
   }
 
   private addListener(
     listener: unknown,
-    channel: 'snapshot' | 'operation',
+    channel: 'snapshot' | 'operation' | 'wizard-intention',
   ): SubscribeResult {
     if (this.disposed)
       return Object.freeze({
@@ -491,7 +966,11 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
             'RUNTIME_DISPOSED',
             {
               action:
-                channel === 'snapshot' ? 'subscribe' : 'subscribeOperations',
+                channel === 'snapshot'
+                  ? 'subscribe'
+                  : channel === 'operation'
+                    ? 'subscribeOperations'
+                    : 'subscribeWizardIntentions',
             },
             'Runtime is disposed.',
           ),
@@ -511,7 +990,9 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     const listeners =
       channel === 'snapshot'
         ? (this.snapshotListeners as Set<unknown>)
-        : (this.operationListeners as Set<unknown>);
+        : channel === 'operation'
+          ? (this.operationListeners as Set<unknown>)
+          : (this.wizardIntentionListeners as Set<unknown>);
     listeners.add(listener);
     let active = true;
     const unsubscribe = Object.freeze(() => {
@@ -550,19 +1031,49 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
           'Runtime path is not managed.',
         ),
       ]);
-    if (type === 'set-value' && !compatible(field, nextValue))
-      return actionFailure([
-        runtimeDiagnostic(
-          'INCOMPATIBLE_OPERATION_VALUE',
-          {
-            field: field.name,
-            fieldType: fieldType(field),
-            ...describeActualValue(nextValue),
-          },
-          'Operation value is incompatible with the field.',
-          field.path,
-        ),
-      ]);
+    const inactiveAlternative = this.inactiveAlternativeDiagnostic(
+      type === 'set-value' ? 'requestSetValue' : 'requestRemoveValue',
+      field.path,
+      key,
+    );
+    if (inactiveAlternative !== undefined) {
+      return actionFailure([inactiveAlternative]);
+    }
+    let operationValue = nextValue;
+    if (type === 'set-value') {
+      if (field.kind === 'string-enum-array') {
+        const detached = detachDenseStringArray(nextValue);
+        if (!detached.success) {
+          return actionFailure([
+            runtimeDiagnostic(
+              'INCOMPATIBLE_OPERATION_VALUE',
+              {
+                field: field.name,
+                fieldType: fieldType(field),
+                ...describeActualValue(nextValue),
+                ...(detached.defect ?? {}),
+              },
+              'Operation value is incompatible with the field.',
+              field.path,
+            ),
+          ]);
+        }
+        operationValue = detached.value;
+      } else if (!compatible(field, nextValue)) {
+        return actionFailure([
+          runtimeDiagnostic(
+            'INCOMPATIBLE_OPERATION_VALUE',
+            {
+              field: field.name,
+              fieldType: fieldType(field),
+              ...describeActualValue(nextValue),
+            },
+            'Operation value is incompatible with the field.',
+            field.path,
+          ),
+        ]);
+      }
+    }
     const snapshot = this.snapshotByKey.get(key) as
       FieldRuntimeSnapshot | undefined;
     if (snapshot === undefined) {
@@ -587,6 +1098,11 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         ),
       ]);
     }
+    const inactive = inactiveRuntimeField(
+      type === 'set-value' ? 'requestSetValue' : 'requestRemoveValue',
+      snapshot,
+    );
+    if (inactive !== undefined) return actionFailure([inactive]);
     if (
       type === 'remove-value' &&
       (snapshot.presence.kind === 'missing' ||
@@ -598,7 +1114,11 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     const actual: unknown =
       snapshot.presence.kind === 'value' ? snapshot.presence.value : undefined;
     if (
-      (type === 'set-value' && present && Object.is(actual, nextValue)) ||
+      (type === 'set-value' &&
+        present &&
+        (Object.is(actual, operationValue) ||
+          (field.kind === 'string-enum-array' &&
+            orderedDenseStringArraysEqual(actual, operationValue)))) ||
       (type === 'remove-value' && !present)
     )
       return actionSuccess(false, false);
@@ -613,7 +1133,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       }),
       path: Object.freeze([...field.path]),
       expected: expectation,
-      ...(type === 'set-value' ? { value: nextValue } : {}),
+      ...(type === 'set-value' ? { value: operationValue } : {}),
       source: 'user' as const,
     }) as FormOperation;
     this.nextOperationId += 1;
@@ -951,6 +1471,14 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
           'Runtime path is not managed.',
         ),
       ]);
+    const inactiveAlternative = this.inactiveAlternativeDiagnostic(
+      action,
+      field.path,
+      key,
+    );
+    if (inactiveAlternative !== undefined) {
+      return actionFailure([inactiveAlternative]);
+    }
     const snapshot = this.snapshotByKey.get(key) as
       FieldRuntimeSnapshot | undefined;
     if (
@@ -966,7 +1494,31 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         ),
       ]);
     }
+    if (snapshot !== undefined) {
+      const inactive = inactiveRuntimeField(action, snapshot);
+      if (inactive !== undefined) return actionFailure([inactive]);
+    }
     return this.interactWithKey(action, key, snapshot);
+  }
+
+  private inactiveAlternativeDiagnostic(
+    action: 'requestSetValue' | 'requestRemoveValue' | 'focus' | 'blur',
+    targetPath: DataPath,
+    targetKey: string,
+  ): Diagnostic | undefined {
+    const ownership = this.alternativeOwners.get(targetKey);
+    if (ownership === undefined) return undefined;
+    const activeAlternativeIndex = selectedAlternativeIndex(
+      this.value,
+      ownership.owner,
+    );
+    if (activeAlternativeIndex === ownership.alternativeIndex) return undefined;
+    return inactiveObjectAlternativeDiagnostic(
+      action,
+      targetPath,
+      ownership,
+      activeAlternativeIndex,
+    );
   }
 
   private interactWithKey(
@@ -1023,26 +1575,326 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       issues: this.issues,
       touched: this.touched,
       focused: this.focused,
+      conditionState: this.conditionState,
       forcedScopes: this.forcedScopes,
+      wizardForcedKeys: this.wizardForcedKeys,
       visibility: this.visibility,
       ...(previous === undefined ? {} : { previous }),
       nodeByKey: this.nodeByKey,
+      alternativeOwners: this.alternativeOwners,
     });
     this.snapshotByKey = built.byKey;
     this.snapshotByPath = built.byPath;
-    return Object.freeze({
+    const wizardSnapshot = this.buildWizardSnapshot(previous?.wizard);
+    const next = Object.freeze({
       value: this.value,
       locale: this.locale,
-      valid:
-        this.validationValid &&
+      valid: this.rootValidationValid(
         built.globalIssues.length === 0 &&
-        built.nodes.every((node) => node.valid),
+          built.nodes.every((node) => node.valid),
+      ),
       dirty: built.nodes.some((node) => node.dirty),
       validationVisibility: this.visibility,
       nodes: built.nodes,
       fields: built.fields,
       globalIssues: built.globalIssues,
+      ...(this.asyncValidation === undefined
+        ? {}
+        : { asyncValidation: this.asyncValidation }),
+      ...(wizardSnapshot === undefined ? {} : { wizard: wizardSnapshot }),
     });
+    return previous !== undefined && sameFormSnapshot(previous, next)
+      ? previous
+      : next;
+  }
+
+  private buildWizardSnapshot(
+    previous?: WizardRuntimeSnapshot,
+  ): WizardRuntimeSnapshot | undefined {
+    const wizard = this.wizard;
+    if (wizard === undefined) return undefined;
+    const steps = wizard.steps.map((step, index) => {
+      const synchronousIssues = this.scopedIssues(step.scope, this.syncIssues);
+      const synchronousValid = synchronousIssues.length === 0;
+      const composed = this.getValidationSnapshot(step.scope);
+      let state: WizardStepValidationState;
+      if (this.asyncValidation === undefined)
+        state = synchronousValid ? 'valid' : 'invalid';
+      else if (this.asyncValidation.status === 'blocked')
+        state = synchronousValid ? 'provisional' : 'invalid';
+      else if (this.asyncValidation.status === 'pending') state = 'pending';
+      else if (this.asyncValidation.status === 'failed') state = 'failed';
+      else state = composed.valid ? 'valid' : 'invalid';
+      const attempted = this.wizardAttempted[index] ?? false;
+      const passed = this.wizardPassed[index] ?? false;
+      const visited = this.wizardVisited[index] ?? false;
+      const progress: WizardStepProgress =
+        attempted && state === 'invalid'
+          ? 'error'
+          : passed && (state === 'valid' || state === 'provisional')
+            ? 'completed'
+            : visited
+              ? 'visited'
+              : 'unvisited';
+      const previousStep = previous?.steps[index];
+      const candidateIssues = Object.freeze([...composed.issues]);
+      const issues =
+        previousStep !== undefined &&
+        sameArray(previousStep.validation.issues, candidateIssues)
+          ? previousStep.validation.issues
+          : candidateIssues;
+      const candidateValidation: WizardStepValidationSnapshot = Object.freeze({
+        state,
+        synchronousValid,
+        issues,
+        ...(this.asyncValidation === undefined
+          ? {}
+          : { asyncValidation: this.asyncValidation }),
+      });
+      const validation =
+        previousStep !== undefined &&
+        sameWizardStepValidation(previousStep.validation, candidateValidation)
+          ? previousStep.validation
+          : candidateValidation;
+      const candidate: WizardStepSnapshot = Object.freeze({
+        key: step.key,
+        id: step.id,
+        position: index + 1,
+        current: index === this.wizardStepIndex,
+        visited,
+        attempted,
+        passed,
+        progress,
+        validation,
+      });
+      return previousStep !== undefined &&
+        sameWizardStep(previousStep, candidate)
+        ? previousStep
+        : candidate;
+    });
+    const sharedSteps =
+      previous !== undefined && sameArray(previous.steps, steps)
+        ? previous.steps
+        : Object.freeze(steps);
+    const candidateControls = Object.freeze({
+      previous: this.wizardPending === undefined && this.wizardStepIndex > 0,
+      next:
+        this.wizardPending === undefined &&
+        this.wizardStepIndex < wizard.steps.length - 1,
+      complete:
+        this.wizardPending === undefined &&
+        this.wizardStepIndex === wizard.steps.length - 1,
+    });
+    const controls =
+      previous !== undefined &&
+      sameWizardControls(previous.controls, candidateControls)
+        ? previous.controls
+        : candidateControls;
+    const candidate: WizardRuntimeSnapshot = Object.freeze({
+      key: wizard.key,
+      selectedStepId: wizard.steps[this.wizardStepIndex]?.id ?? '',
+      steps: sharedSteps,
+      ...(this.wizardPending === undefined
+        ? {}
+        : { pendingIntention: this.wizardPending }),
+      controls,
+      completionAttempted: this.wizardCompletionAttempted,
+      showGlobalIssues: this.wizardShowGlobalIssues,
+    });
+    return previous !== undefined && sameWizardSnapshot(previous, candidate)
+      ? previous
+      : candidate;
+  }
+
+  private scopedIssues(
+    scope: FormScope,
+    source: readonly ValidationIssue[],
+  ): readonly ValidationIssue[] {
+    const parsed = this.parseScope(scope);
+    if (!parsed.success) return EMPTY;
+    return Object.freeze(
+      source.filter((issue) => {
+        if (issue.path.length === 0) return parsed.includeGlobal;
+        const definitionKey = effectiveAssignedIssueKey(
+          issue.path,
+          this.nodeByKey,
+          this.alternativeOwners,
+          this.value,
+        );
+        const runtimeKey = assignedRuntimeIssueKey(
+          issue.path,
+          this.snapshotByPath,
+        );
+        return (
+          (runtimeKey !== undefined && parsed.nodeKeys.has(runtimeKey)) ||
+          (definitionKey !== undefined && parsed.nodeKeys.has(definitionKey))
+        );
+      }),
+    );
+  }
+
+  private rootValidationValid(treeValid = true): boolean {
+    const synchronousValid = this.validationValid && treeValid;
+    if (this.asyncValidation === undefined) return synchronousValid;
+    return (
+      this.asyncValidation.status === 'settled' &&
+      this.asyncValidation.valid &&
+      synchronousValid
+    );
+  }
+
+  private prepareAsyncStart(): AsyncGenerationRecord | undefined {
+    this.cancelActiveAsync();
+    this.clearAsyncResult();
+    const generation = this.asyncGenerations.next();
+    if (generation === undefined) {
+      this.asyncValidation = Object.freeze({
+        status: 'failed',
+        generation: this.asyncGenerations.last(),
+        reason: 'generation-exhausted',
+      });
+      return undefined;
+    }
+    const record: AsyncGenerationRecord = {
+      generation,
+      cancellation: new AsyncCancellationController(),
+      completed: false,
+    };
+    this.activeAsync = record;
+    this.asyncValidation = Object.freeze({ status: 'pending', generation });
+    return record;
+  }
+
+  private cancelActiveAsync(): void {
+    const record = this.activeAsync;
+    if (record === undefined) return;
+    this.activeAsync = undefined;
+    record.cancellation.cancel();
+  }
+
+  private invokeAsync(record: AsyncGenerationRecord): void {
+    const validator = this.asyncValidator;
+    if (validator === undefined) return;
+    const context = Object.freeze({
+      generation: record.generation,
+      cancellation: record.cancellation.capability,
+    });
+    let raw: unknown;
+    try {
+      raw = validator.validate(this.options.schema, this.value, context);
+    } catch {
+      this.queueAsyncFailure(record, 'exception');
+      return;
+    }
+    let then: unknown;
+    try {
+      then =
+        (typeof raw === 'object' && raw !== null) || typeof raw === 'function'
+          ? Reflect.get(raw, 'then')
+          : undefined;
+    } catch {
+      this.queueAsyncFailure(record, 'exception');
+      return;
+    }
+    if (typeof then !== 'function') {
+      this.queueAsyncFailure(record, 'invalid-result');
+      return;
+    }
+    const observation = new Promise<unknown>((resolve, reject) => {
+      try {
+        Reflect.apply(then, raw, [resolve, reject]);
+      } catch (error) {
+        reject(
+          error instanceof Error
+            ? error
+            : new Error('Asynchronous validator thenable threw.'),
+        );
+      }
+    });
+    void observation.then(
+      (result) => this.completeAsync(record, result),
+      () => this.failAsync(record, 'exception'),
+    );
+  }
+
+  private queueAsyncFailure(
+    record: AsyncGenerationRecord,
+    reason: 'exception' | 'invalid-result',
+  ): void {
+    void Promise.resolve().then(() => this.failAsync(record, reason));
+  }
+
+  private completeAsync(record: AsyncGenerationRecord, raw: unknown): void {
+    if (!this.isCurrentAsync(record)) return;
+    let normalized:
+      | { readonly valid: boolean; readonly issues: readonly ValidationIssue[] }
+      | undefined;
+    try {
+      normalized = normalizeAsyncValidationResult(
+        raw,
+        this.nodeByKey,
+        this.snapshotByPath,
+      );
+    } catch {
+      normalized = undefined;
+    }
+    if (normalized === undefined) {
+      this.failAsync(record, 'invalid-result');
+      return;
+    }
+    if (!this.finishAsync(record)) return;
+    this.asyncIssues = normalized.issues;
+    this.issues =
+      this.asyncIssues.length === 0
+        ? this.syncIssues
+        : Object.freeze([...this.syncIssues, ...this.asyncIssues]);
+    this.asyncValidation = Object.freeze({
+      status: 'settled',
+      generation: record.generation,
+      valid: normalized.valid,
+    });
+    this.commitAsyncTransition();
+  }
+
+  private failAsync(
+    record: AsyncGenerationRecord,
+    reason: 'exception' | 'invalid-result',
+  ): void {
+    if (!this.finishAsync(record)) return;
+    this.clearAsyncResult();
+    this.asyncValidation = Object.freeze({
+      status: 'failed',
+      generation: record.generation,
+      reason,
+    });
+    this.commitAsyncTransition();
+  }
+
+  private finishAsync(record: AsyncGenerationRecord): boolean {
+    if (!this.isCurrentAsync(record)) return false;
+    record.completed = true;
+    this.activeAsync = undefined;
+    record.cancellation.release();
+    return true;
+  }
+
+  private isCurrentAsync(record: AsyncGenerationRecord): boolean {
+    return (
+      !this.disposed &&
+      !record.completed &&
+      !record.cancellation.isCancelled() &&
+      this.activeAsync === record
+    );
+  }
+
+  private clearAsyncResult(): void {
+    this.asyncIssues = EMPTY;
+    this.issues = this.syncIssues;
+  }
+
+  private commitAsyncTransition(): void {
+    this.snapshot = this.buildSnapshot(this.snapshot);
+    this.notifySnapshots();
   }
 
   private fieldNames(): ReadonlySet<string> {
@@ -1109,6 +1961,7 @@ function collectionStateDiagnostics(
 interface ValidOptions<TData extends object> {
   readonly success: true;
   readonly options: ControlledFormRuntimeOptions<TData>;
+  readonly conditions: ReadonlyMap<string, DetachedRuntimeFieldConditions>;
 }
 interface InvalidResult {
   readonly success: false;
@@ -1176,6 +2029,35 @@ function validateOptions<TData extends object>(
         ),
       ]),
     };
+  const rootPresentation = options.definition.presentation[0];
+  const wizard =
+    options.definition.presentation.length === 1 &&
+    rootPresentation?.kind === 'wizard'
+      ? rootPresentation
+      : undefined;
+  const wizardState = read(value, 'wizardState');
+  if (wizard === undefined && wizardState.kind !== 'missing')
+    return invalidWizardState('wizardState', 'not-applicable');
+  if (wizard !== undefined) {
+    if (wizardState.kind === 'missing')
+      return invalidWizardState('wizardState', 'missing-member');
+    if (wizardState.kind === 'accessor')
+      return invalidWizardState('wizardState', 'accessor-member');
+    if (!isRecord(wizardState.value))
+      return invalidWizardState('wizardState', 'invalid-value');
+    const selected = read(wizardState.value, 'selectedStepId');
+    if (selected.kind === 'missing')
+      return invalidWizardState('selectedStepId', 'missing-member');
+    if (selected.kind === 'accessor')
+      return invalidWizardState('selectedStepId', 'accessor-member');
+    if (typeof selected.value !== 'string')
+      return invalidWizardState('selectedStepId', 'invalid-value');
+    if (!hasExactOwnMembers(wizardState.value, ['selectedStepId']))
+      return invalidWizardState('wizardState', 'invalid-value');
+    if (selected.value !== wizard.steps[0]?.id)
+      return invalidWizardState('selectedStepId', 'unexpected-initial-step');
+  }
+  const conditions = detachRuntimeFieldConditions(options.definition.fields);
   const valueDiagnostic = validateManagedExternalData(
     options.value,
     options.definition.nodes,
@@ -1247,7 +2129,36 @@ function validateOptions<TData extends object>(
         ),
       ]),
     };
-  return { success: true, options };
+  const asyncValidator = read(value, 'asyncValidator');
+  if (asyncValidator.kind === 'accessor')
+    return {
+      success: false,
+      diagnostics: freezeDiagnostics([
+        invalidOption(
+          'asyncValidator',
+          'object with callable validate or undefined',
+          undefined,
+          'accessor-member',
+        ),
+      ]),
+    };
+  if (asyncValidator.kind === 'value' && asyncValidator.value !== undefined) {
+    const validate = isRecord(asyncValidator.value)
+      ? read(asyncValidator.value, 'validate')
+      : undefined;
+    if (validate?.kind !== 'value' || typeof validate.value !== 'function')
+      return {
+        success: false,
+        diagnostics: freezeDiagnostics([
+          invalidOption(
+            'asyncValidator',
+            'object with callable validate or undefined',
+            asyncValidator.value,
+          ),
+        ]),
+      };
+  }
+  return { success: true, options, conditions };
 }
 
 function runValidator(
@@ -1308,6 +2219,71 @@ function runValidator(
   };
 }
 
+function normalizeAsyncValidationResult(
+  raw: unknown,
+  nodes: ReadonlyMap<string, FormNodeDefinition>,
+  snapshots: ReadonlyMap<string, RuntimeTreeSnapshot>,
+):
+  | { readonly valid: boolean; readonly issues: readonly ValidationIssue[] }
+  | undefined {
+  if (!isRecord(raw)) return undefined;
+  const valid = read(raw, 'valid');
+  const issuesEntry = read(raw, 'issues');
+  if (
+    valid.kind !== 'value' ||
+    typeof valid.value !== 'boolean' ||
+    issuesEntry.kind !== 'value' ||
+    !Array.isArray(issuesEntry.value)
+  ) {
+    return undefined;
+  }
+  const issues: ValidationIssue[] = [];
+  for (let index = 0; index < issuesEntry.value.length; index += 1) {
+    const entry = read(issuesEntry.value, String(index));
+    if (entry.kind !== 'value') return undefined;
+    const normalized = normalizeAsyncIssue(entry.value, index);
+    if (!normalized.success) return undefined;
+    const path = normalized.issue.path;
+    if (
+      path.length !== 0 &&
+      assignedRuntimeIssueKey(path, snapshots) === undefined &&
+      assignedIssueKey(path, nodes) === undefined
+    ) {
+      return undefined;
+    }
+    issues.push(normalized.issue);
+  }
+  return Object.freeze({
+    valid: valid.value,
+    issues: issues.length === 0 ? EMPTY : Object.freeze(issues),
+  });
+}
+
+function normalizeAsyncIssue(
+  value: unknown,
+  issueIndex: number,
+): { readonly success: true; readonly issue: ValidationIssue } | InvalidResult {
+  const normalized = normalizeIssue(value, issueIndex);
+  if (!normalized.success) return normalized;
+  const parameters = copyAsyncParameters(normalized.issue.parameters);
+  if (parameters === undefined)
+    return invalidValidation('invalid-parameters', issueIndex);
+  return {
+    success: true,
+    issue: Object.freeze({
+      code: normalized.issue.code,
+      path: normalized.issue.path,
+      parameters,
+      ...(normalized.issue.keyword === undefined
+        ? {}
+        : { keyword: normalized.issue.keyword }),
+      ...(normalized.issue.fallbackMessage === undefined
+        ? {}
+        : { fallbackMessage: normalized.issue.fallbackMessage }),
+    }),
+  };
+}
+
 function normalizeIssue(
   value: unknown,
   issueIndex: number,
@@ -1360,6 +2336,7 @@ interface DefinitionIndexes {
   readonly fields: ReadonlyMap<string, FieldDefinition>;
   readonly descendantNodes: ReadonlyMap<string, ReadonlySet<string>>;
   readonly descendantFields: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly alternativeOwners: ReadonlyMap<string, ObjectAlternativeOwner>;
 }
 
 function buildDefinitionIndexes(
@@ -1369,9 +2346,10 @@ function buildDefinitionIndexes(
   const fields = new Map<string, FieldDefinition>();
   const descendantNodes = new Map<string, ReadonlySet<string>>();
   const descendantFields = new Map<string, ReadonlySet<string>>();
+  const alternativeOwners = new Map<string, ObjectAlternativeOwner>();
   type Frame =
     | { readonly phase: 'enter'; readonly node: FormNodeDefinition }
-    | { readonly phase: 'exit'; readonly node: ObjectFieldDefinition };
+    | { readonly phase: 'exit'; readonly node: ObjectNodeDefinition };
   const stack: Frame[] = [];
   for (let index = definitions.length - 1; index >= 0; index -= 1) {
     stack.push({
@@ -1403,7 +2381,10 @@ function buildDefinitionIndexes(
       descendantFields.set(frame.node.key, new Set());
       continue;
     }
-    if (frame.node.kind !== 'object') {
+    if (
+      frame.node.kind !== 'object' &&
+      frame.node.kind !== 'discriminated-object'
+    ) {
       fields.set(frame.node.key, frame.node);
       descendantNodes.set(frame.node.key, new Set([frame.node.key]));
       descendantFields.set(frame.node.key, new Set([frame.node.key]));
@@ -1417,7 +2398,34 @@ function buildDefinitionIndexes(
       });
     }
   }
-  return { nodes, fields, descendantNodes, descendantFields };
+  for (const node of nodes.values()) {
+    if (node.kind !== 'discriminated-object') continue;
+    const childByName = new Map(
+      node.children.map((child) => [child.name, child] as const),
+    );
+    for (
+      let alternativeIndex = 0;
+      alternativeIndex < node.alternatives.length;
+      alternativeIndex += 1
+    ) {
+      const alternative = node.alternatives[alternativeIndex];
+      if (alternative === undefined) continue;
+      for (const childName of alternative.children) {
+        const child = childByName.get(childName);
+        if (child === undefined) continue;
+        for (const key of descendantNodes.get(child.key) ?? EMPTY) {
+          alternativeOwners.set(key, { owner: node, alternativeIndex });
+        }
+      }
+    }
+  }
+  return {
+    nodes,
+    fields,
+    descendantNodes,
+    descendantFields,
+    alternativeOwners,
+  };
 }
 
 function managedPathKey(path: unknown): string | undefined {
@@ -1425,11 +2433,241 @@ function managedPathKey(path: unknown): string | undefined {
   return copied === undefined ? undefined : canonicalDataPathKey(copied);
 }
 
+function detachRuntimeFieldConditions(
+  fields: readonly FieldDefinition[],
+): ReadonlyMap<string, DetachedRuntimeFieldConditions> {
+  const result = new Map<string, DetachedRuntimeFieldConditions>();
+  const detach = (
+    field: FieldDefinition,
+    member: 'visibleWhen' | 'enabledWhen',
+  ): DetachedRuntimeFieldCondition | undefined => {
+    const condition = readOwnDataMember(field, member);
+    if (condition.kind !== 'value' || !isOrdinaryObject(condition.value)) {
+      return undefined;
+    }
+    const operator = readOwnEnumerableRuntimeConditionMember(
+      condition.value,
+      'operator',
+    );
+    const conditions = readOwnEnumerableRuntimeConditionMember(
+      condition.value,
+      'conditions',
+    );
+    if (
+      operator.kind === 'value' &&
+      (operator.value === 'all' || operator.value === 'any') &&
+      conditions.kind === 'value' &&
+      Array.isArray(conditions.value)
+    ) {
+      const detached: DetachedRuntimeFieldConditionPredicate[] = [];
+      for (let index = 0; index < conditions.value.length; index += 1) {
+        const entry = readOwnDataMember(conditions.value, String(index));
+        if (entry.kind !== 'value' || !isOrdinaryObject(entry.value)) {
+          return undefined;
+        }
+        const predicate = detachRuntimeFieldConditionPredicate(entry.value);
+        if (predicate === undefined) return undefined;
+        detached.push(predicate);
+      }
+      return Object.freeze({
+        kind: 'group',
+        operator: operator.value,
+        conditions: Object.freeze(detached),
+      });
+    }
+    return detachRuntimeFieldConditionPredicate(condition.value);
+  };
+  for (const field of fields) {
+    const visibleWhen = detach(field, 'visibleWhen');
+    const enabledWhen = detach(field, 'enabledWhen');
+    if (visibleWhen === undefined && enabledWhen === undefined) continue;
+    result.set(
+      field.key,
+      Object.freeze({
+        ...(visibleWhen === undefined ? {} : { visibleWhen }),
+        ...(enabledWhen === undefined ? {} : { enabledWhen }),
+      }),
+    );
+  }
+  return Object.freeze(result);
+}
+
+function detachRuntimeFieldConditionPredicate(
+  condition: object,
+): DetachedRuntimeFieldConditionPredicate | undefined {
+  const sourcePath = readOwnEnumerableRuntimeConditionMember(
+    condition,
+    'sourcePath',
+  );
+  const equals = readOwnEnumerableRuntimeConditionMember(condition, 'equals');
+  const copied =
+    sourcePath.kind === 'value'
+      ? copyStringDataPath(sourcePath.value)
+      : undefined;
+  if (
+    copied === undefined ||
+    equals.kind !== 'value' ||
+    !isRuntimeConditionLiteral(equals.value)
+  ) {
+    return undefined;
+  }
+  return Object.freeze({
+    kind: 'predicate',
+    sourcePath: copied,
+    equals: equals.value,
+  });
+}
+
+function readOwnEnumerableRuntimeConditionMember(
+  condition: object,
+  member: 'sourcePath' | 'equals' | 'operator' | 'conditions',
+): ReturnType<typeof readOwnDataMember> {
+  const descriptor = Object.getOwnPropertyDescriptor(condition, member);
+  if (descriptor === undefined || !descriptor.enumerable) {
+    return { kind: 'missing' };
+  }
+  return 'value' in descriptor
+    ? { kind: 'value', value: descriptor.value as unknown }
+    : { kind: 'accessor' };
+}
+
+function isRuntimeConditionLiteral(
+  value: unknown,
+): value is string | number | boolean | null {
+  return (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'boolean' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  );
+}
+
+function evaluateRuntimeFieldConditions(
+  conditions: ReadonlyMap<string, DetachedRuntimeFieldConditions>,
+  value: object,
+): ReadonlyMap<string, RuntimeFieldConditionState> {
+  const result = new Map<string, RuntimeFieldConditionState>();
+  const matches = (
+    condition: DetachedRuntimeFieldConditionPredicate,
+  ): boolean => {
+    const presence = resolveFieldPresence(value, condition.sourcePath);
+    return (
+      presence.kind === 'value' && Object.is(presence.value, condition.equals)
+    );
+  };
+  const evaluate = (condition: DetachedRuntimeFieldCondition): boolean => {
+    if (condition.kind === 'predicate') return matches(condition);
+    const memberResults = condition.conditions.map(matches);
+    return condition.operator === 'all'
+      ? memberResults.every(Boolean)
+      : memberResults.some(Boolean);
+  };
+  for (const [key, condition] of conditions) {
+    result.set(
+      key,
+      Object.freeze({
+        visible:
+          condition.visibleWhen === undefined
+            ? true
+            : evaluate(condition.visibleWhen),
+        enabled:
+          condition.enabledWhen === undefined
+            ? true
+            : evaluate(condition.enabledWhen),
+      }),
+    );
+  }
+  return Object.freeze(result);
+}
+
+function runtimeFieldIsActive(
+  state: RuntimeFieldConditionState | undefined,
+): boolean {
+  return state === undefined || (state.visible && state.enabled);
+}
+
+function inactiveRuntimeField(
+  action: 'requestSetValue' | 'requestRemoveValue' | 'focus' | 'blur',
+  snapshot: FieldRuntimeSnapshot,
+): Diagnostic | undefined {
+  const reason = !snapshot.visible
+    ? 'hidden'
+    : !snapshot.enabled
+      ? 'disabled'
+      : undefined;
+  return reason === undefined
+    ? undefined
+    : runtimeDiagnostic(
+        'INACTIVE_RUNTIME_FIELD',
+        { action, reason },
+        'Runtime action is blocked by conditional field state.',
+        snapshot.path,
+      );
+}
+
 function positionalPathKey(path: unknown): string | undefined {
   const copied = safePath(path);
   return copied === undefined || copied.length === 0
     ? undefined
     : canonicalDataPathKey(copied);
+}
+
+function selectedAlternativeIndex(
+  root: object,
+  owner: DiscriminatedObjectFieldDefinition,
+): number | undefined {
+  let current = root;
+  for (let index = 0; index < owner.path.length; index += 1) {
+    const segment = owner.path[index];
+    if (typeof segment !== 'string') return undefined;
+    const entry = readOwnDataMember(current, segment);
+    if (entry.kind !== 'value' || !isOrdinaryObject(entry.value)) {
+      return undefined;
+    }
+    current = entry.value;
+  }
+  const discriminator = readOwnDataMember(current, owner.discriminator);
+  if (
+    discriminator.kind !== 'value' ||
+    typeof discriminator.value !== 'string'
+  ) {
+    return undefined;
+  }
+  const index = owner.alternatives.findIndex(
+    (alternative) => alternative.discriminatorValue === discriminator.value,
+  );
+  return index < 0 ? undefined : index;
+}
+
+function inactiveObjectAlternativeDiagnostic(
+  action:
+    | 'requestSetValue'
+    | 'requestRemoveValue'
+    | 'focus'
+    | 'blur'
+    | 'applyFormOperation',
+  targetPath: DataPath,
+  ownership: ObjectAlternativeOwner,
+  activeAlternativeIndex: number | undefined,
+): Diagnostic {
+  return runtimeDiagnostic(
+    'INACTIVE_OBJECT_ALTERNATIVE_TARGET',
+    {
+      action,
+      ownerPath: Object.freeze([...ownership.owner.path]),
+      discriminatorPath: Object.freeze([
+        ...ownership.owner.path,
+        ownership.owner.discriminator,
+      ]),
+      requiredAlternativeIndex: ownership.alternativeIndex,
+      selection: activeAlternativeIndex === undefined ? 'none' : 'different',
+      ...(activeAlternativeIndex === undefined
+        ? {}
+        : { activeAlternativeIndex }),
+    },
+    'Runtime target belongs to an inactive object alternative.',
+    targetPath,
+  );
 }
 
 function validateManagedExternalData(
@@ -1484,22 +2722,105 @@ function invalidDefinitionOption(
     'INVALID_RUNTIME_OPTIONS',
     {
       member: 'definition',
-      expected: 'valid collection FormDefinition',
+      expected:
+        defect.reason === 'invalid-string-enum-array-field'
+          ? 'valid FormDefinition with string-enum-array fields'
+          : 'valid collection FormDefinition',
       reason: 'invalid-value',
       ...describeActualValue(value),
       definitionReason: defect.reason,
       ...(defect.member === undefined
         ? {}
         : { definitionMember: defect.member }),
+      ...(defect.expected === undefined
+        ? {}
+        : { definitionExpected: defect.expected }),
       ...(defect.actualType === undefined
         ? {}
         : { definitionActualType: defect.actualType }),
+      ...(Object.hasOwn(defect, 'actualValue')
+        ? { definitionActualValue: defect.actualValue }
+        : {}),
       ...(defect.members === undefined
         ? {}
         : { definitionMembers: Object.freeze([...defect.members]) }),
+      ...(defect.conditionMember === undefined
+        ? {}
+        : { definitionConditionMember: defect.conditionMember }),
+      ...(defect.conditionReason === undefined
+        ? {}
+        : { definitionConditionReason: defect.conditionReason }),
+      ...(defect.conditionGroupReason === undefined
+        ? {}
+        : { definitionConditionGroupReason: defect.conditionGroupReason }),
+      ...(defect.conditionDetailMember === undefined
+        ? {}
+        : { definitionConditionDetailMember: defect.conditionDetailMember }),
+      ...(defect.conditionExpected === undefined ||
+      defect.reason === 'field-condition-literal-incompatible'
+        ? {}
+        : { definitionConditionExpected: defect.conditionExpected }),
+      ...(defect.conditionActualType === undefined ||
+      defect.reason === 'field-condition-literal-incompatible'
+        ? {}
+        : { definitionConditionActualType: defect.conditionActualType }),
+      ...(defect.conditionActualLength === undefined
+        ? {}
+        : { definitionConditionActualLength: defect.conditionActualLength }),
+      ...(defect.conditionActualOperator === undefined
+        ? {}
+        : {
+            definitionConditionActualOperator: defect.conditionActualOperator,
+          }),
+      ...(defect.conditionIndex === undefined
+        ? {}
+        : { definitionConditionIndex: defect.conditionIndex }),
+      ...(defect.conditionPathKey === undefined
+        ? {}
+        : { definitionConditionPathKey: defect.conditionPathKey }),
+      ...(defect.conditionGroupIndex === undefined
+        ? {}
+        : { definitionConditionGroupIndex: defect.conditionGroupIndex }),
+      ...(defect.conditionGroupKey === undefined
+        ? {}
+        : { definitionConditionGroupKey: defect.conditionGroupKey }),
+      ...(defect.sourcePath === undefined
+        ? {}
+        : { definitionSourcePath: Object.freeze([...defect.sourcePath]) }),
+      ...(defect.sourceReason === undefined
+        ? {}
+        : { definitionSourceReason: defect.sourceReason }),
+      ...(defect.sourceKind === undefined
+        ? {}
+        : { definitionSourceKind: defect.sourceKind }),
+      ...(defect.sourceNullable === undefined
+        ? {}
+        : { definitionSourceNullable: defect.sourceNullable }),
+      ...(defect.conditionExpected === undefined ||
+      defect.reason !== 'field-condition-literal-incompatible'
+        ? {}
+        : { definitionExpected: defect.conditionExpected }),
+      ...(defect.conditionActualType === undefined ||
+      defect.reason !== 'field-condition-literal-incompatible'
+        ? {}
+        : { definitionActualType: defect.conditionActualType }),
+      ...(defect.conditionTargetCapability === undefined
+        ? {}
+        : {
+            definitionTargetCapability: defect.conditionTargetCapability,
+          }),
+      ...(defect.conditionLocation === undefined
+        ? {}
+        : { definitionLocation: defect.conditionLocation }),
       ...(defect.nodeIndexPath === undefined
         ? {}
         : { nodeIndexPath: Object.freeze([...defect.nodeIndexPath]) }),
+      ...(defect.alternativeIndex === undefined
+        ? {}
+        : { alternativeIndex: defect.alternativeIndex }),
+      ...(defect.childIndex === undefined
+        ? {}
+        : { childIndex: defect.childIndex }),
       ...(defect.firstNodeIndexPath === undefined
         ? {}
         : {
@@ -1998,6 +3319,21 @@ function read(object: object, key: PropertyKey): Entry {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+function hasExactOwnMembers(
+  value: object,
+  expected: readonly string[],
+): boolean {
+  let keys: readonly PropertyKey[];
+  try {
+    keys = Reflect.ownKeys(value);
+  } catch {
+    return false;
+  }
+  return (
+    keys.length === expected.length &&
+    expected.every((member) => keys.includes(member))
+  );
+}
 function copyPath(path: unknown): readonly unknown[] {
   if (!Array.isArray(path)) return EMPTY;
   const values: unknown[] = [];
@@ -2041,6 +3377,65 @@ function copyParameters(
   }
   return Object.freeze(result);
 }
+
+function copyAsyncParameters(
+  value: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> | undefined {
+  const copied = copyAsyncParameterValue(value, new Set());
+  return copied !== undefined && isRecord(copied)
+    ? Object.freeze(copied)
+    : undefined;
+}
+
+function copyAsyncParameterValue(
+  value: unknown,
+  ancestors: Set<object>,
+): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  if (ancestors.has(value)) return undefined;
+  ancestors.add(value);
+  if (Array.isArray(value)) {
+    const result: unknown[] = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const entry = read(value, String(index));
+      if (entry.kind !== 'value') {
+        ancestors.delete(value);
+        return undefined;
+      }
+      const copied = copyAsyncParameterValue(entry.value, ancestors);
+      if (copied === undefined && entry.value !== undefined) {
+        ancestors.delete(value);
+        return undefined;
+      }
+      result.push(copied);
+    }
+    ancestors.delete(value);
+    return Object.freeze(result);
+  }
+  const result: Record<string, unknown> = {};
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== 'string') continue;
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (descriptor === undefined || !descriptor.enumerable) continue;
+    if (!('value' in descriptor)) {
+      ancestors.delete(value);
+      return undefined;
+    }
+    const copied = copyAsyncParameterValue(descriptor.value, ancestors);
+    if (copied === undefined && descriptor.value !== undefined) {
+      ancestors.delete(value);
+      return undefined;
+    }
+    Object.defineProperty(result, key, {
+      value: copied,
+      enumerable: true,
+      writable: false,
+      configurable: false,
+    });
+  }
+  ancestors.delete(value);
+  return Object.freeze(result);
+}
 function scalar(value: unknown): unknown {
   return value === null ||
     ['string', 'number', 'boolean'].includes(typeof value)
@@ -2062,10 +3457,13 @@ interface SnapshotBuildInput<TData extends object> {
   readonly issues: readonly ValidationIssue[];
   readonly touched: ReadonlySet<string>;
   readonly focused: string | undefined;
+  readonly conditionState: ReadonlyMap<string, RuntimeFieldConditionState>;
   readonly forcedScopes: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly wizardForcedKeys: ReadonlySet<string>;
   readonly visibility: ValidationVisibility;
   readonly previous?: FormRuntimeSnapshot<TData>;
   readonly nodeByKey: ReadonlyMap<string, FormNodeDefinition>;
+  readonly alternativeOwners: ReadonlyMap<string, ObjectAlternativeOwner>;
 }
 
 interface SnapshotBuildResult {
@@ -2079,7 +3477,12 @@ interface SnapshotBuildResult {
 function buildNestedSnapshots<TData extends object>(
   input: SnapshotBuildInput<TData>,
 ): SnapshotBuildResult {
-  const assigned = assignIssues(input.issues, input.nodeByKey);
+  const assigned = assignIssues(
+    input.issues,
+    input.nodeByKey,
+    input.alternativeOwners,
+    input.value,
+  );
   const previousByKey = indexSnapshots(input.previous?.nodes ?? EMPTY);
   const nodes = new Array<NodeRuntimeSnapshot>(input.definitions.length);
   const fields: FieldRuntimeSnapshot[] = [];
@@ -2096,9 +3499,10 @@ function buildNestedSnapshots<TData extends object>(
       }
     | {
         readonly phase: 'exit';
-        readonly definition: ObjectFieldDefinition;
+        readonly definition: ObjectNodeDefinition;
         readonly currentPresence: ObjectPresence;
         readonly baselinePresence: ObjectPresence;
+        readonly selection?: ObjectAlternativeSelection;
         readonly children: NodeRuntimeSnapshot[];
         readonly output: NodeRuntimeSnapshot[];
         readonly index: number;
@@ -2127,9 +3531,12 @@ function buildNestedSnapshots<TData extends object>(
       const ownIssues = assigned.byKey.get(frame.definition.key) ?? EMPTY;
       const touched = frame.children.some((child) => child.touched);
       const focused = frame.children.some((child) => child.focused);
-      const forced = isForced(frame.definition.key, input.forcedScopes);
-      const candidate = freezeObjectSnapshot({
-        nodeKind: 'object',
+      const forced = isForced(
+        frame.definition.key,
+        input.forcedScopes,
+        input.wizardForcedKeys,
+      );
+      const base = {
         key: frame.definition.key,
         path: [...frame.definition.path],
         presence: frame.currentPresence,
@@ -2148,12 +3555,32 @@ function buildNestedSnapshots<TData extends object>(
           ownIssues.length > 0 &&
           (input.visibility === 'all' || touched || forced),
         children: frame.children,
-      });
+      };
       const previous = previousByKey.get(frame.definition.key);
       const snapshot =
-        previous?.nodeKind === 'object' && sameObject(previous, candidate)
-          ? previous
-          : candidate;
+        frame.definition.kind === 'discriminated-object'
+          ? (() => {
+              const candidate = freezeDiscriminatedObjectSnapshot({
+                nodeKind: 'discriminated-object',
+                ...base,
+                selection:
+                  frame.selection ?? Object.freeze({ kind: 'none' as const }),
+              });
+              return previous?.nodeKind === 'discriminated-object' &&
+                sameDiscriminatedObject(previous, candidate)
+                ? previous
+                : candidate;
+            })()
+          : (() => {
+              const candidate = freezeObjectSnapshot({
+                nodeKind: 'object',
+                ...base,
+              });
+              return previous?.nodeKind === 'object' &&
+                sameObject(previous, candidate)
+                ? previous
+                : candidate;
+            })();
       frame.output[frame.index] = snapshot;
       byKey.set(snapshot.key, snapshot);
       byPath.set(canonicalDataPathKey(snapshot.path), snapshot);
@@ -2185,7 +3612,7 @@ function buildNestedSnapshots<TData extends object>(
         input.touched,
         input.focused,
         input.visibility === 'all',
-        collectForcedKeys(input.forcedScopes),
+        collectForcedKeys(input.forcedScopes, input.wizardForcedKeys),
       );
       if (snapshot !== undefined) {
         frame.output[frame.index] = snapshot;
@@ -2194,27 +3621,39 @@ function buildNestedSnapshots<TData extends object>(
       }
       continue;
     }
-    if (frame.definition.kind === 'object') {
-      const children = new Array<NodeRuntimeSnapshot>(
-        frame.definition.children.length,
-      );
+    if (
+      frame.definition.kind === 'object' ||
+      frame.definition.kind === 'discriminated-object'
+    ) {
+      const selection =
+        frame.definition.kind === 'discriminated-object'
+          ? inspectObjectAlternativeSelection(
+              current.children,
+              frame.definition,
+            )
+          : undefined;
+      const activeChildren =
+        frame.definition.kind === 'discriminated-object'
+          ? filterActiveObjectChildren(
+              frame.definition,
+              selection?.alternativeIndex,
+            )
+          : frame.definition.children;
+      const children = new Array<NodeRuntimeSnapshot>(activeChildren.length);
       stack.push({
         phase: 'exit',
         definition: frame.definition,
         currentPresence: current.presence as ObjectPresence,
         baselinePresence: baseline.presence as ObjectPresence,
+        ...(selection === undefined ? {} : { selection: selection.selection }),
         children,
         output: frame.output,
         index: frame.index,
       });
-      for (
-        let index = frame.definition.children.length - 1;
-        index >= 0;
-        index -= 1
-      ) {
+      for (let index = activeChildren.length - 1; index >= 0; index -= 1) {
         stack.push({
           phase: 'enter',
-          definition: frame.definition.children[index] as FormNodeDefinition,
+          definition: activeChildren[index] as FormNodeDefinition,
           current: current.children,
           baseline: baseline.children,
           output: children,
@@ -2227,18 +3666,29 @@ function buildNestedSnapshots<TData extends object>(
     const ownIssues = assigned.byKey.get(frame.definition.key) ?? EMPTY;
     const touched = input.touched.has(frame.definition.key);
     const focused = input.focused === frame.definition.key;
-    const forced = isForced(frame.definition.key, input.forcedScopes);
+    const forced = isForced(
+      frame.definition.key,
+      input.forcedScopes,
+      input.wizardForcedKeys,
+    );
+    const condition = input.conditionState.get(frame.definition.key) ?? {
+      visible: true,
+      enabled: true,
+    };
     const candidate = freezeField({
       nodeKind: 'field',
       key: frame.definition.key,
       path: [...frame.definition.path],
       presence: current.presence as FieldPresence,
       dirty: fieldDirty(
+        frame.definition,
         current.presence as FieldPresence,
         baseline.presence as FieldPresence,
       ),
       touched,
       focused,
+      visible: condition.visible,
+      enabled: condition.enabled,
       valid: ownIssues.length === 0,
       issues: ownIssues,
       showIssues:
@@ -2281,7 +3731,10 @@ function inspectNodeState(
     return { presence, children: parent };
   }
   const member = readOwnDataMember(parent.value, definition.name);
-  if (definition.kind !== 'object') {
+  if (
+    definition.kind !== 'object' &&
+    definition.kind !== 'discriminated-object'
+  ) {
     const presence: FieldPresence =
       member.kind === 'value'
         ? Object.freeze({ kind: 'value', value: member.value })
@@ -2316,13 +3769,75 @@ function inspectNodeState(
   };
 }
 
-function fieldDirty(current: FieldPresence, baseline: FieldPresence): boolean {
+function inspectObjectAlternativeSelection(
+  context: BranchContext,
+  definition: DiscriminatedObjectFieldDefinition,
+): {
+  readonly selection: ObjectAlternativeSelection;
+  readonly alternativeIndex?: number;
+} {
+  if (context.kind !== 'object') {
+    return { selection: Object.freeze({ kind: 'none' }) };
+  }
+  const discriminator = readOwnDataMember(
+    context.value,
+    definition.discriminator,
+  );
+  if (
+    discriminator.kind !== 'value' ||
+    typeof discriminator.value !== 'string'
+  ) {
+    return { selection: Object.freeze({ kind: 'none' }) };
+  }
+  const alternativeIndex = definition.alternatives.findIndex(
+    (alternative) => alternative.discriminatorValue === discriminator.value,
+  );
+  if (alternativeIndex < 0) {
+    return { selection: Object.freeze({ kind: 'none' }) };
+  }
+  return {
+    selection: Object.freeze({
+      kind: 'active',
+      discriminatorValue: discriminator.value,
+    }),
+    alternativeIndex,
+  };
+}
+
+function filterActiveObjectChildren(
+  definition: DiscriminatedObjectFieldDefinition,
+  activeAlternativeIndex: number | undefined,
+): readonly FormNodeDefinition[] {
+  const ownedNames = new Set<string>();
+  for (const alternative of definition.alternatives) {
+    for (const name of alternative.children) ownedNames.add(name);
+  }
+  const activeNames =
+    activeAlternativeIndex === undefined
+      ? undefined
+      : new Set(
+          definition.alternatives[activeAlternativeIndex]?.children ?? EMPTY,
+        );
+  return definition.children.filter(
+    (child) => !ownedNames.has(child.name) || activeNames?.has(child.name),
+  );
+}
+
+function fieldDirty(
+  definition: FieldDefinition,
+  current: FieldPresence,
+  baseline: FieldPresence,
+): boolean {
   if (current.kind === 'blocked' || baseline.kind === 'blocked') return false;
   if (current.kind !== baseline.kind) return true;
   return (
     current.kind === 'value' &&
     baseline.kind === 'value' &&
-    !Object.is(current.value, baseline.value)
+    (definition.kind === 'string-enum-array' &&
+    inspectDenseStringArray(current.value).success &&
+    inspectDenseStringArray(baseline.value).success
+      ? !orderedDenseStringArraysEqual(current.value, baseline.value)
+      : !Object.is(current.value, baseline.value))
   );
 }
 
@@ -2342,14 +3857,18 @@ function objectDirty(
 function isForced(
   key: string,
   scopes: ReadonlyMap<string, ReadonlySet<string>>,
+  wizardKeys: ReadonlySet<string>,
 ): boolean {
-  return [...scopes.values()].some((scope) => scope.has(key));
+  return (
+    wizardKeys.has(key) || [...scopes.values()].some((scope) => scope.has(key))
+  );
 }
 
 function collectForcedKeys(
   scopes: ReadonlyMap<string, ReadonlySet<string>>,
+  wizardKeys: ReadonlySet<string>,
 ): ReadonlySet<string> {
-  const result = new Set<string>();
+  const result = new Set<string>(wizardKeys);
   for (const keys of scopes.values()) {
     for (const key of keys) result.add(key);
   }
@@ -2365,7 +3884,11 @@ function indexSnapshots(
     const node = stack.pop();
     if (node === undefined) continue;
     result.set(node.key, node);
-    if (node.nodeKind === 'object' || node.nodeKind === 'item') {
+    if (
+      node.nodeKind === 'object' ||
+      node.nodeKind === 'discriminated-object' ||
+      node.nodeKind === 'item'
+    ) {
       for (let index = node.children.length - 1; index >= 0; index -= 1) {
         stack.push(node.children[index] as NodeRuntimeSnapshot);
       }
@@ -2394,7 +3917,11 @@ function indexRuntimeTree(
       for (let index = node.items.length - 1; index >= 0; index -= 1) {
         stack.push(node.items[index] as ItemRuntimeSnapshot);
       }
-    } else if (node.nodeKind === 'object' || node.nodeKind === 'item') {
+    } else if (
+      node.nodeKind === 'object' ||
+      node.nodeKind === 'discriminated-object' ||
+      node.nodeKind === 'item'
+    ) {
       for (let index = node.children.length - 1; index >= 0; index -= 1) {
         stack.push(node.children[index] as NodeRuntimeSnapshot);
       }
@@ -2405,6 +3932,8 @@ function indexRuntimeTree(
 function assignIssues(
   issues: readonly ValidationIssue[],
   nodes: ReadonlyMap<string, FormNodeDefinition>,
+  alternativeOwners: ReadonlyMap<string, ObjectAlternativeOwner>,
+  value: object,
 ): {
   readonly byKey: ReadonlyMap<string, readonly ValidationIssue[]>;
   readonly global: readonly ValidationIssue[];
@@ -2412,7 +3941,12 @@ function assignIssues(
   const mutable = new Map<string, ValidationIssue[]>();
   const global: ValidationIssue[] = [];
   for (const issue of issues) {
-    const key = assignedIssueKey(issue.path, nodes);
+    const key = effectiveAssignedIssueKey(
+      issue.path,
+      nodes,
+      alternativeOwners,
+      value,
+    );
     if (key === undefined) {
       global.push(issue);
     } else {
@@ -2426,6 +3960,22 @@ function assignIssues(
   return { byKey, global: Object.freeze(global) };
 }
 
+function effectiveAssignedIssueKey(
+  path: DataPath,
+  nodes: ReadonlyMap<string, FormNodeDefinition>,
+  alternativeOwners: ReadonlyMap<string, ObjectAlternativeOwner>,
+  value: object,
+): string | undefined {
+  const key = assignedIssueKey(path, nodes);
+  if (key === undefined) return undefined;
+  const ownership = alternativeOwners.get(key);
+  return ownership === undefined ||
+    selectedAlternativeIndex(value, ownership.owner) ===
+      ownership.alternativeIndex
+    ? key
+    : ownership.owner.key;
+}
+
 function assignedIssueKey(
   path: DataPath,
   nodes: ReadonlyMap<string, FormNodeDefinition>,
@@ -2435,7 +3985,10 @@ function assignedIssueKey(
   if (firstNumeric >= 0) {
     const collectionPath = path.slice(0, firstNumeric);
     const key = canonicalDataPathKey(collectionPath);
-    return nodes.get(key)?.kind === 'array' ? key : undefined;
+    const node = nodes.get(key);
+    return node?.kind === 'array' || node?.kind === 'string-enum-array'
+      ? key
+      : undefined;
   }
   const copied = copyStringDataPath(path, true);
   if (copied === undefined) return undefined;
@@ -2444,7 +3997,12 @@ function assignedIssueKey(
   for (let length = copied.length - 1; length > 0; length -= 1) {
     const key = canonicalDataPathKey(copied.slice(0, length));
     const node = nodes.get(key);
-    if (node?.kind === 'object' || node?.kind === 'array') return key;
+    if (
+      node?.kind === 'object' ||
+      node?.kind === 'discriminated-object' ||
+      node?.kind === 'array'
+    )
+      return key;
   }
   return undefined;
 }
@@ -2485,7 +4043,7 @@ function collectScopeTree(
 }
 function fieldType(
   field: FieldDefinition | FieldTemplate,
-): 'string' | 'number' | 'integer' | 'boolean' {
+): 'string' | 'number' | 'integer' | 'boolean' | 'string-enum-array' {
   return field.kind === 'number' ? field.numericType : field.kind;
 }
 function compatible(
@@ -2503,7 +4061,8 @@ function compatible(
     (type === 'integer' &&
       typeof value === 'number' &&
       Number.isFinite(value) &&
-      Number.isInteger(value))
+      Number.isInteger(value)) ||
+    (type === 'string-enum-array' && inspectDenseStringArray(value).success)
   );
 }
 
@@ -2517,6 +4076,15 @@ function freezeObjectSnapshot(
 ): ObjectRuntimeSnapshot {
   Object.freeze(node.path);
   Object.freeze(node.presence);
+  Object.freeze(node.children);
+  return Object.freeze(node);
+}
+function freezeDiscriminatedObjectSnapshot(
+  node: DiscriminatedObjectRuntimeSnapshot,
+): DiscriminatedObjectRuntimeSnapshot {
+  Object.freeze(node.path);
+  Object.freeze(node.presence);
+  Object.freeze(node.selection);
   Object.freeze(node.children);
   return Object.freeze(node);
 }
@@ -2536,6 +4104,33 @@ function sameObject(
     sameArray(a.children, b.children)
   );
 }
+function sameDiscriminatedObject(
+  a: DiscriminatedObjectRuntimeSnapshot,
+  b: DiscriminatedObjectRuntimeSnapshot,
+): boolean {
+  return (
+    a.key === b.key &&
+    sameObjectPresence(a.presence, b.presence) &&
+    sameObjectAlternativeSelection(a.selection, b.selection) &&
+    a.dirty === b.dirty &&
+    a.touched === b.touched &&
+    a.focused === b.focused &&
+    a.valid === b.valid &&
+    a.showIssues === b.showIssues &&
+    sameArray(a.issues, b.issues) &&
+    sameArray(a.children, b.children)
+  );
+}
+function sameObjectAlternativeSelection(
+  a: ObjectAlternativeSelection,
+  b: ObjectAlternativeSelection,
+): boolean {
+  return (
+    a.kind === b.kind &&
+    (a.kind === 'none' ||
+      (b.kind === 'active' && a.discriminatorValue === b.discriminatorValue))
+  );
+}
 function sameObjectPresence(a: ObjectPresence, b: ObjectPresence): boolean {
   if (a.kind !== b.kind) return false;
   if (a.kind === 'missing' || a.kind === 'object') return true;
@@ -2551,6 +4146,8 @@ function sameField(a: FieldRuntimeSnapshot, b: FieldRuntimeSnapshot): boolean {
     a.dirty === b.dirty &&
     a.touched === b.touched &&
     a.focused === b.focused &&
+    a.visible === b.visible &&
+    a.enabled === b.enabled &&
     a.valid === b.valid &&
     a.showIssues === b.showIssues &&
     sameArray(a.issues, b.issues)
@@ -2565,6 +4162,69 @@ function sameFieldPresence(
   if (a.kind === 'value')
     return b.kind === 'value' && Object.is(a.value, b.value);
   return b.kind === 'blocked' && a.reason === b.reason && sameArray(a.at, b.at);
+}
+function sameFormSnapshot<TData extends object>(
+  a: FormRuntimeSnapshot<TData>,
+  b: FormRuntimeSnapshot<TData>,
+): boolean {
+  return (
+    a.value === b.value &&
+    a.locale === b.locale &&
+    a.valid === b.valid &&
+    a.dirty === b.dirty &&
+    a.validationVisibility === b.validationVisibility &&
+    sameArray(a.nodes, b.nodes) &&
+    sameArray(a.fields, b.fields) &&
+    sameArray(a.globalIssues, b.globalIssues) &&
+    a.asyncValidation === b.asyncValidation &&
+    a.wizard === b.wizard
+  );
+}
+function sameWizardStepValidation(
+  a: WizardStepValidationSnapshot,
+  b: WizardStepValidationSnapshot,
+): boolean {
+  return (
+    a.state === b.state &&
+    a.synchronousValid === b.synchronousValid &&
+    sameArray(a.issues, b.issues) &&
+    a.asyncValidation === b.asyncValidation
+  );
+}
+function sameWizardStep(a: WizardStepSnapshot, b: WizardStepSnapshot): boolean {
+  return (
+    a.key === b.key &&
+    a.id === b.id &&
+    a.position === b.position &&
+    a.current === b.current &&
+    a.visited === b.visited &&
+    a.attempted === b.attempted &&
+    a.passed === b.passed &&
+    a.progress === b.progress &&
+    a.validation === b.validation
+  );
+}
+function sameWizardControls(
+  a: WizardRuntimeSnapshot['controls'],
+  b: WizardRuntimeSnapshot['controls'],
+): boolean {
+  return (
+    a.previous === b.previous && a.next === b.next && a.complete === b.complete
+  );
+}
+function sameWizardSnapshot(
+  a: WizardRuntimeSnapshot,
+  b: WizardRuntimeSnapshot,
+): boolean {
+  return (
+    a.key === b.key &&
+    a.selectedStepId === b.selectedStepId &&
+    a.steps === b.steps &&
+    a.pendingIntention === b.pendingIntention &&
+    a.controls === b.controls &&
+    a.completionAttempted === b.completionAttempted &&
+    a.showGlobalIssues === b.showGlobalIssues
+  );
 }
 function sameArray(a: readonly unknown[], b: readonly unknown[]): boolean {
   return a.length === b.length && a.every((value, index) => value === b[index]);
@@ -2689,7 +4349,10 @@ function parseScope(
       );
     else if (stableNode !== undefined) {
       collectScopeTree(stableNode, nodeKeys, fieldKeys);
-    } else if (staticRuntime?.nodeKind === 'array') {
+    } else if (
+      staticRuntime?.nodeKind === 'array' ||
+      staticRuntime?.nodeKind === 'discriminated-object'
+    ) {
       collectScopeTree(staticRuntime, nodeKeys, fieldKeys);
     } else if (staticKey !== undefined) {
       for (const descendant of descendantNodes.get(staticKey) ?? EMPTY) {
@@ -2754,11 +4417,148 @@ function actionFailure(
     diagnostics: freezeDiagnostics(diagnostics),
   });
 }
+function wizardActionSuccess(
+  snapshotChanged: boolean,
+  intentionEmitted: boolean,
+  diagnostics: readonly Diagnostic[] = EMPTY,
+): WizardActionResult {
+  return Object.freeze({
+    success: true,
+    effects: Object.freeze({ snapshotChanged, intentionEmitted }),
+    diagnostics: freezeDiagnostics(diagnostics),
+  });
+}
+function wizardActionUnavailable(
+  action: 'previous' | 'next' | 'complete',
+  reason:
+    | 'not-configured'
+    | 'at-first-step'
+    | 'at-last-step'
+    | 'not-last-step'
+    | 'intention-pending'
+    | 'step-unresolved' = 'not-configured',
+): WizardActionResult {
+  return Object.freeze({
+    success: false,
+    effects: Object.freeze({
+      snapshotChanged: false,
+      intentionEmitted: false,
+    }),
+    diagnostics: freezeDiagnostics([
+      runtimeDiagnostic(
+        'WIZARD_ACTION_UNAVAILABLE',
+        { action, reason },
+        'Wizard action is unavailable.',
+      ),
+    ]),
+  });
+}
+function staleWizardIntention(
+  action: 'confirm' | 'reject',
+  reason: 'no-pending-intention' | 'request-mismatch' | 'target-mismatch',
+  requestId?: number,
+  selectedStepId?: string,
+): WizardActionResult {
+  return Object.freeze({
+    success: false,
+    effects: Object.freeze({
+      snapshotChanged: false,
+      intentionEmitted: false,
+    }),
+    diagnostics: freezeDiagnostics([
+      runtimeDiagnostic(
+        'STALE_WIZARD_INTENTION',
+        {
+          action,
+          reason,
+          ...(requestId !== undefined && Number.isSafeInteger(requestId)
+            ? { requestId }
+            : {}),
+          ...(selectedStepId !== undefined ? { selectedStepId } : {}),
+        },
+        'Wizard intention is stale.',
+      ),
+    ]),
+  });
+}
+function wizardRequestExhausted(
+  action: 'previous' | 'next' | 'complete',
+): WizardActionResult {
+  return Object.freeze({
+    success: false,
+    effects: Object.freeze({
+      snapshotChanged: false,
+      intentionEmitted: false,
+    }),
+    diagnostics: freezeDiagnostics([
+      runtimeDiagnostic(
+        'WIZARD_REQUEST_EXHAUSTED',
+        { action },
+        'Wizard request identity is exhausted.',
+      ),
+    ]),
+  });
+}
+function wizardDisposed(action: string): WizardActionResult {
+  return Object.freeze({
+    success: false,
+    effects: Object.freeze({
+      snapshotChanged: false,
+      intentionEmitted: false,
+    }),
+    diagnostics: freezeDiagnostics([
+      runtimeDiagnostic('RUNTIME_DISPOSED', { action }, 'Runtime is disposed.'),
+    ]),
+  });
+}
+function runtimeFromWizardFailure(
+  result: WizardActionResult,
+): RuntimeActionResult {
+  return Object.freeze({
+    success: false,
+    effects: Object.freeze({
+      snapshotChanged: false,
+      operationEmitted: false,
+    }),
+    diagnostics: result.diagnostics,
+  });
+}
+function asyncRetryUnavailable(
+  reason: 'not-configured' | 'sync-invalid' | 'generation-exhausted',
+): RuntimeActionResult {
+  return actionFailure([
+    runtimeDiagnostic(
+      'ASYNC_VALIDATION_RETRY_UNAVAILABLE',
+      { action: 'retryAsyncValidation', reason },
+      'Asynchronous validation cannot be retried.',
+    ),
+  ]);
+}
 function failedCreation(diagnostics: readonly Diagnostic[]): InvalidResult {
   return Object.freeze({
     success: false,
     diagnostics: freezeDiagnostics(diagnostics),
   });
+}
+function invalidWizardState(
+  member: 'wizardState' | 'selectedStepId' | 'wizardSelection' | 'requestId',
+  reason:
+    | 'missing-member'
+    | 'accessor-member'
+    | 'invalid-value'
+    | 'not-applicable'
+    | 'unexpected-initial-step',
+): InvalidResult {
+  return {
+    success: false,
+    diagnostics: freezeDiagnostics([
+      runtimeDiagnostic(
+        'INVALID_WIZARD_STATE',
+        { member, reason },
+        'Wizard state is invalid.',
+      ),
+    ]),
+  };
 }
 function invalidOption(
   member: string,

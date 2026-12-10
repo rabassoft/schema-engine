@@ -3,10 +3,18 @@ import { TestBed } from '@angular/core/testing';
 import {
   type FormOperation,
   type SetValueOperation,
+  type TextResolver,
+  type WizardTextResolutionContext,
 } from '@rabassoft/schema-engine';
-import { provideSchemaEngineAngularNative } from '@rabassoft/schema-engine-angular';
+import {
+  provideSchemaEngineAngularNative,
+  provideSchemaTextResolver,
+} from '@rabassoft/schema-engine-angular';
 import { createAjvSchemaValidator } from '@rabassoft/schema-engine-validator-ajv';
-import type { ReferenceScenario } from '@schema-engine-internal/reference-scenarios';
+import {
+  stringEnumArrayControlStates,
+  type ReferenceScenario,
+} from '@schema-engine-internal/reference-scenarios';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { referenceSnippets } from '../src/app/generated/reference-snippets.js';
@@ -29,12 +37,28 @@ function setValue(
   };
 }
 
-function createComponent() {
+function createComponent(resolver?: TextResolver) {
   TestBed.configureTestingModule({
     imports: [ReferenceFormComponent],
     providers: [
       provideZonelessChangeDetection(),
       provideSchemaEngineAngularNative(),
+      provideSchemaTextResolver(
+        resolver ?? {
+          resolve(text, context) {
+            if (context.locale !== 'es') return text;
+            return (
+              (
+                {
+                  Clear: 'Limpiar',
+                  'No value provided.': 'No se ha proporcionado ningún valor.',
+                  'No values selected.': 'No hay valores seleccionados.',
+                } as Readonly<Record<string, string>>
+              )[text] ?? text
+            );
+          },
+        },
+      ),
       {
         provide: REFERENCE_SCHEMA_VALIDATOR,
         useValue: createAjvSchemaValidator(),
@@ -47,8 +71,206 @@ function createComponent() {
   return fixture;
 }
 
+async function flushAsyncValidation(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  TestBed.tick();
+}
+
 describe('ReferenceFormComponent application ownership', () => {
   beforeEach(() => TestBed.resetTestingModule());
+
+  it('projects a once-mounted native wizard and confirms adjacent intentions in the application', async () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.selectScenario('linear-wizard');
+    fixture.detectChanges();
+    TestBed.tick();
+    const root = fixture.nativeElement as HTMLElement;
+    const wizard = root.querySelector<HTMLElement>('.schema-wizard');
+    if (wizard === null) throw new Error('Expected Angular wizard host.');
+    const regions = [
+      ...wizard.querySelectorAll<HTMLElement>('[role="region"]'),
+    ];
+    expect(regions).toHaveLength(3);
+    expect(regions[0]?.hidden).toBe(false);
+    expect(regions[1]?.hidden).toBe(true);
+    expect(wizard.querySelector('[role="tablist"]')).toBeNull();
+
+    component.setDecisionMode('reject');
+    const next = [...wizard.querySelectorAll<HTMLButtonElement>('button')].find(
+      ({ textContent }) => textContent?.trim() === 'Next',
+    );
+    next?.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(regions[0]?.hidden).toBe(false);
+    component.setDecisionMode('confirm');
+
+    component.resolveServiceValidation(true);
+    await flushAsyncValidation();
+    next?.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(regions[0]?.hidden).toBe(true);
+    expect(regions[1]?.hidden).toBe(false);
+    expect(document.activeElement).toBe(regions[1]?.querySelector('h3'));
+    const retained = regions[1]?.querySelector<HTMLInputElement>('input');
+    if (retained === null || retained === undefined)
+      throw new Error('Expected a retained nested step input.');
+    retained.value = 'Retained Angular buffer';
+    retained.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    TestBed.tick();
+    const previous = [
+      ...wizard.querySelectorAll<HTMLButtonElement>('button'),
+    ].find(({ textContent }) => textContent?.trim() === 'Previous');
+    previous?.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(regions[1]?.hidden).toBe(true);
+    next?.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(regions[1]?.querySelector('input')).toBe(retained);
+    expect(retained.value).toBe('Retained Angular buffer');
+  });
+
+  it('resolves exact wizard text identities once per locale and falls back once on failure', () => {
+    const contexts: WizardTextResolutionContext[] = [];
+    const fixture = createComponent({
+      resolve(text, context) {
+        if (!('wizard' in context)) return text;
+        contexts.push(context);
+        if (context.member === 'next') throw new Error('unsafe');
+        return context.locale === 'es' ? `es:${text}` : text;
+      },
+    });
+    const component = fixture.componentInstance;
+    component.selectScenario('linear-wizard');
+    fixture.detectChanges();
+    TestBed.tick();
+
+    const enIdentities = contexts.map((context) =>
+      JSON.stringify([
+        context.locale,
+        context.member,
+        context.step?.key,
+        context.position,
+        context.count,
+      ]),
+    );
+    expect(new Set(enIdentities).size).toBe(enIdentities.length);
+    const diagnostic = component.runtimeDiagnostics()[0];
+    expect(component.runtimeDiagnostics()).toHaveLength(1);
+    expect(diagnostic?.code).toBe('TEXT_RESOLUTION_FAILED');
+    expect(diagnostic?.parameters?.['member']).toBe('next');
+    expect(diagnostic?.parameters?.['reason']).toBe('exception');
+
+    component.setLocale('es');
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(contexts.some(({ locale }) => locale === 'es')).toBe(true);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.schema-wizard h2')?.textContent).toContain(
+      'es:Team onboarding',
+    );
+  });
+
+  it('derives, cancels and explicitly accepts schema defaults without operations', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.selectScenario('explicit-schema-defaults');
+    const original = component.value();
+    const rows = (original as { rows: readonly unknown[] }).rows;
+
+    component.deriveDefaultCandidate();
+    expect(component.defaultCandidate()?.status).toBe('available');
+    expect(component.value()).toBe(original);
+    expect(component.history()).toHaveLength(0);
+
+    component.cancelDefaultCandidate();
+    expect(component.defaultCandidate()?.status).toBe('cancelled');
+    expect(component.value()).toBe(original);
+
+    component.deriveDefaultCandidate();
+    component.acceptDefaultCandidate();
+    expect(component.defaultCandidate()?.status).toBe('accepted');
+    expect(component.value()).toMatchObject({
+      title: 'New entity',
+      enabled: false,
+      attempts: 0,
+      note: '',
+      nullableNote: null,
+      locale: 'en',
+      profile: { displayName: 'Ada', code: 'x' },
+    });
+    expect((component.value() as { rows: readonly unknown[] }).rows).toBe(rows);
+    expect(component.history()).toHaveLength(0);
+    expect(
+      component.validationIssues().map(({ keyword }) => keyword),
+    ).toContain('minLength');
+
+    component.deriveDefaultCandidate();
+    expect(component.defaultCandidate()?.status).toBe('no-effect');
+  });
+
+  it('prepares and separately accepts scoped baseline candidates without owning persistence', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.selectScenario('scope-baseline-confirmation');
+    const confirmation = component.selectedScenario().scopeConfirmation;
+    const profile = confirmation?.targets.find(
+      ({ id }) => id === 'profile-name',
+    );
+    const team = confirmation?.targets.find(({ id }) => id === 'whole-team');
+    const currentOnly = confirmation?.targets.find(
+      ({ id }) => id === 'current-only-linus',
+    );
+    if (
+      profile === undefined ||
+      team === undefined ||
+      currentOnly === undefined
+    ) {
+      throw new Error('Scoped confirmation targets are required.');
+    }
+
+    const baseline = component.baselineValue();
+    expect(component.dirty()).toBe(true);
+    component.prepareScopeCandidate(profile);
+    expect(component.scopeCandidate()?.status).toBe('available');
+    expect(component.baselineValue()).toBe(baseline);
+    expect(component.dirty()).toBe(true);
+
+    component.acceptScopeCandidate();
+    expect(component.scopeCandidate()?.status).toBe('accepted');
+    expect(component.baselineValue()).toMatchObject({
+      profile: { displayName: 'Ada Byron', timezone: 'UTC' },
+      reviewNote: 'Baseline note',
+    });
+    expect(component.dirty()).toBe(true);
+
+    component.resetScenario();
+    component.prepareScopeCandidate(currentOnly);
+    expect(component.scopeCandidate()?.status).toBe('unconfirmable');
+    expect(component.baselineValue()).toEqual(baseline);
+
+    component.prepareScopeCandidate(team);
+    component.acceptScopeCandidate();
+    expect(component.baselineValue()).toMatchObject({
+      team: [
+        { id: 'grace', name: 'Grace Hopper' },
+        { id: 'linus', name: 'Linus' },
+        { id: 'ada', name: 'Ada' },
+      ],
+      reviewNote: 'Baseline note',
+    });
+    expect(component.dirty()).toBe(true);
+
+    component.loadScenario(component.selectedScenario());
+    expect(component.scopeCandidate()).toBeUndefined();
+  });
 
   it('compiles before mounting the form and exposes compiler failure', () => {
     const fixture = createComponent();
@@ -94,6 +316,104 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(localized).not.toBe(initial);
     expect(localized?.locale).toBe('es');
     expect(localized?.value).toBe(component.value());
+    expect(initial).not.toHaveProperty('asyncValidator');
+    expect(component.runtimeSnapshot()).not.toHaveProperty('asyncValidation');
+  });
+
+  it('demonstrates controlled async settlement, blocking, stale suppression, failure and retry', async () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.selectScenario('service-validation');
+    fixture.detectChanges();
+    TestBed.tick();
+
+    expect(component.runtimeSnapshot()?.asyncValidation).toEqual({
+      status: 'pending',
+      generation: 1,
+    });
+    expect(component.formConfig()).toHaveProperty('asyncValidator');
+    expect(component.history()).toEqual([]);
+
+    component.resolveServiceValidation(false);
+    await flushAsyncValidation();
+    expect(component.runtimeSnapshot()?.asyncValidation).toEqual({
+      status: 'settled',
+      generation: 1,
+      valid: false,
+    });
+    expect(component.runtimeSnapshot()?.fields[0]?.issues).toEqual([
+      expect.objectContaining({
+        code: 'username-unavailable',
+        path: ['username'],
+      }),
+    ]);
+
+    component.replaceValue({ ...component.value(), username: 'x' });
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(component.runtimeSnapshot()?.asyncValidation).toEqual({
+      status: 'blocked',
+      reason: 'sync-invalid',
+    });
+    const blockedCount = component.serviceRequestEvidence().length;
+
+    component.replaceValue({ ...component.value(), username: 'grace' });
+    fixture.detectChanges();
+    TestBed.tick();
+    const stale = component.serviceRequestEvidence().at(-1);
+    component.replaceValue({ ...component.value(), username: 'linus' });
+    fixture.detectChanges();
+    TestBed.tick();
+    const current = component.serviceRequestEvidence().at(-1);
+    expect(component.serviceRequestEvidence()).toHaveLength(blockedCount + 2);
+    expect(
+      component.serviceRequestEvidence().find(({ id }) => id === stale?.id)
+        ?.status,
+    ).toBe('cancelled');
+    expect(current?.status).toBe('pending');
+    expect(component.resolveServiceRequest(stale?.id ?? -1, false)).toBe(true);
+    await flushAsyncValidation();
+    expect(component.runtimeSnapshot()?.asyncValidation).toEqual({
+      status: 'pending',
+      generation: current?.generation,
+    });
+
+    component.rejectServiceValidation();
+    await flushAsyncValidation();
+    expect(component.runtimeSnapshot()?.asyncValidation).toEqual({
+      status: 'failed',
+      generation: current?.generation,
+      reason: 'exception',
+    });
+    component.throwOnNextValidation();
+    expect(component.retryAsyncValidation()?.success).toBe(true);
+    await flushAsyncValidation();
+    expect(component.runtimeSnapshot()?.asyncValidation).toMatchObject({
+      status: 'failed',
+      reason: 'exception',
+    });
+    expect(component.retryAsyncValidation()?.success).toBe(true);
+    component.resolveServiceValidation(true);
+    await flushAsyncValidation();
+    expect(component.runtimeSnapshot()?.asyncValidation).toMatchObject({
+      status: 'settled',
+      valid: true,
+    });
+    expect(component.history()).toEqual([]);
+    expect(
+      component
+        .serviceRequestEvidence()
+        .filter(({ status }) => status === 'threw'),
+    ).toHaveLength(1);
+
+    component.updateUiSchemaDraft(`${component.uiSchemaDraft()}\n`);
+    expect(component.applyConfiguration()).toBe(false);
+    expect(component.confirmConfigurationAction()).toBe(true);
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(component.serviceRequestEvidence()).toEqual([
+      expect.objectContaining({ id: 1, generation: 1, status: 'pending' }),
+    ]);
   });
 
   it('applies confirmed intentions and records rejected intentions without mutation', () => {
@@ -426,7 +746,7 @@ describe('ReferenceFormComponent application ownership', () => {
 
     expect(navigation).not.toBeNull();
     expect(selector).toBeInstanceOf(HTMLSelectElement);
-    expect(root.querySelectorAll('#scenario-selector option')).toHaveLength(8);
+    expect(root.querySelectorAll('#scenario-selector option')).toHaveLength(18);
     expect(
       root.querySelector('label[for="scenario-selector"]')?.textContent,
     ).toBe('Scenario');
@@ -447,6 +767,30 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(
       root.querySelector('#observable-evidence-heading')?.textContent,
     ).toContain('Observable evidence');
+    const disclosures = Array.from(
+      root.querySelectorAll<HTMLDetailsElement>('details.card-disclosure'),
+    );
+    expect(disclosures).toHaveLength(5);
+    expect(disclosures.every(({ open }) => open)).toBe(true);
+    expect(
+      disclosures.map((details) =>
+        details.querySelector(':scope > summary')?.textContent?.trim(),
+      ),
+    ).toEqual([
+      'Reference scenario',
+      'Interactive consumer',
+      'Schemas',
+      'Observable evidence',
+      'Integration',
+    ]);
+    for (const disclosure of disclosures) {
+      disclosure.open = false;
+      expect(disclosure.open).toBe(false);
+      expect(
+        disclosure.querySelector(':scope > summary .eyebrow'),
+      ).not.toBeNull();
+      disclosure.open = true;
+    }
     for (const entry of fixture.componentInstance.selectedScenario()
       .explanation) {
       expect(root.textContent).toContain(entry.title);
@@ -460,11 +804,52 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(root.querySelector('form')?.getAttribute('aria-label')).toBe(
       'Selected schema form',
     );
-    expect(root.querySelectorAll('[role="tablist"]')).toHaveLength(2);
-    expect(root.querySelectorAll('[role="tab"]')).toHaveLength(7);
+    const role = root.querySelector<HTMLSelectElement>('form select');
+    expect(
+      Array.from(role?.options ?? [], ({ textContent }) => textContent?.trim()),
+    ).toEqual(['Select a role', 'Administrator', 'Editor', 'Viewer']);
+    expect(role?.options[0]?.disabled).toBe(true);
+    expect(root.querySelectorAll('[role="tablist"]')).toHaveLength(3);
+    expect(root.querySelectorAll('[role="tab"]')).toHaveLength(9);
     expect(root.querySelectorAll('[role="tabpanel"]')).toHaveLength(2);
     expect(root.querySelector('.preview-workspace')).not.toBeNull();
     expect(root.querySelector('.schema-workspace')).not.toBeNull();
+    const consumerRegion = root.querySelector(
+      'section[aria-labelledby="interactive-consumer-heading"]',
+    );
+    const schemaRegion = root.querySelector(
+      'section[aria-labelledby="schemas-heading"]',
+    );
+    expect(consumerRegion?.parentElement).toBe(schemaRegion?.parentElement);
+    expect(consumerRegion?.contains(schemaRegion as Node)).toBe(false);
+    const configurationTabs = root.querySelector(
+      '.tab-interface--configuration',
+    );
+    expect(configurationTabs?.children[0]?.tagName).toBe('REFERENCE-TABS');
+    expect(configurationTabs?.children[1]?.getAttribute('role')).toBe(
+      'tabpanel',
+    );
+    expect(
+      configurationTabs?.querySelector('.configuration-actions'),
+    ).toBeNull();
+    const configurationActions = root.querySelector('.configuration-actions');
+    expect(
+      Array.from(
+        configurationActions?.querySelectorAll('button') ?? [],
+        ({ textContent }) => textContent?.trim(),
+      ),
+    ).toEqual(['Validate', 'Apply', 'Cancel edits', 'Restore original']);
+    expect(
+      configurationTabs !== null &&
+        configurationActions !== null &&
+        Boolean(
+          configurationTabs.compareDocumentPosition(configurationActions) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+    ).toBe(true);
+    const evidenceTabs = root.querySelector('.tab-interface--evidence');
+    expect(evidenceTabs?.children[0]?.tagName).toBe('REFERENCE-TABS');
+    expect(evidenceTabs?.children[1]?.getAttribute('role')).toBe('tabpanel');
     expect(
       root.querySelector('.cm-content[aria-label="JSON Schema editor"]'),
     ).not.toBeNull();
@@ -492,8 +877,8 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(
       root.querySelector('.cm-content[aria-label="JSON Schema editor"]'),
     ).not.toBeNull();
-    expect(root.querySelectorAll('[role="tablist"]')).toHaveLength(2);
-    expect(root.querySelectorAll('[role="tab"]')).toHaveLength(7);
+    expect(root.querySelectorAll('[role="tablist"]')).toHaveLength(3);
+    expect(root.querySelectorAll('[role="tab"]')).toHaveLength(9);
     expect(
       root.querySelector('[data-testid="inspector-definition"]'),
     ).not.toBeNull();
@@ -523,8 +908,6 @@ describe('ReferenceFormComponent application ownership', () => {
       root.querySelector('[data-testid="inspector-issues"]'),
     ).not.toBeNull();
 
-    component.setEvidenceTab('integration');
-    fixture.detectChanges();
     expect(component.snippets.map(({ source }) => source)).toEqual(
       Object.values(referenceSnippets),
     );
@@ -538,9 +921,24 @@ describe('ReferenceFormComponent application ownership', () => {
       'Read them in order to follow the controlled integration',
     );
     expect(root.textContent).toContain('Own state:');
+    const integration = root.querySelector('[data-testid="integration-panel"]');
+    expect(integration).not.toBeNull();
+    expect(
+      Array.from(
+        integration?.querySelectorAll('[role="tab"]') ?? [],
+        ({ textContent }) => textContent?.trim(),
+      ),
+    ).toEqual([
+      'Application signals excerpt',
+      'Operation decisions excerpt',
+      'Controlled form template excerpt',
+    ]);
+    expect(component.integrationTab()).toBe('application-signals');
+    component.setIntegrationTab('controlled-form-template');
+    expect(component.integrationTab()).toBe('controlled-form-template');
   });
 
-  it('loads all eight scenarios through the same focused form component', () => {
+  it('loads every shared scenario through the same focused form component', () => {
     const fixture = createComponent();
     const component = fixture.componentInstance;
 
@@ -558,6 +956,251 @@ describe('ReferenceFormComponent application ownership', () => {
         scenario.id,
       ).not.toBeNull();
     }
+  });
+
+  it('projects shared discriminated alternatives with stable common hosts and focused replacement', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.selectScenario('discriminated-object-alternatives');
+    fixture.detectChanges();
+    TestBed.tick();
+    const root = fixture.nativeElement as HTMLElement;
+    const formId = 'reference-discriminated-object-alternatives';
+    const kind = root.querySelector<HTMLSelectElement>(
+      `[id="${nodeBase(formId, ['pet', 'kind'])}"]`,
+    );
+    const name = root.querySelector<HTMLElement>(
+      `[id="${nodeBase(formId, ['pet', 'name'])}"]`,
+    );
+    const lives = root.querySelector<HTMLInputElement>(
+      `[id="${nodeBase(formId, ['pet', 'lives'])}"]`,
+    );
+    if (kind === null || name === null || lives === null) {
+      throw new Error('Expected initial Angular M33 controls.');
+    }
+    lives.dispatchEvent(new FocusEvent('focus'));
+    kind.selectedIndex = 2;
+    kind.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    TestBed.tick();
+
+    expect(
+      root.querySelector(`[id="${nodeBase(formId, ['pet', 'lives'])}"]`),
+    ).toBeNull();
+    expect(
+      root.querySelector(
+        `[id="${nodeBase(formId, ['pet', 'catDetails', 'indoor'])}"]`,
+      ),
+    ).toBeNull();
+    expect(
+      root.querySelector(`[id="${nodeBase(formId, ['pet', 'barkVolume'])}"]`),
+    ).not.toBeNull();
+    expect(
+      root.querySelector(`[id="${nodeBase(formId, ['pet', 'name'])}"]`),
+    ).toBe(name);
+    expect(lives.isConnected).toBe(false);
+    expect(
+      component.runtimeSnapshot()?.fields.some(({ focused }) => focused),
+    ).toBe(false);
+  });
+
+  it('projects the shared M31 scenario through controlled Angular operations', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.selectScenario('string-enum-array');
+    fixture.detectChanges();
+    TestBed.tick();
+    const root = fixture.nativeElement as HTMLElement;
+    const rolesId = nodeBase('reference-string-enum-array', ['roles']);
+    const channelsId = nodeBase('reference-string-enum-array', [
+      'profile',
+      'channels',
+    ]);
+    const roles = root.querySelector<HTMLSelectElement>(`[id="${rolesId}"]`);
+    const channels = root.querySelector<HTMLSelectElement>(
+      `[id="${channelsId}"]`,
+    );
+    if (roles === null || channels === null) {
+      throw new Error('Expected Angular M31 controls.');
+    }
+
+    expect(roles.multiple).toBe(true);
+    expect(Array.from(roles.options, ({ value }) => value)).toEqual(
+      Array.from({ length: 6 }, (_value, index) => `choice:${index}`),
+    );
+    expect(document.getElementById(`${rolesId}-status`)?.textContent).toContain(
+      'No value provided.',
+    );
+    expect(document.getElementById(`${rolesId}-clear`)).toBeNull();
+    expect(channels.getAttribute('aria-required')).toBe('true');
+    expect(
+      document.getElementById(`${channelsId}-status`)?.textContent,
+    ).toContain('No values selected.');
+
+    const channelsClear = document.getElementById(`${channelsId}-clear`);
+    if (!(channelsClear instanceof HTMLButtonElement)) {
+      throw new Error('Expected nested Angular M31 clear action.');
+    }
+    channelsClear.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(component.runtimeSnapshot()?.valid).toBe(false);
+    expect(
+      component
+        .runtimeSnapshot()
+        ?.fields.find(({ path }) => path.length === 2 && path[1] === 'channels')
+        ?.issues.map(({ code }) => code),
+    ).toEqual(['required']);
+    component.replaceValue(component.selectedScenario().initialState.value);
+    fixture.detectChanges();
+    TestBed.tick();
+
+    roles.options[3]!.selected = true;
+    roles.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    TestBed.tick();
+    roles.options[2]!.selected = true;
+    roles.options[3]!.selected = true;
+    roles.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(component.value()).toMatchObject({ roles: ['editor', 'reader'] });
+    expect(component.history().slice(-2)).toMatchObject([
+      { status: 'applied', operation: { value: ['editor'] } },
+      { status: 'applied', operation: { value: ['editor', 'reader'] } },
+    ]);
+    expect(component.runtimeSnapshot()?.dirty).toBe(true);
+    component.commitBaseline();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(component.runtimeSnapshot()?.dirty).toBe(false);
+
+    component.setDecisionMode('reject');
+    roles.options[4]!.selected = true;
+    roles.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(component.history().at(-1)).toMatchObject({
+      status: 'rejected',
+      operation: { value: ['editor', 'reader', 'reviewer'] },
+    });
+    expect(selectedTokens(roles)).toEqual(['choice:2', 'choice:3']);
+
+    component.setDecisionMode('confirm');
+    component.replaceValue(
+      Object.freeze({
+        ...component.value(),
+        roles: Object.freeze(['reader', 'editor']),
+      }),
+    );
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(selectedTokens(roles)).toEqual(['choice:2', 'choice:3']);
+    const historyLength = component.history().length;
+    roles.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(component.history()).toHaveLength(historyLength);
+
+    roles.dispatchEvent(new FocusEvent('focus'));
+    roles.dispatchEvent(new FocusEvent('blur'));
+    expect(
+      component
+        .runtimeSnapshot()
+        ?.fields.find(({ path }) => path.length === 1 && path[0] === 'roles'),
+    ).toMatchObject({ focused: false, touched: true });
+
+    component.setLocale('es');
+    fixture.detectChanges();
+    TestBed.tick();
+    const clear = document.getElementById(`${rolesId}-clear`);
+    if (!(clear instanceof HTMLButtonElement)) {
+      throw new Error('Expected Angular M31 clear action.');
+    }
+    expect(clear.textContent?.trim()).toBe('Limpiar');
+    clear.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(Object.hasOwn(component.value(), 'roles')).toBe(false);
+    expect(document.getElementById(`${rolesId}-status`)?.textContent).toContain(
+      'No se ha proporcionado ningún valor.',
+    );
+
+    for (const { value: invalid } of stringEnumArrayControlStates) {
+      component.replaceValue(invalid);
+      fixture.detectChanges();
+      TestBed.tick();
+      expect(roles.disabled).toBe(true);
+      expect(roles.closest('div')?.tabIndex).toBe(0);
+      expect(
+        component
+          .runtimeSnapshot()
+          ?.fields.find(({ path }) => path.length === 1 && path[0] === 'roles')
+          ?.issues.length,
+      ).toBeGreaterThan(0);
+      const incompatibleClear = document.getElementById(`${rolesId}-clear`);
+      expect(incompatibleClear).toBeInstanceOf(HTMLButtonElement);
+      expect((incompatibleClear as HTMLButtonElement).disabled).toBe(false);
+      (incompatibleClear as HTMLButtonElement).click();
+      fixture.detectChanges();
+      TestBed.tick();
+      expect(Object.hasOwn(component.value(), 'roles')).toBe(false);
+    }
+  });
+
+  it('projects shared object composition through the independent Angular lane', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.selectScenario('object-composition');
+    fixture.detectChanges();
+    TestBed.tick();
+
+    expect(
+      component.definition()?.fields.map(({ name, required }) => ({
+        name,
+        required,
+      })),
+    ).toEqual([
+      { name: 'department', required: true },
+      { name: 'displayName', required: true },
+      { name: 'contactEmail', required: false },
+      { name: 'active', required: false },
+    ]);
+    expect(component.compilerDiagnostics()).toEqual([]);
+    expect(component.runtimeDiagnostics()).toEqual([]);
+    const form = (fixture.nativeElement as HTMLElement).querySelector(
+      'form[aria-label="Selected schema form"]',
+    );
+    if (form === null) throw new Error('Composed form missing.');
+    expect(
+      Array.from(
+        form.querySelectorAll(
+          'schema-string-renderer, schema-boolean-renderer',
+        ),
+        (renderer) => renderer.querySelector('label')?.textContent?.trim(),
+      ),
+    ).toEqual(['Department', 'Display name', 'Contact email', 'Active']);
+    expect(
+      Array.from(form.querySelectorAll('input')).map((input) =>
+        input.getAttribute('aria-required'),
+      ),
+    ).toEqual(['true', 'true', null, null]);
+    component.replaceValue({
+      ...component.value(),
+      displayName: 'A',
+      department: 'R',
+    });
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(component.runtimeSnapshot()?.valid).toBe(false);
+    expect(
+      component
+        .runtimeSnapshot()
+        ?.fields.flatMap(({ issues }) => issues)
+        .map(({ code, path }) => ({ code, path })),
+    ).toEqual([
+      { code: 'minLength', path: ['department'] },
+      { code: 'minLength', path: ['displayName'] },
+    ]);
+    expect(component.baselineValue()).toEqual(
+      component.selectedScenario().initialState.baselineValue,
+    );
   });
 
   it('projects the shared advanced scenario through the independent native Angular lane', () => {
@@ -682,3 +1325,13 @@ describe('ReferenceFormComponent application ownership', () => {
     ]);
   });
 });
+
+function nodeBase(formId: string, path: readonly string[]): string {
+  return `se-${encodeURIComponent(JSON.stringify([formId, path]))}`;
+}
+
+function selectedTokens(select: HTMLSelectElement): readonly string[] {
+  return Array.from(select.options)
+    .filter((option) => option.selected)
+    .map(({ value }) => value);
+}

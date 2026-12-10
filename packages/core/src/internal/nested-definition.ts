@@ -45,8 +45,25 @@ export type NestedDefinitionReason =
   | 'unknown-presented-node'
   | 'duplicate-presented-node'
   | 'missing-presented-node'
+  | 'invalid-string-enum-array-field'
   | 'invalid-field-nullable'
-  | 'incompatible-field-capabilities';
+  | 'invalid-field-fixed-value'
+  | 'incompatible-field-capabilities'
+  | 'invalid-field-condition'
+  | 'invalid-field-condition-group'
+  | 'nested-field-condition-group'
+  | 'unsupported-field-condition-location'
+  | 'field-condition-target-incompatible'
+  | 'field-condition-source-not-managed'
+  | 'field-condition-literal-incompatible'
+  | 'invalid-discriminated-object'
+  | 'invalid-object-alternative'
+  | 'inconsistent-alternative-projection'
+  | 'invalid-wizard'
+  | 'invalid-wizard-step'
+  | 'invalid-wizard-key'
+  | 'invalid-wizard-scope'
+  | 'invalid-wizard-membership';
 
 export interface NestedDefinitionDefect {
   readonly reason: NestedDefinitionReason;
@@ -55,15 +72,71 @@ export interface NestedDefinitionDefect {
   readonly templateIndexPath?: readonly number[];
   readonly firstTemplateIndexPath?: readonly number[];
   readonly fieldIndex?: number;
+  readonly alternativeIndex?: number;
+  readonly childIndex?: number;
   readonly path?: readonly string[];
   readonly relativePath?: readonly string[];
   readonly presentationIndexPath?: readonly number[];
+  readonly wizardStepIndex?: number;
+  readonly wizardTargetIndex?: number;
   readonly presentationOwnerKind?: 'object' | 'item' | 'template-object';
   readonly presentationOwnerPath?: readonly string[];
   readonly presentationTemplatePath?: readonly string[];
-  readonly member?: 'nullable';
+  readonly member?:
+    | 'nullable'
+    | 'placeholder'
+    | 'fixedValue'
+    | 'visibleWhen'
+    | 'enabledWhen'
+    | 'kind'
+    | 'id'
+    | 'key'
+    | 'label'
+    | 'discriminator'
+    | 'children'
+    | 'steps'
+    | 'scope'
+    | 'completionScope'
+    | 'paths'
+    | 'includeGlobalIssues'
+    | 'alternatives'
+    | 'discriminatorValue'
+    | 'fields'
+    | 'choices'
+    | `choices.${number}`
+    | `choices.${number}.value`
+    | `choices.${number}.label`;
+  readonly expected?: string;
   readonly actualType?: string;
-  readonly members?: readonly ['nullable', 'choices'];
+  readonly actualValue?: unknown;
+  readonly members?:
+    readonly ['nullable', 'choices'] | readonly ['fixedValue', 'choices'];
+  readonly conditionMember?: 'visibleWhen' | 'enabledWhen';
+  readonly conditionReason?:
+    'not-object' | 'member-missing' | 'member-accessor' | 'member-invalid';
+  readonly conditionGroupReason?:
+    | 'shape-mixed'
+    | 'member-missing'
+    | 'member-accessor'
+    | 'member-invalid'
+    | 'empty'
+    | 'member-not-object';
+  readonly conditionDetailMember?:
+    'condition' | 'sourcePath' | 'equals' | 'operator' | 'conditions';
+  readonly conditionExpected?: string;
+  readonly conditionActualType?: string;
+  readonly conditionActualLength?: number;
+  readonly conditionActualOperator?: string;
+  readonly conditionIndex?: number;
+  readonly conditionPathKey?: string;
+  readonly conditionGroupIndex?: number;
+  readonly conditionGroupKey?: string;
+  readonly sourcePath?: readonly string[];
+  readonly sourceReason?: 'unmanaged' | 'object' | 'array' | 'below-collection';
+  readonly sourceKind?: 'string' | 'number' | 'integer' | 'boolean';
+  readonly sourceNullable?: boolean;
+  readonly conditionTargetCapability?: 'fixed-value';
+  readonly conditionLocation?: 'template-field';
 }
 
 export type NestedDefinitionValidationResult =
@@ -80,6 +153,7 @@ interface EnterFrame {
   readonly value: unknown;
   readonly indexPath: readonly number[];
   readonly parentPath?: readonly string[];
+  readonly insideDiscriminatedObject?: boolean;
 }
 
 interface ExitFrame {
@@ -88,6 +162,51 @@ interface ExitFrame {
 }
 
 type Frame = EnterFrame | ExitFrame;
+
+type DefinitionConditionMember = 'visibleWhen' | 'enabledWhen';
+
+type CapturedDefinitionCondition =
+  | { readonly kind: 'accessor' }
+  | { readonly kind: 'value'; readonly value: unknown };
+
+interface DefinitionFieldConditionTarget {
+  readonly field: object;
+  readonly nodeIndexPath: readonly number[];
+  readonly path: readonly string[];
+  readonly kind: 'string' | 'number' | 'integer' | 'boolean';
+  readonly nullable: boolean;
+  readonly fixed: boolean;
+  readonly visibleWhen: CapturedDefinitionCondition | undefined;
+  readonly enabledWhen: CapturedDefinitionCondition | undefined;
+}
+
+interface DefinitionTemplateConditionTarget {
+  readonly templateIndexPath: readonly number[];
+  readonly relativePath: readonly string[];
+  readonly visibleWhen: CapturedDefinitionCondition | undefined;
+  readonly enabledWhen: CapturedDefinitionCondition | undefined;
+}
+
+interface DetachedDefinitionConditionPredicate {
+  readonly kind: 'predicate';
+  readonly sourcePath: readonly string[];
+  readonly equals: string | number | boolean | null;
+}
+
+interface DetachedDefinitionConditionGroup {
+  readonly kind: 'group';
+  readonly operator: 'all' | 'any';
+  readonly conditions: readonly DetachedDefinitionConditionPredicate[];
+}
+
+type DetachedDefinitionConditionValue =
+  DetachedDefinitionConditionPredicate | DetachedDefinitionConditionGroup;
+
+interface DetachedDefinitionCondition {
+  readonly target: DefinitionFieldConditionTarget;
+  readonly member: DefinitionConditionMember;
+  readonly condition: DetachedDefinitionConditionValue;
+}
 
 export function validateNestedFormDefinition(
   value: unknown,
@@ -148,6 +267,11 @@ function collectFormDefinitionDefects(
   const firstPath = new Map<string, readonly number[]>();
   const stack: Frame[] = [];
   const defects: NestedDefinitionDefect[] = [];
+  const fieldConditionTargets: DefinitionFieldConditionTarget[] = [];
+  const templateConditionTargets: DefinitionTemplateConditionTarget[] = [];
+  const objectPaths = new Set<string>();
+  const arrayPaths = new Set<string>();
+  const collectionPaths: (readonly string[])[] = [];
 
   for (let index = nodes.length - 1; index >= 0; index -= 1) {
     const member = readOwnDataMember(nodes, String(index));
@@ -155,6 +279,7 @@ function collectFormDefinitionDefects(
       phase: 'enter',
       value: member.kind === 'value' ? member.value : undefined,
       indexPath: Object.freeze([index]),
+      insideDiscriminatedObject: false,
     });
   }
 
@@ -194,18 +319,33 @@ function collectFormDefinitionDefects(
       continue;
     }
 
-    const inspected = inspectNode(node, frame.parentPath, allowCollections);
+    const inspected =
+      readValue(node, 'kind') === 'discriminated-object'
+        ? inspectDiscriminatedObjectNode(node, frame.parentPath)
+        : inspectNode(node, frame.parentPath, allowCollections);
     if (!inspected.success) {
       defects.push(
         makeDefect(inspected.reason, {
           nodeIndexPath: frame.indexPath,
           ...(inspected.path === undefined ? {} : { path: inspected.path }),
+          ...(inspected.alternativeIndex === undefined
+            ? {}
+            : { alternativeIndex: inspected.alternativeIndex }),
+          ...(inspected.childIndex === undefined
+            ? {}
+            : { childIndex: inspected.childIndex }),
           ...(inspected.member === undefined
             ? {}
             : { member: inspected.member }),
+          ...(inspected.expected === undefined
+            ? {}
+            : { expected: inspected.expected }),
           ...(inspected.actualType === undefined
             ? {}
             : { actualType: inspected.actualType }),
+          ...(Object.hasOwn(inspected, 'actualValue')
+            ? { actualValue: inspected.actualValue }
+            : {}),
           ...(inspected.members === undefined
             ? {}
             : { members: inspected.members }),
@@ -213,7 +353,9 @@ function collectFormDefinitionDefects(
       );
       if (
         inspected.reason === 'invalid-field-nullable' ||
-        inspected.reason === 'incompatible-field-capabilities'
+        inspected.reason === 'invalid-field-fixed-value' ||
+        inspected.reason === 'incompatible-field-capabilities' ||
+        inspected.reason === 'invalid-string-enum-array-field'
       ) {
         leaves.push(node as FieldDefinition);
       }
@@ -238,20 +380,33 @@ function collectFormDefinitionDefects(
 
     if (inspected.kind === 'field') {
       leaves.push(node as FieldDefinition);
+      if (
+        readValue(node, 'kind') !== 'string-enum-array' &&
+        frame.insideDiscriminatedObject !== true
+      ) {
+        fieldConditionTargets.push(
+          captureFieldConditionTarget(node, frame.indexPath, inspected.path),
+        );
+      }
       continue;
     }
 
     if (inspected.kind === 'array') {
+      arrayPaths.add(canonicalDataPathKey(inspected.path));
+      collectionPaths.push(inspected.path);
       defects.push(
         ...collectTemplateDefects(
           inspected.item.children,
           inspected.item.fields,
           inspected.path,
           inspected.identityProperty,
+          templateConditionTargets,
         ),
       );
       continue;
     }
+
+    objectPaths.add(canonicalDataPathKey(inspected.path));
 
     for (let index = inspected.children.length - 1; index >= 0; index -= 1) {
       const member = readOwnDataMember(inspected.children, String(index));
@@ -260,15 +415,29 @@ function collectFormDefinitionDefects(
         value: member.kind === 'value' ? member.value : undefined,
         indexPath: Object.freeze([...frame.indexPath, index]),
         parentPath: inspected.path,
+        insideDiscriminatedObject:
+          frame.insideDiscriminatedObject === true ||
+          inspected.kind === 'discriminated-object',
       });
     }
   }
 
+  const containsDiscriminatedObject =
+    firstIdentity.size > 0 &&
+    [...firstIdentity.keys()].some(
+      (node) => readValue(node, 'kind') === 'discriminated-object',
+    );
   if (fields.length !== leaves.length) {
     defects.push(
-      makeDefect('inconsistent-leaf-projection', {
-        fieldIndex: Math.min(fields.length, leaves.length),
-      }),
+      makeDefect(
+        containsDiscriminatedObject
+          ? 'inconsistent-alternative-projection'
+          : 'inconsistent-leaf-projection',
+        {
+          fieldIndex: Math.min(fields.length, leaves.length),
+          ...(containsDiscriminatedObject ? { member: 'fields' } : {}),
+        },
+      ),
     );
   }
   const comparableLength = Math.min(fields.length, leaves.length);
@@ -276,14 +445,41 @@ function collectFormDefinitionDefects(
     const member = readOwnDataMember(fields, String(index));
     if (member.kind !== 'value' || member.value !== leaves[index]) {
       defects.push(
-        makeDefect('inconsistent-leaf-projection', { fieldIndex: index }),
+        makeDefect(
+          containsDiscriminatedObject
+            ? 'inconsistent-alternative-projection'
+            : 'inconsistent-leaf-projection',
+          {
+            fieldIndex: index,
+            ...(containsDiscriminatedObject ? { member: 'fields' } : {}),
+          },
+        ),
       );
     }
   }
 
   if (defects.length === 0) {
-    defects.push(...collectPresentationDefects(value, nodes));
+    defects.push(...collectRootPresentationDefects(value, nodes));
     defects.push(...collectLocalPresentationDefects(nodes));
+  }
+
+  const baseDefinitionValid = defects.length === 0;
+  const detachedConditions: DetachedDefinitionCondition[] = [];
+  collectDefinitionConditionShapeDefects(
+    fieldConditionTargets,
+    templateConditionTargets,
+    detachedConditions,
+    defects,
+  );
+  if (baseDefinitionValid && defects.length === 0) {
+    collectDefinitionConditionSemanticDefects(
+      detachedConditions,
+      fieldConditionTargets,
+      objectPaths,
+      arrayPaths,
+      collectionPaths,
+      defects,
+    );
   }
 
   return Object.freeze(defects);
@@ -312,12 +508,314 @@ type PresentationOwner =
       ];
     };
 
+interface PresentationDefectOptions {
+  readonly expected?: ReadonlySet<object>;
+  readonly seen?: Set<object>;
+  readonly containerIds?: Set<string>;
+  readonly requireComplete?: boolean;
+}
+
+function collectRootPresentationDefects(
+  definition: object,
+  nodes: readonly unknown[],
+): readonly NestedDefinitionDefect[] {
+  const presentation = readOwnDataMember(definition, 'presentation');
+  if (presentation.kind !== 'value' || !Array.isArray(presentation.value))
+    return [makeDefect('missing-presentation')];
+  let wizardIndex: number | undefined;
+  for (let index = 0; index < presentation.value.length; index += 1) {
+    const entry = readOwnDataMember(presentation.value, String(index));
+    if (
+      entry.kind === 'value' &&
+      isOrdinaryObject(entry.value) &&
+      readValue(entry.value, 'kind') === 'wizard'
+    ) {
+      wizardIndex = index;
+      break;
+    }
+  }
+  return wizardIndex === undefined
+    ? collectPresentationDefects(definition, nodes)
+    : collectWizardDefinitionDefects(presentation.value, nodes, wizardIndex);
+}
+
+function collectWizardDefinitionDefects(
+  presentation: readonly unknown[],
+  nodes: readonly unknown[],
+  wizardIndex: number,
+): readonly NestedDefinitionDefect[] {
+  if (presentation.length !== 1 || wizardIndex !== 0)
+    return [makeDefect('invalid-wizard-membership')];
+  const wizardMember = readOwnDataMember(presentation, '0');
+  if (wizardMember.kind !== 'value' || !isOrdinaryObject(wizardMember.value))
+    return [makeDefect('invalid-wizard')];
+  const wizard = wizardMember.value;
+  const id = readOwnDataMember(wizard, 'id');
+  const key = readOwnDataMember(wizard, 'key');
+  const label = readOwnDataMember(wizard, 'label');
+  const steps = readOwnDataMember(wizard, 'steps');
+  const completionScope = readOwnDataMember(wizard, 'completionScope');
+  if (
+    readValue(wizard, 'kind') !== 'wizard' ||
+    id.kind !== 'value' ||
+    typeof id.value !== 'string' ||
+    id.value.length === 0 ||
+    label.kind !== 'value' ||
+    typeof label.value !== 'string' ||
+    label.value.trim().length === 0 ||
+    steps.kind !== 'value' ||
+    !Array.isArray(steps.value) ||
+    steps.value.length < 2 ||
+    !hasExactEnumerableKeys(wizard, [
+      'kind',
+      'id',
+      'key',
+      'label',
+      'steps',
+      'completionScope',
+    ])
+  ) {
+    return [makeDefect('invalid-wizard')];
+  }
+  if (
+    key.kind !== 'value' ||
+    key.value !== JSON.stringify(['wizard', id.value])
+  ) {
+    return [makeDefect('invalid-wizard-key', { member: 'key' })];
+  }
+
+  const expected = new Set<object>(
+    nodes.filter((node): node is object => isOrdinaryObject(node)),
+  );
+  const seen = new Set<object>();
+  const containerIds = new Set<string>();
+  const seenSteps = new Set<object>();
+  const stepIds = new Set<string>();
+  const completionTargets: string[][] = [];
+  for (let stepIndex = 0; stepIndex < steps.value.length; stepIndex += 1) {
+    const stepMember = readOwnDataMember(steps.value, String(stepIndex));
+    if (stepMember.kind !== 'value' || !isOrdinaryObject(stepMember.value))
+      return [
+        makeDefect('invalid-wizard-step', { wizardStepIndex: stepIndex }),
+      ];
+    const step = stepMember.value;
+    if (seenSteps.has(step))
+      return [
+        makeDefect('invalid-wizard-step', { wizardStepIndex: stepIndex }),
+      ];
+    seenSteps.add(step);
+    const stepId = readOwnDataMember(step, 'id');
+    const stepKey = readOwnDataMember(step, 'key');
+    const stepLabel = readOwnDataMember(step, 'label');
+    const children = readOwnDataMember(step, 'children');
+    const scope = readOwnDataMember(step, 'scope');
+    if (
+      readValue(step, 'kind') !== 'wizard-step' ||
+      stepId.kind !== 'value' ||
+      typeof stepId.value !== 'string' ||
+      stepId.value.length === 0 ||
+      stepIds.has(stepId.value) ||
+      stepLabel.kind !== 'value' ||
+      typeof stepLabel.value !== 'string' ||
+      stepLabel.value.trim().length === 0 ||
+      children.kind !== 'value' ||
+      !Array.isArray(children.value) ||
+      children.value.length === 0 ||
+      !hasExactEnumerableKeys(step, [
+        'kind',
+        'id',
+        'key',
+        'label',
+        'children',
+        'scope',
+      ])
+    ) {
+      return [
+        makeDefect('invalid-wizard-step', { wizardStepIndex: stepIndex }),
+      ];
+    }
+    stepIds.add(stepId.value);
+    if (
+      stepKey.kind !== 'value' ||
+      stepKey.value !==
+        JSON.stringify(['wizard', id.value, 'step', stepId.value])
+    ) {
+      return [
+        makeDefect('invalid-wizard-key', {
+          wizardStepIndex: stepIndex,
+          member: 'key',
+        }),
+      ];
+    }
+    const childDefects = collectPresentationDefects(
+      { presentation: children.value },
+      nodes,
+      undefined,
+      { expected, seen, containerIds, requireComplete: false },
+    );
+    if (childDefects.length > 0)
+      return [
+        makeDefect('invalid-wizard-membership', {
+          wizardStepIndex: stepIndex,
+          ...(childDefects[0]?.presentationIndexPath === undefined
+            ? {}
+            : {
+                presentationIndexPath: childDefects[0].presentationIndexPath,
+              }),
+        }),
+      ];
+    const stepNodes = collectPresentedNodes(children.value);
+    const stepPaths: string[][] = [];
+    for (const node of stepNodes) {
+      const path = readOwnDataMember(node, 'path');
+      if (
+        path.kind !== 'value' ||
+        !Array.isArray(path.value) ||
+        !path.value.every((segment) => typeof segment === 'string')
+      ) {
+        return [
+          makeDefect('invalid-wizard-membership', {
+            wizardStepIndex: stepIndex,
+          }),
+        ];
+      }
+      stepPaths.push([...path.value] as string[]);
+    }
+    const scopeDefect = validateWizardScope(
+      scope,
+      JSON.stringify(['wizard', id.value, 'step', stepId.value, 'scope']),
+      stepPaths,
+      false,
+      stepIndex,
+    );
+    if (scopeDefect !== undefined) return [scopeDefect];
+    completionTargets.push(...stepPaths.map((path) => [...path]));
+  }
+  if (seen.size !== expected.size)
+    return [makeDefect('invalid-wizard-membership')];
+  const completionDefect = validateWizardScope(
+    completionScope,
+    JSON.stringify(['wizard', id.value, 'completion', 'scope']),
+    completionTargets,
+    true,
+  );
+  return completionDefect === undefined ? [] : [completionDefect];
+}
+
+function validateWizardScope(
+  member: ReturnType<typeof readOwnDataMember>,
+  expectedId: string,
+  expectedPaths: readonly (readonly string[])[],
+  includeGlobalIssues: boolean,
+  wizardStepIndex?: number,
+): NestedDefinitionDefect | undefined {
+  if (member.kind !== 'value' || !isOrdinaryObject(member.value))
+    return makeDefect('invalid-wizard-scope', {
+      ...(wizardStepIndex === undefined ? {} : { wizardStepIndex }),
+      member: wizardStepIndex === undefined ? 'completionScope' : 'scope',
+    });
+  const scope = member.value;
+  const id = readOwnDataMember(scope, 'id');
+  const paths = readOwnDataMember(scope, 'paths');
+  const globals = readOwnDataMember(scope, 'includeGlobalIssues');
+  if (
+    id.kind !== 'value' ||
+    id.value !== expectedId ||
+    paths.kind !== 'value' ||
+    !Array.isArray(paths.value) ||
+    paths.value.length !== expectedPaths.length ||
+    globals.kind !== 'value' ||
+    globals.value !== includeGlobalIssues ||
+    !hasExactEnumerableKeys(scope, ['id', 'paths', 'includeGlobalIssues'])
+  ) {
+    return makeDefect('invalid-wizard-scope', {
+      ...(wizardStepIndex === undefined ? {} : { wizardStepIndex }),
+    });
+  }
+  for (let index = 0; index < expectedPaths.length; index += 1) {
+    const target = readOwnDataMember(paths.value, String(index));
+    if (
+      target.kind !== 'value' ||
+      !Array.isArray(target.value) ||
+      !target.value.every((segment) => typeof segment === 'string') ||
+      !sameDataPath(target.value, expectedPaths[index] ?? [])
+    ) {
+      return makeDefect('invalid-wizard-scope', {
+        ...(wizardStepIndex === undefined ? {} : { wizardStepIndex }),
+        wizardTargetIndex: index,
+      });
+    }
+  }
+  return undefined;
+}
+
+function collectPresentedNodes(entries: readonly unknown[]): readonly object[] {
+  const result: object[] = [];
+  const stack = [...entries].reverse();
+  while (stack.length > 0) {
+    const entry = stack.pop();
+    if (!isOrdinaryObject(entry)) continue;
+    const kind = readValue(entry, 'kind');
+    if (kind === 'form-node') {
+      const node = readOwnDataMember(entry, 'node');
+      if (node.kind === 'value' && isOrdinaryObject(node.value))
+        result.push(node.value);
+      continue;
+    }
+    const childMember =
+      kind === 'section'
+        ? readOwnDataMember(entry, 'children')
+        : kind === 'tabs' || kind === 'accordion'
+          ? readOwnDataMember(entry, 'panels')
+          : kind === 'grid'
+            ? readOwnDataMember(entry, 'items')
+            : { kind: 'missing' as const };
+    if (childMember.kind !== 'value' || !Array.isArray(childMember.value))
+      continue;
+    for (let index = childMember.value.length - 1; index >= 0; index -= 1) {
+      const child = readOwnDataMember(childMember.value, String(index));
+      if (child.kind !== 'value' || !isOrdinaryObject(child.value)) continue;
+      if (kind === 'tabs' || kind === 'accordion') {
+        const panelChildren = readOwnDataMember(child.value, 'children');
+        if (
+          panelChildren.kind === 'value' &&
+          Array.isArray(panelChildren.value)
+        ) {
+          const panelEntries: readonly unknown[] = panelChildren.value;
+          stack.push(...[...panelEntries].reverse());
+        }
+      } else if (kind === 'grid') {
+        const gridChild = readOwnDataMember(child.value, 'child');
+        if (gridChild.kind === 'value') stack.push(gridChild.value);
+      } else stack.push(child.value);
+    }
+  }
+  return result;
+}
+
+function hasExactEnumerableKeys(
+  value: object,
+  expected: readonly string[],
+): boolean {
+  const keys = Object.keys(value);
+  return (
+    keys.length === expected.length &&
+    expected.every((key) => keys.includes(key))
+  );
+}
+
 function collectPresentationDefects(
   definition: object,
   nodes: readonly unknown[],
   owner?: PresentationOwner,
+  options?: PresentationDefectOptions,
 ): readonly NestedDefinitionDefect[] {
-  const defects = collectUnscopedPresentationDefects(definition, nodes, owner);
+  const defects = collectUnscopedPresentationDefects(
+    definition,
+    nodes,
+    owner,
+    options,
+  );
   if (owner === undefined || defects.length === 0) return defects;
   return Object.freeze(
     defects.map((defect) => {
@@ -340,16 +838,19 @@ function collectUnscopedPresentationDefects(
   definition: object,
   nodes: readonly unknown[],
   owner: PresentationOwner | undefined,
+  options?: PresentationDefectOptions,
 ): readonly NestedDefinitionDefect[] {
   const member = readOwnDataMember(definition, 'presentation');
   if (member.kind !== 'value' || !Array.isArray(member.value)) {
     return [makeDefect('missing-presentation')];
   }
-  const expected = new Set<object>(
-    nodes.filter((node): node is object => isOrdinaryObject(node)),
-  );
-  const seen = new Set<object>();
-  const containerIds = new Set<string>();
+  const expected =
+    options?.expected ??
+    new Set<object>(
+      nodes.filter((node): node is object => isOrdinaryObject(node)),
+    );
+  const seen = options?.seen ?? new Set<object>();
+  const containerIds = options?.containerIds ?? new Set<string>();
   const active = new Set<object>();
   type PresentationFrame =
     | { phase: 'enter'; value: unknown; path: readonly number[] }
@@ -714,7 +1215,7 @@ function collectUnscopedPresentationDefects(
     stack.push({ phase: 'exit', value: entry });
     pushEntries(children.value, frame.path);
   }
-  if (seen.size !== expected.size)
+  if (options?.requireComplete !== false && seen.size !== expected.size)
     return [makeDefect('missing-presented-node')];
   return [];
 }
@@ -883,6 +1384,13 @@ type InspectedNode =
     }
   | {
       readonly success: true;
+      readonly kind: 'discriminated-object';
+      readonly key: string;
+      readonly path: readonly string[];
+      readonly children: readonly unknown[];
+    }
+  | {
+      readonly success: true;
       readonly kind: 'array';
       readonly key: string;
       readonly path: readonly string[];
@@ -896,10 +1404,433 @@ type InspectedNode =
       readonly success: false;
       readonly reason: NestedDefinitionReason;
       readonly path?: readonly string[];
-      readonly member?: 'nullable';
+      readonly member?: NestedDefinitionDefect['member'];
+      readonly expected?: string;
       readonly actualType?: string;
-      readonly members?: readonly ['nullable', 'choices'];
+      readonly actualValue?: unknown;
+      readonly members?:
+        readonly ['nullable', 'choices'] | readonly ['fixedValue', 'choices'];
+      readonly alternativeIndex?: number;
+      readonly childIndex?: number;
     };
+
+function inspectDiscriminatedObjectNode(
+  node: object,
+  parentPath: readonly string[] | undefined,
+): InspectedNode {
+  const name = readValue(node, 'name');
+  const key = readValue(node, 'key');
+  const path = copyStringDataPath(readValue(node, 'path'));
+  if (
+    typeof name !== 'string' ||
+    typeof key !== 'string' ||
+    path === undefined ||
+    typeof readValue(node, 'required') !== 'boolean' ||
+    typeof readValue(node, 'label') !== 'string' ||
+    path.at(-1) !== name ||
+    key !== canonicalDataPathKey(path) ||
+    (parentPath !== undefined &&
+      !sameDataPath(path.slice(0, -1), parentPath)) ||
+    !validOptionalText(node, 'description') ||
+    !validOptionalText(node, 'hint') ||
+    !validOptionalText(node, 'tooltip')
+  ) {
+    return {
+      success: false,
+      reason: 'invalid-discriminated-object',
+      ...(path === undefined ? {} : { path }),
+      member: 'kind',
+    };
+  }
+
+  const discriminator = readOwnDataMember(node, 'discriminator');
+  if (
+    discriminator.kind !== 'value' ||
+    typeof discriminator.value !== 'string'
+  ) {
+    return {
+      success: false,
+      reason: 'invalid-discriminated-object',
+      path,
+      member: 'discriminator',
+    };
+  }
+
+  const childrenMember = readOwnDataMember(node, 'children');
+  if (childrenMember.kind !== 'value' || !Array.isArray(childrenMember.value)) {
+    return {
+      success: false,
+      reason: 'invalid-discriminated-object',
+      path,
+      member: 'children',
+    };
+  }
+  const children = childrenMember.value;
+  const directByName = new Map<string, { value: object; index: number }>();
+  for (let index = 0; index < children.length; index += 1) {
+    const child = readOwnDataMember(children, String(index));
+    if (child.kind !== 'value' || !isOrdinaryObject(child.value)) {
+      return {
+        success: false,
+        reason: 'invalid-discriminated-object',
+        path,
+        member: 'children',
+        childIndex: index,
+      };
+    }
+    const childName = readValue(child.value, 'name');
+    const childPath = copyStringDataPath(readValue(child.value, 'path'));
+    if (
+      typeof childName !== 'string' ||
+      childPath === undefined ||
+      !sameDataPath(childPath, [...path, childName])
+    ) {
+      return {
+        success: false,
+        reason: 'invalid-discriminated-object',
+        path,
+        member: 'children',
+        childIndex: index,
+      };
+    }
+    if (directByName.has(childName)) {
+      return {
+        success: false,
+        reason: 'inconsistent-alternative-projection',
+        path,
+        member: 'children',
+        childIndex: index,
+      };
+    }
+    directByName.set(childName, { value: child.value, index });
+  }
+
+  const discriminatorChild = directByName.get(discriminator.value);
+  if (discriminatorChild === undefined) {
+    return {
+      success: false,
+      reason: 'invalid-discriminated-object',
+      path,
+      member: 'discriminator',
+    };
+  }
+  const discriminatorDefinition = discriminatorChild.value;
+  const choices = readOwnDataMember(discriminatorDefinition, 'choices');
+  if (
+    readValue(discriminatorDefinition, 'kind') !== 'string' ||
+    readValue(discriminatorDefinition, 'required') !== true ||
+    readValue(discriminatorDefinition, 'nullable') !== false ||
+    readOwnDataMember(discriminatorDefinition, 'fixedValue').kind !==
+      'missing' ||
+    choices.kind !== 'value' ||
+    !Array.isArray(choices.value) ||
+    choices.value.length < 2 ||
+    !validStringField(discriminatorDefinition)
+  ) {
+    return {
+      success: false,
+      reason: 'invalid-discriminated-object',
+      path,
+      member: 'discriminator',
+      childIndex: discriminatorChild.index,
+    };
+  }
+  const choiceValues: string[] = [];
+  for (let index = 0; index < choices.value.length; index += 1) {
+    const choice = readOwnDataMember(choices.value, String(index));
+    if (choice.kind !== 'value' || !isOrdinaryObject(choice.value)) {
+      return {
+        success: false,
+        reason: 'invalid-discriminated-object',
+        path,
+        member: 'discriminator',
+        childIndex: discriminatorChild.index,
+      };
+    }
+    const value = readValue(choice.value, 'value');
+    if (typeof value !== 'string') {
+      return {
+        success: false,
+        reason: 'invalid-discriminated-object',
+        path,
+        member: 'discriminator',
+        childIndex: discriminatorChild.index,
+      };
+    }
+    choiceValues.push(value);
+  }
+
+  const alternatives = readOwnDataMember(node, 'alternatives');
+  if (
+    alternatives.kind !== 'value' ||
+    !Array.isArray(alternatives.value) ||
+    alternatives.value.length < 2
+  ) {
+    return {
+      success: false,
+      reason: 'invalid-object-alternative',
+      path,
+      member: 'alternatives',
+    };
+  }
+  const inspectedAlternatives: Array<{
+    readonly value: string;
+    readonly children: readonly unknown[];
+  }> = [];
+  for (
+    let alternativeIndex = 0;
+    alternativeIndex < alternatives.value.length;
+    alternativeIndex += 1
+  ) {
+    const alternativeMember = readOwnDataMember(
+      alternatives.value,
+      String(alternativeIndex),
+    );
+    if (
+      alternativeMember.kind !== 'value' ||
+      !isOrdinaryObject(alternativeMember.value)
+    ) {
+      return {
+        success: false,
+        reason: 'invalid-object-alternative',
+        path,
+        member: 'alternatives',
+        alternativeIndex,
+      };
+    }
+    const alternative = alternativeMember.value;
+    const discriminatorValue = readOwnDataMember(
+      alternative,
+      'discriminatorValue',
+    );
+    const alternativeChildren = readOwnDataMember(alternative, 'children');
+    if (
+      discriminatorValue.kind !== 'value' ||
+      typeof discriminatorValue.value !== 'string'
+    ) {
+      return {
+        success: false,
+        reason: 'invalid-object-alternative',
+        path,
+        member: 'discriminatorValue',
+        alternativeIndex,
+      };
+    }
+    if (
+      alternativeChildren.kind !== 'value' ||
+      !Array.isArray(alternativeChildren.value)
+    ) {
+      return {
+        success: false,
+        reason: 'invalid-object-alternative',
+        path,
+        member: 'children',
+        alternativeIndex,
+      };
+    }
+    inspectedAlternatives.push({
+      value: discriminatorValue.value,
+      children: alternativeChildren.value,
+    });
+  }
+  if (inspectedAlternatives.length !== choiceValues.length) {
+    return {
+      success: false,
+      reason: 'inconsistent-alternative-projection',
+      path,
+      member: 'alternatives',
+    };
+  }
+  for (
+    let alternativeIndex = 0;
+    alternativeIndex < inspectedAlternatives.length;
+    alternativeIndex += 1
+  ) {
+    if (
+      inspectedAlternatives[alternativeIndex]?.value !==
+      choiceValues[alternativeIndex]
+    ) {
+      return {
+        success: false,
+        reason: 'inconsistent-alternative-projection',
+        path,
+        member: 'discriminatorValue',
+        alternativeIndex,
+      };
+    }
+  }
+
+  const owned = new Set<string>();
+  for (
+    let alternativeIndex = 0;
+    alternativeIndex < inspectedAlternatives.length;
+    alternativeIndex += 1
+  ) {
+    const alternativeChildren = inspectedAlternatives[alternativeIndex]
+      ?.children as readonly unknown[];
+    const local = new Set<string>();
+    let previousDefinitionIndex = -1;
+    for (
+      let childIndex = 0;
+      childIndex < alternativeChildren.length;
+      childIndex += 1
+    ) {
+      const child = readOwnDataMember(alternativeChildren, String(childIndex));
+      const direct =
+        child.kind === 'value' && typeof child.value === 'string'
+          ? directByName.get(child.value)
+          : undefined;
+      if (
+        child.kind !== 'value' ||
+        typeof child.value !== 'string' ||
+        child.value === discriminator.value ||
+        direct === undefined ||
+        local.has(child.value) ||
+        direct.index <= previousDefinitionIndex
+      ) {
+        return {
+          success: false,
+          reason: 'invalid-object-alternative',
+          path,
+          member: 'children',
+          alternativeIndex,
+          childIndex,
+        };
+      }
+      previousDefinitionIndex = direct.index;
+      if (owned.has(child.value)) {
+        return {
+          success: false,
+          reason: 'inconsistent-alternative-projection',
+          path,
+          member: 'children',
+          alternativeIndex,
+          childIndex,
+        };
+      }
+      local.add(child.value);
+      owned.add(child.value);
+    }
+  }
+
+  type Scan =
+    | {
+        readonly phase: 'enter';
+        readonly value: unknown;
+        readonly parentPath: readonly string[];
+        readonly childIndex: number;
+      }
+    | { readonly phase: 'exit'; readonly value: object };
+  const scan: Scan[] = [];
+  for (let index = children.length - 1; index >= 0; index -= 1) {
+    const child = readOwnDataMember(children, String(index));
+    scan.push({
+      phase: 'enter',
+      value: child.kind === 'value' ? child.value : undefined,
+      parentPath: path,
+      childIndex: index,
+    });
+  }
+  const seen = new Set<object>();
+  const seenKeys = new Set<string>();
+  const active = new Set<object>();
+  while (scan.length > 0) {
+    const entry = scan.pop();
+    if (entry === undefined) break;
+    if (entry.phase === 'exit') {
+      active.delete(entry.value);
+      continue;
+    }
+    if (!isOrdinaryObject(entry.value)) {
+      return {
+        success: false,
+        reason: 'invalid-discriminated-object',
+        path,
+        member: 'children',
+        childIndex: entry.childIndex,
+      };
+    }
+    if (active.has(entry.value) || seen.has(entry.value)) {
+      return {
+        success: false,
+        reason: 'inconsistent-alternative-projection',
+        path,
+        member: 'children',
+        childIndex: entry.childIndex,
+      };
+    }
+    seen.add(entry.value);
+    const kind = readValue(entry.value, 'kind');
+    if (
+      kind === 'array' ||
+      kind === 'string-enum-array' ||
+      kind === 'discriminated-object'
+    ) {
+      return {
+        success: false,
+        reason: 'invalid-discriminated-object',
+        path,
+        member: 'children',
+        childIndex: entry.childIndex,
+      };
+    }
+    for (const member of ['visibleWhen', 'enabledWhen'] as const) {
+      if (readOwnDataMember(entry.value, member).kind !== 'missing') {
+        return {
+          success: false,
+          reason: 'invalid-discriminated-object',
+          path,
+          member,
+          childIndex: entry.childIndex,
+        };
+      }
+    }
+    const inspectedChild = inspectNode(entry.value, entry.parentPath, true);
+    if (!inspectedChild.success) {
+      return {
+        success: false,
+        reason: 'invalid-discriminated-object',
+        path,
+        member: 'children',
+        childIndex: entry.childIndex,
+      };
+    }
+    if (seenKeys.has(inspectedChild.key)) {
+      return {
+        success: false,
+        reason: 'inconsistent-alternative-projection',
+        path,
+        member: 'children',
+        childIndex: entry.childIndex,
+      };
+    }
+    seenKeys.add(inspectedChild.key);
+    if (inspectedChild.kind !== 'object') continue;
+    active.add(entry.value);
+    scan.push({ phase: 'exit', value: entry.value });
+    for (
+      let index = inspectedChild.children.length - 1;
+      index >= 0;
+      index -= 1
+    ) {
+      const child = readOwnDataMember(inspectedChild.children, String(index));
+      scan.push({
+        phase: 'enter',
+        value: child.kind === 'value' ? child.value : undefined,
+        parentPath: inspectedChild.path,
+        childIndex: entry.childIndex,
+      });
+    }
+  }
+
+  return {
+    success: true,
+    kind: 'discriminated-object',
+    key,
+    path,
+    children,
+  };
+}
 
 function inspectNode(
   node: object,
@@ -924,7 +1855,14 @@ function inspectNode(
 
   if (
     typeof kind !== 'string' ||
-    !['object', 'array', 'string', 'number', 'boolean'].includes(kind) ||
+    ![
+      'object',
+      'array',
+      'string',
+      'number',
+      'boolean',
+      'string-enum-array',
+    ].includes(kind) ||
     typeof name !== 'string' ||
     typeof key !== 'string' ||
     path === undefined ||
@@ -940,7 +1878,12 @@ function inspectNode(
   ) {
     return {
       success: false,
-      reason: kind === 'array' ? 'invalid-array-node' : 'invalid-node',
+      reason:
+        kind === 'array'
+          ? 'invalid-array-node'
+          : kind === 'string-enum-array'
+            ? 'invalid-string-enum-array-field'
+            : 'invalid-node',
       ...(path === undefined ? {} : { path }),
     };
   }
@@ -984,6 +1927,18 @@ function inspectNode(
     };
   }
 
+  if (kind === 'string-enum-array') {
+    const defect = inspectStringEnumArrayField(node);
+    return defect === undefined
+      ? { success: true, kind: 'field', key, path }
+      : {
+          success: false,
+          reason: 'invalid-string-enum-array-field',
+          path,
+          ...defect,
+        };
+  }
+
   if (!validOptionalText(node, 'placeholder')) {
     return { success: false, reason: 'invalid-node', path };
   }
@@ -996,6 +1951,13 @@ function inspectNode(
   }
   if (kind === 'number' && !validNumberField(node)) {
     return { success: false, reason: 'invalid-node', path };
+  }
+  const fixedValueDefect = inspectFixedValueCapability(
+    node,
+    kind as 'string' | 'number' | 'boolean',
+  );
+  if (fixedValueDefect !== undefined) {
+    return { success: false, path, ...fixedValueDefect };
   }
   return { success: true, kind: 'field', key, path };
 }
@@ -1019,6 +1981,7 @@ function collectTemplateDefects(
   fields: readonly unknown[],
   collectionPath: readonly string[],
   identityProperty: string,
+  conditionTargets: DefinitionTemplateConditionTarget[],
 ): readonly NestedDefinitionDefect[] {
   const leaves: object[] = [];
   const leafIndexPaths: (readonly number[])[] = [];
@@ -1093,9 +2056,15 @@ function collectTemplateDefects(
           ...(inspected.member === undefined
             ? {}
             : { member: inspected.member }),
+          ...(inspected.expected === undefined
+            ? {}
+            : { expected: inspected.expected }),
           ...(inspected.actualType === undefined
             ? {}
             : { actualType: inspected.actualType }),
+          ...(Object.hasOwn(inspected, 'actualValue')
+            ? { actualValue: inspected.actualValue }
+            : {}),
           ...(inspected.members === undefined
             ? {}
             : { members: inspected.members }),
@@ -1103,6 +2072,7 @@ function collectTemplateDefects(
       );
       if (
         inspected.reason === 'invalid-field-nullable' ||
+        inspected.reason === 'invalid-field-fixed-value' ||
         inspected.reason === 'incompatible-field-capabilities'
       ) {
         leaves.push(template);
@@ -1145,6 +2115,17 @@ function collectTemplateDefects(
     if (inspected.kind === 'field') {
       leaves.push(template);
       leafIndexPaths.push(frame.indexPath);
+      const conditions = captureConditionMembers(template);
+      if (
+        conditions.visibleWhen !== undefined ||
+        conditions.enabledWhen !== undefined
+      ) {
+        conditionTargets.push({
+          templateIndexPath: frame.indexPath,
+          relativePath: inspected.relativePath,
+          ...conditions,
+        });
+      }
       continue;
     }
     for (let index = inspected.children.length - 1; index >= 0; index -= 1) {
@@ -1204,9 +2185,12 @@ type InspectedTemplateNode =
       readonly success: false;
       readonly reason: NestedDefinitionReason;
       readonly relativePath?: readonly string[];
-      readonly member?: 'nullable';
+      readonly member?: 'nullable' | 'fixedValue';
+      readonly expected?: string;
       readonly actualType?: string;
-      readonly members?: readonly ['nullable', 'choices'];
+      readonly actualValue?: unknown;
+      readonly members?:
+        readonly ['nullable', 'choices'] | readonly ['fixedValue', 'choices'];
     };
 
 function inspectTemplateNode(
@@ -1288,7 +2272,671 @@ function inspectTemplateNode(
       relativePath,
     };
   }
+  const fixedValueDefect = inspectFixedValueCapability(
+    node,
+    kind as 'string' | 'number' | 'boolean',
+  );
+  if (fixedValueDefect !== undefined) {
+    return { success: false, relativePath, ...fixedValueDefect };
+  }
   return { success: true, kind: 'field', key, relativePath };
+}
+
+function captureConditionMembers(node: object): {
+  readonly visibleWhen: CapturedDefinitionCondition | undefined;
+  readonly enabledWhen: CapturedDefinitionCondition | undefined;
+} {
+  const capture = (
+    member: DefinitionConditionMember,
+  ): CapturedDefinitionCondition | undefined => {
+    const descriptor = Object.getOwnPropertyDescriptor(node, member);
+    if (descriptor === undefined) return undefined;
+    return 'value' in descriptor
+      ? { kind: 'value', value: descriptor.value as unknown }
+      : { kind: 'accessor' };
+  };
+  const visibleWhen = capture('visibleWhen');
+  const enabledWhen = capture('enabledWhen');
+  return { visibleWhen, enabledWhen };
+}
+
+function captureFieldConditionTarget(
+  field: object,
+  nodeIndexPath: readonly number[],
+  path: readonly string[],
+): DefinitionFieldConditionTarget {
+  const rawKind = readValue(field, 'kind');
+  const kind =
+    rawKind === 'number'
+      ? (readValue(field, 'numericType') as 'number' | 'integer')
+      : (rawKind as 'string' | 'boolean');
+  const nullable = readValue(field, 'nullable') === true;
+  const fixed = readOwnDataMember(field, 'fixedValue').kind === 'value';
+  return {
+    field,
+    nodeIndexPath,
+    path,
+    kind,
+    nullable,
+    fixed,
+    ...captureConditionMembers(field),
+  };
+}
+
+function collectDefinitionConditionShapeDefects(
+  fields: readonly DefinitionFieldConditionTarget[],
+  templates: readonly DefinitionTemplateConditionTarget[],
+  detached: DetachedDefinitionCondition[],
+  defects: NestedDefinitionDefect[],
+): void {
+  for (const target of fields) {
+    for (const member of ['visibleWhen', 'enabledWhen'] as const) {
+      const capture = target[member];
+      if (capture === undefined) continue;
+      const condition = inspectDefinitionConditionShape(
+        capture,
+        target,
+        member,
+        defects,
+      );
+      if (condition !== undefined) detached.push(condition);
+    }
+  }
+  for (const target of templates) {
+    for (const member of ['visibleWhen', 'enabledWhen'] as const) {
+      if (target[member] === undefined) continue;
+      defects.push(
+        makeDefect('unsupported-field-condition-location', {
+          templateIndexPath: target.templateIndexPath,
+          relativePath: target.relativePath,
+          conditionMember: member,
+          conditionLocation: 'template-field',
+        }),
+      );
+    }
+  }
+}
+
+function inspectDefinitionConditionShape(
+  capture: CapturedDefinitionCondition,
+  target: DefinitionFieldConditionTarget,
+  member: DefinitionConditionMember,
+  defects: NestedDefinitionDefect[],
+): DetachedDefinitionCondition | undefined {
+  if (capture.kind === 'accessor') {
+    pushDefinitionPredicateDefect(target, member, defects, 'member-accessor', {
+      conditionExpected: 'condition object',
+    });
+    return undefined;
+  }
+  if (!isOrdinaryObject(capture.value)) {
+    pushDefinitionPredicateDefect(target, member, defects, 'not-object', {
+      conditionExpected: 'condition object',
+      conditionActualType: actualType(capture.value),
+    });
+    return undefined;
+  }
+
+  const condition = capture.value;
+  const family = classifyDefinitionCondition(condition);
+  if (family === 'mixed') {
+    pushDefinitionGroupDefect(target, member, defects, 'shape-mixed', {
+      conditionDetailMember: 'condition',
+      conditionExpected: 'predicate or flat condition group',
+    });
+    return undefined;
+  }
+  const detached =
+    family === 'group'
+      ? inspectDefinitionConditionGroup(condition, target, member, defects)
+      : inspectDefinitionConditionPredicate(condition, target, member, defects);
+  return detached === undefined
+    ? undefined
+    : Object.freeze({ target, member, condition: detached });
+}
+
+type DefinitionConditionFamily = 'predicate' | 'group' | 'mixed';
+
+function readOwnEnumerableConditionMember(
+  condition: object,
+  member: 'sourcePath' | 'equals' | 'operator' | 'conditions',
+): ReturnType<typeof readOwnDataMember> {
+  const descriptor = Object.getOwnPropertyDescriptor(condition, member);
+  if (descriptor === undefined || !descriptor.enumerable) {
+    return { kind: 'missing' };
+  }
+  return 'value' in descriptor
+    ? { kind: 'value', value: descriptor.value as unknown }
+    : { kind: 'accessor' };
+}
+
+function classifyDefinitionCondition(
+  condition: object,
+): DefinitionConditionFamily {
+  const predicate =
+    readOwnEnumerableConditionMember(condition, 'sourcePath').kind !==
+      'missing' ||
+    readOwnEnumerableConditionMember(condition, 'equals').kind !== 'missing';
+  const group =
+    readOwnEnumerableConditionMember(condition, 'operator').kind !==
+      'missing' ||
+    readOwnEnumerableConditionMember(condition, 'conditions').kind !==
+      'missing';
+  if (predicate && group) return 'mixed';
+  return group ? 'group' : 'predicate';
+}
+
+function pushDefinitionPredicateDefect(
+  target: DefinitionFieldConditionTarget,
+  member: DefinitionConditionMember,
+  defects: NestedDefinitionDefect[],
+  conditionReason: NonNullable<NestedDefinitionDefect['conditionReason']>,
+  details: Omit<
+    NestedDefinitionDefect,
+    'reason' | 'nodeIndexPath' | 'path' | 'conditionMember' | 'conditionReason'
+  > = {},
+): void {
+  defects.push(
+    makeDefect('invalid-field-condition', {
+      nodeIndexPath: target.nodeIndexPath,
+      path: target.path,
+      conditionMember: member,
+      conditionReason,
+      ...details,
+    }),
+  );
+}
+
+function pushDefinitionGroupDefect(
+  target: DefinitionFieldConditionTarget,
+  member: DefinitionConditionMember,
+  defects: NestedDefinitionDefect[],
+  conditionGroupReason: NonNullable<
+    NestedDefinitionDefect['conditionGroupReason']
+  >,
+  details: Omit<
+    NestedDefinitionDefect,
+    | 'reason'
+    | 'nodeIndexPath'
+    | 'path'
+    | 'conditionMember'
+    | 'conditionGroupReason'
+  > = {},
+): void {
+  defects.push(
+    makeDefect('invalid-field-condition-group', {
+      nodeIndexPath: target.nodeIndexPath,
+      path: target.path,
+      conditionMember: member,
+      conditionGroupReason,
+      ...details,
+    }),
+  );
+}
+
+function inspectDefinitionConditionPredicate(
+  condition: object,
+  target: DefinitionFieldConditionTarget,
+  member: DefinitionConditionMember,
+  defects: NestedDefinitionDefect[],
+  conditionGroupIndex?: number,
+): DetachedDefinitionConditionPredicate | undefined {
+  const push = (
+    reason: NonNullable<NestedDefinitionDefect['conditionReason']>,
+    details: Omit<
+      NestedDefinitionDefect,
+      | 'reason'
+      | 'nodeIndexPath'
+      | 'path'
+      | 'conditionMember'
+      | 'conditionReason'
+    > = {},
+  ): void => {
+    pushDefinitionPredicateDefect(target, member, defects, reason, {
+      ...(conditionGroupIndex === undefined ? {} : { conditionGroupIndex }),
+      ...details,
+    });
+  };
+  let valid = true;
+  let sourcePath: string[] | undefined;
+  let equals: string | number | boolean | null | undefined;
+  let equalsValid = false;
+  const sourcePathMember = readOwnEnumerableConditionMember(
+    condition,
+    'sourcePath',
+  );
+  if (sourcePathMember.kind === 'missing') {
+    valid = false;
+    push('member-missing', {
+      conditionDetailMember: 'sourcePath',
+      conditionExpected: 'non-empty dense string path',
+    });
+  } else if (sourcePathMember.kind === 'accessor') {
+    valid = false;
+    push('member-accessor', {
+      conditionDetailMember: 'sourcePath',
+      conditionExpected: 'non-empty dense string path',
+    });
+  } else if (!Array.isArray(sourcePathMember.value)) {
+    valid = false;
+    push('member-invalid', {
+      conditionDetailMember: 'sourcePath',
+      conditionExpected: 'non-empty dense string path',
+      conditionActualType: actualType(sourcePathMember.value),
+    });
+  } else {
+    const path = sourcePathMember.value;
+    const length = Object.getOwnPropertyDescriptor(path, 'length');
+    if (
+      length === undefined ||
+      !('value' in length) ||
+      !Number.isInteger(length.value) ||
+      (length.value as number) <= 0
+    ) {
+      valid = false;
+      push('member-invalid', {
+        conditionDetailMember: 'sourcePath',
+        conditionExpected: 'non-empty dense string path',
+        conditionActualType: 'array',
+        conditionActualLength:
+          length !== undefined &&
+          'value' in length &&
+          typeof length.value === 'number'
+            ? length.value
+            : 0,
+      });
+    } else {
+      sourcePath = [];
+      for (let index = 0; index < length.value; index += 1) {
+        const entry = Object.getOwnPropertyDescriptor(path, index);
+        if (entry === undefined || !entry.enumerable) {
+          valid = false;
+          push('member-invalid', {
+            conditionDetailMember: 'sourcePath',
+            conditionExpected: 'string path segment',
+            conditionIndex: index,
+          });
+        } else if (!('value' in entry)) {
+          valid = false;
+          push('member-accessor', {
+            conditionDetailMember: 'sourcePath',
+            conditionExpected: 'string path segment',
+            conditionIndex: index,
+          });
+        } else if (typeof entry.value !== 'string') {
+          valid = false;
+          push('member-invalid', {
+            conditionDetailMember: 'sourcePath',
+            conditionExpected: 'string path segment',
+            conditionActualType: actualType(entry.value),
+            conditionIndex: index,
+          });
+        } else sourcePath.push(entry.value);
+      }
+      for (const key of Object.keys(path)) {
+        if (/^(0|[1-9]\d*)$/.test(key) && Number(key) < length.value) continue;
+        valid = false;
+        push('member-invalid', {
+          conditionDetailMember: 'sourcePath',
+          conditionExpected: 'non-empty dense string path',
+          conditionActualType: 'array',
+          conditionPathKey: key,
+        });
+      }
+    }
+  }
+
+  const equalsMember = readOwnEnumerableConditionMember(condition, 'equals');
+  if (equalsMember.kind === 'missing') {
+    valid = false;
+    push('member-missing', {
+      conditionDetailMember: 'equals',
+      conditionExpected: 'string, finite number, boolean or null',
+    });
+  } else if (equalsMember.kind === 'accessor') {
+    valid = false;
+    push('member-accessor', {
+      conditionDetailMember: 'equals',
+      conditionExpected: 'string, finite number, boolean or null',
+    });
+  } else if (
+    equalsMember.value === null ||
+    typeof equalsMember.value === 'string' ||
+    typeof equalsMember.value === 'boolean' ||
+    (typeof equalsMember.value === 'number' &&
+      Number.isFinite(equalsMember.value))
+  ) {
+    equals = equalsMember.value;
+    equalsValid = true;
+  } else {
+    valid = false;
+    push('member-invalid', {
+      conditionDetailMember: 'equals',
+      conditionExpected: 'string, finite number, boolean or null',
+      conditionActualType: actualType(equalsMember.value),
+    });
+  }
+
+  return valid && sourcePath !== undefined && equalsValid
+    ? Object.freeze({
+        kind: 'predicate',
+        sourcePath: Object.freeze(sourcePath),
+        equals: equals as string | number | boolean | null,
+      })
+    : undefined;
+}
+
+function inspectDefinitionConditionGroup(
+  condition: object,
+  target: DefinitionFieldConditionTarget,
+  member: DefinitionConditionMember,
+  defects: NestedDefinitionDefect[],
+): DetachedDefinitionConditionGroup | undefined {
+  const push = (
+    reason: NonNullable<NestedDefinitionDefect['conditionGroupReason']>,
+    details: Omit<
+      NestedDefinitionDefect,
+      | 'reason'
+      | 'nodeIndexPath'
+      | 'path'
+      | 'conditionMember'
+      | 'conditionGroupReason'
+    > = {},
+  ): void =>
+    pushDefinitionGroupDefect(target, member, defects, reason, details);
+  let valid = true;
+  let operator: 'all' | 'any' | undefined;
+  let conditionsValue: unknown;
+  let conditionsReadable = false;
+
+  const operatorMember = readOwnEnumerableConditionMember(
+    condition,
+    'operator',
+  );
+  if (operatorMember.kind === 'missing') {
+    valid = false;
+    push('member-missing', {
+      conditionDetailMember: 'operator',
+      conditionExpected: "'all' or 'any'",
+    });
+  } else if (operatorMember.kind === 'accessor') {
+    valid = false;
+    push('member-accessor', {
+      conditionDetailMember: 'operator',
+      conditionExpected: "'all' or 'any'",
+    });
+  } else if (operatorMember.value !== 'all' && operatorMember.value !== 'any') {
+    valid = false;
+    push('member-invalid', {
+      conditionDetailMember: 'operator',
+      conditionExpected: "'all' or 'any'",
+      conditionActualType: actualType(operatorMember.value),
+      ...(typeof operatorMember.value === 'string'
+        ? { conditionActualOperator: operatorMember.value }
+        : {}),
+    });
+  } else operator = operatorMember.value;
+
+  const conditionsMember = readOwnEnumerableConditionMember(
+    condition,
+    'conditions',
+  );
+  if (conditionsMember.kind === 'missing') {
+    valid = false;
+    push('member-missing', {
+      conditionDetailMember: 'conditions',
+      conditionExpected: 'non-empty dense condition array',
+    });
+  } else if (conditionsMember.kind === 'accessor') {
+    valid = false;
+    push('member-accessor', {
+      conditionDetailMember: 'conditions',
+      conditionExpected: 'non-empty dense condition array',
+    });
+  } else {
+    conditionsValue = conditionsMember.value;
+    conditionsReadable = true;
+  }
+
+  const predicates: DetachedDefinitionConditionPredicate[] = [];
+  if (conditionsReadable) {
+    if (!Array.isArray(conditionsValue)) {
+      valid = false;
+      push('member-invalid', {
+        conditionDetailMember: 'conditions',
+        conditionExpected: 'non-empty dense condition array',
+        conditionActualType: actualType(conditionsValue),
+      });
+    } else {
+      if (conditionsValue.length === 0) {
+        valid = false;
+        push('empty', {
+          conditionDetailMember: 'conditions',
+          conditionExpected: 'non-empty dense condition array',
+          conditionActualType: 'array',
+          conditionActualLength: 0,
+        });
+      }
+      const descriptors: Array<PropertyDescriptor | undefined> = [];
+      for (let index = 0; index < conditionsValue.length; index += 1) {
+        const descriptor = Object.getOwnPropertyDescriptor(
+          conditionsValue,
+          index,
+        );
+        descriptors.push(descriptor);
+        if (
+          descriptor === undefined ||
+          !descriptor.enumerable ||
+          !('value' in descriptor)
+        ) {
+          valid = false;
+          push(
+            descriptor !== undefined && !('value' in descriptor)
+              ? 'member-accessor'
+              : 'member-invalid',
+            {
+              conditionDetailMember: 'conditions',
+              conditionExpected: 'non-empty dense condition array',
+              conditionGroupIndex: index,
+            },
+          );
+        }
+      }
+      for (const key of Object.keys(conditionsValue)) {
+        if (isDefinitionConditionArrayIndex(key, conditionsValue.length)) {
+          continue;
+        }
+        valid = false;
+        push('member-invalid', {
+          conditionDetailMember: 'conditions',
+          conditionExpected: 'non-empty dense condition array',
+          conditionGroupKey: key,
+        });
+      }
+      for (let index = 0; index < descriptors.length; index += 1) {
+        const descriptor = descriptors[index];
+        if (
+          descriptor === undefined ||
+          !descriptor.enumerable ||
+          !('value' in descriptor)
+        ) {
+          continue;
+        }
+        if (!isOrdinaryObject(descriptor.value)) {
+          valid = false;
+          push('member-not-object', {
+            conditionDetailMember: 'condition',
+            conditionExpected: 'condition object',
+            conditionActualType: actualType(descriptor.value),
+            conditionGroupIndex: index,
+          });
+          continue;
+        }
+        const family = classifyDefinitionCondition(descriptor.value);
+        if (family === 'mixed') {
+          valid = false;
+          push('shape-mixed', {
+            conditionDetailMember: 'condition',
+            conditionExpected: 'predicate or flat condition group',
+            conditionGroupIndex: index,
+          });
+          continue;
+        }
+        if (family === 'group') {
+          valid = false;
+          defects.push(
+            makeDefect('nested-field-condition-group', {
+              nodeIndexPath: target.nodeIndexPath,
+              path: target.path,
+              conditionMember: member,
+              conditionDetailMember: 'condition',
+              conditionExpected: 'non-nested condition predicate',
+              conditionGroupIndex: index,
+            }),
+          );
+          continue;
+        }
+        const predicate = inspectDefinitionConditionPredicate(
+          descriptor.value,
+          target,
+          member,
+          defects,
+          index,
+        );
+        if (predicate === undefined) valid = false;
+        else predicates.push(predicate);
+      }
+    }
+  }
+
+  return valid && operator !== undefined
+    ? Object.freeze({
+        kind: 'group',
+        operator,
+        conditions: Object.freeze(predicates),
+      })
+    : undefined;
+}
+
+function isDefinitionConditionArrayIndex(key: string, length: number): boolean {
+  if (key.length === 0) return false;
+  const index = Number(key);
+  return (
+    Number.isInteger(index) &&
+    index >= 0 &&
+    index < 4_294_967_295 &&
+    index < length &&
+    String(index) === key
+  );
+}
+
+function collectDefinitionConditionSemanticDefects(
+  conditions: readonly DetachedDefinitionCondition[],
+  fields: readonly DefinitionFieldConditionTarget[],
+  objectPaths: ReadonlySet<string>,
+  arrayPaths: ReadonlySet<string>,
+  collectionPaths: readonly (readonly string[])[],
+  defects: NestedDefinitionDefect[],
+): void {
+  const sources = new Map(
+    fields.map((field) => [canonicalDataPathKey(field.path), field] as const),
+  );
+  for (const condition of conditions) {
+    const base = {
+      nodeIndexPath: condition.target.nodeIndexPath,
+      path: condition.target.path,
+      conditionMember: condition.member,
+    } as const;
+    if (condition.member === 'enabledWhen' && condition.target.fixed) {
+      defects.push(
+        makeDefect('field-condition-target-incompatible', {
+          ...base,
+          conditionTargetCapability: 'fixed-value',
+        }),
+      );
+      continue;
+    }
+    const predicates =
+      condition.condition.kind === 'predicate'
+        ? [condition.condition]
+        : condition.condition.conditions;
+    for (let index = 0; index < predicates.length; index += 1) {
+      const predicate = predicates[index];
+      if (predicate === undefined) continue;
+      const groupLocation =
+        condition.condition.kind === 'group'
+          ? { conditionGroupIndex: index }
+          : {};
+      const sourceKey = canonicalDataPathKey(predicate.sourcePath);
+      const source = sources.get(sourceKey);
+      if (source === undefined) {
+        const sourceReason = objectPaths.has(sourceKey)
+          ? 'object'
+          : arrayPaths.has(sourceKey)
+            ? 'array'
+            : collectionPaths.some(
+                  (path) =>
+                    predicate.sourcePath.length > path.length &&
+                    path.every(
+                      (segment, pathIndex) =>
+                        predicate.sourcePath[pathIndex] === segment,
+                    ),
+                )
+              ? 'below-collection'
+              : 'unmanaged';
+        defects.push(
+          makeDefect('field-condition-source-not-managed', {
+            ...base,
+            ...groupLocation,
+            sourcePath: predicate.sourcePath,
+            sourceReason,
+          }),
+        );
+        continue;
+      }
+      if (!definitionConditionLiteralCompatible(source, predicate.equals)) {
+        defects.push(
+          makeDefect('field-condition-literal-incompatible', {
+            ...base,
+            ...groupLocation,
+            sourcePath: predicate.sourcePath,
+            sourceKind: source.kind,
+            sourceNullable: source.nullable,
+            conditionExpected: definitionConditionExpected(source),
+            conditionActualType: actualType(predicate.equals),
+          }),
+        );
+      }
+    }
+  }
+}
+
+function definitionConditionLiteralCompatible(
+  source: DefinitionFieldConditionTarget,
+  value: string | number | boolean | null,
+): boolean {
+  if (value === null) return source.nullable;
+  if (source.kind === 'string') return typeof value === 'string';
+  if (source.kind === 'boolean') return typeof value === 'boolean';
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    (source.kind === 'number' || Number.isInteger(value))
+  );
+}
+
+function definitionConditionExpected(
+  source: DefinitionFieldConditionTarget,
+): string {
+  const primitive =
+    source.kind === 'string'
+      ? 'string'
+      : source.kind === 'boolean'
+        ? 'boolean'
+        : source.kind === 'integer'
+          ? 'finite integer'
+          : 'finite number';
+  return source.nullable ? `${primitive} or null` : primitive;
 }
 
 function inspectNullableCapability(node: object):
@@ -1331,9 +2979,116 @@ function inspectNullableCapability(node: object):
   return undefined;
 }
 
+type FixedValueDefect =
+  | {
+      readonly reason: 'invalid-field-fixed-value';
+      readonly member: 'fixedValue';
+      readonly expected: string;
+      readonly actualType: string;
+      readonly actualValue?: unknown;
+    }
+  | {
+      readonly reason: 'incompatible-field-capabilities';
+      readonly members: readonly ['fixedValue', 'choices'];
+    };
+
+function inspectFixedValueCapability(
+  node: object,
+  kind: 'string' | 'number' | 'boolean',
+): FixedValueDefect | undefined {
+  const fixedValue = readOwnDataMember(node, 'fixedValue');
+  if (fixedValue.kind === 'missing') return undefined;
+
+  const nullableMember = readOwnDataMember(node, 'nullable');
+  const nullable =
+    nullableMember.kind === 'value' && nullableMember.value === true;
+  const numericType = kind === 'number' ? readValue(node, 'numericType') : kind;
+  let expected: string;
+  if (nullable) expected = 'compatible primitive value or null';
+  else if (numericType === 'integer') expected = 'finite integer';
+  else if (numericType === 'number') expected = 'finite number';
+  else expected = kind;
+
+  if (fixedValue.kind === 'accessor') {
+    return {
+      reason: 'invalid-field-fixed-value',
+      member: 'fixedValue',
+      expected,
+      actualType: 'accessor',
+    };
+  }
+
+  const value = fixedValue.value;
+  const compatible =
+    (nullable && value === null) ||
+    (kind === 'string' && typeof value === 'string') ||
+    (kind === 'boolean' && typeof value === 'boolean') ||
+    (kind === 'number' &&
+      typeof value === 'number' &&
+      Number.isFinite(value) &&
+      (numericType !== 'integer' || Number.isInteger(value)));
+  if (!compatible) {
+    const type = actualType(value);
+    const safelyDescribed =
+      value === null ||
+      typeof value === 'string' ||
+      typeof value === 'boolean' ||
+      (typeof value === 'number' && Number.isFinite(value));
+    return {
+      reason: 'invalid-field-fixed-value',
+      member: 'fixedValue',
+      expected,
+      actualType: type,
+      ...(safelyDescribed ? { actualValue: value } : {}),
+    };
+  }
+
+  if (kind === 'string') {
+    const choices = readOwnDataMember(node, 'choices');
+    if (
+      choices.kind === 'value' &&
+      Array.isArray(choices.value) &&
+      !stringChoicesContain(choices.value, value)
+    ) {
+      return {
+        reason: 'incompatible-field-capabilities',
+        members: Object.freeze(['fixedValue', 'choices']),
+      };
+    }
+  }
+  return undefined;
+}
+
+function stringChoicesContain(
+  choices: readonly unknown[],
+  expected: unknown,
+): boolean {
+  for (let index = 0; index < choices.length; index += 1) {
+    const choice = readOwnDataMember(choices, String(index));
+    if (
+      choice.kind === 'value' &&
+      isOrdinaryObject(choice.value) &&
+      readValue(choice.value, 'value') === expected
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function validStringField(node: object): boolean {
   const constraints = readValue(node, 'constraints');
   if (!isOrdinaryObject(constraints)) return false;
+  const format = readOwnDataMember(node, 'format');
+  if (
+    format.kind !== 'missing' &&
+    (format.kind !== 'value' ||
+      (format.value !== 'email' &&
+        format.value !== 'date' &&
+        format.value !== 'date-time'))
+  ) {
+    return false;
+  }
   const choicesMember = readOwnDataMember(node, 'choices');
   if (choicesMember.kind === 'missing') return true;
   if (
@@ -1376,6 +3131,116 @@ function validNumberField(node: object): boolean {
     isOrdinaryObject(constraints) &&
     isOrdinaryObject(ui)
   );
+}
+
+function inspectStringEnumArrayField(node: object):
+  | {
+      readonly member: NonNullable<NestedDefinitionDefect['member']>;
+      readonly expected: string;
+      readonly actualType: string;
+    }
+  | undefined {
+  const nullable = readOwnDataMember(node, 'nullable');
+  if (nullable.kind !== 'value' || nullable.value !== false) {
+    return {
+      member: 'nullable',
+      expected: 'false',
+      actualType:
+        nullable.kind === 'missing'
+          ? 'missing'
+          : nullable.kind === 'accessor'
+            ? 'accessor'
+            : actualType(nullable.value),
+    };
+  }
+
+  for (const memberName of [
+    'placeholder',
+    'fixedValue',
+    'visibleWhen',
+    'enabledWhen',
+  ] as const) {
+    const member = readOwnDataMember(node, memberName);
+    if (member.kind !== 'missing') {
+      return {
+        member: memberName,
+        expected: 'absent',
+        actualType:
+          member.kind === 'accessor' ? 'accessor' : actualType(member.value),
+      };
+    }
+  }
+
+  const choices = readOwnDataMember(node, 'choices');
+  if (
+    choices.kind !== 'value' ||
+    !Array.isArray(choices.value) ||
+    choices.value.length === 0
+  ) {
+    return {
+      member: 'choices',
+      expected: 'non-empty dense array of unique string choices',
+      actualType:
+        choices.kind === 'missing'
+          ? 'missing'
+          : choices.kind === 'accessor'
+            ? 'accessor'
+            : actualType(choices.value),
+    };
+  }
+
+  const seen = new Set<string>();
+  for (let index = 0; index < choices.value.length; index += 1) {
+    const choice = readOwnDataMember(choices.value, String(index));
+    if (choice.kind !== 'value' || !isOrdinaryObject(choice.value)) {
+      return {
+        member: `choices.${index}`,
+        expected: 'ordinary choice object',
+        actualType:
+          choice.kind === 'missing'
+            ? 'missing'
+            : choice.kind === 'accessor'
+              ? 'accessor'
+              : actualType(choice.value),
+      };
+    }
+    const value = readOwnDataMember(choice.value, 'value');
+    if (
+      value.kind !== 'value' ||
+      typeof value.value !== 'string' ||
+      seen.has(value.value)
+    ) {
+      return {
+        member: `choices.${index}.value`,
+        expected: 'own unique string',
+        actualType:
+          value.kind === 'missing'
+            ? 'missing'
+            : value.kind === 'accessor'
+              ? 'accessor'
+              : actualType(value.value),
+      };
+    }
+    seen.add(value.value);
+    const label = readOwnDataMember(choice.value, 'label');
+    if (
+      label.kind !== 'value' ||
+      typeof label.value !== 'string' ||
+      label.value.trim().length === 0
+    ) {
+      return {
+        member: `choices.${index}.label`,
+        expected: 'own non-blank string',
+        actualType:
+          label.kind === 'missing'
+            ? 'missing'
+            : label.kind === 'accessor'
+              ? 'accessor'
+              : actualType(label.value),
+      };
+    }
+  }
+  return undefined;
 }
 
 function validOptionalText(node: object, key: string): boolean {

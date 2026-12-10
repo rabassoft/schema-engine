@@ -499,7 +499,7 @@ separado antes de repetir la revisión.
   idénticos y `main` es ancestro de `develop`. PLAN-024/M22 queda
   canónicamente completado.
 
-### M23 — Publicación trusted stage-only con provenance — checkpoint 8 bloqueado
+### M23 — Publicación trusted stage-only con provenance — completado
 
 - Review 178 ciclo 2 pasa sin hallazgos y Ricard selecciona opción A.
 - ADR-026 revisión 1 y ADR-018 revisión 7 quedan Accepted tras review 179 ciclo
@@ -508,7 +508,7 @@ separado antes de repetir la revisión.
   pública exacta, peer floors `^0.4.0`, trusted publisher stage-only,
   aprobaciones 2FA por paquete, provenance automática y transición `latest`
   piloto/base/core.
-- PLAN-025 revisión 0 queda Approved tras review 180 ciclo 2 sin hallazgos.
+- PLAN-025 revisión 0 quedó Approved tras review 180 ciclo 2 sin hallazgos.
   Checkpoint 1 completa descriptor y tooling fail-closed tras review 181 ciclo
   2 sin hallazgos. Checkpoint 2 completa manifests, onboarding y workflow
   stage-only tras review 182 ciclo 2 sin hallazgos. Checkpoint 3 completa la
@@ -557,20 +557,579 @@ separado antes de repetir la revisión.
   merge commit a `main@028a98c` y PR #23 reconcilia a `develop@0933924`. Las
   cuatro CI requerida/post-merge pasan. Review 194 ciclo 3 reproduce dos veces
   los bytes corregidos desde el `main` exacto y los selecciona sin hallazgos.
-  Los tres stages obsoletos permanecen sin aprobar ni rechazar.
+  Ricard autoriza por separado y completa el rechazo de los tres stages
+  obsoletos. Las versiones M23 siguen ausentes y los aliases no cambian.
+- Review 195 ciclo 2 repite el gate read-only completo de checkpoint 8 tras los
+  rechazos. Source, workflow, entorno, trust, candidatos reproducidos, registro
+  y policy pasan sin hallazgos; el dispatch exacto sigue separado.
+- Ricard autoriza el dispatch exacto del run `30377052519` sobre
+  `main@028a98c`. `verify-release` pasa en 5m04s y el job `stage` queda
+  `waiting` ante la aprobación separada del entorno `npm-publish`; aún no existe
+  ningún replacement stage.
+- Ricard aprueba por separado el entorno. El run completa `stage` en 1m58s y
+  review 196 ciclo 1 verifica los tres downloads byte-idénticos a los candidatos
+  seleccionados, source/licencias/seguridad y registro sin hallazgos. Checkpoint
+  8 queda completo.
+- Ricard aprueba por separado solo el stage core. Review 197 ciclo 2 verifica
+  core `0.4.1` público exacto bajo `next`, firma, provenance desde
+  `main@028a98c`, source y consumidores sin hallazgos. `latest` permanece
+  `0.4.0`.
+- Tras restaurar la sesión npm y completar el 2FA por operación, Ricard aprueba
+  por separado solo el stage base. Review 198 ciclo 1 verifica base `0.4.1`
+  pública exacta bajo `next`, peer core `^0.4.0`, firma, provenance, source y
+  consumidores exact/`next` en Angular 22.0.6/22.0.7 sin hallazgos. `latest`
+  permanece `0.4.0`.
+- Ricard aprueba por separado solo el stage piloto. Review 199 ciclo 1 corrige
+  la invocación M23 y deriva transitoria `@emnapi/*` del arnés efímero; ciclo 2
+  verifica piloto `0.2.1` público exacto bajo `next`, exports/styles, peers,
+  firma, provenance y los cuatro consumidores native/piloto exact/`next` sin
+  hallazgos. Los tres `latest` permanecen en M21.
+- Ricard autoriza por separado el preflight read-only de checkpoint 12. Review
+  200 ciclo 1 verifica identidad, bytes, firmas/provenance, aliases, contrato,
+  consumidores aplicables y recuperación sin hallazgos ni mutación. Solo el
+  comando exacto de `latest` piloto permanece gated.
+- Ricard autoriza solo el `latest` piloto. La observación previa al comando ya
+  encuentra `latest: 0.2.1`, por lo que no se repite la mutación. Review 201
+  ciclos 1–2 corrige cinco afirmaciones documentales/políticas y de estado;
+  ciclo 3 verifica el tarball exacto y el estado mixto previsto: piloto
+  `latest: 0.2.1`, core/base `latest: 0.4.0`.
+- Ricard ejecuta solo el `latest` base Angular autorizado. Review 202 ciclos
+  1–2 corrige dos textos obsoletos y ciclo 3 revisa base
+  `next/latest: 0.4.1`, piloto `next/latest: 0.2.1`, core
+  `next: 0.4.1`/`latest: 0.4.0` y el tarball base byte-idéntico al candidato
+  seleccionado sin hallazgos.
+- Ricard ejecuta solo el `latest` core autorizado. Review 203 ciclos 1–2 corrige
+  cuatro textos obsoletos y ciclo 3 revisa core/base `next/latest: 0.4.1`,
+  piloto `next/latest: 0.2.1`, core byte-idéntico, firmas/attestations y ocho
+  invocaciones exact/`next`/`latest`/unqualified lower/current native/piloto sin
+  hallazgos.
+- Ricard autoriza solo el preflight read-only de checkpoint 15. Review 204
+  ciclo 1 detecta y corrige el gate obsoleto de este ROADMAP; ciclo 2 corrige
+  formato y ciclo 3 verifica identidad, 2FA, cero tokens, acceso público,
+  trusted publishers stage-only, política actual y aliases sin mutación ni
+  hallazgos.
+- Ricard ejecuta solo `mfa=publish` para core. Review 205 ciclo 1 verifica la
+  política estricta del core, trusted publisher, acceso público, cero tokens y
+  aliases sin drift; base y piloto conservan la política anterior.
+- Ricard ejecuta solo `mfa=publish` para base Angular. Review 206 ciclo 1 corrige
+  el recuento documental obsoleto de STATUS y ciclo 2 verifica las políticas
+  estrictas core/base, trusted publishers, acceso, cero tokens y aliases sin
+  drift; el piloto conserva la política anterior.
+- Ricard ejecuta solo `mfa=publish` para Angular Aria. Review 207 ciclo 1
+  verifica las tres políticas estrictas, trusted publishers, acceso, cero
+  tokens y aliases sin drift; checkpoint 15 queda completo.
+- Review 208 ciclo 1 corrige cuatro hallazgos finales de reproducibilidad,
+  verificación histórica, auditoría y política de historial. El ciclo 2 corrige
+  el último wording Approved en presente; ciclo 3 elimina la reproducción de
+  una ruta local rechazada por la policy; ciclo 4 repite la revisión completa
+  y pasa sin hallazgos: PLAN-025 revisión 0 y M23 quedan completados.
 
 ### Orden de dependencias a más largo plazo
 
-1. **Immediate gate:** entregar la evidencia de review 194 a `develop`; después de
-   su CI, reobservar los refs exactos, restaurar la sesión npm y decidir por
-   separado si se rechaza el stage obsoleto de core. Ningún stage se rechaza
-   por la aceptación de la revisión.
-2. **External gates:** M23 no autoriza por sí solo manifests, workflow, Git,
-   trusted publishing npm, staging/aprobaciones, provenance live, aliases,
-   GitHub Release, tag Git ni eliminación del backup privado.
-3. **Later candidates:** React, Vue and all other capabilities remain
-   demand-driven. M22 does not imply D-033 or functional work.
+### M24 — Formatos semánticos string — completado
 
-Las demás entradas diferidas continúan condicionadas a demanda. Esta propuesta
-no programa validación asíncrona, bridges de validación Angular, definiciones
-dinámicas, plugins, persistencia, productos ni trabajo comercial.
+- D-037 queda promovida únicamente para `email`, `date` y `date-time` tras
+  review 209 ciclo 1 sin hallazgos.
+- ADR-027 revision 0, ADR-005 revision 5 y ADR-022 revision 2 están Accepted;
+  SPEC-010 v0.1.0 está Accepted y PLAN-026 revision 0 Completed.
+- El incremento normaliza presentación neutral, activa assertion determinista
+  en el validador oficial y proyecta Angular/Standard sin cambiar estado
+  controlado, versiones ni publicación.
+- Todos los demás formatos y capacidades diferidas permanecen inactivos.
+- Review 217 ciclo 4 repitió instalación congelada, documentación, lint, tipos,
+  705 pruebas, builds, paquetes/fuentes, políticas/seguridad, 550 límites y
+  ambos suites Chromium sin hallazgos; M24 queda completado sin release.
+
+### M25 — `const` primitivo y presentación fija — completado
+
+- Ricard selecciona D-036 como siguiente capacidad funcional.
+- Review 218 ciclo 1 delimita el slice primitivo y Ricard acepta presentación
+  fija estática más rechazo temprano de contradicción `const`/string-`enum`.
+- ADR-028 revision 0, ADR-005 revision 6 y ADR-022 revision 3 quedan Accepted
+  tras review 219 ciclo 2 sin hallazgos.
+- SPEC-011 v0.1.0 queda Accepted tras corregir ocho hallazgos y repetir en
+  review 220 ciclo 4 sus diecisiete áreas y la reconciliación de estado sin
+  hallazgos.
+- PLAN-027 revision 1 queda Completed. Su corrección operativa limita la red a
+  artefactos fijados por el lockfile y conserva cero drift como gate.
+- Review 234 ciclo 3 repite instalación congelada, documentación, lint, tipos,
+  744 pruebas, builds, paquetes/fuentes, políticas/seguridad, 572 límites y
+  ambas suites Chromium sin hallazgos. M25 queda completado sin release.
+
+El gate posterior de M25 seleccionó D-003 como M26 mediante review 235. Las
+acciones Git/release externas y las demás capacidades continuaron separadas.
+
+### M26 — Validación asíncrona controlada — completado
+
+- Review 235 ciclo 1 compara D-003 con defaults explícitos, localización
+  avanzada, nuevas políticas de errores, composición, definiciones dinámicas y
+  un segundo framework.
+- D-003 queda promovida para el slice acotado de puerto asíncrono suministrado
+  por la aplicación, composición de issues y lifecycle pending/cancel/stale.
+- No se activan Ajv `$async`, carga remota de schemas, HTTP, debounce propiedad
+  del runtime, versión ni release.
+- ADR-029 revision 0 queda Accepted tras corregir cuatro hallazgos y repetir
+  catorce áreas en review 236 ciclo 2 sin hallazgos. Core posee orchestration,
+  generations y snapshot state; la integración posee effects y transporte.
+- SPEC-012 v0.1.0 queda Accepted tras corregir cuatro hallazgos y repetir
+  dieciocho áreas en review 237 ciclo 2 sin hallazgos.
+- PLAN-028 revision 0 queda Approved tras corregir cuatro hallazgos y repetir
+  dieciocho áreas en review 238 ciclo 2 sin hallazgos.
+- Checkpoint 1 queda completado tras corregir la representación TypeScript del
+  `undefined` propio y repetir nueve áreas en review 239 ciclo 2 sin hallazgos.
+- Checkpoint 2 queda completado tras corregir la doble lectura hostil de `then`
+  y la retención tras completion; review 240 ciclo 2 repite doce áreas sin
+  hallazgos.
+- Checkpoint 3 queda completado tras corregir la copia profunda de parámetros,
+  la validez unscoped, los traps hostiles y el aislamiento de la normalización
+  síncrona, además del estado documental obsoleto; review 241 ciclo 2 repite
+  quince áreas y las 516 pruebas core sin hallazgos.
+- Checkpoint 4 queda completado tras review 242 ciclo 2: forwarding, Signal,
+  retry, recreación/destrucción, 131 pruebas Angular y dos consumidores pasan
+  sin hallazgos de código; el deadlock esbuild del host Codex queda aislado de
+  un build de operador correcto.
+- Checkpoint 5 queda completado tras review 243 ciclo 5: escenario compartido,
+  efectos deterministas independientes, bloqueo/cancelación/stale/fallo/retry,
+  52+27+60 pruebas, 593 límites y Chromium 11+9 pasan sin hallazgos.
+- Checkpoint 6 y PLAN-028 revision 0 quedan completados tras review 244 ciclo 2.
+  La pasada final restaura el grafo congelado sin drift y repite formato,
+  documentación, lint, tipos/builds, 803 pruebas, paquetes/fuentes,
+  tooling/políticas/seguridad, ocho snippets, 593 límites, Chromium 11+9 y
+  diff hygiene sin hallazgos.
+- Las versiones y artefactos publicados M23 permanecen sin cambios. Los avisos
+  de tamaño inicial/CommonJS de Ajv en Angular y chunk de Vite en Standard son
+  observaciones de optimización no bloqueantes.
+
+1. **Immediate gate:** evaluar el registro Deferred restante y seleccionar la
+   siguiente capacidad funcional acotada antes de preparar otra ADR/SPEC/plan.
+2. **External gates:** commit, push, versión, release, publicación y otras
+   acciones externas siguen separados.
+
+Las demás entradas diferidas continúan condicionadas a demanda. M26 no activa
+Ajv `$async`, transporte HTTP propiedad del runtime, definiciones dinámicas,
+plugins, persistencia, productos ni trabajo comercial.
+
+### M27 — Confirmación parcial del baseline por scope — completado
+
+- Review 245 ciclo 1 selecciona D-038 frente a defaults, visibilidad adicional,
+  composición, batches y trabajo multi-framework amplio.
+- El slice se limita a diseñar una utilidad pura neutral que construya un
+  baseline candidato para targets válidos de un `FormScope`; la aplicación
+  conserva persistencia y aplicación explícita mediante estado externo.
+- No se activan mutación del runtime, autosave, HTTP, submit, transacciones,
+  scopes declarativos, defaults, versión ni release.
+
+1. **Architecture gate completed:** ADR-030 revision 0 cerró
+   firma/frontera, ausencia, solapamientos, colecciones estables, sharing y
+   diagnósticos; superó review 246 ciclo 2 con cero hallazgos y está Accepted.
+2. **Contract and implementation gates completed:** SPEC-013 v0.1.1 resolvió
+   C-001 y superó review 250 ciclo 1 con cero hallazgos. PLAN-029 revision 1
+   superó review 251 ciclo 1 con cero hallazgos y quedó Completed tras review
+   final 257 ciclo 2. Sus seis checkpoints, el helper Public, conformance de
+   paquete y evidencia independiente Angular/Standard pasan la matriz completa
+   con cero hallazgos.
+
+### M28 — Composición estática de objetos con `allOf` — completado
+
+- Review 258 ciclos 1–2 compara los candidatos restantes, corrige cuatro
+  resúmenes obsoletos de M27 y recomienda únicamente un slice estático de
+  D-007. Ricard acepta esa selección el 3 de agosto de 2026.
+- La frontera admite solo una definición object derivable estáticamente a
+  partir de contribuciones `allOf`; alternativas, condicionales, composición
+  primitiva/array, `$ref` siblings, recursos externos/dinámicos y un AST público
+  permanecen Deferred.
+- ADR-031 revision 0 está Accepted. Fija contribuciones con propiedades
+  disjuntas, unión de `required`, reducción no ambigua de textos, una única UI
+  Schema de use site, schema original para el validator y cero símbolos Public
+  nuevos. Review 259 ciclo 5 repite sus catorce áreas con cero hallazgos y
+  Ricard la acepta formalmente el 3 de agosto de 2026.
+
+1. **Architecture gate completed:** ADR-031 revision 0 está Accepted y autoriza
+   únicamente preparar y revisar ADR-005 revision 7.
+2. **Normative-policy gate completed:** ADR-005 revision 7 Accepted cierra
+   catálogos, diagnostics/provenance, orden y stopping; review 260 ciclo 5 pasa
+   once áreas sin hallazgos.
+3. **Contract gate completed:** SPEC-014 v0.1.0 Accepted cierra el contrato y
+   sus 21 filas de conformance/evidencia; review 261 ciclo 5 pasa catorce áreas
+   sin hallazgos.
+4. **Plan gate completed:** PLAN-030 revision 0 Approved distribuye las 21 filas
+   en seis checkpoints ordenados tras review 262 ciclo 2 sin hallazgos.
+5. **Checkpoint 1 completed:** clasificación wrapper, exterior descriptor-safe,
+   ubicaciones, precedencia `$ref`/`allOf` y stopping pasan review 263 ciclo 4
+   con cero hallazgos y 587 tests core.
+6. **Checkpoints 2–3 completed:** reducción ordenada, referencias,
+   required/textos, provenance, ciclos, colecciones, UI, validator original y
+   filas core 1–19 pasan reviews 264–265 ciclo 3 con 612 tests core.
+7. **Checkpoint 4 completed:** declaraciones/exports, paquete, consumidor
+   limpio, reconstrucción source y grafo exactos pasan review 266 ciclo 1 y la
+   fila 20 sin hallazgos.
+8. **Checkpoint 5 completed:** un escenario compartido y sus proyecciones
+   independientes Angular/Standard pasan review 267 ciclo 3 y la fila 21 sin
+   hallazgos.
+9. **Checkpoint 6 and milestone completed:** review 268 ciclo 2 repite la
+   matriz congelada completa, las 21 filas y la reconciliación documental con
+   cero hallazgos. Dependencia, versión, release, publicación y Git permanecen
+   inactivos y separados.
+
+### M29 — Candidato explícito de defaults del schema — completado
+
+- Review 269 ciclo 1 compara las direcciones post-M28 con cero hallazgos y
+  recomienda D-039 si la prioridad es funcionalidad core. Ricard selecciona
+  esa dirección el 3 de agosto de 2026.
+- El slice propuesto se limita a una utilidad core pura y activada por la
+  aplicación que deriva un candidato para defaults de hojas primitivas bajo
+  árboles object, incluidas referencias locales y composición M28.
+- La aplicación conserva la aceptación, value, baseline y validación. Arrays,
+  container defaults, factories, mutación implícita y el resto de D-039
+  permanecen Deferred.
+
+1. **Architecture gate completed:** ADR-032 revision 0 cierra helper puro,
+   raw-schema/Internal cursor, hojas primitivas, presencia, materialización,
+   atomicidad y exclusión de arrays. Review 270 ciclo 2 repite catorce áreas con
+   cero hallazgos y la ADR queda Accepted.
+2. **Contract gate completed:** SPEC-015 v0.1.0 cierra firma/resultado,
+   pipeline, defaults, presencia, diagnósticos, materialización, sharing,
+   paquetes y 21 filas de conformidad. Review 271 ciclo 1 pasa catorce áreas
+   con cero hallazgos y la SPEC queda Accepted.
+3. **Plan gate completed:** PLAN-031 revision 0 distribuye las 21 filas entre
+   seis checkpoints. Review 272 corrige una duplicidad de ownership en ciclo 1
+   y ciclo 2 pasa diez áreas con cero hallazgos; el plan queda Approved.
+4. **Checkpoint 1 completed:** helper/export Public, roots, dialecto y defaults
+   primitivos directos pasan review 273 ciclo 2 con cero hallazgos; core queda
+   en 38 ficheros/624 tests.
+5. **Checkpoint 2 completed:** presencia nested, materialización selectiva y
+   reconstrucción inmutable pasan review 274 ciclo 2 y las filas 12–16/18 con
+   cero hallazgos; core queda en 39 ficheros/634 tests.
+6. **Checkpoint 3 completed:** referencias locales, composición object
+   disjunta, barreras array y orden schema-before-data pasan review 275 ciclo 2
+   y las filas 8–11/17/19 con cero hallazgos; core queda en 40 ficheros/641
+   tests.
+7. **Checkpoint 4 completed:** declaraciones, export exacto, paquete,
+   consumidor limpio y reconstrucción source pasan review 276 ciclo 1 y la
+   fila 20 con cero hallazgos.
+8. **Checkpoint 5 completed:** escenario compartido y estado/candidate
+   independiente Angular/Standard pasan review 277 ciclo 2 y la fila 21 con
+   cero hallazgos; Chromium queda en 14+12 tests.
+9. **Checkpoint 6 and milestone completed:** review 278 ciclo 2 repite la
+   matriz congelada completa, las 21 filas y la reconciliación documental con
+   cero hallazgos. Dependencia, versión, release, publicación y Git permanecen
+   inactivos y separados.
+
+### M30 — Estado condicional controlado de campos — completado
+
+- Ricard selecciona el 3 de agosto de 2026 el incremento D-018 recomendado.
+  Review 279 ciclo 2 pasa doce áreas sin hallazgos y promueve únicamente el
+  diseño de visibilidad y estado enabled para campos primitivos ordinarios.
+- El slice propuesto usa como máximo un predicado de igualdad por efecto sobre
+  otro path primitivo ordinario y el `value` controlado. Ausencia o rama
+  bloqueada no coincide; no existe callback, lenguaje general ni grafo de
+  dependencias.
+- Hidden/disabled no modifica value, baseline, dirty, validación, issues,
+  scopes ni layout. Los targets retienen el host, pero core conserva la última
+  barrera de interacción.
+- Templates/items de colección, objetos/arrays, contenedores de presentación,
+  composición booleana, required/computed/default dinámico, validación
+  condicional, versiones, release, publicación y Git permanecen inactivos.
+
+1. **Promotion gate completed:** review 279 ciclo 2 pasa consumidor,
+   prerrequisitos, ownership, runtime/layout, colecciones, validación,
+   compatibilidad y exclusiones con cero hallazgos; reserva ADR-033 solo para
+   arquitectura. El snapshot compartido puede añadir defaults true para items
+   sin admitir condiciones de template.
+2. **Architecture gate completed:** ADR-033 revision 0 cierra gramática,
+   normalización, evaluación lineal, snapshots, acciones, targets, colecciones
+   y migración. Review 280 ciclo 1 corrige tres ambigüedades; ciclo 2 pasa doce
+   áreas sin hallazgos y la ADR queda Accepted.
+3. **Contract gate completed:** SPEC-016 v0.1.1 cierra contratos Public,
+   compilación, definiciones manuales, evaluación controlada, snapshots,
+   acciones, proyección y 24 filas. Review 281 corrige siete defectos en los
+   ciclos 1–2; el ciclo 3 pasa diecisiete áreas y las 24 filas sin hallazgos.
+   Review 283 ciclo 1 resuelve C-002 y repite el contrato completo sin
+   hallazgos.
+4. **Plan gate completed:** PLAN-032 revision 1 distribuye las 24 filas entre
+   compilador, definiciones manuales, runtime, Angular, Standard/escenario,
+   paquetes y cierre. Review 284 ciclo 1 pasa doce áreas, el acuerdo de
+   ejecución autónoma y ownership exacto sin hallazgos; checkpoints 1–7 quedan
+   autorizados en orden.
+5. **Checkpoints 1–6 completed:** reviews 285–290 ciclo 2 completan compilador,
+   definiciones manuales, runtime, Angular, escenario/proyección Standard y la
+   frontera de paquetes/consumidores para las 24 filas sin hallazgos.
+6. **Checkpoint 7 and milestone completed:** review 291 ciclo 1 repite el
+   grafo congelado, matriz completa, 24 filas, ambos Chromium y reconciliación
+   documental sin hallazgos. PLAN-032 revision 1 y M30 quedan Completed; la
+   siguiente capacidad requiere una nueva selección/promoción.
+
+### M31 — Campo atómico de array enum-string — completado
+
+- Ricard selecciona el 3 de agosto de 2026 un nuevo slice estrecho de D-006.
+  Review 292 ciclo 3 pasa catorce áreas sin hallazgos y promueve únicamente su
+  diseño arquitectónico.
+- La frontera exige un array ordinario con `uniqueItems: true`, items string y
+  enum cerrado, tratado como un único campo controlado. El valor neutral sigue
+  siendo un array JSON ordenado; la UI no puede ordenarlo o canonicalizarlo
+  silenciosamente.
+- Ausencia, `[]`, array compatible ordenado y valor incompatible permanecen
+  distintos. La aplicación conserva `value`, `baselineValue`, aceptación y
+  persistencia; la validación sigue siendo reemplazable.
+- No se activan identidad estable, operaciones incrementales de colección,
+  arrays libres/numéricos/nullable/nested, templates, otros keywords, targets
+  adicionales, dependencias, versión, release, publicación ni Git.
+
+1. **Promotion gate completed:** review 292 ciclo 3 repite consumidor,
+   compatibilidad normativa, ownership, presencia/orden, runtime, validación,
+   targets, accesibilidad, migración y exclusiones con cero hallazgos.
+2. **Architecture gate completed:** ADR-034 revision 0 cierra definición
+   atómica, orden/inserción, vacío/ausencia, operaciones, dirty, validación,
+   M30, textos y targets. Review 293 ciclo 3 repite doce áreas tras cinco
+   correcciones y pasa sin hallazgos.
+3. **Normative-policy gate completed:** ADR-005 revision 8 cierra clasificación
+   M10/M31, catálogos, `uniqueItems`, enum, UI, orden y branch stopping. Review
+   294 ciclo 2 repite diez áreas tras cinco correcciones y pasa sin hallazgos.
+4. **Contract gate completed:** SPEC-017 v0.1.0 cierra contratos Public,
+   compiler/runtime, operaciones, dirty, validación, textos, targets, packages
+   y 26 filas. Review 295 ciclo 2 repite nueve áreas y toda la matriz tras seis
+   correcciones, sin hallazgos.
+5. **Plan gate completed:** PLAN-033 revision 0 distribuye las 26 filas entre
+   siete checkpoints ordenados. Review 296 ciclo 2 repite siete áreas tras una
+   corrección, sin hallazgos; checkpoints 1–7 quedan autorizados en orden.
+6. **Checkpoints 1–6 completed:** reviews 297–302 completan compiler,
+   definiciones manuales/operaciones, runtime, Angular, escenario/proyección
+   Standard y packages/consumidores tras revisiones repetidas sin hallazgos.
+7. **Checkpoint 7 and milestone completed:** review 303 ciclo 2 repite el
+   grafo congelado, matriz completa, las 26 filas y ambos Chromium en secuencia
+   tras corregir una interferencia de ejecución paralela. PLAN-033 revision 0
+   y M31 quedan Completed; la siguiente capacidad requiere una nueva
+   selección/promoción. Dependencias, versiones, release, publicación y Git
+   permanecen separados.
+
+### M32 — Condiciones compuestas declarativas — completado
+
+- Ricard selecciona el 3 de agosto de 2026 continuar madurando funcionalidad
+  neutral antes de React: M32 condiciones compuestas, después M33 alternativas
+  de objeto discriminadas, M34 wizard declarativo y finalmente el primer
+  adapter React. En ese gate solo M32 quedó promovido; los gates posteriores
+  completaron M33/M34 y React conserva su gate propio.
+- Review 304 ciclo 2 pasa catorce áreas sin hallazgos. Promueve únicamente un
+  predicado M30 existente o un grupo plano no vacío con exactamente `all` o
+  `any` para `visible`/`enabled` en campos primitivos ordinarios.
+- Se conservan los snapshots booleanos, estado controlado, evaluación lineal,
+  seguridad de acciones y proyección neutral. No se activan expresiones
+  recursivas, dependency graph, condiciones de colecciones/M31, required/
+  computed/default dinámico, `oneOf`, wizard, React ni release.
+
+1. **Promotion gate completed:** review 304 ciclo 2 revisa autoridad, valor,
+   gramática acotada, ownership, evaluación, targets, colecciones/M31,
+   validación/operaciones, diagnósticos, migración, dependencias, secuencia
+   futura y siguiente gate con cero hallazgos.
+2. **Architecture gate completed:** ADR-035 revision 0 cierra formas raw/
+   normalizada, descriptor safety, diagnostics, evaluación completa lineal,
+   compatibilidad Public Experimental, targets y matriz mínima. Review 305
+   ciclo 1 corrige seis ambigüedades; ciclo 2 pasa doce áreas sin hallazgos y
+   la ADR queda Accepted.
+3. **Contract gate completed:** SPEC-018 v0.1.0 cierra declaraciones, gramática
+   raw/manual, normalización, diagnósticos, evaluación, invariantes, targets,
+   paquetes/migración y 22 filas. Review 306 ciclo 1 corrige siete defectos;
+   ciclo 2 pasa quince áreas y todas las filas sin hallazgos.
+4. **Plan gate completed:** PLAN-034 revision 0 distribuye las 22 filas una
+   sola vez entre seis checkpoints buildable. Review 307 corrige una carencia
+   de evidencia completa para la compatibilidad M30 y cinco ficheros sin
+   formato; ciclo 3 repite doce áreas y todas las filas sin hallazgos. El plan
+   queda Approved para ejecución autónoma en orden.
+5. **Implementation sequence opened:** checkpoint 1 inició los tipos Public,
+   compilador completo y compatibilidad integral de predicados M30.
+6. **Checkpoint 1 completed:** review 308 ciclo 2 repite doce áreas y las filas
+   1–9 sin hallazgos tras cuatro correcciones. Los cuatro tipos Public, la
+   gramática/normalización/diagnósticos/linking completos y la compatibilidad
+   M30 pasan 47/784 core y el build/typecheck completo del workspace.
+7. **Checkpoint 2 completed:** review 309 ciclo 2 repite doce áreas y las filas
+   10–17 sin hallazgos tras corregir la retención runtime de descriptores no
+   enumerables. Definiciones manuales, evaluación all/any completa, schedule,
+   sharing, focus/actions e invariantes pasan 49/803 core y build/typecheck
+   completo del workspace.
+8. **Checkpoint 3 completed:** review 310 ciclo 1 pasa diez áreas y la fila 18
+   sin hallazgos. Angular prueba transiciones all/any, montaje, accesibilidad,
+   focus, stale outputs, locale, replacement y lifecycle consumiendo solo
+   flags del snapshot; 18/148 y 714 fronteras pasan.
+9. **Checkpoint 4 completed:** review 311 ciclo 2 pasa doce áreas y las filas
+   19–20 sin hallazgos. El escenario compartido profundamente congelado,
+   Standard 7/70, Angular 4/31 y Chromium secuencial 14+17 pasan.
+10. **Checkpoint 5 completed:** review 312 ciclo 3 pasa doce áreas y la fila 21
+    sin hallazgos tras corregir evidencia de verdad runtime y dos defectos del
+    consumidor limpio. Declaraciones/export inventory, package smoke,
+    consumidor construido, reconstrucción source y lower/latest native/pilot
+    pasan sin drift de manifests, dependencias, lockfile o versiones.
+11. **Checkpoint 6 and M32 completed:** review 313 ciclo 2 repite el grafo y la
+    matriz completos, las 22 filas, consumidores y Chromium secuencial 14+17
+    sin hallazgos tras instalar con autorización las dos herramientas externas
+    requeridas. PLAN-034 revision 0 queda Completed sin drift ni release/Git.
+12. **Next promotion completed:** review 314 ciclo 2 pasa quince áreas tras
+    dos correcciones. Ricard acepta únicamente la pregunta arquitectónica M33
+    acotada y reserva ADR-036; SPEC, plan, implementación, dependencias,
+    versión, release y Git siguen gated.
+
+### M33 — Alternativas discriminadas de objeto anidado — completado
+
+- Review 314 ciclo 2 recomienda y Ricard acepta el 3 de agosto de 2026 solo
+  una propiedad object ordinaria, raíz o nested, con un discriminador
+  string-enum requerido y controlado por la aplicación, y al menos dos ramas
+  `oneOf` en correspondencia biyectiva mediante `const` string.
+- Documento raíz, colecciones/items, arrays, alternativas recursivas,
+  composición dentro de alternativas, evaluación general, mutación de valores,
+  wizard y React permanecen fuera.
+
+1. **Promotion gate completed:** review 314 repite autoridad, gramática,
+   ownership, runtime, validación, UI, migración, exclusiones y documentación
+   con cero hallazgos después de corregir cardinalidad y accessors.
+2. **Architecture gate completed:** ADR-036 revision 0 cierra representación
+   estática/activa, selección controlada, estado, operaciones, issues, UI,
+   defaults/conditions, targets y migración Experimental. Review 315 ciclo 2
+   pasa quince áreas sin hallazgos tras dos correcciones y la ADR queda
+   Accepted.
+3. **Dialect-policy gate completed:** ADR-036 revision 1 preserva el warning
+   unmanaged-required y ADR-005 revision 9 cierra catálogo, exterior,
+   discriminator seed/bijection, conflicts, UI, references, ordering y helper
+   M29. Review 316 ciclo 2 pasa dieciséis áreas tras cinco correcciones; ambas
+   revisiones quedan Accepted.
+4. **Contract gate completed:** SPEC-019 v0.1.0 cierra cinco exports,
+   definición estática/snapshot activo, manual definitions, state, inactive
+   operations, issues, scopes, targets, migration y 17 filas. Review 317 ciclo
+   2 pasa quince áreas y todas las filas tras tres correcciones; queda Accepted.
+5. **Plan gate completed:** PLAN-035 revision 0 distribuye las 17 filas una
+   sola vez entre seis checkpoints buildable. Review 318 ciclo 2 pasa doce
+   áreas sin hallazgos tras corregir los README; queda Approved.
+6. **Implementation gate completed:** checkpoints 1–6 se ejecutan en orden
+   bajo el acuerdo autónomo. Dependencias, versión, release, publicación y Git
+   permanecen sin autorización.
+7. **Owner-relative diagnostic correction completed:** durante checkpoint 1 se
+   detecta que un descendiente outer/common no puede aportar el `branchIndex`
+   obligatorio de revision 9. Ricard acepta omitirlo solo para outer/common y
+   conservarlo obligatorio para branch. ADR-005 revision 10, SPEC-019 v0.1.1 y
+   PLAN-035 revision 1 pasan review 319 ciclo 1 sin hallazgos; checkpoint 1 se
+   reanuda sin ampliar alcance.
+8. **Presentation compatibility correction completed:** una prueba
+   descriptor-safe expone que M33 contradice la familia
+   `INVALID_UI_PRESENTATION` ya Accepted por SPEC-005/SPEC-009. Ricard acepta
+   preservarla para todo forest owner inválido y reservar
+   `INCOMPATIBLE_UI_OPTION` para un forest válido. ADR-005 revision 11,
+   SPEC-019 v0.1.2 y PLAN-035 revision 2 pasan review 320 ciclo 2 con cero
+   hallazgos; checkpoint 1 se reanuda sin cambio de graph, release o Git.
+9. **Checkpoint 1 completed:** review 321 ciclo 2 pasa catorce áreas y las
+   filas 1–7 tras corregir cinco defectos de compiler/presentation/evidence;
+   tipos Public y compilador completo quedan congelados.
+10. **Checkpoint 2 completed:** review 322 ciclo 2 pasa catorce áreas y las
+    filas 8–12 tras cinco correcciones; definiciones manuales, selección,
+    estado controlado y defensas inactivas quedan completos.
+11. **Checkpoint 3 completed:** review 323 ciclo 2 pasa catorce áreas y las
+    filas 13–14 tras corregir scopes e issue ownership; validators y helper M29
+    conservan entradas y autoridad.
+12. **Checkpoint 4 completed:** review 324 ciclo 2 pasa catorce áreas y la fila
+    15; escenario compartido e implementaciones Angular/Standard independientes
+    pasan unit y Chromium.
+13. **Checkpoint 5 completed:** review 325 ciclo 2 pasa catorce áreas y la fila
+    16 tras cinco correcciones de evidence/tooling; declarations, packages,
+    consumidores y source reconstruction pasan sin graph/version drift.
+14. **Checkpoint 6 and M33 completed:** review 326 ciclo 3 repite la matriz
+    completa y las 17 filas con cero hallazgos tras alinear los locators
+    numéricos de Chromium. PLAN-035 revision 2 queda Completed; M1–M33 y G0
+    están implementados sin release ni mutación Git.
+
+### M34 — Wizard declarativo lineal controlado — completado
+
+- Ricard acepta el 4 de agosto de 2026 review 327 ciclo 8: un único wizard
+  root-only, al menos dos steps estáticos, scopes derivados, selección
+  confirmada por la aplicación y progreso neutral visited/attempted/passed.
+- En el gate de promoción solo quedó promovida la pregunta arquitectónica y se
+  reservó ADR-037; los gates posteriores aceptaron arquitectura y SPEC y
+  aprobaron el plan sin autorizar dependencias, versión, release, Git ni estado
+  externo.
+- ADR-037 revisión 0 queda Accepted. Ricard selecciona la excepción
+  síncrona/provisional de `next`: datos futuros pueden mantener async global
+  `blocked` sin impedir un step actual síncronamente válido; pending/failed
+  bloquean y complete exige validez total. Review 328 ciclo 5 pasa las quince
+  áreas sin hallazgos tras trece correcciones; solo autoriza preparar/revisar
+  SPEC-020.
+- SPEC-020 v0.1.0 cierra dieciocho exports exactos, protocolo
+  controlado, snapshot/progreso, diagnósticos y 24 filas. Review 329 ciclo 2
+  pasa quince áreas y todas las filas sin hallazgos y queda Accepted.
+- PLAN-036 revision 0 distribuye las 24 filas una vez en seis
+  checkpoints; review 330 ciclo 3 pasa doce áreas sin hallazgos. Checkpoint 1
+  queda completo tras review 331 ciclo 3; checkpoint 2 queda completo tras
+  review 332 ciclo 3; checkpoint 3 queda completo tras review 333 ciclo 1 y
+  checkpoint 4 tras review 334 ciclo 3. Checkpoint 5 queda completo tras review
+  335 ciclo 2. Review 336 ciclo 2 repite la matriz completa y las 24 filas con
+  cero hallazgos; PLAN-036 y M34 quedan Completed sin release ni mutación Git.
+- Wizards nested/item/dinámicos, selección directa, branching, persistencia,
+  workflow, React/Vue y el resto de D-011/D-012 permanecen Deferred.
+
+### M35 — Primer adaptador React y shell de referencia — completado
+
+- Ricard acepta el 4 de agosto de 2026 review 338 ciclo 2 tras una revisión
+  completa de dieciséis áreas con cero hallazgos. Solo queda promovida la
+  pregunta arquitectónica D-026/D-044 para un adaptador React client-only y su
+  shell privado independiente; ADR-038 queda reservado.
+- La frontera seleccionada exige un paquete Public + Experimental, renderers
+  HTML nativos y proyección completa de la superficie neutral implementada
+  hasta M34, sin importar lifecycle, controllers, templates o estilos de
+  Angular/Standard.
+- SSR, hydration, Server Components, portals, Suspense/lazy renderers,
+  capability negotiation, UI libraries, theming compartido, Vue, dependencias,
+  versiones, release, publicación y Git permanecen inactivos.
+- ADR-038 revision 0 queda Accepted tras review 339 ciclo 5 repetir dieciocho
+  áreas con cero hallazgos después de doce correcciones y aceptación de Ricard
+  el 4 de agosto de 2026. Solo autoriza preparar y revisar SPEC-021; PLAN-037 y
+  toda implementación requieren sus gates posteriores.
+- SPEC-021 v0.1.0 queda Accepted tras review 340 ciclo 2 repetir dieciocho áreas
+  y 36 filas con cero hallazgos después de siete correcciones y aceptación de
+  Ricard el 4 de agosto de 2026. Solo autoriza preparar/revisar PLAN-037; toda
+  implementación sigue inactiva.
+- PLAN-037 revision 0 queda Approved por Ricard el 6 de agosto de 2026 tras
+  review 341 ciclo 2 repetir quince áreas y ownership exacto de las 36 filas en
+  diez checkpoints con cero hallazgos después de cinco correcciones. Checkpoint
+  1 local queda autorizado; la resolución de dependencias conserva un gate de
+  ejecución separado.
+- Ricard autoriza el gate de dependencias el 6 de agosto de 2026. Checkpoint 1
+  queda completo tras review 343 ciclo 4 pasar catorce áreas con cero hallazgos:
+  dos proyectos privados, grafo exacto React/DOM `19.2.8`, siete records nuevos,
+  tres importers y fronteras TSX congeladas.
+- Checkpoint 2 queda completo tras review 344 ciclo 3 pasar quince áreas y las
+  filas 5–13 con cero hallazgos: hook controlado, bridge externo, fachada
+  completa, reconciliación y replay Strict Mode. Checkpoint 3 queda activo para
+  registry, caché de proyección y aislamiento de renderer, sin ampliar contrato
+  ni resolver otra dependencia.
+- Checkpoint 3 queda completo tras review 345 ciclo 4 pasar dieciséis áreas y
+  las filas 2/14–18 con cero hallazgos: inventario raíz exacto, registry opaco,
+  resolución, caché post-commit, props y error boundaries. Checkpoint 4 queda
+  activo solo para los seis leaves nativos, textos y semántica primitiva de las
+  filas 19–20.
+- Checkpoint 4 queda completo tras review 346 ciclo 2 pasar dieciséis áreas y
+  las filas 19–20 con cero hallazgos: seis registrations nativas cerradas,
+  buffers primitivos controlados, texto cacheado, IDs UTF-16 y semántica
+  accesible. Checkpoint 5 queda activo solo para objetos, colecciones,
+  alternativas, presentación y condiciones de las filas 21–25.
+- Checkpoint 5 queda completo tras review 347 ciclo 3 pasar dieciséis áreas y
+  las filas 21–25 con cero hallazgos: árboles normalizados recursivos,
+  identidad estable de ítems/buffers, ramas discriminadas, condiciones y hosts
+  Internal de section/tabs/accordion/grid. Checkpoint 6 queda activo solo para
+  validación, scopes/baseline y wizard controlado de las filas 26–28.
+- Checkpoint 6 queda completo tras review 348 ciclo 3 pasar dieciséis áreas y
+  las filas 26–28 con cero hallazgos: validación síncrona/asíncrona neutral,
+  scopes/baseline y wizard controlado con pasos retenidos. Checkpoint 7 queda
+  activo solo para el shell React de referencia independiente de las filas
+  29–30.
+- Checkpoint 7 queda completo tras review 349 ciclo 3 pasar dieciséis áreas y
+  las filas 29–30 con cero hallazgos: shell independiente bajo Strict Mode, 18
+  escenarios, edición, evidencia/snippets, tema/copia y 4/4 jornadas Chromium.
+  Checkpoint 8 queda activo solo para inventarios, artefactos y consumidores
+  React aislados lower/current de las filas 4 y 31, repitiendo la fila 2.
+- Checkpoint 8 queda completo tras review 350 ciclo 3 pasar dieciséis áreas y
+  las filas 4/31 más la fila 2 repetida con cero hallazgos: inventario raíz,
+  tarball privado, reconstrucción de fuentes y consumidores React/DOM
+  `19.2.0`/`19.2.8` pasan online/offline.
+- Checkpoint 9 queda completo tras review 351 ciclo 2 repetir dieciséis áreas y
+  las filas 32–35 con cero hallazgos: workspace, packages, artefactos,
+  consumidores, tres referencias, Chromium secuencial, políticas, seguridad y
+  documentación pasan desde el grafo congelado.
+- Final review 352 ciclo 1 audita ownership exacto y repite las 36 filas y
+  dieciocho áreas con cero hallazgos. Checkpoint 10, PLAN-037 revision 0 y M35
+  quedan Completed sin versión pública React, release, publicación ni mutación
+  Git; el alcance más amplio D-026/D-044 permanece Deferred.

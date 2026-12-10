@@ -1,9 +1,9 @@
 # ADR 005: Política de dialecto y compatibilidad de JSON Schema
 
-- **Estado:** Accepted revision 4
+- **Estado:** Accepted revision 11
 - **Fecha:** 13 de julio de 2026
 - **Fecha de aceptación:** 13 de julio de 2026
-- **Revisión aceptada:** 4 — type array nullable cerrado
+- **Revisión aceptada:** 11 — compatibilidad de presentación M33
 - **Fecha de aceptación de revisión 1:** 14 de julio de 2026
 - **Relacionado con:** [`SPEC-001`](../specs/001-controlled-form-runtime.md)
 - **Revisado parcialmente por:**
@@ -18,10 +18,12 @@
 - **Revisión 3 coordinada con:**
   [`ADR-016`](./016-resolucion-referencias-locales.md) Accepted
 - **Fecha de aceptación de revisión 3:** 14 de julio de 2026
-- **Autoridad vigente:** las secciones 1–12 conservan la conducta Accepted de
-  M1–M11; la sección 13 queda Accepted para diseño normativo M14 y no activa
-  comportamiento ni implementación sin SPEC-006 aceptada y PLAN-014 aprobado
-- **Revisión completa:** ciclo 3 pasó las nueve áreas sin hallazgos y Ricard
+- **Autoridad vigente:** las secciones 1–20 conservan la conducta Accepted de
+  M1–M33 promovida; revision 11 preserva la familia
+  `INVALID_UI_PRESENTATION` de SPEC-005/SPEC-009 para presentación M33
+  malformed y limita `INCOMPATIBLE_UI_OPTION` a una presentación válida, bajo
+  SPEC-019 v0.1.2 y PLAN-035 revision 2 Approved
+- **Revisión 2 completa:** ciclo 3 pasó las nueve áreas sin hallazgos y Ricard
   aceptó formalmente revision 2
 - **Revisión 3 completa y aceptada:**
   [`review 018`](../reviews/018-adr-005-revision-3-review.md) ciclo 2 pasó las
@@ -32,6 +34,49 @@
 - **Revisión 4 completa:**
   [`review 032`](../reviews/032-adr-019-adr-005-revision-4-review.md) ciclo 2
   pasó las diez áreas sin hallazgos
+- **Revisión 5 aceptada y coordinada con:**
+  [`ADR-027`](./027-formatos-semanticos-string.md); solo D-037/M24
+- **Fecha de aceptación de revisión 5:** 30 de julio de 2026
+- **Revisión 5 completa:**
+  [`review 210`](../reviews/210-adr-027-review.md) ciclo 3 pasó las doce áreas
+  sin hallazgos
+- **Revisión 6 aceptada y coordinada con:**
+  [`ADR-028`](./028-const-primitivo-presentacion-fija.md); solo D-036/M25
+- **Fecha de aceptación de revisión 6:** 1 de agosto de 2026
+- **Revisión 6 completa:**
+  [`review 219`](../reviews/219-adr-028-review.md) ciclo 2 pasó las catorce áreas
+  sin hallazgos
+- **Revisión 7 coordinada con:**
+  [`ADR-031`](./031-static-object-allof-composition.md) Accepted; solo D-007/M28
+- **Fecha de aceptación de revisión 7:** 3 de agosto de 2026
+- **Autoridad de revisión 7:** diseño normativo Accepted; autoriza únicamente
+  preparar/revisar la SPEC M28, no plan, implementación, dependencia, versión
+  o publicación
+- **Revisión 7 completa:**
+  [`review 260`](../reviews/260-adr-005-revision-7-review.md) ciclo 5 pasó las
+  once áreas con cero hallazgos; aceptada formalmente bajo la regla autorizada
+  de revisión completa sin ampliación de alcance
+- **Revisión 8 coordinada con:**
+  [`ADR-034`](./034-controlled-homogeneous-string-enum-array-field.md)
+  Accepted; solo D-006/M31
+- **Autoridad de revisión 8:** diseño normativo Accepted; autoriza únicamente
+  preparar/revisar SPEC-017, no plan, contrato activo,
+  implementación, dependencia, versión, release, publicación o Git
+- **Fecha de aceptación de revisión 8:** 3 de agosto de 2026
+- **Revisión 8 completa:**
+  [`review 294`](../reviews/294-adr-005-revision-8-review.md) ciclo 2 pasó las
+  diez áreas con cero hallazgos tras cinco correcciones; aceptada bajo la regla
+  autorizada de revisión completa sin ampliación de alcance
+- **Revisión 9 coordinada con:**
+  [`ADR-036`](./036-controlled-discriminated-object-alternatives.md) Accepted;
+  solo D-007/M33
+- **Autoridad de revisión 9:** propuesta normativa; no autoriza SPEC, plan,
+  contrato activo, implementación, dependencia, versión, release, publicación
+  o Git antes de su revisión completa y aceptación
+- **Fecha de aceptación de revisión 9:** 3 de agosto de 2026
+- **Revisión 9 completa:**
+  [`review 316`](../reviews/316-adr-005-revision-9-adr-036-revision-1-review.md)
+  ciclo 2 pasó dieciséis áreas con cero hallazgos después de cinco correcciones
 
 ## 1. Contexto y problema
 
@@ -1120,3 +1165,1053 @@ Tras cada hallazgo se corrigió y repitió la revisión completa. Review 032 cic
 2 cerró las diez áreas sin hallazgos y Ricard había aprobado las tres decisiones
 antes de la redacción. La aceptación conjunta autoriza únicamente redactar
 SPEC-006 como tarea separada.
+
+## 14. Revisión 5 aceptada — formatos semánticos string
+
+ADR-027 revision 0 sustituye únicamente la clasificación genérica de `format`
+para hojas string. Los valores exactos `email`, `date` y `date-time` pasan de
+anotación ignorada a anotación soportada y normalizada en la definición
+neutral, en posiciones directas, nested, item-template y local-reference.
+
+Otro nombre string conserva conducta no bloqueante mediante
+`IGNORED_SCHEMA_FORMAT`; un accessor o valor no string es estructuralmente
+inválido y produce `INVALID_SCHEMA_KEYWORD_VALUE`. En raíz, objects, arrays,
+identidad y hojas no string, `format` conserva
+`IGNORED_SCHEMA_KEYWORD`.
+
+Esta revisión no convierte core en validador ni negocia vocabularios. La
+assertion seleccionada pertenece exclusivamente al validador oficial
+reemplazable bajo ADR-027/ADR-022 revision 2. Todos los demás formatos,
+comparadores, vocabularios, dialectos y capacidades D-037 continúan Deferred.
+
+## 15. Revisión 6 aceptada — `const` primitivo y presentación fija
+
+ADR-028 revision 0 sustituye únicamente la clasificación de `const` en hojas
+primitivas existentes. Un valor string, number finito, integer finito o boolean
+compatible se normaliza como valor fijo; `null` requiere la capacidad nullable
+ya aceptada. Accessors, valores incompatibles y containers son bloqueantes.
+
+Root, object, array e identidad conservan `UNSUPPORTED_SCHEMA_KEYWORD` y
+`const` nunca infiere tipo. Una `const` string debe pertenecer al `enum` string
+soportado cuando ambos coexisten. Esta regla cerrada no autoriza evaluar
+pattern, longitudes, restricciones numéricas o formatos en core.
+
+El schema original permanece autoridad del validador reemplazable. Core no
+inserta ni corrige el valor y runtime/operaciones no imponen la assertion. Todo
+el resto de D-036 y las capacidades no promovidas permanecen Deferred.
+
+## 16. Revisión 7 aceptada — composición estática de objetos con `allOf`
+
+> Esta sección fija únicamente la política normativa M28 autorizada por
+> ADR-031 revision 0 Accepted. Las secciones 1–15 conservan su autoridad
+> Accepted. `allOf` continúa fuera del comportamiento activo hasta una SPEC
+> Accepted y un plan aprobado e implementado.
+
+### 16.1 Motivo, autoridad y frontera
+
+ADR-031 activa el criterio de revisión de la sección 7 para un único slice de
+D-007: un wrapper `allOf` del que el compilador puede derivar estáticamente un
+object normalizado mediante contribuciones de propiedades disjuntas. Revision
+7 conserva Draft 2020-12, la URI canónica, unknowns y annotations, traversal
+descriptor-safe, `$defs`/`$ref` locales, collection policies, UI Schema,
+validación externa y todas las reglas M1–M27 que no sustituye expresamente.
+
+La aceptación de revision 7 autoriza únicamente preparar y revisar una SPEC de
+extensión M28. No activa contrato Accepted, plan, código, dependencia, versión,
+release, publicación o acción Git/externa.
+
+### 16.2 Ubicaciones y catálogos cerrados
+
+La presencia de un descriptor propio `allOf` selecciona la clasificación de
+composición antes de inspeccionar su valor, pero después de clasificar de forma
+segura el `type` propio cuando el use site puede representar distintos tipos.
+Solo se admite donde el compilador Accepted espera un object:
+
+1. raíz del documento;
+2. propiedad object raíz o nested;
+3. raíz object de `items`; y
+4. target local alcanzado desde una de esas ubicaciones.
+
+El catálogo exacto del wrapper es:
+
+| Use site          | Miembros soportados propios                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| raíz documento    | `$schema`, `$defs`, `type`, `title`, `description`, `allOf`                              |
+| propiedad object  | `type`, `title`, `description`, `default`, `allOf`                                       |
+| raíz object items | `type`, `allOf`                                                                          |
+| todos             | annotations ignorables Accepted y keywords desconocidas opacas bajo su política Accepted |
+
+`type` es opcional en un wrapper; cuando existe debe ser una data property
+propia con valor exacto `"object"`. Un accessor u otro valor produce
+`INVALID_SCHEMA_KEYWORD_VALUE` en su ruta exacta con
+`{ keyword: 'type', expected: '"object"', actualType }` y fallback
+`Schema keyword "type" has an invalid value.`. Una data property inherited no
+forma parte del wrapper.
+
+La clasificación como wrapper sustituye los requisitos ordinarios de
+`type`/`properties` del root, object field o item root: su ausencia no emite
+`ROOT_TYPE_MUST_BE_OBJECT`, `MISSING_FIELD_TYPE` ni
+`MISSING_SCHEMA_PROPERTIES`. `properties`/`required` propios se clasifican una
+sola vez como siblings incompatibles sin inspeccionar su valor y no producen
+además diagnósticos ordinarios de shape/required.
+
+`properties`, `required`, `$ref`, cualquier otro applicator/conditional y toda
+keyword semántica soportada pero no incluida en la tabla son siblings
+incompatibles. Producen `INCOMPATIBLE_SCHEMA_KEYWORD` con
+`{ keyword, fieldType: 'composition' }` y fallback
+`Schema keyword "<keyword>" is incompatible with field type "composition".`.
+Las keywords Draft 2020-12 conocidas pero no soportadas conservan
+`UNSUPPORTED_SCHEMA_KEYWORD`; las annotations ignorables y unknowns conservan
+sus warnings Accepted. Un member incompatible bloquea el resultado del wrapper
+sin convertirlo en una contribución implícita.
+
+En una propiedad ordinaria, `type` ausente o exacto `"object"` permite
+clasificar el wrapper; un tipo primitive/array Accepted hace que `allOf` esté
+fuera de ubicación. Un `type` accessor/malformed conserva su diagnóstico de
+tipo anterior y no se usa para inferir un wrapper válido. En raíz e item root
+el contexto ya exige object y el wrapper puede omitir `type` conforme a la
+tabla.
+
+Fuera de las ubicaciones object, un `allOf` propio se diagnostica como
+`INCOMPATIBLE_SCHEMA_KEYWORD` con `{ keyword: 'allOf', fieldType }`, donde
+`fieldType` es el tipo Accepted de la posición (`'string'`, `'number'`,
+`'integer'`, `'boolean'` o `'array'`). Un object con `$ref` y `allOf` propios se
+clasifica como wrapper compuesto y `$ref` es su sibling incompatible; no existe
+un caso competidor `fieldType: 'reference'`. Un `allOf` fuera de ubicación no
+se inspecciona como subschema ni activa primitive/array composition.
+
+### 16.3 Exterior descriptor-safe de `allOf`
+
+`allOf` debe ser una data property propia enumerable cuyo valor satisfaga
+`Array.isArray(value) === true`; no se añade una condición de prototype distinta
+de la frontera array Accepted. Su descriptor `length` propio debe ser data
+property con entero seguro positivo. Cada índice `0..length - 1` debe ser data
+property propia enumerable con schema object ordinario no array;
+`Object.keys(allOf)` no puede contener ninguna key adicional.
+
+Se emite como máximo un diagnóstico exterior por array, siguiendo esta
+precedencia:
+
+1. descriptor `allOf` accessor/no enumerable o valor no array, en la ruta de
+   `allOf`;
+2. `length` ausente/accessor/no entero seguro positivo, también en la ruta de
+   `allOf`;
+3. primer índice missing/no enumerable/accessor/no schema object, en la ruta
+   `[..., 'allOf', index]`; y
+4. primera key enumerable adicional en `Object.keys()` order, en
+   `[..., 'allOf', key]`.
+
+Todos usan `INVALID_SCHEMA_KEYWORD_VALUE`, severidad `error`, fuente `schema`
+y fallback `Schema keyword "allOf" has an invalid value.`. Los parámetros
+exactos son:
+
+- exterior/valor: `{ keyword: 'allOf', expected: 'non-empty dense array of
+object schemas', actualType }`, donde `actualType` es `accessor` o
+  `non-enumerable` para esos fallos de descriptor y la descripción segura
+  Accepted para un valor data incompatible;
+- length: `{ keyword: 'allOf', expected: 'positive safe integer length',
+reason: 'invalid-allof-length', actualType }` para missing/accessor o un number
+  no finito/no entero/no seguro; solo un entero seguro no positivo añade
+  `actualLength`, por lo que ningún parámetro retiene `NaN` o infinito;
+- índice: `{ keyword: 'allOf', expected: 'ordinary schema object', actualType }`,
+  usando `missing`, `non-enumerable` o `accessor` cuando corresponda; y
+- key adicional: `{ keyword: 'allOf', expected: 'dense array indices only',
+reason: 'unexpected-allof-member' }`.
+
+No se ejecutan accessors, iteradores, coerciones ni callbacks. Las traps de
+Proxy que pueda ejecutar la reflexión se contienen como fallo de input según
+la frontera Accepted. Un exterior inválido detiene todas sus ramas
+dependientes; wrappers y ramas hermanas independientes conservan su recorrido.
+
+### 16.4 Formas de rama y reducción ordenada
+
+Tras validar el exterior, cada branch se selecciona en índice ascendente:
+
+1. un object con `$ref` propio y sin `allOf` es un reference object puro y usa
+   toda la política Accepted de revision 3;
+2. un object con `allOf` propio es otro wrapper compuesto; `$ref` u otro
+   semantic sibling se diagnostica bajo la sección 16.2; y
+3. cualquier otro object es candidato a contribución ordinaria y debe declarar
+   data properties propias `type: "object"` y `properties` ordinary object.
+
+Una contribución ordinaria usa el catálogo exacto del use site, salvo que
+`$schema` y `$defs` nunca se admiten dentro de una branch raíz: permanecen
+exclusivos del wrapper raíz del documento. En raíz admite `type`, `properties`,
+`required`, `title` y `description`; en propiedad object añade `default`; en
+item root admite solo `type`, `properties` y `required`. Solo después de que
+`type`/`properties` satisfacen esa forma se aplica dentro de la contribución la
+clasificación Accepted de `required`, textos, default, annotations, unknowns y
+members incompatibles.
+
+Un `$schema` o `$defs` propio en una contribución raíz produce
+`INCOMPATIBLE_SCHEMA_KEYWORD` con `{ keyword, fieldType: 'object' }` y el
+fallback Accepted de incompatibilidad object. No abre dialecto/registry local,
+no se indexa y bloquea solo el resultado de esa composición. En otros use sites
+conserva la clasificación Accepted que ya prohíbe esos members nested.
+
+Un branch que no satisface ninguna de las tres formas emite exactamente:
+
+```ts
+{
+  code: 'INCOMPATIBLE_SCHEMA_COMPOSITION',
+  severity: 'error',
+  source: 'schema',
+  documentPath: [...branchDocumentPath],
+  dataPath: managedUseSitePath,
+  parameters: {
+    reason: 'unsupported-branch-kind',
+    branchIndex,
+    expected: 'object contribution, local reference or nested object composition',
+  },
+  fallbackMessage: 'Schema composition is incompatible.',
+}
+```
+
+La validación del candidato ordinario comprueba `type` y después `properties`;
+missing, accessor o valor incompatible produce este único código/reason en el
+path del branch, no un diagnóstico de campo/root competidor. Para una branch
+inline, `branchDocumentPath` es su path `allOf` + índice. Si una branch `$ref`
+resuelve a un target que no es contribución/wrapper object, el diagnóstico se
+ancla al `documentPath` canónico de ese target y conserva `branchIndex` más la
+`referenceChain` que lo alcanzó.
+
+En item template añade el `templatePath` Accepted. Se detiene solo esa branch;
+las posteriores continúan para diagnósticos independientes.
+
+Las contribuciones válidas se aplanan iterativamente en depth-first `allOf`
+order. Dentro de cada una, `Object.keys(properties)` fija el orden. No existe
+límite público arbitrario ni se expone AST/cursor de composición.
+
+### 16.5 Propiedades, `required` y conflictos
+
+El primer origen de un nombre de propiedad fija su posición y schema source.
+Una aparición posterior del mismo nombre siempre bloquea, aunque ambos schemas
+sean el mismo object o parezcan equivalentes. El schema subtree duplicado se
+detiene; las demás propiedades y branches independientes continúan.
+
+Cada `required` conserva la forma Accepted. Sus nombres válidos se acumulan y
+la requiredness efectiva es la unión de todas las contribuciones. Una branch
+puede requerir una propiedad declarada por otra. Solo después de terminar todo
+el catálogo efectivo se emite `UNMANAGED_REQUIRED_PROPERTY` por cada entrada
+que no corresponde a ninguna propiedad efectiva, conservando el
+`documentPath`, use-site `dataPath`, `templatePath` y `referenceChain` de la
+entrada que la declaró.
+
+Los `title`/`description` del wrapper y las contribuciones se inspeccionan en
+orden wrapper y después contribuciones aplanadas. Ausencia total conserva el
+fallback Accepted; una única string válida se selecciona; repeticiones
+exactamente iguales se reducen a esa string; valores válidos distintos
+bloquean en el origen posterior. UI Schema conserva primera precedencia.
+`default` sigue siendo metadata opaca: no se combina, copia ni aplica.
+
+Los tres conflictos usan `INCOMPATIBLE_SCHEMA_COMPOSITION`, `error`/`schema` y
+fallback `Schema composition is incompatible.` con reason cerrado:
+
+```ts
+type SchemaCompositionConflictReason =
+  'unsupported-branch-kind' | 'duplicate-property' | 'conflicting-annotation';
+```
+
+Un duplicate usa `{ reason: 'duplicate-property', property,
+firstDocumentPath, firstReferenceChain? }`. Un conflicto de texto usa
+`{ reason: 'conflicting-annotation', keyword: 'title' | 'description',
+firstDocumentPath, firstReferenceChain? }`. `documentPath` siempre ancla el
+origen posterior exacto —la key de propiedad o keyword de texto— y los paths
+del primer origen se copian/freeze. `firstReferenceChain` aparece únicamente
+cuando el primer origen se alcanzó mediante una o más referencias. El
+diagnóstico posterior añade además su propio `referenceChain` cuando procede;
+ningún parámetro retiene schema objects, cursors o valores de annotations.
+
+Para duplicate, `firstDocumentPath` es exactamente la primera ruta
+`[..., 'properties', property]`; para texto es exactamente la primera ruta
+`[..., keyword]`. Ambos se expresan en el documento schema fuente, no como
+`DataPath` ni como path de UI.
+
+### 16.6 References, ciclos y provenance
+
+Revision 7 añade los índices `allOf` como posiciones no root donde un reference
+object puro puede resolverse, incluidas las branches de composición raíz. Una
+declaración `$ref` directa en la raíz del documento continúa produciendo
+`root-reference-not-supported`. La sintaxis fragment-only, `$defs` registry,
+target traversal, sibling rules y `INVALID_SCHEMA_REFERENCE`/
+`UNRESOLVED_SCHEMA_REFERENCE` permanecen exactos.
+
+El `documentPath` de todo diagnóstico conserva `allOf` e índices inline. Dentro
+de un target referenciado conserva el path fuente del target y usa el
+`dataPath` del managed use site más la `referenceChain` outermost-to-innermost.
+Un item template añade su `templatePath` relativo. UI Schema conserva paths UI
+y nunca recibe provenance de schema/composición.
+
+La reentrada activa del mismo schema object mediante `allOf`, `properties` o
+`items` usa `CYCLIC_SCHEMA_OBJECT`, con el branch/object path que cierra el
+ciclo y `firstDocumentPath` Accepted. La reentrada de un target canónico por
+edges `$ref` usa `CYCLIC_SCHEMA_REFERENCE`. Sharing acíclico se inspecciona por
+use site y no crea una tercera identidad de ciclo.
+
+### 16.7 Orden global y branch stopping
+
+Se conserva el orden global Accepted de input, dialecto, exterior de policies,
+index `$defs`, schema, policies semánticas/unused y UI. Al alcanzar un wrapper
+compuesto, el orden exacto es:
+
+1. `type` propio;
+2. members propios distintos de `allOf` en `Object.keys()` order, aplicando
+   shape, compatibilidad y annotations; en raíz, `$schema` y `$defs` ya
+   procesados por los gates globales se omiten sin emitirlos de nuevo;
+3. exterior `allOf` según sección 16.3;
+4. branches depth-first en índice ascendente, incluida resolución y nested
+   composition;
+5. conflictos de propiedad/texto cuando se alcanza su origen posterior;
+6. `UNMANAGED_REQUIRED_PROPERTY` tras el catálogo efectivo completo; y
+7. UI Schema del único use site después de todos los diagnósticos schema
+   independientemente recopilables.
+
+Un `type`/sibling inválido bloquea el resultado del wrapper, pero no suprime un
+exterior/branches `allOf` independientemente inspeccionable. Un exterior
+`allOf` inválido detiene todas sus branches. Un branch/propiedad conflictiva
+detiene solo su resultado dependiente. Ramas, propiedades, policies y UI
+exteriores independientes continúan en orden. Cualquier error produce
+`success: false` y ninguna `FormDefinition` parcial.
+
+### 16.8 UI Schema, collections y validator
+
+Existe un único UI node en el managed use site. Se aplica al catálogo y orden
+efectivos; no existen UI branches, selectors ni provenance de composición. La
+policy de una colección aportada por cualquier branch sigue apuntando a su
+`DataPath` absoluto. En un item root compuesto, identidad y requiredness se
+resuelven sobre el catálogo efectivo antes de aplicar las reglas Accepted.
+
+Si un fallo de composición impide obtener de forma única el array o item
+catalog del que depende una policy, se suprimen solo sus diagnósticos semánticos
+de path/identity. La forma exterior de `collectionPolicies`, una policy
+independiente y `UNUSED_COLLECTION_POLICY` continúan bajo el orden Accepted.
+
+`SchemaValidator` recibe el schema original exacto y el valor completo. Core no
+aplana, clona, bundlea ni dereferencia el schema entregado al port. El adapter
+Ajv existente evalúa la conjunción, pero no amplía el subset del compiler ni
+requiere cambio de opción, cache, dependencia o issue mapping.
+
+Runtime, operaciones, baseline confirmation, async validation, Angular y
+Standard consumen la definición normalizada sin branches ni cursors nuevos.
+
+### 16.9 Public/Internal y exclusiones
+
+La migración ADR-009 exacta es:
+
+| Clasificación                       | Efecto                                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Changed Public behavior             | `compileFormDefinition()` podrá aceptar el subset object-`allOf` M28.                                                      |
+| Changed Public diagnostic semantics | Añade `INCOMPATIBLE_SCHEMA_COMPOSITION` y provenance `firstDocumentPath`/`firstReferenceChain` dentro de parameters.       |
+| New/changed Public signatures       | Ninguna; `Diagnostic`, compiler input/result y definiciones conservan su forma.                                            |
+| Internal                            | Composition frames/cursors, ordered reduction, effective property/required catalogs y first-source tracking.               |
+| Unchanged                           | Runtime, operaciones, adapters, packages, entry points, exports, dependencias, versiones, publicación y clasificación API. |
+
+Permanecen Deferred repeated-property merging, primitive/array `allOf`, `$ref`
+semantic siblings, boolean schemas, `anyOf`, `oneOf`, `not`, conditionals,
+`dependentSchemas`, unevaluated semantics, external/dynamic resources,
+vocabularies, AST/resolved graph Public, defaults aplicados, expressions,
+dynamic definitions y todas las capacidades no listadas.
+
+### 16.10 Gate de aceptación
+
+Revision 7 solo podrá aceptarse después de que una revisión completa repetida
+confirme:
+
+1. ubicaciones y catálogos wrapper/contribution exactos;
+2. exterior `allOf` descriptor-safe, precedencia, parámetros y stopping;
+3. branch forms, nested/reference traversal y orden depth-first;
+4. propiedades disjuntas, required union y unmanaged warnings retrasados;
+5. reducción de annotations y provenance de conflictos exactos;
+6. referencias, paths, templates, sharing y ambos ciclos inalterados;
+7. orden global, recopilación independiente y ausencia de partial definition;
+8. UI/collections/validator original y ownership de aplicación intactos;
+9. inventario Public/Internal sin nueva firma o dependencia;
+10. coherencia con ADR-031 y todas las SPEC/ADR Accepted; y
+11. preservación de cada frontera Deferred y del gate separado de SPEC.
+
+Cada corrección exigió repetir la revisión completa. Review 260 ciclo 5 pasó
+las once áreas con cero hallazgos y ninguna petición de cambio pendiente;
+revision 7 quedó Accepted bajo la autorización previa para aceptar documentos
+revisados sin ampliación de alcance. Su aceptación autoriza únicamente preparar
+y revisar la SPEC de extensión M28.
+
+## 17. Revisión 8 aceptada — campo atómico array enum-string
+
+> Esta sección fija únicamente la política normativa M31 autorizada por
+> ADR-034 revision 0 Accepted. Las secciones 1–16 conservan su autoridad
+> Accepted. Su aceptación autoriza solo preparar/revisar SPEC-017; no activa
+> contrato, plan o implementación.
+
+### 17.1 Motivo, autoridad y frontera
+
+ADR-034 activa el criterio de revisión de la sección 7 para un único slice de
+D-006: una propiedad ordinaria `type: "array"` tratada como un campo atómico
+cuando sus items son strings de un enum cerrado y declara
+`uniqueItems: true`.
+
+Revision 8 conserva Draft 2020-12, la URI canónica, unknowns y annotations,
+referencias locales, composición object-`allOf`, collection policies, traversal
+descriptor-safe, schema original para el validator y todas las reglas M1–M30
+que no sustituye expresamente.
+
+Arrays M10 de objetos conservan identidad, templates, policies y operaciones.
+Permanecen fuera arrays primitive libres/numéricos/nullable/mixed, tuples,
+nested arrays, arrays dentro de item templates, composición array y toda
+keyword array no enumerada como soportada aquí.
+
+### 17.2 Ubicaciones y clasificación de array
+
+El campo M31 puede aparecer solo donde el compilador Accepted espera una
+propiedad ordinaria directa o nested fuera de un collection item template,
+incluido un use site alcanzado mediante `$ref` local o aportado como propiedad
+disjunta por composición object-`allOf`. Root `type: "array"` continúa
+bloqueante.
+
+Todo array candidato exige `items` como data property propia cuyo valor sea un
+schema object ordinario no array. Para preservar exactamente SPEC-003, un
+defecto exterior conserva `expected: 'inline object item schema'` salvo cuando
+el outer ya declara una data property propia enumerable
+`uniqueItems: true`; solo ese marcador seguro usa
+`expected: 'string-enum item schema'`. Ambos usan
+`INVALID_SCHEMA_KEYWORD_VALUE` en la ruta de `items` y el `actualType` seguro
+Accepted. Un `uniqueItems` ausente, accessor, no enumerable o distinto de true
+nunca se usa para reclasificar el diagnóstico M10 existente.
+
+Después del exterior, el `items.type` propio clasifica sin inferencia:
+
+- exacto `"object"` conserva íntegramente el array collection M10;
+- exacto `"string"` selecciona el candidato atómico M31; y
+- ausencia, accessor, valor no string u otro tipo conserva los diagnósticos de
+  tipo Accepted en la ruta exacta y no activa ninguna rama primitive.
+
+Un tipo `number`, `integer`, `boolean`, `null`, `array` u object nullable no se
+convierte en candidato M31. No se inspeccionan sus constraints/items como si
+fueran un schema soportado.
+
+Un array descubierto dentro de cualquier item template continúa emitiendo
+`UNSUPPORTED_FIELD_TYPE` con reason `nested-array-not-supported` y se detiene
+antes de leer `items`, incluso si tendría forma M31. Ninguna
+`CollectionPolicy` se exige ni se consume para un candidato string; una policy
+que apunte a él conserva `UNUSED_COLLECTION_POLICY` porque no existe un array
+collection soportado en ese path.
+
+### 17.3 Catálogo cerrado M31
+
+El catálogo semántico exacto es:
+
+| Ubicación           | Miembros soportados                                               |
+| ------------------- | ----------------------------------------------------------------- |
+| propiedad array M31 | `type`, `items`, `uniqueItems`, `title`, `description`, `default` |
+| item string M31     | `type`, `enum`                                                    |
+
+Las annotations ignorables Accepted producen sus warnings en ambos objects y
+las unknowns siguen opacas, excepto que `format` no se interpreta como
+annotation del item porque este no es un data node. En el item string, `title`,
+`description`, `default`, `format`, `const`, nullable type, constraints string,
+`properties`, `required`, `items`, `$ref`, applicators y toda otra keyword
+semántica producen `INCOMPATIBLE_SCHEMA_KEYWORD` con
+`fieldType: 'string-enum-array-item'`; nunca se convierten en metadata del
+campo exterior.
+
+En el outer M31, `properties`, `required`, constraints primitive, `enum` y
+`allOf` son incompatibles. Usan `INCOMPATIBLE_SCHEMA_KEYWORD` con
+`fieldType: 'string-enum-array'`. `const`, `minItems`, `maxItems`, `contains`,
+`minContains`, `maxContains`, `prefixItems`, `unevaluatedItems` y toda keyword
+array conocida no listada conservan `UNSUPPORTED_SCHEMA_KEYWORD`. `format`
+conserva su warning outer Accepted y no se normaliza desde el item.
+
+En un array collection M10, `uniqueItems` continúa siendo conocida no soportada
+y produce `UNSUPPORTED_SCHEMA_KEYWORD`. Revision 8 no afirma que la identidad
+M10 equivalga a JSON Schema uniqueness.
+
+### 17.4 `uniqueItems: true` requerido
+
+Tras clasificar de forma segura `items.type: "string"`, el outer debe declarar
+`uniqueItems` como data property propia enumerable con valor boolean exacto
+`true`.
+
+Ausencia/herencia, descriptor accessor, propiedad no enumerable y cualquier
+valor distinto de true producen un único `INVALID_SCHEMA_KEYWORD_VALUE` en la
+ruta de `uniqueItems`, con:
+
+```ts
+{
+  keyword: 'uniqueItems';
+  expected: 'true';
+  actualType: string;
+}
+```
+
+`actualType` es `missing`, `accessor` o `non-enumerable` para defectos de
+descriptor; un data value seguro usa el vocabulario Accepted. Un false seguro
+añade `actualValue: false`; ningún otro valor se retiene. El fallback permanece
+`Schema keyword "uniqueItems" has an invalid value.`.
+
+El error no impide inspeccionar la forma/enum de items independientemente
+segura, pero bloquea toda definición parcial. Core no añade la keyword ni la
+considera una policy runtime: el validator externo conserva la assertion.
+
+### 17.5 Item string y enum
+
+El item root exige data properties propias `type: "string"` y `enum`. Una
+ausencia/herencia de `enum` produce `INVALID_SCHEMA_KEYWORD_VALUE` en su ruta
+con `expected: 'non-empty array of unique strings'` y
+`actualType: 'missing'`; un accessor usa
+`expected: 'array of unique strings'` y `actualType: 'accessor'`, sin
+ejecutarlo. Para un data value presente, `enum` reutiliza íntegramente
+ADR-011:
+
+- array propio no vacío, denso, de strings exactas y sin duplicados;
+- inspección por descriptors/index ascendente sin iterator, coercion, trim,
+  case folding ni normalización Unicode;
+- `INVALID_SCHEMA_KEYWORD_VALUE` con expected exacto `array of unique
+strings`, `non-empty array of unique strings`, `string` o `unique string`;
+  y
+- todos los errores independientemente detectables en índice ascendente antes
+  de bloquear la definición.
+
+Los `documentPath` quedan bajo `[..., 'items', 'enum', index?]`; `dataPath` es
+el path string-only del único campo array. No existe `templatePath`, item index
+runtime ni `referenceChain` adicional salvo el del use site schema ya
+alcanzado mediante una referencia Accepted.
+
+La lista se copia en orden para construir las choices de ADR-034, pero el
+schema original exacto sigue siendo la única entrada del validator. El
+compilador comprueba renderabilidad estructural, no pertenencia/duplicados del
+valor controlado.
+
+### 17.6 UI Schema y `enumLabels`
+
+La clasificación normalizada M31 selecciona una rama `FieldUiSchema`, no
+`ArrayUiSchema`. Admite `label`, `description`, `hint`, `tooltip` y
+`enumLabels`. `enumLabels` reutiliza los values/labels, fallback blank,
+descriptor safety, ordering y diagnósticos ADR-011, pero corresponde al
+`items.enum` del mismo campo.
+
+Un `enumLabels` exterior malformed conserva `INVALID_UI_SCHEMA_VALUE` aunque la
+rama schema esté bloqueada. Un exterior válido se recorre solo cuando existe un
+enum item válido; de otro modo se suprimen diagnósticos derivados. Keys
+desconocidas producen `UNKNOWN_ENUM_LABEL` y nunca añaden/reordenan choices.
+
+`placeholder`, numeric options, `item`, `order`, `fields`, actions,
+`visibleWhen` y `enabledWhen` son incompatibles en M31. Los dos miembros de
+condición conservan `INVALID_UI_FIELD_CONDITION` con reason
+`unsupported-target-location` bajo ADR-033; no se degradan a un warning
+genérico. Los demás diagnósticos usan el path UI exacto y
+`fieldType: 'string-enum-array'` cuando el envelope Accepted lo incluye. No
+existe UI Schema del item.
+
+Un array M10 conserva `ArrayUiSchema` y `enumLabels` incompatible; un campo M31
+no acepta `item`. Ninguna forma UI permite cambiar entre ambas familias.
+
+### 17.7 Traversal, orden y branch stopping
+
+La clasificación usa una lectura descriptor-safe de `items`/`items.type` para
+elegir familia, sin normalizar ni emitir trabajo dependiente antes de conocerla.
+El orden observable queda:
+
+1. input, dialecto, exterior de policies e index `$defs` Accepted;
+2. schema depth-first pre-order hasta la propiedad array;
+3. outer `type` y members comunes independientemente clasificables;
+4. exterior `items` y `items.type`;
+5. members outer dependientes de familia, incluido `uniqueItems`;
+6. para M10, item object/template y policy bajo todo su orden Accepted;
+7. para M31, item string y `enum` en índice ascendente;
+8. policies semánticas/unused tras el schema traversal; y
+9. UI Schema completo después de todos los diagnósticos schema
+   independientemente recopilables.
+
+Un `items` exterior/type inválido detiene clasificación y descendants. No
+produce además un diagnóstico derivado para `uniqueItems`, `enum` o
+`enumLabels` members. Un `uniqueItems` inválido detiene solo definición
+dependiente, no el enum item seguro ni formas UI exteriores independientes. Un
+enum bloqueado suprime label compatibility/members, no la forma exterior de
+`enumLabels`.
+
+References, composition provenance, containment sharing y los dos dominios de
+ciclo conservan sus reglas Accepted. El string item no abre un nuevo resource,
+reference target, composition wrapper o containment data node.
+
+### 17.8 Validator, runtime ownership y Public/Internal
+
+El `SchemaValidator` recibe el schema original exacto y el valor completo. Core
+no reescribe `items`, añade `uniqueItems`, deduplica valores ni evalúa
+assertions. ADR-034 conserva application ownership, operaciones atómicas y
+representación de datos inválidos.
+
+La migración ADR-009 exacta es:
+
+| Clasificación                       | Efecto                                                                                                                             |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Changed Public behavior             | `compileFormDefinition()` podrá aceptar el schema M31 después de una SPEC/plan implementados.                                      |
+| Changed Public diagnostic semantics | El expected exterior de `items`, la forma requerida de `uniqueItems`, paths/field type UI y orden familiar quedan cerrados.        |
+| New/changed Public signatures       | Ninguna en esta revisión de política.                                                                                              |
+| Internal                            | Clasificador object-collection/string-enum, cursor del item string y candidatos detached de choices/UI labels.                     |
+| Unchanged                           | Runtime, operaciones, adapters, packages, entry points, exports, dependencies, versions, publication and stability classification. |
+
+Revision 8 no activa la definición/snapshots/texts/renderer de ADR-034; esos
+contratos requieren SPEC-017 Accepted y un plan posterior aprobado. Tampoco
+selecciona versión ni autoriza un release.
+
+### 17.9 Exclusiones
+
+Permanecen Deferred todos los arrays no exactos M10/M31, `uniqueItems` opcional
+o false, enum nullable/mixed/no string, item `$ref`, array `allOf`, nested
+arrays, arrays en templates, tuples y demás keywords array. También permanecen
+inactivos defaults aplicados, conditions array, generated values, persistence,
+otros targets/frameworks, nuevas dependencies/packages, version, release,
+publication, Stable promotion, commit, push y external actions.
+
+### 17.10 Gate de aceptación
+
+Revision 8 solo podrá aceptarse después de que una revisión completa repetida
+confirme:
+
+1. autoridad exacta ADR-034/D-006/M31 y separación M10;
+2. ubicaciones y clasificación family-safe;
+3. catálogos outer/item cerrados y exclusions;
+4. `uniqueItems: true` requerido, descriptor-safe y determinista;
+5. item enum ADR-011, paths y provenance exactos;
+6. UI Field/Array separation y labels/diagnostics;
+7. traversal, diagnostic order and branch stopping completos;
+8. validator original y application ownership intactos;
+9. Public/Internal inventory sin firma/dependency/version; y
+10. documentación, links, formato, diff y gate separado SPEC-017.
+
+Cada corrección exigió repetir la revisión completa. Review 294 ciclo 2 pasó
+las diez áreas con cero hallazgos después de cinco correcciones y revision 8
+queda Accepted bajo la regla autorizada de aceptación sin ampliación de
+alcance. Autoriza únicamente preparar y revisar SPEC-017; no un plan, código,
+dependencia, versión, release, Git o acción externa.
+
+## 18. Revisión 9 aceptada — alternativas discriminadas de objeto anidado
+
+> Esta sección fija únicamente la política normativa M33 autorizada por
+> ADR-036 revision 1 Accepted. Las secciones 1–17 conservan su autoridad
+> Accepted. Su aceptación autoriza solo preparar/revisar SPEC-019;
+> no activaría contrato, plan, implementación, dependencia, versión, release,
+> publicación o Git.
+
+### 18.1 Motivo, autoridad y frontera
+
+ADR-036 activa el criterio de revisión de la sección 7 para un único slice de
+D-007: una propiedad object ordinaria cuyo `oneOf` puede derivarse como un
+catálogo finito de alternativas mediante un discriminador string-enum requerido
+y controlado por la aplicación.
+
+Revision 9 conserva Draft 2020-12, la URI canónica, unknowns y annotations,
+referencias locales, composición object-`allOf`, arrays M10/M31, traversal
+descriptor-safe, schema original para el validator y todas las reglas M1–M32
+que no sustituye expresamente.
+
+Documento raíz, collections/items/templates, arrays, `oneOf` recursivo,
+`anyOf`, `not`, conditions schema, alternativas solapadas, discriminadores no
+string/inferidos, composición dentro del wrapper y evaluación general continúan
+Deferred.
+
+### 18.2 Ubicaciones, clasificación y catálogo exterior
+
+Un descriptor propio `oneOf` clasifica un schema object como candidato M33
+antes de normalizarlo como object ordinario. Solo es elegible como propiedad
+directa del root o descendiente de objects ordinarios fuera de todo collection
+item. Un use site `$ref` local elegible puede resolver al wrapper.
+
+El catálogo semántico exacto del wrapper es:
+
+| Ubicación            | Miembros soportados propios                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| propiedad object M33 | `type`, `properties`, `required`, `oneOf`, `title`, `description`, `default`             |
+| todos                | annotations ignorables Accepted y keywords desconocidas opacas bajo su política Accepted |
+
+`type`, `properties`, `required` y `oneOf` son obligatorios. `type` debe ser
+data property propia con valor exacto `"object"`; `properties`/`required`
+conservan sus formas ordinarias descriptor-safe. `default` permanece metadata
+opaca para compiler/runtime y no crea una rama.
+
+`$ref`, `allOf`, `anyOf`, otro applicator/conditional, keywords array y toda
+keyword semántica no listada son siblings incompatibles. Producen
+`INCOMPATIBLE_SCHEMA_KEYWORD` con
+`{ keyword, fieldType: 'discriminated-object' }` y fallback Accepted. No se
+inspeccionan como una contribución o condición implícita.
+
+En el document root, `oneOf` conserva `UNSUPPORTED_SCHEMA_KEYWORD`, sin
+`dataPath`. En primitive/array ordinario usa `INCOMPATIBLE_SCHEMA_KEYWORD` con
+el `fieldType` Accepted. En item root/template o cualquier descendant de item
+conserva `UNSUPPORTED_SCHEMA_KEYWORD`, porque M33 no promueve esa location. Un
+`oneOf` nested bajo un wrapper M33 usa `INCOMPATIBLE_SCHEMA_KEYWORD` con
+`{ keyword: 'oneOf', fieldType: 'discriminated-object' }`. Ninguno de estos
+casos inspecciona branches.
+
+Cada propiedad outer debe resolver a una hoja primitive no array o a un object
+ordinario sin arrays/alternativas en todo su subtree. `$ref` local puede
+alcanzar solo esos targets efectivos. Un target M10/M31, `allOf` o `oneOf`
+produce la familia de alternativa incompatible de la sección 18.6.
+
+### 18.3 Exterior descriptor-safe de `oneOf`
+
+`oneOf` debe ser una data property propia enumerable cuyo valor satisfaga
+`Array.isArray(value) === true`. Su descriptor propio `length` debe ser un
+entero seguro mayor o igual que dos. Cada índice `0..length - 1` debe ser una
+data property propia enumerable con schema object ordinario no array;
+`Object.keys(oneOf)` no puede contener otra key string.
+
+Se emite como máximo un error exterior por array, en este orden:
+
+1. descriptor/valor de `oneOf`;
+2. descriptor/valor de `length`;
+3. primer índice malformed en orden ascendente; y
+4. primera key enumerable adicional en `Object.keys()` order.
+
+Todos usan `INVALID_SCHEMA_KEYWORD_VALUE`, severidad `error`, fuente `schema`
+y fallback `Schema keyword "oneOf" has an invalid value.`. Paths y parámetros
+exactos son:
+
+| Fallo                      | `documentPath`          | Parámetros                                                                                                                         |
+| -------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| descriptor/valor           | `[..., 'oneOf']`        | `{ keyword: 'oneOf', expected: 'array of at least two object schemas', actualType }`                                               |
+| length                     | `[..., 'oneOf']`        | `{ keyword: 'oneOf', expected: 'safe integer length of at least two', reason: 'invalid-oneof-length', actualType, actualLength? }` |
+| índice                     | `[..., 'oneOf', index]` | `{ keyword: 'oneOf', expected: 'ordinary schema object', actualType }`                                                             |
+| key enumerable no indexada | `[..., 'oneOf', key]`   | `{ keyword: 'oneOf', expected: 'dense array indices only', reason: 'unexpected-oneof-member' }`                                    |
+
+`actualType` usa `missing`, `accessor` o `non-enumerable` para defectos de
+descriptor y la descripción segura Accepted para valores data incompatibles.
+`actualLength` aparece solo para un entero seguro menor que dos; NaN, infinito,
+fracciones y enteros no seguros no se retienen.
+
+No se ejecutan accessors, iterators, coercions ni callbacks. Un exterior
+inválido detiene todas sus ramas dependientes; siblings schema/UI independientes
+conservan su orden Accepted.
+
+### 18.4 Forma de rama y referencias
+
+Cada branch se inspecciona por índice ascendente y debe ser:
+
+1. un object de rama ordinario; o
+2. un object `$ref` puro cuyo target local finito resuelva a un object de rama
+   ordinario.
+
+Revision 9 añade los índices `oneOf` como posiciones no root donde un `$ref`
+puro es soportado. Sintaxis, `$defs`, pointer, siblings, chains, unresolved y
+cycle behavior permanecen exactos. Un target reference-to-reference es válido
+si termina en una rama ordinaria.
+
+El catálogo semántico de una rama ordinaria es solo `type`, `properties` y
+`required`, más annotations ignorables y unknowns opacas. Los tres miembros son
+obligatorios; `type` es exacto `"object"`. `title`, `description`, `default`,
+resources, applicators y conditionals son incompatibles con
+`fieldType: 'object-alternative'`.
+
+Cada rama conserva su `branchIndex` authored para diagnósticos. La definición
+normalizada posterior se ordenará por el enum outer; revision 9 no expone index,
+schema object, cursor o branch provenance en una firma Public.
+
+### 18.5 Inferencia exacta del discriminador
+
+Un seed candidate es una propiedad directa outer que:
+
+1. aparece en `required` outer;
+2. normaliza como string scalar no nullable con enum válido de al menos dos
+   strings únicas;
+3. no tiene `const` outer; y
+4. aparece al menos en una rama safely inspectable con la forma assertion
+   exacta y requerida de esta sección.
+
+La forma branch-local debe declarar data properties propias
+`type: "string"` y `const: <string>`, incluir el nombre en `required` de la
+rama y no declarar `enum`. Solo admite además annotations ignorables y unknowns
+opacas. Su `const` reutiliza inspección/diagnóstico string de revision 6, pero
+nunca crea otro node ni `fixedValue`.
+
+Debe existir exactamente un seed candidate. Cero o más de uno producen
+`INCOMPATIBLE_SCHEMA_ALTERNATIVE` con reason
+`invalid-discriminator-candidate-count`, anclado en `oneOf` y parámetros:
+
+```ts
+{
+  reason: 'invalid-discriminator-candidate-count';
+  candidateCount: number;
+  expected: 'exactly one seeded required outer string-enum discriminator';
+}
+```
+
+`candidateCount` es un entero seguro recopilado sin retener nombres/values de
+candidatos ambiguos. Tras seleccionar el seed único, se comprueba su presencia,
+forma required/type/const y mapping en cada branch; así
+`missing-branch-discriminator` e `invalid-branch-discriminator` son alcanzables
+y exactos. Otro enum common no repetido en branches no es seed. Un defecto
+estructural previo conserva su diagnóstico propio y suprime únicamente el
+conflicto derivado que dependa de ese member.
+
+### 18.6 Bijección, propiedades y familia de conflictos
+
+Las branches deben mapear biyectivamente el enum outer:
+
+- cada `const` pertenece al enum;
+- cada value aparece en exactamente una rama;
+- cada enum choice tiene exactamente una rama; y
+- el número de ramas coincide con el número de choices.
+
+El discriminador se excluye del catálogo de hijos de rama. Cada otro nombre
+branch debe ser disjoint respecto a properties outer y a todas las otras
+branches. Su subtree efectivo queda limitado a primitive/object ordinario no
+array, sin conditions/applicators/composition.
+
+Revision 9 añade un código `INCOMPATIBLE_SCHEMA_ALTERNATIVE`, siempre
+`error`/`schema`, fallback `Schema object alternative is incompatible.` y un
+reason cerrado:
+
+```ts
+type SchemaAlternativeConflictReason =
+  | 'unsupported-branch-kind'
+  | 'invalid-discriminator-candidate-count'
+  | 'missing-branch-discriminator'
+  | 'invalid-branch-discriminator'
+  | 'duplicate-discriminator-value'
+  | 'unmapped-discriminator-value'
+  | 'outer-property-redeclared'
+  | 'duplicate-alternative-property'
+  | 'invalid-alternative-required'
+  | 'unsupported-alternative-descendant';
+```
+
+Formas exactas adicionales:
+
+- branch kind: `{ reason, branchIndex, expected: 'ordinary object alternative or local reference' }`;
+- branch discriminator missing/invalid: `{ reason, branchIndex, discriminator }`;
+- duplicate const: `{ reason, branchIndex, firstBranchIndex, discriminator }`;
+- enum choice sin rama: `{ reason, choiceIndex, discriminator }`;
+- redeclaration/duplicate property:
+  `{ reason, branchIndex, property, firstDocumentPath, firstReferenceChain? }`;
+- branch required fuera de su catálogo:
+  `{ reason: 'invalid-alternative-required', branchIndex, property }`;
+- descendant incompatible:
+  `{ reason, branchIndex, property, expected: 'non-array primitive or ordinary object subtree' }`.
+
+No parámetro retiene un discriminator/enum/const business value. Nombres de
+property y paths son metadata estructural copiada/frozen. `firstDocumentPath`
+apunta a la primera key `properties`; `firstReferenceChain` aparece solo para
+ese origen reference-mediated.
+
+El diagnóstico actual se ancla al origen posterior exacto: branch index/target,
+discriminator keyword, enum choice o property schema. Un target referenciado
+conserva `documentPath` canónico, use-site `dataPath` y `referenceChain`. Una
+branch defectuosa detiene su resultado dependiente; ramas posteriores siguen
+para diagnósticos independientes. Cualquier error impide definición parcial.
+
+### 18.7 Required, unión, orden y UI Schema
+
+`required` outer debe incluir el discriminador. Cualquier otro nombre ausente
+de outer `properties` conserva exactamente `UNMANAGED_REQUIRED_PROPERTY` como
+warning no bloqueante; no invalida la alternativa. `required` branch solo puede
+gobernar el discriminador y properties propias de esa branch, y debe incluir el
+discriminador. Un nombre branch cruzado/no declarado usa
+`INCOMPATIBLE_SCHEMA_ALTERNATIVE`, reason `invalid-alternative-required`, en el
+índice exacto de `required` y nunca crea requiredness condicional implícito.
+
+El catálogo union se construye con properties outer en su orden y luego
+properties específicas por branch/index. Después, un único `ObjectUiSchema`
+del use site ordena ese catálogo. `fields` puede nombrar cualquier key union;
+`order` se filtra en runtime a common + active sin branch UI.
+
+Conforme a revision 11, un `presentation` accessor, malformed o
+estructuralmente inválido conserva la familia warning
+`INVALID_UI_PRESENTATION` Accepted de SPEC-005/SPEC-009, activa su fallback
+atómico y no añade incompatibility. Un `presentation` estructuralmente válido
+en el owner discriminado es incompatible y se ignora con
+`INCOMPATIBLE_UI_OPTION`,
+`fieldType: 'discriminated-object'`, `option: 'presentation'` y reason
+`dynamic-children`. Objects ordinarios hijos conservan su presentación estática
+local.
+
+`visibleWhen`/`enabledWhen` dentro del union conservan
+`INVALID_UI_FIELD_CONDITION`, reason `unsupported-target-location`. Un
+condition externo que intente usar un path union como source conserva
+`source-not-ordinary-field`. No se compilan conditions de lifetime dinámico.
+
+UI paths permanecen paths UI del use site sin provenance schema/reference. Los
+labels de alternativa son los choice labels existentes del discriminador;
+branches no aportan title/description.
+
+### 18.8 Traversal, paths, ciclos y stopping
+
+Tras los gates globales Accepted, el orden dentro del wrapper es:
+
+1. shape/type/properties/required outer y clasificación de members;
+2. exterior `oneOf`;
+3. branches depth-first por índice, incluidos `$ref` y schema descendants
+   independientemente seguros;
+4. inferencia del discriminador y conflictos de bijection;
+5. conflictos de property/required y normalización union;
+6. linking semántico de UI conditions; y
+7. UI Schema completo del único use site.
+
+Un exterior inválido detiene branches. Un member/branch inválido detiene solo
+su resultado dependiente. Cero candidato por defectos ya diagnosticados no
+duplica conflicto derivado; ambigüedad segura sí lo produce. Independientes
+schema, policies y UI exteriores continúan en orden. Todo error devuelve
+`success: false` sin `FormDefinition` parcial.
+
+Inline `documentPath` incluye `oneOf` e índices. Targets referenciados conservan
+path fuente y chain outermost-to-innermost. Raw re-entry por `properties`/
+`oneOf` usa `CYCLIC_SCHEMA_OBJECT`; target re-entry por `$ref` usa
+`CYCLIC_SCHEMA_REFERENCE`. No se crea `alternativeChain` ni un tercer ciclo.
+
+### 18.9 Validator, runtime y helper de defaults
+
+`SchemaValidator` recibe el schema original exacto y el valor completo. Core no
+reescribe ni preselecciona una branch para validar. Compiler selection solo
+prueba renderabilidad estructural; no sustituye la assertion `oneOf`.
+
+La política runtime/definition/snapshot de ADR-036 requiere una SPEC posterior;
+revision 9 no activa sus cinco símbolos Public ni cambia firmas. Sí reserva la
+familia runtime de target alternativo inactivo que la SPEC deberá cerrar sin
+retener business values.
+
+`deriveSchemaDefaultCandidate()` conserva M29 y trata el `oneOf` M33 como
+boundary bloqueante. Emite `UNSUPPORTED_SCHEMA_KEYWORD` en el path exacto de
+`oneOf`, con `dataPath` del owner y `{ keyword: 'oneOf' }`; no recorre branches
+para defaults y devuelve la referencia original con `success: false`. Este
+resultado contextual no reclasifica el soporte del compiler.
+
+### 18.10 Public/Internal y exclusiones
+
+La migración ADR-009 de política es:
+
+| Clasificación                       | Efecto                                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Changed Public behavior             | `compileFormDefinition()` podrá aceptar el subset M33 después de SPEC/plan implementados.                                             |
+| Changed Public diagnostic semantics | Exterior, conflicto de alternativa, UI incompatibility, reference provenance y ordering quedan cerrados.                              |
+| New/changed Public signatures       | Ninguna en revision 9; ADR-036 reserva cinco tipos y unions para una SPEC posterior.                                                  |
+| Internal                            | Clasificador/cursors oneOf, inferencia, mapping enum/const, union ownership y provenance.                                             |
+| Unchanged                           | Runtime activo, operaciones, validator/default-helper signatures, adapters, packages, entry points, dependencies, versions y release. |
+
+Permanecen Deferred root/items/collections/arrays, M31 en wrapper, `oneOf`
+recursive, overlapping names, non-string/inferred discriminators, `anyOf`,
+`not`, if/then/else, dependent/unevaluated semantics, alternative `allOf`,
+conditional fields/presentation, applied defaults/clearing/migration,
+dynamic definitions, Public AST/graph, external/dynamic resources, wizard,
+React/Vue, dependency/version/release/publication/Git y toda capacidad no
+enumerada.
+
+### 18.11 Gate de aceptación
+
+Revision 9 solo podrá aceptarse después de que una revisión completa repetida
+confirme:
+
+1. autoridad exacta ADR-036/review 314 y frontera nested-only;
+2. catálogo outer/branch y ubicaciones exactos;
+3. exterior `oneOf` descriptor-safe, paths, parameters y stopping;
+4. referencias, provenance, sharing y ambos ciclos;
+5. inferencia de un discriminador y bijection enum/const sin business-value
+   retention;
+6. properties/required disjoint, unión y orden deterministas;
+7. código/reasons/parameters de alternativa completos;
+8. un UI Schema, presentation/conditions y paths UI exactos;
+9. schema original para validator y default helper M29 bloqueado;
+10. inventario Public/Internal sin firma/dependency/version; y
+11. documentación, links, formato, diff, exclusiones y gate separado SPEC-019.
+
+Cada corrección exigió repetir la revisión completa. Review 316 ciclo 2 pasó
+las dieciséis áreas con cero hallazgos después de cinco correcciones y revision
+9 queda Accepted bajo la regla autorizada. Autoriza únicamente preparar y
+revisar SPEC-019, no plan, implementación, dependencia, versión, release,
+publicación, Git o acción externa.
+
+## 19. Revisión 10 aceptada — diagnóstico owner-relative de descendientes M33
+
+### 19.1 Motivo y frontera
+
+Durante PLAN-035 checkpoint 1 se detectó una incompatibilidad interna entre
+las secciones 18.2 y 18.6. La primera asigna a la familia
+`unsupported-alternative-descendant` tanto propiedades outer/common como
+propiedades específicas de una branch. La segunda hacía `branchIndex`
+obligatorio en todos los casos, aunque una propiedad outer/common no pertenece
+a ninguna branch y no dispone de ese índice.
+
+Ricard acepta la corrección mínima el 3 de agosto de 2026. Revision 10 no añade
+ubicaciones, schemas, diagnósticos, reasons, behavior runtime ni alcance. Solo
+reemplaza la forma del reason `unsupported-alternative-descendant` de la
+sección 18.6 por las dos variantes owner-relative siguientes.
+
+### 19.2 Formas exactas
+
+Un descendiente incompatible declarado en `properties` outer/common usa:
+
+```ts
+{
+  reason: 'unsupported-alternative-descendant';
+  property: string;
+  expected: 'non-array primitive or ordinary object subtree';
+}
+```
+
+`branchIndex` está ausente. El `documentPath` se ancla en la propiedad outer o
+en el target referenciado efectivo, `dataPath` es el owner discriminado y
+`referenceChain` aparece únicamente cuando procede bajo las reglas Accepted.
+
+Un descendiente incompatible declarado por una branch conserva:
+
+```ts
+{
+  reason: 'unsupported-alternative-descendant';
+  branchIndex: number;
+  property: string;
+  expected: 'non-array primitive or ordinary object subtree';
+}
+```
+
+`branchIndex` es obligatorio y es el índice authored de esa branch. Ninguna
+variante retiene enum/const/discriminator values, schema objects o cursors. Los
+demás reasons, parámetros, paths, ordering, stopping y exclusiones de revision
+9 permanecen exactos.
+
+### 19.3 Gate y aceptación
+
+Review 319 ciclo 1 repite completamente autoridad, ubicaciones, catálogos,
+diagnósticos, referencias, seguridad de parámetros, contrato SPEC-019, mapping
+PLAN-035 y documentación con cero hallazgos. ADR-005 revision 10 queda Accepted
+junto con SPEC-019 v0.1.1 y PLAN-035 revision 1, sin cambio de dependencia,
+versión de paquete, release, publicación o Git.
+
+## 20. Revisión 11 aceptada — compatibilidad de presentación M33
+
+### 20.1 Motivo y frontera
+
+Durante PLAN-035 checkpoint 1, una prueba descriptor-safe expuso que la
+sección 18.7 asignaba erróneamente `INVALID_UI_SCHEMA_VALUE` a un
+`presentation` owner M33 malformed/accessor. SPEC-005 v0.1.1 y SPEC-009 v0.1.0
+ya cierran todos los defectos de presentation con la familia warning
+`INVALID_UI_PRESENTATION`, parámetros exactos y fallback atómico. La frase M33
+contradecía esa autoridad Accepted y no definía una forma completa alternativa.
+
+Ricard acepta el 4 de agosto de 2026 preservar la familia existente. Revision
+11 no añade UI, diagnósticos, members, severidades ni runtime behavior; corrige
+solo la interacción M33 con presentation.
+
+### 20.2 Conducta exacta
+
+Un `presentation` owner M33 malformed, accessor o estructuralmente incompleto:
+
+1. conserva los códigos, reasons, parámetros, paths, warning severity,
+   descriptor safety, orden y recopilación independiente de SPEC-005/SPEC-009;
+2. invalida atómicamente únicamente ese forest de presentación y usa el
+   fallback estático Accepted;
+3. no produce `INCOMPATIBLE_UI_OPTION` por `dynamic-children`; y
+4. no convierte por sí solo `compileFormDefinition()` en failure.
+
+Solo cuando el forest owner es estructuralmente válido se descarta para M33 y
+se emite el warning `INCOMPATIBLE_UI_OPTION` exacto de la sección 18.7 con
+`fieldType: 'discriminated-object'`, `option: 'presentation'` y
+`reason: 'dynamic-children'`. No se normaliza presentación dinámica ni se
+introduce UI por branch.
+
+Todas las demás reglas de revision 10, SPEC-019 y PLAN-035 permanecen exactas.
+
+### 20.3 Gate y aceptación
+
+Review 320 ciclo 2 repite autoridad, presentación Accepted, diagnostics,
+owner-relative descendants, referencias, contrato, 17-row mapping,
+exclusiones y documentación con cero hallazgos después de corregir el conflicto
+en ciclo 1. ADR-005 revision 11 queda Accepted junto con SPEC-019 v0.1.2 y
+PLAN-035 revision 2, sin cambio de código requerido, dependencia, versión de
+paquete, release, publicación o Git.

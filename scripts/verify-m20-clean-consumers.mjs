@@ -95,6 +95,12 @@ function createConsumer(label, pilot, packageSpecifiers, workspacePackage) {
       build: 'ng build --configuration production',
       e2e: 'playwright test',
     },
+    pnpm: {
+      overrides: {
+        '@emnapi/core': '2.0.0-alpha.3',
+        '@emnapi/runtime': '2.0.0-alpha.3',
+      },
+    },
     dependencies: {
       ...angular,
       ...(pilot
@@ -200,11 +206,20 @@ export default defineConfig({ test: {
 import {
   applyFormOperation,
   compileFormDefinition,
+  createControlledFormRuntime,
+  type DiscriminatedObjectFieldDefinition,
+  type DiscriminatedObjectRuntimeSnapshot,
   type FormNodeDefinition,
   type FormNodeTemplate,
   type FormOperation,
+  type FieldConditionDefinition,
   type PresentationEntryDefinition,
   type SchemaValidator,
+  type ObjectAlternativeSelection,
+  type UiFieldConditionSchema,
+  type WizardActionResult,
+  type WizardIntention,
+  type WizardRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
 import {
   SchemaFormDirective,
@@ -223,6 +238,17 @@ export const schema = {
       givenName: { type: 'string', title: 'Given name' },
       familyName: { type: 'string', title: 'Family name' },
     } },
+    pet: { type: 'object', title: 'Pet', properties: {
+      kind: { type: 'string', title: 'Kind', enum: ['cat', 'dog'] },
+      name: { type: 'string', title: 'Name' },
+    }, required: ['kind'], oneOf: [
+      { type: 'object', properties: {
+        kind: { type: 'string', const: 'cat' }, lives: { type: 'integer', title: 'Lives' },
+      }, required: ['kind', 'lives'] },
+      { type: 'object', properties: {
+        kind: { type: 'string', const: 'dog' }, barkVolume: { type: 'number', title: 'Bark volume' },
+      }, required: ['kind'] },
+    ] },
     rows: { type: 'array', title: 'Rows', items: { type: 'object', properties: {
       id: { type: 'string' }, name: { type: 'string', title: 'Name' },
       status: { type: 'string', title: 'Status' },
@@ -233,7 +259,9 @@ export const schema = {
   },
 } as const;
 export const uiSchema = { fields: {
-  profile: { presentation: [{ kind: 'section', id: 'profile', label: 'Profile workspace', children: [
+  profile: { fields: { givenName: { visibleWhen: { operator: 'all', conditions: [
+    { path: ['profile', 'familyName'], equals: 'Lovelace' },
+  ] } } }, presentation: [{ kind: 'section', id: 'profile', label: 'Profile workspace', children: [
     { kind: 'tabs', id: 'profile-tabs', label: 'Profile details', panels: [
       { kind: 'panel', id: 'names', label: 'Names', children: [{ kind: 'grid', id: 'names-grid', label: 'Names grid', columns: 2, items: [
         { span: 1, child: 'givenName' }, { span: 1, child: 'familyName' },
@@ -261,14 +289,95 @@ export const compilation = compileFormDefinition({
 });
 if (!compilation.success) throw new Error('M20 consumer fixture failed to compile');
 export const definition = compilation.definition;
+export function rawConditionSize(condition: UiFieldConditionSchema): number {
+  return 'operator' in condition ? condition.conditions.length : condition.path.length;
+}
+export function normalizedConditionSize(condition: FieldConditionDefinition): number {
+  return 'operator' in condition ? condition.conditions.length : condition.sourcePath.length;
+}
+const authoredCondition = uiSchema.fields.profile.fields.givenName.visibleWhen;
+const normalizedField = definition.fields.find(({ name }) => name === 'givenName');
+const normalizedCondition = normalizedField !== undefined && 'visibleWhen' in normalizedField
+  ? normalizedField.visibleWhen
+  : undefined;
+if (rawConditionSize(authoredCondition) !== 1 || normalizedCondition === undefined || normalizedConditionSize(normalizedCondition) !== 1) {
+  throw new Error('M32 exhaustive condition narrowing failed');
+}
+const petDefinition = definition.nodes.find(({ name }) => name === 'pet');
+if (petDefinition?.kind !== 'discriminated-object') {
+  throw new Error('M33 clean-consumer definition narrowing failed');
+}
+const publicPetDefinition: DiscriminatedObjectFieldDefinition = petDefinition;
+if (publicPetDefinition.alternatives.length !== 2) {
+  throw new Error('M33 clean-consumer alternatives are incomplete');
+}
 export const initial = Object.freeze({
   profile: Object.freeze({ givenName: 'Ada', familyName: 'Lovelace' }),
+  pet: Object.freeze({ kind: 'cat', name: 'Milo', lives: 9, barkVolume: 4 }),
   rows: Object.freeze([
     Object.freeze({ id: 'alpha', name: 'Alpha', status: 'Ready', details: Object.freeze({ role: 'Owner', active: true }) }),
     Object.freeze({ id: 'beta', name: 'Beta', status: 'Draft', details: Object.freeze({ role: 'Reviewer', active: false }) }),
   ]),
 });
 const validator: SchemaValidator = { validate: () => ({ valid: true, issues: [] }) };
+const conditionRuntime = createControlledFormRuntime({
+  formId: 'm32-clean-consumer', definition, schema,
+  value: initial, baselineValue: initial, locale: 'en', validator,
+});
+if (!conditionRuntime.success || conditionRuntime.runtime.getFieldSnapshot(['profile', 'givenName'])?.visible !== true) {
+  throw new Error('M32 clean-consumer group runtime truth failed');
+}
+const petSnapshot = conditionRuntime.runtime.getNodeSnapshot(['pet']);
+if (petSnapshot?.nodeKind !== 'discriminated-object') {
+  throw new Error('M33 clean-consumer snapshot is unavailable');
+}
+const publicPetSnapshot: DiscriminatedObjectRuntimeSnapshot = petSnapshot;
+const publicSelection: ObjectAlternativeSelection = publicPetSnapshot.selection;
+if (
+  publicSelection.kind !== 'active' ||
+  publicSelection.discriminatorValue !== 'cat' ||
+  conditionRuntime.runtime.getFieldSnapshot(['pet', 'barkVolume']) !== undefined ||
+  conditionRuntime.runtime.requestSetValue(['pet', 'barkVolume'], 8)
+    .diagnostics[0]?.code !== 'INACTIVE_OBJECT_ALTERNATIVE_TARGET'
+) {
+  throw new Error('M33 clean-consumer runtime truth failed');
+}
+conditionRuntime.runtime.dispose();
+const wizardSchema = { type: 'object', properties: {
+  name: { type: 'string' }, review: { type: 'string' },
+} } as const;
+const wizardCompilation = compileFormDefinition({
+  schema: wizardSchema,
+  uiSchema: { presentation: [{
+    kind: 'wizard', id: 'm20-wizard', label: 'M20 wizard', steps: [
+      { kind: 'wizard-step', id: 'identity', label: 'Identity', children: ['name'] },
+      { kind: 'wizard-step', id: 'review', label: 'Review', children: ['review'] },
+    ],
+  }] },
+});
+if (!wizardCompilation.success) throw new Error('M34 clean wizard failed');
+const wizardValue = { name: 'Ada', review: 'ready' };
+const wizardRuntime = createControlledFormRuntime({
+  formId: 'm34-clean-consumer', definition: wizardCompilation.definition,
+  schema: wizardSchema, value: wizardValue, baselineValue: wizardValue,
+  locale: 'en', validator, wizardState: { selectedStepId: 'identity' },
+});
+if (!wizardRuntime.success) throw new Error('M34 clean runtime failed');
+const wizardIntentions: WizardIntention[] = [];
+const wizardSubscription = wizardRuntime.runtime.subscribeWizardIntentions(
+  (intention) => wizardIntentions.push(intention),
+);
+const wizardAction: WizardActionResult = wizardRuntime.runtime.requestWizardNext();
+const wizardSnapshot: WizardRuntimeSnapshot | undefined =
+  wizardRuntime.runtime.getSnapshot().wizard;
+if (
+  !wizardSubscription.success || !wizardAction.success ||
+  wizardIntentions[0]?.kind !== 'next' || wizardSnapshot?.steps.length !== 2
+) {
+  throw new Error('M34 clean-consumer declarations are unavailable');
+}
+if (wizardSubscription.success) wizardSubscription.unsubscribe();
+wizardRuntime.runtime.dispose();
 
 @Component({ standalone: true, template: '' })
 class ExternalContainer implements AngularPresentationContainerRenderer {

@@ -6,6 +6,3920 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — React catalog scenarios isolated for PR 26
+
+- The catalog rendering test on `6d46f60` exceeded its shared five-second
+  limit on two CI attempts (7.51 s and 5.96 s). Each of the 18 scenarios now
+  gets a separate test case with the original four assertions and timeout.
+- The React reference suite passed locally (4 files, 25 tests), along with
+  its typecheck and the test file's formatting and diff checks.
+
+## 2026-12-10 — Configuration editor research integrated on the M35 base
+
+- Reconciled the product purpose from `83f8d7f` and the reviewed research from
+  `3328016` with M35 source `0cda685`. D-048 remains Deferred. Source on this
+  branch includes the bounded M30/M32 conditions and the private M35 React
+  adapter. The published baseline remains the M23 release.
+- The [study](./CONFIGURATION-EDITOR-STUDY.md) and its [independent review](../reviews/configuration-editor-study-review.md)
+  preserve the 13 compiler probes, selection and stale-operation evidence,
+  and coverage limits. The reviewer's second full pass closed with zero findings.
+- The owner authorized local documentation integration and deferred the
+  inspector experiment. On resumption, test two composed public inspectors
+  before deciding whether nested collection editing needs a new core contract.
+  Angular DOM coverage and the type-generation comparison are still pending.
+
+## 2026-08-07 — Angular Integration examples organized as tabs
+
+### Completed
+
+- Replaced Angular's three sequential snippet articles with one accessible
+  `Integration examples` tabset matching the React and Standard structures.
+- Retained the Angular-specific explanatory heading and ordered integration flow
+  above deferred purpose/responsibility/copy/code panels.
+- Made `Application signals excerpt` the initial selection, kept exactly one
+  panel visible and retained lazy loading of the highlighted code component.
+- Added unit and Chromium regressions for tab inventory/state, panel visibility,
+  tab-panel relationships, Home/End navigation, highlighting and copy behavior.
+- Removed the stale historical `integration` value from the Evidence-tab guard;
+  Integration remains an independent first-level collapsible group.
+- Changed no snippet source, Public contract, scenario, dependency, package,
+  version, release, publication or Git state.
+
+### Verification
+
+- Angular passes 4 files/34 unit tests, typecheck, scoped ESLint, production
+  build, 12 exact snippets and 20/20 sequential Chromium journeys.
+- Direct browser inspection confirms three named tabs, one visible Application
+  signals panel, accessible `Integration examples` labelling and no nested
+  disclosures.
+- The known Ajv CommonJS advisory remains non-blocking; the 1.25 MB initial
+  bundle remains below the authorized budgets.
+
+### Current state
+
+- No implementation task is active. The exact next action remains evaluating
+  and selecting the next functional capability from the deferred register.
+
+## 2026-08-07 — Standard Integration examples organized as tabs
+
+### Completed
+
+- Replaced Standard's five sequential snippet disclosures with one accessible
+  `Integration examples` tabset matching the React reference structure.
+- Retained the Standard-specific explanatory heading, boundary notice and
+  ordered integration flow above five purpose/responsibility/copy/code panels.
+- Made `Compile Definition` the initial selection, kept exactly one panel
+  visible and disposed the new tab listeners with the shell lifecycle.
+- Added unit and Chromium regressions for tab inventory, one-panel visibility,
+  tab-panel relationships, Home/End navigation, highlighting and copy behavior.
+- Changed no snippet source, Public contract, scenario, dependency, package,
+  version, release, publication or Git state.
+
+### Verification
+
+- Standard passes 7 files/76 unit tests, typecheck, scoped ESLint, production
+  build, 12 exact snippets and 17/17 sequential Chromium journeys.
+- Direct browser inspection confirms five named tabs, one visible Compile panel,
+  accessible `Integration examples` labelling and no nested disclosures.
+- The known Standard chunk advisory remains non-blocking.
+
+### Current state
+
+- No implementation task is active. The exact next action remains evaluating
+  and selecting the next functional capability from the deferred register.
+
+## 2026-08-07 — Standard field actions aligned beside controls
+
+### Completed
+
+- Changed only the Standard shell's private field layout so non-boolean
+  controls occupy a flexible grid column and their `Clear`/nullable actions
+  occupy an automatic column on the same row.
+- Kept labels, descriptions, hints, presence evidence and validation issues on
+  full-width rows and preserved the existing compact boolean layout.
+- Strengthened the Standard Chromium regression to cover all four non-boolean
+  controls in the primitive scenario as well as checkbox/label/action alignment.
+- Changed no renderer behavior, Public contract, scenario, dependency, package,
+  version, release, publication or Git state.
+
+### Verification
+
+- Standard passes 7 files/76 unit tests, typecheck, scoped ESLint, production
+  build, 12 exact snippets and 17/17 sequential Chromium journeys.
+- Direct browser inspection measures the first `Clear` action 8.8 px to the
+  right of its input with only 0.8 px difference between vertical centers.
+- The known Standard chunk advisory remains non-blocking.
+
+### Current state
+
+- No implementation task is active. The exact next action remains evaluating
+  and selecting the next functional capability from the deferred register.
+
+## 2026-08-07 — Schemas action copy aligned across reference shells
+
+### Completed
+
+- Adopted React's concise Schemas action labels in Angular and Standard:
+  `Validate`, `Apply`, `Cancel edits` and `Restore original`.
+- Aligned the nested confirmation actions in all three shells without changing
+  behavior. They now use `Confirm configuration` and `Keep current
+configuration`.
+- Added exact DOM regressions for the four primary labels in Angular, Standard
+  and React, and updated Angular/Standard browser journeys for both confirmation
+  paths.
+- Preserved independent shell source and changed no Public contract, scenario,
+  dependency, package, version, release, publication or Git state.
+
+### Verification
+
+- Angular passes 4 files/34 unit tests and 20/20 sequential Chromium journeys;
+  Standard passes 7 files/76 unit tests and 17/17 sequential Chromium journeys;
+  React passes 4 files/8 unit tests.
+- All three reference typechecks and scoped ESLint pass; Angular and Standard
+  production builds and all 12 exact generated snippets pass with only their
+  known non-blocking advisories.
+
+### Current state
+
+- No implementation task is active. The exact next action remains evaluating
+  and selecting the next functional capability from the deferred register.
+
+## 2026-08-07 — Cross-reference presentation hierarchy aligned
+
+### Completed
+
+- Refined field rhythm independently in Angular, Standard and React: labels,
+  supporting descriptions and controls remain close inside each field while
+  complete field groups receive a stronger visual separation.
+- Corrected React boolean layout so checkbox and label are 4.8 px apart and
+  checkbox, label and Clear share one visual row without reducing inter-field
+  spacing.
+- Moved Angular and Standard configuration actions below the active schema
+  editor, followed by confirmation and diagnostic feedback where applicable.
+- Removed Integration from Angular/Standard Observable-evidence tabs and made
+  it an independent first-level collapsible group, matching React while
+  retaining generated examples, highlighting and copy behavior.
+- Added/updated structural and browser regressions without changing a Public
+  contract, dependency, package, version, release, publication or Git state.
+
+### Verification
+
+- Unit suites pass: Angular 4 files/34 tests, Standard 7 files/76 tests and
+  React 4 files/8 tests; all three reference typechecks and scoped ESLint pass.
+- Production builds and sequential Chromium pass Angular 20/20, Standard 17/17
+  and React 5/5 after correcting one stale four-group Standard expectation.
+- Exact snippet verification passes 12 examples across all three targets.
+- Documentation checks pass across 485 Markdown files and 1,324 local links;
+  formatting and diff hygiene also pass.
+- Browser inspection confirms 4 px supporting-text/control spacing, 19–20 px
+  inter-field spacing, compact aligned React checkbox geometry, actions below
+  editors, four Evidence tabs and working collapsible Integration groups.
+
+### Current state
+
+- No implementation task is active. The exact next action remains evaluating
+  and selecting the next functional capability from the deferred register.
+
+## 2026-08-07 — React reference visual consistency repaired
+
+### Completed
+
+- Aligned JSON-editor selection with the established reference palette:
+  `#c7d2fe` in light and `#2b3852` in dark, while code examples use the
+  readable `#2b3852` selection in both themes.
+- Added explicit layout groups and spacing around the scenario selector,
+  application controls, schema tabs/guidance/editor/actions and projected form
+  fields.
+- Kept each projected text/select label visible above its control, placed its
+  actions on the same separated row and preserved the compact checkbox row.
+- Added unit and browser regressions for the first associated label, field
+  geometry and effective light/dark selection colors without changing public
+  contracts, dependencies, versions, releases or Git state.
+
+### Verification
+
+- React reference unit suite passes 4 files/8 tests; typecheck and scoped ESLint
+  pass.
+- The production build and all 5 sequential Chromium journeys pass after two
+  corrections and a final complete zero-finding pass; formatting and diff
+  hygiene pass.
+- Documentation checks pass across 485 Markdown files and 1,324 local links.
+- Direct browser inspection confirms explicit light/dark color schemes,
+  selection tokens/backgrounds and separated scenario/schema/field geometry.
+
+### Current state
+
+- No implementation task is active. The exact next action remains evaluating
+  and selecting the next functional capability from the deferred register.
+
+## 2026-08-07 — PLAN-037 checkpoint 10, PLAN-037 and M35 completed
+
+### Completed
+
+- Audited SPEC-021 rows 1–36: every row has exactly one first owner and reviews
+  343–351 provide the accepted checkpoint evidence without gap or duplication.
+- Repeated the complete frozen install, workspace, package, source, artifact,
+  clean-consumer, three-reference, sequential-browser, tooling, policy,
+  security, boundary and documentation matrix.
+- Final review 352 cycle 1 passed eighteen areas and all 36 rows with zero
+  findings, completing checkpoint 10, PLAN-037 revision 0 and M35.
+- Reconciled current state without making the private React adapter publishable
+  and without version, release, publication, registry/repository or Git action.
+
+### Verification
+
+- Frozen install/build, recursive types, 100 files/1,323 tests and every package
+  smoke pass from the unchanged lock SHA-256
+  `70684a65a296e50f9ac08496a379ec5457361bc427178b6e15b9e81e235bde88`.
+- General, M18, M20 and React lower/current consumers pass; React artifact,
+  source and consumers repeat offline.
+- Angular/Standard/React Chromium pass 20/20, 17/17 and 4/4; exact snippets
+  remain 12 across 3 targets and reference boundaries remain 907.
+- Release tooling, repository/workflow policy, public tree/history, release
+  audits, publication fixtures, lint, formatting, docs and diff hygiene pass.
+
+### Current state
+
+- No implementation task is active. The exact next action is to evaluate and
+  select the next functional capability from the deferred-decisions register.
+
+## 2026-08-07 — PLAN-037 checkpoint 9 completed; checkpoint 10 started
+
+### Completed
+
+- Repeated the complete workspace, package, source, artifact, clean-consumer,
+  three-reference, sequential-browser, boundary, policy, security and
+  documentation integration matrix from the frozen dependency graph.
+- Corrected the local candidate aliases to select M23/`0.4.1` while preserving
+  the explicit historical live M21 aliases, and added a regression assertion
+  for that boundary.
+- Review 351 cycle 2 repeated sixteen areas and SPEC-021 rows 32–35 with zero
+  findings, accepting checkpoint 9 without public version, release,
+  publication, repository or Git mutation.
+- Activated checkpoint 10 only for the exact 36-row audit and final frozen M35
+  review.
+
+### Verification
+
+- Recursive workspace: 100 files/1,323 tests; Angular/Standard/React Chromium:
+  20/20, 17/17 and 4/4; exact snippets: 12 across 3 targets; boundaries: 907.
+- All source/artifact and general/M18/M20/React clean-consumer lanes pass,
+  including React lower/current offline repetition.
+- Release tooling 42/42, repository/workflow policy 24/24, public tree/history
+  scans, workflow/publication fixtures, lint, formatting, docs and diff pass.
+- Root lockfile SHA-256 remains
+  `70684a65a296e50f9ac08496a379ec5457361bc427178b6e15b9e81e235bde88`.
+
+### Current state
+
+- Checkpoint 10 is active without dependency, contract, public version,
+  release, publication or Git authorization.
+
+## 2026-08-07 — PLAN-037 checkpoint 8 completed; checkpoint 9 started
+
+### Completed
+
+- Froze the exact four-value/twelve-type React root and root-only export map,
+  keeping every bridge/native/cache/brand/host helper Internal.
+- Added exact private tarball inventory, deterministic workspace rewriting,
+  externalized peer graph and isolated core-first React source reconstruction.
+- Added clean packed consumers for aligned React/DOM `19.2.0` and `19.2.8`
+  with exact current types, exercising hook, native form, custom registry,
+  controlled actions, declarations and deep-import rejection.
+- Review 350 cycles 1–2 corrected ten reconstruction, fixture, exact-inventory
+  and isolation defects. Cycle 3 repeated sixteen areas and SPEC-021 rows 4/31
+  plus repeated row 2 with zero findings and accepted checkpoint 8.
+- Activated checkpoint 9 only for complete workspace/package/reference/browser/
+  policy/documentation regression and integration in rows 32–35.
+
+### Verification
+
+- Private packed artifact and core-first React source reconstruction pass
+  online and then offline with exact declarations/runtime inventory.
+- Both lower/current clean consumers compile/run online and offline without a
+  workspace, Angular or Standard dependency edge.
+- Recursive workspace types and 100 files/1,323 tests, all package smoke, 14/14
+  boundary units, 907 imports, lint, docs, formatting, diff and frozen root lock
+  pass.
+
+### Current state
+
+- Checkpoint 9 is active without dependency, contract, public version, release,
+  publication or Git authorization.
+
+## 2026-08-07 — PLAN-037 checkpoint 7 completed; checkpoint 8 started
+
+### Completed
+
+- Added the independent `createRoot` + `StrictMode` React reference shell with
+  application-owned value/baseline/locale/visibility, operations, wizard
+  decisions, async-service evidence, reset and cleanup.
+- Made all 18 maintained scenarios selectable and functional through Public
+  package roots only, with editable schema/UI Schema, confirmation, theme,
+  responsive independent CSS, deterministic evidence and copy actions.
+- Added four generated real-source React snippets to the exact twelve-snippet,
+  three-target inventory and an independent four-journey Chromium lane.
+- Review 349 cycles 1–2 corrected nine ownership, editor, tab, stale-evidence,
+  collection, styling, build and browser-evidence defects. Cycle 3 repeated
+  sixteen areas and SPEC-021 rows 29–30 with zero findings and accepted
+  checkpoint 7.
+- Activated checkpoint 8 only for exact root/package/artifact and isolated
+  lower/current React consumer evidence in rows 4 and 31, repeating row 2.
+
+### Verification
+
+- React reference types, 4 files/7 tests, 1.303 MB production build and 4/4
+  Chromium journeys pass.
+- Recursive workspace types and 100 files/1,323 tests, all package smoke, React
+  dependency build, 20/20 snippet/boundary units, 12 generated snippets and
+  902 import boundaries pass.
+- Lint, formatting, diff hygiene and frozen lock hash pass; no dependency,
+  version, release, publication or Git state changed.
+
+### Current state
+
+- Checkpoint 8 is active without another dependency, publishability, public
+  core range/version, release, publication or Git authorization.
+
+## 2026-08-07 — PLAN-037 checkpoint 6 completed; checkpoint 7 started
+
+### Completed
+
+- Added neutral synchronous/asynchronous validation projection, exact issue
+  visibility, facade-only retry and complete scope read/reveal/hide evidence.
+- Proved externally confirmed baseline reconciliation preserves value identity
+  and emits no operation or React-owned confirmation state.
+- Added the fixed Internal wizard host with deterministic text/IDs,
+  noninteractive progress indicators, all step subtrees retained per epoch,
+  hidden/inert inactive steps and controlled previous/next/complete intentions.
+- Preserved nested/native presentation state while making every hidden-step
+  domain callback inert, reconciling focus and leaving confirmation/rejection
+  exclusively to the application.
+- Review 348 cycles 1–2 corrected six hidden-owner, text-order, safe-output and
+  evidence defects. Cycle 3 repeated sixteen areas and SPEC-021 rows 26–28
+  with zero findings and accepted checkpoint 6.
+- Activated checkpoint 7 only for the independent React reference shell in
+  rows 29–30.
+
+### Verification
+
+- React types/lint/build/package smoke and 8 files/83 tests pass.
+- Recursive workspace types and 97 files/1,317 tests, all package smoke, React
+  dependency build, 14/14 boundary units and 865 imports pass.
+- Documentation, formatting, diff hygiene and frozen lock hash pass; no
+  dependency, version, release, publication or Git state changed.
+
+### Current state
+
+- Checkpoint 7 is active without another dependency, package/consumer work,
+  version, release, publication or Git authorization.
+
+## 2026-08-07 — PLAN-037 checkpoint 5 completed; checkpoint 6 started
+
+### Completed
+
+- Added normalized-only recursive object/item projection, stable collection
+  ownership/actions, discriminated active branches and visible/enabled snapshot
+  consumption without interpreting raw schema or authored conditions.
+- Added fixed Internal section, tabs, accordion and safe logical-grid hosts with
+  retained local state, exact tab keyboard behavior, hidden/inert panels,
+  deterministic identity and semantic compound text/issues.
+- Preserved custom/native state across same-epoch snapshots and item reorder;
+  removed/alternative owners deactivate callbacks and release focus/state while
+  collection removal restores focus by stable controlled order.
+- Review 347 cycles 1–2 corrected seven lifecycle, stable-buffer, text, focus,
+  gate, metadata and accessibility findings. Cycle 3 repeated sixteen areas and
+  SPEC-021 rows 21–25 with zero findings and accepted checkpoint 5.
+- Activated checkpoint 6 only for neutral validation, scope/baseline and
+  controlled-wizard projection in rows 26–28.
+
+### Verification
+
+- React types/lint/build/package smoke and 7 files/79 tests pass.
+- Recursive workspace types and 96 files/1,313 tests, all package smoke, React
+  dependency build, 14/14 boundary units and 855 imports pass.
+- Documentation, formatting, diff hygiene and frozen lock hash pass; no
+  dependency, version, release, publication or Git state changed.
+
+### Current state
+
+- Checkpoint 6 is active without another dependency, reference experience,
+  version, release, publication or Git authorization.
+
+## 2026-08-07 — PLAN-037 checkpoint 4 completed; checkpoint 5 started
+
+### Completed
+
+- Added the exact six closed Internal React native registrations with fixed,
+  enum-array, enum, string, number/integer and boolean rank/priority behavior
+  plus atomic consumer composition and duplicate protection.
+- Implemented independent native HTML projection with controlled presentation
+  buffers, locale-aware numbers, missing/empty/null/zero/negative-zero/false/
+  fixed/incompatible distinctions, focus-before-action and confirmed blur/
+  selection reconciliation.
+- Completed independent field-text order/fallback/caching, deterministic
+  UTF-16 DOM identity and semantic labels, descriptions, hints, tooltips,
+  issues, actions, required, invalid, disabled and hidden states.
+- Review 346 cycle 1 corrected seven text-cache, buffer, focus, selection,
+  ancestor and fixed-semantics findings. Cycle 2 repeated sixteen areas and
+  SPEC-021 rows 19–20 with zero findings and accepted checkpoint 4.
+- Activated checkpoint 5 only for normalized compound nodes, stable collection
+  ownership, discriminated alternatives, fixed presentation hosts and
+  condition consumption in rows 21–25.
+
+### Verification
+
+- React types/lint/build/package smoke and 6 files/74 tests pass.
+- Recursive workspace types and 95 files/1,308 tests, all package smoke, React
+  dependency build, 14/14 boundary units and 840 imports pass.
+- Documentation, formatting, diff hygiene and frozen lock hash pass. The only
+  build exception is the already documented Angular CLI abort inside the
+  restricted sandbox; unchanged Angular compiler/type/test paths pass.
+
+### Current state
+
+- Checkpoint 5 is active without another dependency, reference experience,
+  version, release, publication or Git authorization.
+
+## 2026-08-06 — PLAN-037 checkpoint 3 completed; checkpoint 4 started
+
+### Completed
+
+- Added the exact four-value/twelve-type React root, opaque atomic renderer
+  registry, descriptor-safe hostile parsing and deterministic rank/priority/
+  registration-order resolution.
+- Implemented `SchemaForm` as a committed projection-cache consumer with no raw
+  config boundary, frozen custom-renderer props, owner/epoch gates, deep-safe
+  renderer diagnostics and per-owner error boundaries.
+- Added independent field-text preparation, composition/cross-copy rejection,
+  stale-generation suppression, Strict Mode cache replay and exact boundary
+  reset behavior without adding native renderers.
+- Review 345 cycles 1–3 corrected eleven registry, cache, lifecycle and evidence
+  findings. Cycle 4 repeated sixteen areas and rows 2/14–18 with zero findings
+  and accepted checkpoint 3.
+- Activated checkpoint 4 only for the six native leaves, complete field text,
+  deterministic IDs and primitive semantics required by rows 19–20.
+
+### Verification
+
+- React types/lint/build/package smoke and 4 files/48 tests pass.
+- Recursive workspace types and 93 files/1,282 tests, all package smoke, React
+  dependency build, 14/14 boundary units and 816 imports pass.
+- Documentation, formatting, diff hygiene and the frozen lock hash pass. The
+  redundant aggregate production-build rerun was unavailable only because the
+  Codex external-execution quota rejected process creation; Angular's unchanged
+  build had already passed earlier in the same turn.
+
+### Current state
+
+- Checkpoint 4 is active without another dependency, compound projection,
+  reference experience, version, release, publication or Git authorization.
+
+## 2026-08-06 — PLAN-037 checkpoint 2 completed; checkpoint 3 started
+
+### Completed
+
+- Implemented the exact controlled `useSchemaForm` contract, inert external
+  store, frozen opaque handle and complete 24-method epoch-bound action facade.
+- Added descriptor-safe ordered callback/resolver validation, latest committed
+  ports, cross-copy diagnostics receiver, exact construction identity,
+  value/baseline/locale/visibility reconciliation and seed-only wizard control.
+- Added hostile lifecycle evidence for creation/subscription failures,
+  replacement, stale/unmounted calls, all-method delegation, duplicate
+  notifications, callback isolation, recovery, abandoned renders and React
+  Strict Mode replay.
+- Review 344 cycles 1–2 corrected thirteen implementation, lifecycle, evidence
+  and onboarding findings. Cycle 3 repeated fifteen areas and SPEC-021 rows
+  5–13 with zero findings and accepted checkpoint 2.
+- Activated checkpoint 3 only for the descriptor-safe registry, committed
+  projection cache and renderer isolation required by rows 14–18.
+
+### Verification
+
+- React typecheck/lint/build/package smoke and 2 files/29 tests pass.
+- Full workspace types/builds and 91 files/1,263 tests pass outside the known
+  Angular sandbox restriction; all package smoke suites pass.
+- Generic boundaries pass 14/14 and verify 782 imports. Documentation,
+  formatting, diff hygiene and the frozen checkpoint-1 lock hash pass.
+
+### Current state
+
+- Checkpoint 3 is active without another dependency, native renderer,
+  reference experience, version, release, publication or Git authorization.
+
+## 2026-08-06 — PLAN-037 approved; checkpoint 1 completed; checkpoint 2 started
+
+### Completed
+
+- Ricard approved PLAN-037 revision 0 after review 341 cycle 2 passed all
+  fifteen delivery areas and exact 36-row ownership with zero findings.
+- Activated checkpoint 1 only for local package/app manifests, configuration,
+  command/port allowlists and pre-install dependency evidence.
+- Prepared the exact private React package and reference-shell foundations,
+  four root commands, ports 4213/4214 and required TSX/Playwright tooling.
+- Review 342 cycle 1 corrected three license-packaging, stale-state and
+  unresolved-lock assertion findings. Cycle 2 repeated all ten applicable
+  pre-install areas with zero findings.
+- Audited the exact public registry closure, peers, licenses, engines and
+  lifecycle metadata. The existing lock reuses
+  `@rolldown/pluginutils@1.0.1`; no install hook is admitted and the two Vite
+  plugin peers remain optional/excluded.
+- Ricard authorized the exact script-disabled dependency resolution. The lock
+  adds seven expected records and only the root plus two new importer areas;
+  frozen restore preserves SHA-256
+  `70684a65a296e50f9ac08496a379ec5457361bc427178b6e15b9e81e235bde88`.
+- Review 343 cycles 1–3 corrected seven resolved-graph, prior E2E narrowing and
+  generic React/TSX boundary findings. Cycle 4 repeated fourteen areas with
+  zero findings and completed checkpoint 1.
+- Activated checkpoint 2 only for SPEC-021 rows 5–13: controlled hook/store,
+  action facade, reconciliation and Strict Mode lifecycle.
+
+### Verification
+
+- Foundation assertions, Node syntax, scoped ESLint, Prettier,
+  `pnpm docs:check`, lockfile-zero-diff and diff hygiene pass before dependency
+  execution.
+- Frozen restore, full build/typecheck, full workspace 90 files/1,235 tests,
+  package smoke, 14 boundary units, 759 import boundaries, lint, formatting,
+  documentation and diff hygiene pass after resolution.
+
+### Current state
+
+- Checkpoint 1 is complete and its graph is frozen. Checkpoint 2 is active
+  without another dependency, renderer, version, release, publication or Git
+  authorization.
+
+## 2026-08-04 — PLAN-037 React delivery drafted and reviewed
+
+### Completed
+
+- Drafted PLAN-037 revision 0 with ten ordered checkpoints covering private
+  foundation/dependencies, hook/store, registry, native/compound/wizard
+  projection, independent shell, artifacts/consumers, regression and closure.
+- Assigned every SPEC-021 row 1–36 exactly once. Review 341 cycle 1 corrected
+  five API-ownership, direct/transitive dependency, command/port and execution-
+  authority ambiguities; cycle 2 repeated all fifteen areas with zero findings.
+- Selected the later local tuple from current registry evidence: React/DOM
+  `19.2.8`, types `19.2.17`/`19.2.3` and Vite React plugin `6.0.4`.
+
+### Verification
+
+- Mechanical ownership expansion passes: 36 unique rows across ten
+  checkpoints. Prettier, `pnpm docs:check` across 470 Markdown files/1,303
+  local links and `git diff --check` pass.
+
+### Current state
+
+- PLAN-037 remains Proposed pending Ricard's approval. Approval would authorize
+  checkpoints 1–10 in order, while checkpoint 1 still pauses before the
+  dependency/lockfile mutation for separate execution approval.
+
+## 2026-08-04 — SPEC-021 accepted; PLAN-037 authorized
+
+### Completed
+
+- Ricard accepted SPEC-021 v0.1.0 after review 340 cycle 2 passed all eighteen
+  contract areas and 36 rows with zero findings following seven corrections.
+- Reconciled SPEC, review, index, ROADMAP, deferred D-026/D-044 entries and
+  STATUS with the Accepted M35 observable contract.
+
+### Current state
+
+- Only drafting and completely reviewing PLAN-037 revision 0 is authorized.
+  Dependencies, package creation, implementation, versions, release,
+  publication, commit, push and external actions remain gated.
+
+## 2026-08-04 — SPEC-021 React contract drafted and reviewed
+
+### Completed
+
+- Drafted SPEC-021 v0.1.0 with the exact sixteen-export React package API,
+  controlled external-store lifecycle, epoch-bound facade, deterministic
+  registry/native projection, text/diagnostic/accessibility rules and
+  independent private shell contract.
+- Review 340 cycle 1 corrected seven read-result, identity, render-purity,
+  composition, reconciliation, diagnostics and interaction ambiguities. Cycle
+  2 repeated all eighteen areas and all 36 rows with zero findings.
+
+### Verification
+
+- Exact root inventory, eighteen review areas and 36 conformance rows pass
+  mechanical checks. Prettier, `pnpm docs:check` across 468 Markdown
+  files/1,297 local links and `git diff --check` pass.
+
+### Current state
+
+- SPEC-021 remains Draft pending Ricard's acceptance. Acceptance would
+  authorize drafting and completely reviewing PLAN-037 only; it would not
+  authorize implementation or dependency/package changes.
+
+## 2026-08-04 — ADR-038 accepted; SPEC-021 authorized
+
+### Completed
+
+- Ricard accepted ADR-038 revision 0 after review 339 cycle 5 passed all
+  eighteen architecture areas with zero findings following twelve corrections.
+- Reconciled ADR, review, index, ROADMAP, deferred D-026/D-044 entries and
+  STATUS with the Accepted M35 architecture state.
+
+### Current state
+
+- Only drafting and completely reviewing SPEC-021 revision 0 is authorized.
+  PLAN-037, dependencies, package creation, implementation, versions, release,
+  publication, commit, push and external actions remain gated.
+
+## 2026-08-04 — ADR-038 React architecture reviewed
+
+### Completed
+
+- Drafted ADR-038 revision 0 for `@rabassoft/schema-engine-react` and the
+  independent private `reference-react` shell under the accepted M35 boundary.
+- Selected one initial React/React DOM `>=19.2.0 <20.0.0` line, client-only
+  `useSyncExternalStore` bridge, commit-phase runtime lifecycle, epoch-bound
+  actions, exact four-value/twelve-type Public inventory and React-specific
+  ranked renderer registry.
+- Closed complete native M1–M34 projection, stable node/item identity,
+  target-local containers, retained controlled wizard steps, per-owner renderer
+  error boundaries and catalog-only reference reuse without Public CSS/theming.
+- Review 339 cycles 1–4 corrected twelve package, lifecycle, wizard, action,
+  renderer-isolation, callback, styling and persistent-state ambiguities. Cycle
+  5 repeated all eighteen areas with zero findings.
+
+### Verification
+
+- Reconciled official React 19.2 version, `useSyncExternalStore`, Strict Mode
+  and render-purity guidance with the current neutral runtime and package/
+  reference boundaries.
+- Prettier, `pnpm docs:check` and `git diff --check` pass. No code, dependency,
+  manifest, lockfile, version, release, publication or external state changed.
+
+### Current state
+
+- ADR-038 revision 0 remains Proposed pending Ricard's acceptance. Acceptance
+  would authorize only drafting and completely reviewing SPEC-021.
+
+## 2026-08-04 — M35 React architecture question selected
+
+### Completed
+
+- Ricard accepted review 338 cycle 2 and promoted only its bounded D-026/D-044
+  architecture question for the first client-rendered React adapter and
+  admitted private reference shell.
+- Reserved ADR-038 for a Public + Experimental React package, complete native
+  projection of the neutral M1–M34 surface and independent shell boundaries.
+- Kept SPEC-021, PLAN-037, dependencies, package implementation, versions,
+  release, publication, commit, push and all external actions behind their
+  later gates.
+
+### In progress
+
+- Draft and completely review ADR-038 revision 0, resolving the exact React
+  compatibility line, lifecycle/subscription, Public adapter surface, renderer
+  composition and shell admission before any contract or implementation.
+
+## 2026-08-04 — First React adapter promotion readiness completed
+
+### Completed
+
+- Evaluated the first React adapter against the complete neutral M1–M34
+  surface, D-026's second-adapter trigger, D-044's later-shell admission rules
+  and the ADR-007/009/010 review conditions.
+- Review 338 cycle 1 corrected six ambiguities: a seam-only delivery, partial
+  parity, cross-target implementation reuse, an unspecified compatibility
+  claim, package creation versus publication and an over-broad D-026 boundary.
+- Cycle 2 repeated all sixteen areas with zero findings and recommends one
+  staged, client-only M35 vertical slice: a Public Experimental React adapter,
+  native projection of the complete neutral surface and an independent private
+  React reference shell.
+- SSR, hydration, Server Components, portals, lazy renderers, UI libraries,
+  shared controllers/styles, Vue, broader theming, versions, publication and
+  external actions remain outside the recommendation.
+
+### Verification
+
+- Review 338 reconciles Accepted SPEC-001–020, the applicable adapter/API/
+  compatibility/reference ADRs, Deferred D-025/D-026 and the current package,
+  catalog, shell and verification boundaries.
+- Documentation links, Prettier, `pnpm docs:check` and `git diff --check` pass;
+  no implementation, dependency, manifest, lockfile, version or external state
+  changed.
+
+### Current state
+
+- No implementation task is active. Ricard must decide whether to select the
+  exact review 338 recommendation and reserve ADR-038 for the bounded M35
+  architecture question.
+
+## 2026-08-04 — Reference application usability repair completed
+
+### Completed
+
+- Aligned Angular and Standard primitive presentation: the first label is
+  visibly retained, boolean checkbox/label/clear actions share one row, visible
+  invalid controls and messages share the danger color, and fixed values render
+  as readable label/value rows.
+- Added persistent `aria-expanded` plus visible `+`/`−` state to native
+  accordions in both targets, including recursive presentation, and replaced
+  the redundant Assigned roles tooltip with direct supporting text.
+- Clarified the exact RFC 3339 date-time value, fake service-validation states,
+  baseline-only scope acceptance, existing conditional sources/targets and
+  intentionally dormant object-alternative data. Accepted scope evidence now
+  retains the candidate after acceptance.
+- Kept the proposed generic dependency-guidance/icon mode outside the repair:
+  SPEC-018 excludes the required dependency graph, so it remains a possible
+  future D-018 promotion rather than a silent contract expansion.
+- Review 337 cycle 1 found and corrected two final presentation details; cycle
+  2 repeated the complete review with zero findings.
+
+### Verification
+
+- Scenarios 78/78, Angular package 151/151, Angular app 34/34 and Standard app
+  76/76 unit tests passed.
+- Angular Chromium 20/20 and Standard Chromium 17/17 passed after successful
+  production builds; Angular remains 1.24 MB with only the known Ajv CommonJS
+  warning and Standard retains only the known Vite chunk advisory.
+- Eight reference snippets, 745 reference boundaries, ESLint, Prettier,
+  documentation checks and diff hygiene passed. Manual browser inspection
+  confirmed the corrected visual and evidence behavior in both targets.
+
+### Current state
+
+- No implementation task is active. The exact next action returns to the first
+  React-adapter readiness review; a generic D-018 dependency-guidance mode is an
+  optional separately gated follow-up.
+
+## 2026-08-04 — PLAN-036 and M34 completed
+
+### Completed
+
+- Repeated the complete 24-row M34 matrix across workspace, package roots,
+  candidates, strict/built/frozen/source consumers, independent targets,
+  sequential browser parity, tooling, policy, security, public tree/history,
+  boundaries and documentation.
+- Restored the workspace with the frozen lockfile after confirming the offline
+  cache was incomplete; no manifest, dependency, export map, lockfile or
+  version changed. Repeated one transient latest-pilot esbuild abort through a
+  complete clean lane that passed.
+- Review 336 cycle 2 passes all fifteen final areas and rows 1–24 with zero
+  findings. PLAN-036 revision 0 and M34 are Completed; M1–M34 and G0 are
+  implemented without release, commit, push or registry mutation.
+
+### Current state
+
+- No implementation task is active. The exact next action is a readiness review
+  for the roadmap's first React adapter candidate before any promotion.
+
+## 2026-08-04 — PLAN-036 checkpoint 5 completed; checkpoint 6 started
+
+### Completed
+
+- Froze all eighteen M34 exports and widened declarations across package smoke,
+  built Angular, strict clean lower/latest Angular, frozen native/pilot and
+  isolated source-reconstruction consumers.
+- Added exhaustive/manual wizard declaration use, typed action/intention/
+  snapshot/text consumers, deep-import rejection and concrete migration
+  guidance without changing manifests, dependencies, lockfile or versions.
+- Review 335 cycle 2 passes fourteen areas and SPEC-020 row 23 with zero
+  findings after four package-inventory/documentation corrections. Workspace
+  88/1,233, four frozen consumer Chromium lanes, 745 boundaries, lint,
+  type/build, formatting, docs and diff hygiene pass; Angular remains 1.24 MB
+  under the authorized 1.3/1.5 MB budgets.
+
+### In progress
+
+- Execute checkpoint 6 for SPEC-020 row 24: repeat the frozen complete matrix,
+  reconcile persistent documentation and close PLAN-036/M34 without release or
+  Git mutation.
+
+## 2026-08-04 — PLAN-036 checkpoint 4 completed; checkpoint 5 started
+
+### Completed
+
+- Implemented exact wizard text identities/fallbacks, departing-step focus
+  clearing, once-mounted retained step state and atomic Angular/Standard host
+  failure cleanup without target-owned validation or progress policy.
+- Added one deeply frozen shared three-step scenario with an initially invalid
+  future field, rejected/later-confirmed navigation and deterministic
+  provisional, pending, failed and settled async evidence.
+- Review 334 cycle 3 passes fifteen areas and SPEC-020 rows 18–22 with zero
+  findings. Workspace 88/1,232, sequential Chromium Angular 19/19 + Standard
+  16/16, 745 boundaries, lint, formatting, type/build, docs and diff hygiene
+  pass. Angular is 1.24 MB under the authorized 1.3/1.5 MB budgets.
+
+### In progress
+
+- Execute checkpoint 5 for SPEC-020 row 23: declarations, package smoke,
+  built/clean/source consumers, exhaustive narrowing and deep-import rejection.
+
+## 2026-08-04 — PLAN-036 checkpoint 3 completed; checkpoint 4 started
+
+### Completed
+
+- Added focused invariant evidence proving that every wizard action preserves
+  exact value/baseline content and identity, dirty/touched state, conditional
+  evaluation, collection/item identity and the operation channel/counter.
+- Proved that valid, invalid and settled-async gates consume existing results
+  without invoking or retrying synchronous/asynchronous validators.
+- Review 333 cycle 1 passes ten areas and SPEC-020 row 17 with zero findings.
+  Core 54/876, workspace 87/1,220, lint, formatting, docs and diff hygiene pass;
+  production code is unchanged from checkpoint 2.
+
+### In progress
+
+- Execute checkpoint 4 for SPEC-020 rows 18–22: lifecycle/focus/sharing, text,
+  independent Angular and Standard targets plus one shared three-step scenario
+  and sequential Chromium parity.
+
+## 2026-08-04 — PLAN-036 checkpoint 2 completed; checkpoint 3 started
+
+### Completed
+
+- Implemented exact first-step controlled state, frozen wizard intentions,
+  previous/next/complete scheduling, confirmation/rejection, stale and
+  exhaustion defense, sync/provisional/async gates and completion visibility.
+- Added immutable structurally shared wizard snapshots plus complete marker and
+  progress-transition evidence, including independent internal visibility and
+  atomic confirmation/value behavior.
+- Review 332 cycle 3 passes fourteen areas and SPEC-020 rows 6–16 with zero
+  findings after eight corrections. Ricard explicitly authorized 1.3 MB warning
+  and 1.5 MB hard error budgets; the 1.22 MB Angular build no longer emits a
+  size warning. Core 53/873, workspace 86/1,217, builds, type checks, lint,
+  formatting, docs and diff hygiene pass.
+
+### In progress
+
+- Execute checkpoint 3 for SPEC-020 row 17: prove wizard actions preserve
+  value, baseline, dirty, touched, operations, validator calls, collection
+  identity and conditions.
+
+## 2026-08-04 — PLAN-036 checkpoint 1 completed; checkpoint 2 started
+
+### Completed
+
+- Added the exact eighteen M34 type exports, widened only the Accepted Public
+  surfaces and preserved ordinary presentation assignability.
+- Implemented sole-root wizard grammar, deterministic atomic fallback,
+  identities, deep freezing, exact-once membership, derived scopes and manual
+  scope recomputation before validator effects.
+- Review 331 cycle 3 passes fourteen areas and SPEC-020 rows 1–5 with zero
+  findings after four corrections. The proportional 85-file/1,197-test matrix,
+  lint, type/build checks and diff hygiene pass; the known restricted Angular
+  app build abort is unchanged.
+
+### In progress
+
+- Execute checkpoint 2 for SPEC-020 rows 6–16: controlled state, intentions,
+  gates, immutable snapshots and neutral progress.
+
+## 2026-08-04 — PLAN-036 approved; checkpoint 1 started
+
+### Completed
+
+- Ricard formally Approved PLAN-036 revision 0 after review 330 cycle 3 passed
+  all twelve areas and exact 24-row ownership with zero findings.
+- Approval authorizes checkpoints 1–6 in order. Dependency, version, release,
+  publication, commit, push and external actions remain gated.
+
+### In progress
+
+- Execute checkpoint 1 for SPEC-020 rows 1–5: definitions, compiler, manual
+  validation and exact derived scopes.
+
+## 2026-08-04 — PLAN-036 public-onboarding correction converged
+
+### Completed
+
+- `docs:check` rejected the stale M33-only source-status summary in the public
+  README after SPEC-020 acceptance and PLAN-036 proposal. The README now reports
+  Accepted ADR-037/SPEC-020 and Proposed PLAN-036 without claiming implementation.
+- Review 330 cycle 3 repeated all twelve areas, exact 24-row ownership and
+  documentation verification with zero findings after three total corrections.
+- Formatting, 456 Markdown files, 1,278 local links, stable guides, accepted
+  versions and diff hygiene pass.
+
+### Next
+
+- Ricard must approve or reject PLAN-036 revision 0.
+
+## 2026-08-04 — PLAN-036 Proposed review converged
+
+### Completed
+
+- Prepared PLAN-036 revision 0 with six buildable checkpoints and exact
+  one-time ownership of all 24 SPEC-020 rows.
+- Review 330 cycle 1 corrected row-18 target-integration ownership and migration
+  guidance. Cycle 2 passed all twelve plan areas and the row audit with zero
+  findings.
+- PLAN-036 remains Proposed. No implementation, dependency, version, release,
+  publication, commit, push or external state changed.
+
+### Next
+
+- Ricard must approve or reject PLAN-036 revision 0. Approval would authorize
+  checkpoints 1–6 in order under the autonomous execution agreement.
+
+## 2026-08-04 — SPEC-020 accepted; PLAN-036 authorized
+
+### Completed
+
+- Ricard formally accepted SPEC-020 v0.1.0 after review 329 cycle 2 passed all
+  fifteen areas and 24 rows with zero findings.
+- Acceptance authorizes only PLAN-036 preparation/review. Implementation,
+  dependencies, versions, releases, publication and Git remain inactive.
+
+### Next
+
+- Prepare and completely review PLAN-036 with exact one-time ownership of all
+  24 SPEC rows.
+
+## 2026-08-04 — SPEC-020 Draft review converged
+
+### Completed
+
+- Drafted SPEC-020 v0.1.0 with the exact M34 presentation, scope, controlled
+  intention, validation/progress, lifecycle, target and migration contracts plus
+  24 conformance rows.
+- Review 329 cycle 1 corrected the export count, self-contained snapshot/text
+  contracts and diagnostic closure. Cycle 2 repeated all fifteen areas and all
+  rows with zero findings.
+- SPEC-020 remains Draft. No plan, implementation, dependency, version,
+  release, publication, commit, push or external state changed.
+
+### Next
+
+- Ricard must accept or reject SPEC-020 v0.1.0. Acceptance would authorize only
+  PLAN-036 preparation and complete review.
+
+## 2026-08-04 — ADR-037 accepted; SPEC-020 authorized
+
+### Completed
+
+- Ricard formally accepted ADR-037 revision 0 after review 328 cycle 5 passed
+  all fifteen architecture areas with zero findings.
+- Acceptance authorizes only SPEC-020 preparation and complete review. No plan,
+  implementation, dependency, version, release, publication, commit, push or
+  external state is authorized.
+
+### Next
+
+- Draft and completely review SPEC-020 for the bounded M34 contract.
+
+## 2026-08-04 — ADR-037 review converged after async-gate selection
+
+### Completed
+
+- Ricard selected review 328 R328-F09 option 1. A synchronously valid current
+  step may pass `next` provisionally while future invalid data keeps whole-form
+  async blocked; pending/failed still block and complete requires full validity.
+- Cycle 3 separated technical async failure from data-error progress and kept
+  exhausted complete requests atomic. Cycle 4 added mandatory conformance
+  ownership and accessible provisional/pending/failed validation text.
+- Cycle 5 repeated all fifteen ADR areas with zero findings after thirteen
+  total corrections. ADR-037 remains Proposed and no Public contract, SPEC,
+  plan, implementation, dependency, version, release, publication, commit,
+  push or external state changed.
+
+### Next
+
+- Ricard must accept or reject ADR-037 revision 0. Acceptance would authorize
+  only preparation and complete review of an M34 extension SPEC.
+
+## 2026-08-04 — M34 promoted to architecture; async gate decision required
+
+### Completed
+
+- Ricard accepted review 327 cycle 8. Only the bounded root-only linear M34
+  architecture question is promoted and ADR-037 is reserved; no architecture,
+  SPEC, plan or implementation is accepted.
+- Drafted ADR-037 revision 0 with exact grammar, normalized scopes, controlled
+  selection/intentions, visited/attempted/passed progress, retained lifecycle,
+  targets, accessibility, diagnostics and Public migration boundaries.
+- Review 328 cycle 1 corrected eight issues covering completion-scope reveal,
+  text contexts, control semantics, stale next intentions, atomic host creation,
+  request-ID exhaustion, action results and collision-free target identity.
+- Cycle 2 found R328-F09: strict SPEC-012 scoped async validity can prevent
+  leaving a valid current step while required future data keeps whole-form
+  async blocked. The review remains incomplete pending a material owner choice.
+
+### Next
+
+- Ricard must choose the async `next` gate. The recommended option permits a
+  synchronously valid current step to advance while async is globally blocked
+  by future sync errors; async pending/failed still block and complete still
+  requires full sync+async validity.
+
+## 2026-08-04 — M34 interaction-progress refinement converged
+
+### Completed
+
+- Refined review 327 at Ricard's request so wizard snapshots keep factual
+  validation separate from core-owned ephemeral visited, attempted and passed
+  interaction history. Current selection is orthogonal to the neutral progress
+  projection.
+- Cycle 7 corrected three ambiguities: only unvisited and unattempted steps
+  must mask factual invalidity; a whole-wizard attempt may expose an invalid
+  untouched step without claiming it was visited; and only an enabled,
+  well-formed request reaching the active validation gate records progress.
+- Cycle 8 repeated all sixteen promotion-readiness areas with zero findings.
+  M34 remains unpromoted and ADR-037 remains unreserved; no Public contract,
+  code, dependency, version, release, publication, commit, push or external
+  state changed.
+
+### Next
+
+- Ricard must accept or reject the refined review 327 recommendation.
+  Acceptance would promote only its bounded architecture question and
+  authorize drafting/reviewing ADR-037.
+
+## 2026-08-04 — Bounded M34 recommendation ready for selection
+
+### Completed
+
+- Review 327 evaluated the next D-011/D-012 slice after completed M33 and
+  recommends one root-only, linear, application-controlled declarative wizard
+  with retained step subtrees, existing step scopes, one all-target/global
+  completion scope and neutral previous/next/complete intentions.
+- Cycles 1–5 corrected eight navigation, lifecycle, controlled-confirmation,
+  whole-form completion and scope-projection findings. Cycle 6 repeated all
+  sixteen areas with zero findings.
+- M34 remains unpromoted and ADR-037 remains unreserved. No Public contract,
+  code, dependency, version, release, publication, commit, push or external
+  state changed.
+
+### Next
+
+- Ricard must accept or reject review 327. Acceptance would promote only the
+  bounded architecture question and authorize drafting/reviewing ADR-037.
+
+## 2026-08-04 — PLAN-035 final closure review converged
+
+### Completed
+
+- Review 326 cycle 2 found stale Approved/preparation-only/active wording and
+  a public-tree count that changed when the final review entered the tree.
+  Those documentation-only findings were corrected without changing contract
+  or implementation.
+- Cycle 3 repeated all fifteen final-matrix areas and all 17 SPEC-019 rows with
+  zero findings: frozen install/graph, 84 files/1,188 tests, package/built/
+  clean/source consumers, M23 lower/latest matrices, Chromium 15+18, tooling,
+  policy, security, 995 public files, 126 commits/2,384 history pairs, eight
+  snippets and 721 boundaries pass.
+- PLAN-035 revision 2 and M33 remain complete with no dependency, version,
+  release, publication, commit, push or external-state mutation.
+
+### Next
+
+- Prepare and review a post-M33 functional-capability recommendation focused
+  on a bounded M34 declarative-wizard slice before reserving an ADR or changing
+  Public contracts.
+
+## 2026-08-04 — PLAN-035 and M33 completed
+
+### Completed
+
+- Completed PLAN-035 revision 2 checkpoints 1–6 and all 17 SPEC-019 rows;
+  review 326 cycle 2 repeated fifteen final-matrix areas with zero findings
+  after aligning the Standard/Angular numeric-control browser locators with the
+  actual labelled textbox contract.
+- The frozen matrix passes 84 files/1,188 tests, package/built/clean/source
+  consumers, lower/latest Angular candidates, tooling 41, policy 24, public
+  tree/history/security, eight snippets, 721 boundaries and sequential
+  Chromium 15+18.
+- M1–M33 and G0 are implemented. Package versions and published M23 artifacts
+  remain unchanged; no commit, push, release, publication or registry mutation
+  occurred.
+
+### Next
+
+- Prepare and review a post-M33 functional-capability recommendation focused
+  on a bounded M34 declarative-wizard slice before reserving an ADR or changing
+  Public contracts.
+
+## 2026-08-04 — PLAN-035 checkpoint 5 completed
+
+### Completed
+
+- Froze the five exact M33 declarations and unchanged six-function runtime
+  entry point across package smoke, M23 candidates and isolated source rebuilds.
+- Added authored/manual definition, exhaustive narrowing, selection and exact
+  inactive-target evidence to built Angular and strict clean core/Angular
+  consumers. Frozen native/pilot lower 22.0.6 and latest 22.0.7 matrices plus
+  resolved stable Angular 22.1.0 pass.
+- Corrected two pre-existing M32 clean-consumer narrowings and reconciled the
+  package verifier's post-M23 module/provenance inventory. Review 325 cycle 2
+  passes fourteen areas and row 16 with zero findings: 84 files/1,188 tests,
+  package/source evidence and 721 boundaries pass without graph/version drift.
+
+### Next
+
+- Execute PLAN-035 checkpoint 6's frozen complete matrix, audit all 17 rows and
+  close M33 documentation only after a complete zero-finding final review.
+
+## 2026-08-04 — PLAN-035 checkpoint 4 completed
+
+### Completed
+
+- Added one deeply frozen neutral M33 scenario with controlled selection,
+  common/nested alternatives, dormant data and inactive validation evidence.
+- Angular now resolves normalized active children by canonical key with tracked
+  common-host identity; Standard independently mounts/unmounts branch bindings
+  with local cleanup and stale-event isolation. Neither target reads raw schema
+  or value for selection.
+- Review 324 cycle 2 passed fourteen areas and row 15 with zero findings:
+  scenario 75, Angular 148+32, Standard 72, sequential Chromium 15+18,
+  Standard/Angular builds, snippets and 721 boundaries pass. Existing build
+  advisories remain non-blocking.
+
+### Next
+
+- Execute PLAN-035 checkpoint 5 for declarations, packages, built/clean/source
+  consumers and migration evidence without graph or version drift.
+
+## 2026-08-04 — PLAN-035 checkpoint 3 completed
+
+### Completed
+
+- Made every static union path scope-known while owner scopes use only common
+  plus active runtime descendants; dormant touched paths remain directly
+  resettable without unknown warnings.
+- Assigned inactive and owner/`oneOf` validator issues to the discriminated
+  owner while retaining each normalized issue's original frozen path/content,
+  and preserved normal active/common/discriminator ownership.
+- Proved exact original sync/async validator inputs and the descriptor-safe M29
+  contextual `oneOf` stop. Review 323 cycle 2 passed fourteen areas and rows
+  13–14 with zero findings; focused M33 41/41 and core 51/844 pass without
+  graph/version drift.
+
+### Next
+
+- Execute PLAN-035 checkpoint 4 for the shared M33 scenario and independent
+  Angular/Standard accessibility, lifecycle and Chromium parity.
+
+## 2026-08-04 — PLAN-035 checkpoint 2 completed
+
+### Completed
+
+- Added descriptor-safe manual validation for the three M33 reason families,
+  exact ordered inspection/locators and first-defect suppression in runtime
+  creation and `applyFormOperation()`.
+- Implemented current-value selection, static ownership, active immutable
+  snapshot/field projections, dormant value/baseline/touched restoration,
+  focus clearing, structural sharing and exact inactive/stale action
+  diagnostics without changing `applyOperation()`.
+- Review 322 cycle 2 passed all fourteen areas and SPEC-019 rows 8–12 with zero
+  findings after five corrections. Focused M33 36/36, complete core 51/839,
+  format/docs/lint/typecheck/build/package smoke, six runtime exports, frozen
+  diagnostic paths and diff hygiene pass without graph/version drift.
+
+### Next
+
+- Execute PLAN-035 checkpoint 3 for scopes, validation issue ownership and the
+  M29 default-helper boundary in rows 13–14, then repeat its complete review
+  until zero findings.
+
+## 2026-08-04 — PLAN-035 checkpoint 1 completed
+
+### Completed
+
+- Added the five exact M33 Public type exports and the complete descriptor-safe
+  compiler contract for eligible/excluded locations, wrapper/branch catalogs,
+  discriminator bijection, properties/required, references/cycles, union order,
+  presentation/conditions and owner-relative diagnostics.
+- Preserved ordinary object assignability, detached/frozen static projections,
+  no partial definitions and deliberate runtime rejection pending checkpoint 2.
+- Review 321 cycle 2 passed all fourteen areas and SPEC-019 rows 1–7 with zero
+  findings after five corrections. Focused M33 20/20, complete core 50/823,
+  format/docs/lint/typecheck/build/package smoke, six runtime exports, frozen
+  graph and diff hygiene pass.
+
+### Next
+
+- Execute PLAN-035 checkpoint 2 for manual definitions and controlled runtime
+  rows 8–12, then repeat its complete review until zero findings.
+
+## 2026-08-04 — M33 presentation diagnostic conflict resolved
+
+### Completed
+
+- Ricard accepted preserving the exact SPEC-005/SPEC-009
+  `INVALID_UI_PRESENTATION` warning family and atomic fallback for every
+  malformed/accessor M33 owner forest.
+- Limited the M33 `INCOMPATIBLE_UI_OPTION` dynamic-children warning to a
+  structurally valid owner forest. No diagnostic family, runtime behavior or
+  UI capability was added.
+- Accepted ADR-005 revision 11 and SPEC-019 v0.1.2, and Approved PLAN-035
+  revision 2 after review 320 cycle 2 repeated fourteen areas and the complete
+  17-row mapping with zero findings.
+
+### Next
+
+- Resume PLAN-035 checkpoint 1 and repeat its complete implementation review
+  until zero findings.
+
+## 2026-08-03 — PLAN-035 checkpoint 1 paused at presentation-family conflict
+
+### Completed
+
+- Implemented and verified the accepted owner-relative descendant distinction,
+  including nested local-reference provenance: outer/common diagnostics omit
+  `branchIndex`, while branch diagnostics retain the authored index.
+- Expanded checkpoint-1 evidence for runtime guarding, hostile `oneOf`
+  descriptors, enum-versus-UI ordering, frozen catalogs and raw/reference
+  cycles. Core typecheck passes.
+- The complete 50-file core run passes 821 tests and intentionally fails one
+  new conformance assertion that exposes an Accepted-document conflict:
+  SPEC-019/ADR-005 require `INVALID_UI_SCHEMA_VALUE` for malformed M33 owner
+  presentation, while SPEC-005/SPEC-009 require the exact
+  `INVALID_UI_PRESENTATION` warning family and M33 defines no replacement-error
+  parameters. No behavior was selected silently and checkpoint 1 is incomplete.
+
+### Next
+
+- Select and document one presentation diagnostic family, repeat the complete
+  coordinated review to zero findings, then resume PLAN-035 checkpoint 1.
+
+## 2026-08-03 — M33 owner-relative diagnostic conflict resolved
+
+### Completed
+
+- Ricard accepted that an incompatible outer/common descendant omits
+  `branchIndex`, while a branch descendant retains its mandatory authored
+  index. No sentinel, inferred branch or business value is introduced.
+- Accepted ADR-005 revision 10 and SPEC-019 v0.1.1, and Approved PLAN-035
+  revision 1 after review 319 cycle 1 repeated fourteen areas and the unchanged
+  17-row mapping with zero findings.
+- Resolved the checkpoint-1 normative blocker without changing dependencies,
+  versions, release, publication or Git state.
+
+### Next
+
+- Resume PLAN-035 checkpoint 1, complete rows 1–7 and repeat its full review to
+  zero findings.
+
+## 2026-08-03 — PLAN-035 checkpoint 1 paused at normative conflict
+
+### Completed
+
+- Added the five M33 Public type exports, guarded runtime narrowing and the
+  first descriptor-safe compiler/normalization slice without activating M33
+  runtime behavior.
+- Added focused evidence for locations, hostile `oneOf` exteriors,
+  discriminator conflicts, unmanaged-required compatibility, overlap,
+  references, UI presentation and conditions. Core typecheck, focused 13/13,
+  full core 50 files/816 tests and diff hygiene pass at the pause point.
+- Detected that ADR-005 revision 9 section 18.2 routes an incompatible outer
+  common descendant to a diagnostic whose exact section-18.6 form requires a
+  branch index, although no branch owns that property. No contract was
+  invented and checkpoint 1 is not complete.
+
+### Next
+
+- Decide the owner-relative outer-common diagnostic shape, reconcile the
+  Accepted contract through a reviewed correction and then resume checkpoint 1.
+
+## 2026-08-03 — PLAN-035 M33 delivery approved
+
+### Completed
+
+- Mapped all 17 SPEC-019 rows exactly once across six ordered buildable
+  checkpoints: compiler/Public contract, controlled runtime, validation/scopes,
+  Angular/Standard parity, consumers/declarations and frozen closure.
+- Corrected stale M33 onboarding in both README files. Review 318 cycle 2
+  repeated twelve areas and exact row ownership with zero findings; PLAN-035
+  revision 0 is Approved.
+- Kept dependencies, versions, release, publication and Git separately gated.
+
+### Next
+
+- Execute PLAN-035 checkpoint 1 for SPEC-019 rows 1–7 and repeat its complete
+  review until zero findings.
+
+## 2026-08-03 — SPEC-019 M33 contract accepted
+
+### Completed
+
+- Closed five Public exports, static/active projections, manual definitions,
+  controlled selection/state, inactive operations, issues/scopes, neutral
+  targets, migration and 17 conformance rows.
+- Corrected active leaf identity, inactive diagnostic index presence and issue
+  path retention. Review 317 cycle 2 repeated fifteen areas and all rows with
+  zero findings; SPEC-019 v0.1.0 is Accepted.
+- Kept plan approval, implementation, dependency, release and Git inactive.
+
+### Next
+
+- Prepare and completely review PLAN-035 with exact ownership of all 17 rows.
+
+## 2026-08-03 — M33 dialect policy accepted
+
+### Completed
+
+- Corrected ADR-036 revision 1 to preserve non-blocking outer unmanaged
+  required names and accepted it without expanding M33.
+- Closed ADR-005 revision 9 locations, catalogs, descriptor-safe `oneOf`,
+  seeded discriminator inference, enum/const bijection, conflicts, UI,
+  references, ordering, validator and M29 helper boundaries.
+- Review 316 cycle 2 repeated sixteen areas with zero findings after five
+  corrections; both revisions are Accepted and no plan/code/release is active.
+
+### Next
+
+- Draft and completely review SPEC-019; do not prepare an implementation plan
+  before the contract is Accepted.
+
+## 2026-08-03 — ADR-036 discriminated-object architecture accepted
+
+### Completed
+
+- Closed nested-only schema grammar, enum/const bijection, static union and
+  active snapshot contracts, controlled selection, state, operations, issue
+  mapping, UI, defaults/conditions and neutral target projection.
+- Corrected two M29 default-helper and presentation/condition ambiguities.
+  Review 315 cycle 2 repeated fifteen areas with zero findings; ADR-036
+  revision 0 is Accepted under the authorized rule.
+- Preserved every root/collection/array/general-alternative boundary and kept
+  SPEC, plan, implementation, dependency, release and Git inactive.
+
+### Next
+
+- Prepare and completely review ADR-005 revision 9 for the exact M33 dialect
+  policy; do not draft SPEC-019 yet.
+
+## 2026-08-03 — Bounded D-007/M33 architecture selected
+
+### Completed
+
+- Ricard accepted review 314's nested-object-only recommendation and promoted
+  only that M33 architecture question.
+- Reserved ADR-036 for a required controlled string-enum discriminator and at
+  least two bijective `oneOf` alternatives while retaining root, collections,
+  arrays, recursion and general evaluation as Deferred.
+- Kept ADR-005 revision, SPEC, plan, code, dependency, version, release,
+  publication and Git outside the selection.
+
+### Next
+
+- Draft and completely review ADR-036 revision 0 to zero findings.
+
+## 2026-08-03 — D-007/M33 promotion recommendation reviewed
+
+### Completed
+
+- Review 314 cycle 2 passes fifteen areas with zero findings after correcting
+  the minimum branch count and accessor-state semantics. It recommends only
+  one nested ordinary object property with a required controlled string-enum
+  discriminator and at least two bijective finite `oneOf` branches.
+- Preserved original-schema validator ownership, application-controlled value,
+  no-match behavior and neutral Angular/Standard projection while excluding
+  root, collection/item, array, recursive-alternative and general-evaluator
+  scope.
+- Kept M33 unpromoted and ADR-036 unreserved pending Ricard's selection; no
+  ADR, SPEC, plan, code, dependency, version, release or Git action was started.
+
+### Next
+
+- Ricard accepts, rejects or requests changes to review 314. Acceptance would
+  reserve ADR-036 only for the bounded architecture question.
+
+## 2026-08-03 — PLAN-034 and M32 completed
+
+### Completed
+
+- Repeated the frozen graph and complete format/docs/lint/type/build/unit,
+  package, built/clean/source consumer, policy/security/history/boundary and
+  sequential Chromium matrix from the dirty source checkout.
+- Installed gitleaks 8.30.1 and git-filter-repo 2.47.0 through the explicitly
+  authorized Homebrew action after their fixture failed closed, then restarted
+  the complete review and verified their isolated fixtures.
+- Review 313 cycle 2 passes all fifteen areas, all 22 SPEC-018 rows, workspace
+  82/1,141, release tooling 41, policy 24, 714 boundaries, clean lower/latest
+  native/pilot and Standard 14 + Angular 17 Chromium with zero findings.
+- Completed PLAN-034 revision 0 and M32 without manifest, dependency, lockfile,
+  package/version, release, publication, commit or push drift.
+
+### Next
+
+- Prepare and review the bounded D-007/M33 discriminated-object-alternatives
+  promotion readiness before any ADR, SPEC, plan or implementation.
+
+## 2026-08-03 — PLAN-034 checkpoint 5 completed
+
+### Completed
+
+- Froze the exact four new core declarations, two widened properties and
+  unchanged six-function runtime inventory without entry-point or graph drift.
+- Extended core/Angular package smoke, the built Angular consumer, isolated
+  source reconstruction and clean lower/latest native/pilot consumers with
+  exhaustive predicate/group narrowing, compilation and runtime truth.
+- Updated current-source migration guidance while keeping the coordinated
+  future MINOR and published `0.4.1`/`0.2.1` artifacts separate.
+- Review 312 cycle 3 passes all twelve areas and SPEC-018 row 21 with zero
+  findings after three corrections; workspace 82/1,141, packages, source,
+  lower/latest Chromium, 714 boundaries and public policy pass.
+
+### Next
+
+- Execute PLAN-034 checkpoint 6: repeat the frozen final matrix, audit all 22
+  rows and close PLAN-034/M32 without release or Git action.
+
+## 2026-08-03 — PLAN-034 checkpoint 4 completed
+
+### Completed
+
+- Evolved the shared conditional scenario to deeply frozen flat all/any groups
+  with direct/nested targets, strict primitive/null and hidden sources while
+  preserving confirmed transitions, focus/actions and domain evidence.
+- Proved independent Standard and Angular projection without shared renderer
+  logic. Scenario 2/72, Standard 7/70, Angular 4/31, Chromium Standard 14 and
+  Angular 17, snippets and 714 boundaries pass.
+- Review 311 cycle 2 passes all twelve areas and rows 19–20 with zero findings
+  after correcting strict deep-freeze evidence typing.
+
+### Next
+
+- Execute PLAN-034 checkpoint 5 for declarations, packages and clean/source
+  consumers without dependency, manifest, lockfile or version drift.
+
+## 2026-08-03 — PLAN-034 checkpoint 3 completed
+
+### Completed
+
+- Added independent Angular custom/native evidence for direct all visibility
+  and nested any enabled transitions using false, zero, empty, null and a
+  hidden controlled source.
+- Proved mounted/no-reselection behavior, focus reconciliation, hidden and
+  disabled stale-output rejection, native accessibility, locale, replacement
+  and lifecycle while Angular consumes snapshot booleans only.
+- Review 310 cycle 1 passes all ten areas and SPEC-018 row 18 with zero
+  findings; Angular 18/148, workspace ESLint and 714 import boundaries pass.
+- Preserved Standard/shared scenario, target logic, dependencies, manifests,
+  lockfile, versions, release and Git state outside this checkpoint.
+
+### Next
+
+- Execute PLAN-034 checkpoint 4 for the shared authored scenario, independent
+  Standard projection and sequential Chromium parity.
+
+## 2026-08-03 — PLAN-034 checkpoint 2 completed
+
+### Completed
+
+- Implemented exact manual predicate/group classification, two-phase shape and
+  semantic validation, direct/wrapper diagnostics and complete downstream
+  non-invocation for malformed definitions.
+- Implemented detached complete ordered all/any runtime evaluation with M30
+  presence/Object.is truth, current-reference scheduling, sharing, focus,
+  stale-action and domain invariants; collection/template/M31 exclusions stay
+  unchanged.
+- Corrected runtime retention of non-enumerable descriptors. Review 309 cycle 2
+  passes all twelve areas and SPEC-018 rows 10–17 with zero findings; workspace
+  ESLint, core 49/803, runtime fixture equality and complete workspace
+  build/typecheck pass.
+- Preserved targets, dependencies, manifests, lockfile, package versions,
+  published artifacts, release and Git state outside this checkpoint.
+
+### Next
+
+- Execute PLAN-034 checkpoint 3 for independent Angular projection evidence
+  that consumes only existing snapshot booleans.
+
+## 2026-08-03 — PLAN-034 checkpoint 1 completed
+
+### Completed
+
+- Added the exact four Public predicate/group union types and widened only the
+  two existing raw/normalized condition properties while retaining template
+  omission and the six-function runtime export inventory.
+- Implemented descriptor-safe flat non-empty all/any raw grammar, exact
+  diagnostics/order/semantic linking and detached deeply frozen normalization,
+  including legal duplicate preservation and M31/collection/template
+  exclusions.
+- Corrected one independent empty/extra-key diagnostic defect and three test/
+  lint evidence defects. Review 308 cycle 2 passes all twelve areas and
+  SPEC-018 rows 1–9 with zero findings; core 47/784 and the full workspace
+  build/typecheck pass.
+- Preserved single-predicate M30 behavior and left manual compound definitions,
+  compound runtime evaluation, targets, packages, dependency/version/release
+  and Git work outside this checkpoint.
+
+### Next
+
+- Execute PLAN-034 checkpoint 2 for SPEC-018 rows 10–17: manual definitions,
+  complete ordered all/any runtime evaluation and unchanged controlled-state
+  invariants.
+
+## 2026-08-03 — PLAN-034 compound-condition delivery approved
+
+### Completed
+
+- Mapped all 22 SPEC-018 rows exactly once to six ordered buildable
+  checkpoints covering core compiler/runtime, independent Angular/Standard
+  evidence, packages/consumers and frozen closure.
+- Corrected incomplete first-owning evidence for M30 predicate compatibility
+  and repository formatting. Review 307 cycle 3 repeated all twelve plan areas
+  and the exact ownership audit with zero findings; PLAN-034 revision 0 is
+  Approved.
+- Preserved the dependency/version/release/Git gates and left M33, M34, React
+  and every wider D-018 capability inactive.
+
+### Next
+
+- Execute PLAN-034 checkpoint 1 for SPEC-018 rows 1–9, then complete its review
+  and verification to zero findings before advancing autonomously.
+
+## 2026-08-03 — SPEC-018 compound-condition contract accepted
+
+### Completed
+
+- Closed four exact Public types, predicate/group grammar, compiler/manual
+  diagnostics, immutable normalization, complete ordered runtime evaluation,
+  M30 invariants, independent target evidence and package migration for M32.
+- Corrected seven authority, reason-mapping, accessor, narrowing and manual-
+  diagnostic defects. Review 306 cycle 2 repeated fifteen areas and all 22
+  conformance rows with zero findings; SPEC-018 v0.1.0 is Accepted.
+- Preserved M31 and every future M33/M34/React boundary without starting code,
+  dependency, version or release work.
+
+### Next
+
+- Draft and completely review PLAN-034 with exact ownership of all 22 rows.
+
+## 2026-08-03 — ADR-035 compound-condition architecture accepted
+
+### Completed
+
+- Closed the exact predicate-or-flat-group raw/normalized unions, enumerable
+  descriptor grammar, diagnostics, manual validation, complete ordered runtime
+  evaluation, target neutrality and Public Experimental migration for M32.
+- Corrected six promotion-migration, descriptor, conditions-array and runtime
+  presence ambiguities. Review 305 cycle 2 repeated all twelve areas with zero
+  findings; ADR-035 revision 0 is Accepted under the approved rule.
+- Preserved M30 single-predicate object assignability/behavior and left M33,
+  M34, React, implementation, dependencies, versions and releases inactive.
+
+### Next
+
+- Draft and completely review SPEC-018 for the bounded observable M32 contract.
+
+## 2026-08-03 — D-018/M32 compound conditions selected
+
+### Completed
+
+- Ricard selects continued neutral functionality before React in the order M32
+  compound conditions, M33 discriminated object alternatives, M34 declarative
+  wizard and then the first React adapter.
+- Review 304 cycle 2 passes fourteen areas with zero findings and promotes only
+  flat non-empty `all`/`any` composition of existing M30 equality predicates
+  for ordinary primitive `visible`/`enabled` state.
+- Reserved ADR-035 for the exact M32 architecture. M33, M34, React, every wider
+  D-018 capability, implementation, dependencies, versioning and release remain
+  inactive.
+
+### Next
+
+- Draft and completely review ADR-035 to zero findings without starting a
+  SPEC, plan or implementation.
+
+## 2026-08-03 — PLAN-033 and M31 completed
+
+### Completed
+
+- Repeated the complete frozen checkpoint-7 matrix and mapped every SPEC-017
+  row 1–26 to its first complete evidence and final regression coverage.
+- Corrected one verification-execution defect by serializing the independent
+  Standard and Angular Chromium suites; review 303 cycle 2 then passed all
+  fifteen areas with zero findings.
+- Completed PLAN-033 revision 0 and M31 with workspace 78/1,103, package,
+  built/clean/source consumer, release-tooling, policy, security, 701-boundary
+  and Chromium 17+14 evidence. Dependencies, manifests, lockfile, versions and
+  published M23 artifacts remain unchanged; no Git or external action occurred.
+
+### Next
+
+- Evaluate the deferred-capability register and select the next bounded
+  post-M31 functional capability for promotion review.
+
+## 2026-08-03 — PLAN-033 checkpoint 6 package evidence completed
+
+### Completed
+
+- Froze exact core/Angular M31 root declarations, runtime export inventories,
+  package smoke and native-provider resolution without a new entry point.
+- Extended the built consumer, clean core consumer, clean Angular 22.0.6 and
+  22.1.0 consumers, and isolated source reconstruction with M31 type, text,
+  compile, operation and renderer evidence.
+- Corrected two union-narrowing and exact-export evidence findings. Review 302
+  cycle 2 repeated all ten areas with zero findings; workspace 78/1,103,
+  package/built/clean/source consumers, 701 boundaries and docs pass with an
+  empty manifest/package/lockfile diff.
+
+### Next
+
+- Execute PLAN-033 checkpoint 7: repeat the frozen complete matrix, audit all
+  26 SPEC-017 rows and close M31 only after a zero-finding final review.
+
+## 2026-08-03 — PLAN-033 checkpoint 5 reference evidence completed
+
+### Completed
+
+- Added one deeply frozen shared M31 scenario with direct optional and nested
+  required fields, ordered transitions, hostile controlled states and ordinary
+  conditional compatibility.
+- Added independent Standard multiselection behavior and equivalent Angular /
+  Standard unit, Chromium, operation, baseline, locale and accessibility
+  evidence without sharing renderer logic.
+- Corrected four selector, status, fixture-ownership and formatting findings.
+  Review 301 cycle 4 repeated all twelve areas with zero findings; Angular
+  17/146, scenarios 2/72, Angular reference 4/31, Standard 7/70 and Chromium
+  17+14 pass.
+
+### Next
+
+- Execute PLAN-033 checkpoint 6 for exact declarations, package smoke, built
+  and clean consumers, isolated source reconstruction and migration evidence.
+
+## 2026-08-03 — PLAN-033 checkpoint 4 Angular projection completed
+
+### Completed
+
+- Added exact missing/empty text members and total Angular projection with
+  isolated fallback diagnostics.
+- Added the exported native rank-30 M31 multiselection renderer with private
+  Signal Form token buffering, lossless representability, deterministic
+  ordering, immediate controlled reconciliation and accessible status/clear.
+- Corrected four Signal Forms, DOM reconciliation, outlet-evidence and
+  conditional-regression findings. Review 300 cycle 2 repeated all twelve
+  areas with zero findings; Angular 17 files/146 tests, scenarios 2/68 and
+  Angular reference 4/30 pass.
+
+### Next
+
+- Execute PLAN-033 checkpoint 5 for the shared authored scenario and
+  independent Standard/Angular reference evidence.
+
+## 2026-08-03 — PLAN-033 checkpoint 3 controlled runtime completed
+
+### Completed
+
+- Closed M31 missing/empty/remove behavior, ordered dense-string dirty with
+  safe identity fallback and immutable current/baseline reconciliation.
+- Routed sync/async array/index/deep/out-of-range issues to one field and
+  preserved ordinary field focus, touched, runtime scopes, baseline scopes and
+  unconditional visible/enabled state.
+- Corrected one numeric issue-routing finding. Review 299 cycle 2 repeated all
+  twelve areas with zero findings; core 46 files/767 tests, workspace
+  typechecks, lint, docs, format and diff hygiene pass.
+
+### Next
+
+- Execute PLAN-033 checkpoint 4 for exact texts and Angular native projection.
+
+## 2026-08-03 — PLAN-033 checkpoint 2 runtime operations completed
+
+### Completed
+
+- Added exact descriptor-safe M31 manual-definition validation, managed
+  current/baseline array-index safety and controlled presence for safely
+  inspectable incompatible data.
+- Added dense-string form-aware compatibility, detached frozen runtime
+  intentions, direct helper ownership, exact first-index diagnostics, ordered
+  runtime/form-aware no-op and reference-exact stale expectations.
+- Corrected two descriptor-safety findings. Review 298 cycle 2 repeated all
+  twelve areas with zero findings; core 45 files/749 tests, workspace
+  typechecks, lint, docs, format and diff hygiene pass.
+
+### Next
+
+- Execute PLAN-033 checkpoint 3 for controlled state, ordered dirty,
+  validation/issues, interaction/scopes and unchanged condition behavior.
+
+## 2026-08-03 — PLAN-033 checkpoint 1 compiler contract completed
+
+### Completed
+
+- Added the exact Public M31 leaf definition/root export and complete detached
+  object-collection/string-enum compiler family without changing templates or
+  M10 identity/operations.
+- Closed direct/nested/reference/composition locations, root/template/type
+  exclusions, required `uniqueItems: true`, item enum, outer/item catalogs,
+  labels, conditions, hostile descriptors, cycles/sharing and immutable
+  normalization for SPEC-017 rows 1–9.
+- Corrected four union, branch-stopping and evidence findings. Review 297 cycle
+  2 repeated all twelve areas with zero findings; core 44 files/731 tests and
+  all workspace typechecks pass.
+
+### Next
+
+- Execute PLAN-033 checkpoint 2 for manual definitions, managed array-index
+  safety and atomic operations under SPEC-017 rows 10–15.
+
+## 2026-08-03 — PLAN-033 revision 0 approved
+
+### Completed
+
+- Distributed all 26 SPEC-017 rows exactly once across seven ordered
+  checkpoints covering compiler, manual/runtime, controlled state, Angular,
+  Standard/reference, packages and final closure.
+- Corrected one intermediate-buildability finding by authorizing only
+  mechanical exhaustive-union adaptations in checkpoint 1.
+- Review 296 cycle 2 repeated all seven areas and exact row ownership with zero
+  findings. PLAN-033 is Approved for autonomous checkpoints 1–7 in order.
+
+### Next
+
+- Implement checkpoint 1 rows 1–9 and repeat its complete review to zero
+  findings.
+
+## 2026-08-03 — SPEC-017 v0.1.0 accepted for M31
+
+### Completed
+
+- Closed the exact Public definition/text/Angular contracts, compiler/runtime
+  diagnostics, controlled presence/operations/order/dirty, validation/issues,
+  target behavior, package migration and 26-row conformance matrix.
+- Corrected six findings covering declaration-ready text types, schema-neutral
+  no-op, resolver behavior, operation detail, Angular symbol wording and the
+  specification index.
+- Review 295 cycle 2 repeated all nine areas and 26 rows with zero findings.
+  SPEC-017 v0.1.0 is Accepted and authorizes only PLAN-033
+  preparation/review.
+
+### Next
+
+- Draft and completely review PLAN-033 before implementation.
+
+## 2026-08-03 — ADR-005 revision 8 accepted for M31
+
+### Completed
+
+- Added the exact M10/M31 family classifier, closed outer/item catalogs,
+  required `uniqueItems: true`, required string enum, UI Schema separation,
+  traversal order and branch stopping.
+- Corrected five policy findings covering the M10 diagnostic envelope,
+  `format`, required enum, `const` classification and ADR-033 condition
+  diagnostics.
+- Review 294 cycle 2 repeated all ten areas with zero findings. ADR-005
+  revision 8 is Accepted and authorizes only SPEC-017 preparation/review.
+
+### Next
+
+- Draft and completely review SPEC-017 before a plan, contracts or
+  implementation.
+
+## 2026-08-03 — ADR-034 accepted for bounded D-006/M31
+
+### Completed
+
+- Drafted the atomic ordered string-enum array architecture, reusing choices
+  and existing set/remove operations without M10 item identity.
+- Corrected five findings covering managed accessors, operation ownership,
+  manual choices, unrepresentable focus and inherited field capabilities.
+- Review 293 cycle 3 repeated all twelve areas with zero findings. ADR-034
+  revision 0 is Accepted under the approved no-scope-expansion rule and
+  authorizes only ADR-005 revision 8.
+
+### Next
+
+- Draft and completely review ADR-005 revision 8 before SPEC-017, contracts or
+  implementation.
+
+## 2026-08-03 — D-006/M31 atomic string-enum array selected
+
+### Completed
+
+- Selected one bounded D-006 slice: an ordered homogeneous array of unique
+  closed-enum strings controlled atomically as a field, not as an M10 stable
+  collection.
+- Corrected ordering, empty-versus-missing and the omitted ADR-005 revision 8
+  policy gate, then repeated all fourteen promotion areas. Review 292 cycle 3
+  passes with zero findings.
+- Reserved ADR-034 for the architecture question. No SPEC, plan, Public
+  contract, code, dependency, version, release, publication or Git action was
+  activated.
+
+### Next
+
+- Draft and completely review ADR-034, then ADR-005 revision 8 if the
+  architecture is accepted, before preparing SPEC-017 or changing contracts or
+  implementation.
+
+## 2026-08-03 — PLAN-032 and M30 completed
+
+### Completed
+
+- Repeated the frozen graph, format/docs/lint/types/build, 74 files/1,035 unit
+  tests, package/clean/source consumers, release and repository policies,
+  security, eight snippets, 671 boundaries and Chromium 16+13.
+- Reviewed all 24 SPEC-016 rows against checkpoint reviews 285–290; final
+  review 291 cycle 1 passes the complete matrix with zero findings.
+- Reconciled PLAN-032, STATUS, ROADMAP, ADR/SPEC indexes, onboarding, D-018 and
+  the append-only log. M1–M30/G0 are implemented; published M23 versions remain
+  unchanged.
+
+### Next
+
+- Evaluate and select the next functional capability, then complete its
+  promotion/ADR/SPEC gates before another implementation plan.
+
+## 2026-08-03 — PLAN-032 checkpoint 6 package boundary completed
+
+### Completed
+
+- Froze the two new condition types, widened definition/snapshot declarations,
+  exact core root values and transitive Angular renderer snapshot contract.
+- Extended built-package smoke, clean core/Angular consumers and isolated
+  source reconstruction with conditional compilation, flags and exact inactive
+  action evidence while preserving every manifest, dependency and version.
+- Documented current-source authoring, target responsibility, Experimental
+  migration and the separately gated coordinated MINOR/release boundary.
+- Review 290 cycle 2 repeated all ten areas and SPEC-016 row 24 with zero
+  findings after four corrections.
+
+### Next
+
+- Run PLAN-032 checkpoint 7's frozen full matrix and all-24-row final review;
+  complete M30 only after a zero-finding repeated pass.
+
+## 2026-08-03 — PLAN-032 checkpoint 5 shared references completed
+
+### Completed
+
+- Added the exact deeply frozen `conditional-field-state` scenario with
+  strict null/false/zero/empty-string matches, a hidden source that keeps
+  driving from controlled data, invalid hidden state and accepted/inactive
+  operation evidence.
+- Implemented Standard mounted hidden hosts, native disabling, confirmed-buffer
+  reconciliation and inactive event-route blocking independently of Angular.
+- Integrated the same scenario into both reference shells and added equivalent
+  accessible Chromium evidence for identity, focus, validation, dirty/scope,
+  history and restoration behavior.
+- Review 289 cycle 2 repeated all fourteen areas and SPEC-016 rows 22–23 with
+  zero findings; all unit suites and Angular 16/16 plus Standard 13/13 Chromium
+  pass.
+
+### Next
+
+- Implement PLAN-032 checkpoint 6 declarations, package smoke, clean consumers,
+  isolated source reconstruction and documentation for SPEC-016 row 24.
+
+## 2026-08-03 — PLAN-032 checkpoint 4 Angular projection completed
+
+### Completed
+
+- Added the stable Internal Angular leaf host that keeps renderers mounted
+  while hidden and removes the whole field from display, focus order and the
+  accessibility tree.
+- Disabled every native editable control and clear/set-null action from the
+  controlled snapshot, guarded inactive native DOM events and retained core as
+  the final stale-output defense for custom renderers.
+- Preserved renderer/host/buffer identity, confirmed-value/text/locale/issue
+  reconciliation and exact-once teardown across hidden transitions.
+- Review 288 cycle 2 repeated all twelve areas and SPEC-016 row 21 with zero
+  findings after four corrections; core 43/718, Angular 16/134, reference
+  2/64 + 4/30, consumer 1/2 and Chromium 15/15 pass.
+
+### Next
+
+- Implement PLAN-032 checkpoint 5's exact shared conditional scenario and
+  independent Standard mounted/disabled projection for SPEC-016 rows 22–23.
+
+## 2026-08-03 — PLAN-032 checkpoint 3 controlled runtime completed
+
+### Completed
+
+- Added required ordinary-field `visible`/`enabled` snapshots, detached linear
+  evaluation after initial/new controlled values, exact presence plus
+  `Object.is` matching and true fixed/item defaults.
+- Preserved structural sharing and atomically reconciled focus without touched;
+  gated direct set/remove/focus/blur after compatibility/ancestor checks and
+  before no-effect with the exact frozen hidden-then-disabled diagnostic.
+- Corrected the stale nested runtime-fixture generator and expanded evidence
+  for the complete non-value schedule, mutable manual inputs, active/inactive
+  actions and unchanged domain/validation/scope/operation behavior.
+- Review 287 cycle 2 repeated all twelve areas and SPEC-016 rows 15–20 with zero
+  findings; core 43 files/718 tests, Angular 15 files/131 tests, affected
+  typechecks, docs, format and diff hygiene pass.
+
+### Next
+
+- Implement PLAN-032 checkpoint 4 mounted and accessible Angular projection
+  for SPEC-016 row 21.
+
+## 2026-08-03 — PLAN-032 checkpoint 2 manual validation completed
+
+### Completed
+
+- Extended the shared manual-definition validator with complete detached shape
+  capture followed by exact fixed-target/source/literal linking only after all
+  base and shape checks pass.
+- Added the five closed condition reasons, ordinary/template locators and exact
+  direct/runtime wrapper mappings without invoking condition accessors.
+- Review 286 cycle 1 found and corrected inherited prototype capture, linked-
+  literal wrapper namespacing and evidence gaps; cycle 2 repeated all twelve
+  areas and SPEC-016 row 14 with zero findings.
+- Core lint/typecheck/build, 17 focused tests, 104 focused contract regressions,
+  42 files/698 complete tests, docs, format and diff hygiene pass.
+
+### Next
+
+- Implement PLAN-032 checkpoint 3 controlled runtime flags, focus
+  reconciliation and inactive direct-action safety for rows 15–20.
+
+## 2026-08-03 — PLAN-032 checkpoint 1 compiler contract completed
+
+### Completed
+
+- Added the exact Public raw/normalized condition declarations, core-root type
+  exports, optional ordinary-field members and explicit template omission for
+  SPEC-016 rows 1–13.
+- Implemented descriptor-safe condition capture, complete post-schema shape/
+  target/source/literal inspection, atomic normalization and exact provenance
+  across direct, nested, referenced, composed and unsupported locations.
+- Review 285 cycle 1 found and corrected template-warning provenance, recursive
+  deep-presentation scanning, schema-blocked raw-shape loss and focused-evidence
+  gaps; cycle 2 repeated all thirteen areas with zero findings.
+- Core lint/typecheck/build, 2 files/97 focused tests, 41 files/681 complete
+  tests, documentation, formatting and diff hygiene pass.
+
+### Next
+
+- Implement PLAN-032 checkpoint 2 manual-definition validation for SPEC-016
+  row 14 and repeat its complete review to zero findings.
+
+## 2026-08-03 — SPEC-016/PLAN-032 revisions accepted and autonomous delivery resumed
+
+### Completed
+
+- Resolved C-002 by making `condition-member-invalid.actualType` optional and
+  omitting it for sparse/non-enumerable path indices in Accepted SPEC-016
+  v0.1.1.
+- Review 283 cycle 1 repeated all seventeen contract areas and 24 conformance
+  rows with zero findings.
+- PLAN-032 revision 1 records the bounded autonomous checkpoint agreement;
+  review 284 cycle 1 passed all twelve areas and exact row ownership with zero
+  findings.
+
+### Next
+
+- Resume PLAN-032 checkpoint 1, apply the exact C-002 diagnostic shape and
+  complete its compiler evidence and repeated review before checkpoint 2.
+
+## 2026-08-03 — PLAN-032 conditional-field-state delivery approved
+
+### Completed
+
+- Drafted PLAN-032 revision 0 with seven ordered checkpoints for compiler,
+  manual definitions, runtime, Angular, Standard/shared evidence, packages and
+  final closure.
+- Review 282 cycle 1 passed all eleven plan areas and proved exact unique
+  ownership of all 24 SPEC-016 rows with zero findings.
+- PLAN-032 revision 0 is Approved under the no-scope-expansion rule; only
+  checkpoints 1–7 in order are authorized, not dependency/version/release,
+  commit, push or external action.
+
+### Next
+
+- Implement checkpoint 1 Public authoring/definition contracts and complete
+  compiler behavior for SPEC-016 rows 1–13.
+
+## 2026-08-03 — SPEC-016 conditional-field-state contract accepted
+
+### Completed
+
+- Drafted the declaration-ready SPEC-016 v0.1.0 contract for two ordinary
+  primitive equality predicates, exact compiler/manual diagnostics, controlled
+  evaluation, required snapshot flags, action safety and mounted target
+  projection.
+- Review 281 cycles 1–2 found and corrected seven baseline, diagnostic,
+  schema-blocking, manual-path, controlled-buffer and scenario-evidence
+  defects.
+- Review 281 cycle 3 repeated all seventeen contract areas and 24 conformance
+  rows with zero findings; SPEC-016 v0.1.0 is Accepted under the approved
+  no-scope-expansion rule.
+- No code, dependency, package/version, release, commit, push or external state
+  changed during the contract gate.
+
+### Next
+
+- Draft and completely review PLAN-032 revision 0; do not implement before the
+  plan is Approved.
+
+## 2026-08-03 — ADR-033 conditional-field-state architecture accepted
+
+### Completed
+
+- Drafted ADR-033 revision 0 for exact equality predicates, immutable
+  normalized conditions, controlled linear evaluation, required snapshot
+  booleans, hidden/disabled action gating and mounted target projection.
+- Review 280 cycle 1 found and corrected schema-blocked diagnostic cascading,
+  premature manual-definition linking and meaningless `enabledWhen` on fixed
+  presentation fields.
+- Review 280 cycle 2 repeated all twelve architecture areas with zero findings;
+  ADR-033 revision 0 is Accepted under the approved no-scope-expansion rule.
+- Collection templates/items retain no condition authoring/evaluation; item
+  snapshots expose only constant true defaults. No code, package/version,
+  release, commit or push changed.
+
+### Next
+
+- Draft and completely review SPEC-016 v0.1.0; do not prepare PLAN-032 or
+  implementation before contract acceptance.
+
+## 2026-08-03 — D-018/M30 conditional-field-state design selected
+
+### Completed
+
+- Ricard selected the recommended bounded D-018 functional direction after
+  completed M29.
+- Review 279 cycle 1 found one shared-snapshot migration ambiguity; cycle 2
+  passed twelve areas with zero findings after fixing item snapshots at
+  unconditional visible/enabled defaults and promoted only architecture design
+  for ordinary primitive-field equality predicates over controlled value.
+- The review proves the slice needs neither an arbitrary expression language
+  nor a dependency graph and preserves value/baseline, validation, scopes,
+  static layout, collection-template and release boundaries.
+- M30 now reserves ADR-033 for architecture only; no observable contract,
+  implementation, package/version, release, commit or push is active.
+
+### Next
+
+- Draft and completely review ADR-033 revision 0; do not prepare SPEC-016 until
+  that architecture is accepted.
+
+## 2026-08-03 — PLAN-031 and M29 completed
+
+### Completed
+
+- Completed all six PLAN-031 checkpoints and all 21 SPEC-015 rows: Public core
+  helper, nested reconstruction, references/composition/array barriers,
+  package consumers and independent Angular/Standard reference behavior.
+- Final review 278 cycle 1 corrected one formatting finding and reconciled
+  stale current-state/onboarding surfaces; cycle 2 repeated the complete frozen
+  matrix with zero findings.
+- Frozen install, format/lint/types/builds, 70 files/949 unit tests, package/
+  clean/source consumers, 41 release-tooling + 24 policy tests, 904-file public
+  scan, security, 8 snippets, 654 boundaries, Chromium 14+12, docs and diff
+  hygiene pass.
+- Package versions and published M23 artifacts remain unchanged. No release,
+  publication, commit, push or other external mutation occurred.
+
+### Next
+
+- Evaluate the remaining Deferred register and let Ricard select the next
+  bounded functional capability before preparing architecture.
+
+## 2026-08-03 — PLAN-031 checkpoint 5 completed
+
+### Completed
+
+- Added one frozen shared explicit-defaults scenario covering preserved
+  presence, nested/reference/composition materialization, array barriers and
+  validator-owned assertion failure.
+- Added independent application-owned candidate state and accessible derive/
+  cancel/accept/evidence controls to Angular and Standard.
+- Proved derivation/cancellation isolation, explicit acceptance, validation
+  after acceptance, repeated no-effect and zero emitted operations.
+- Review 277 cycle 1 corrected the closed feature/transition/scenario inventory;
+  cycle 2 passed twelve areas and SPEC-015 row 21 with zero findings.
+- Scenario 64, Angular 30 and Standard 66 unit tests, both builds, 8 snippets,
+  654 boundaries, Chromium 14+12, docs and diff hygiene pass.
+
+### Next
+
+- Execute PLAN-031 checkpoint 6 only: frozen final matrix, all 21 rows and M29
+  closure review to zero findings.
+
+## 2026-08-03 — PLAN-031 checkpoint 4 completed
+
+### Completed
+
+- Added exact package-root smoke for changed, no-effect and invalid-default
+  helper outcomes plus the frozen runtime export inventory.
+- Added strict clean TypeScript consumer and isolated source-rebuild behavior
+  for the helper; lower/upper Angular 22 package consumers remain compatible.
+- Documented opt-in derivation and application-owned acceptance in the core
+  package README.
+- Review 276 cycle 1 passed ten areas and SPEC-015 row 20 with zero findings.
+- Core 40 files/641 tests, package/clean/source consumers, declarations, docs
+  and diff hygiene pass without manifest/lock/dependency/version drift.
+
+### Next
+
+- Execute PLAN-031 checkpoint 5 only: shared scenario and independent Angular/
+  Standard reference evidence, then repeat its review to zero findings.
+
+## 2026-08-03 — PLAN-031 checkpoint 3 completed
+
+### Completed
+
+- Added one Internal helper traversal over the Accepted compiler resolver and
+  composition reducer without adding a Public cursor or changing compiler
+  behavior.
+- Added local references/chains/repeated-use, root/nested disjoint `allOf`,
+  exact provenance, array/item barriers and schema-before-data atomicity.
+- Added seven focused schema-graph tests; the complete default-candidate slice
+  now has 29 focused tests.
+- Review 275 cycle 1 corrected root-container-default classification and
+  default-diagnostic ordering; cycle 2 passed twelve areas and SPEC-015 rows
+  8–11/17/19 with zero findings.
+- Core lint/typecheck/build, 40 files/641 tests, docs and diff hygiene pass.
+
+### Next
+
+- Execute PLAN-031 checkpoint 4 only: core package and consumer conformance,
+  then repeat its review to zero findings.
+
+## 2026-08-03 — PLAN-031 checkpoint 2 completed
+
+### Completed
+
+- Added iterative inline nested-default traversal, exact own-presence preflight
+  and incompatible-ancestor barriers.
+- Added selective missing-ancestor materialization and one-pass immutable
+  changed-chain reconstruction preserving prototypes, descriptors, symbols and
+  off-path references.
+- Added 10 focused nested tests; the complete default-candidate slice now has
+  22 focused tests.
+- Review 274 cycle 1 corrected one test-lint defect; cycle 2 passed eleven
+  areas and SPEC-015 rows 12–16/18 with zero findings.
+- Core lint/typecheck/build, 39 files/634 tests, docs and diff hygiene pass.
+
+### Next
+
+- Execute PLAN-031 checkpoint 3 only: references, composition and array
+  barriers, then repeat its review to zero findings.
+
+## 2026-08-03 — PLAN-031 checkpoint 1 completed
+
+### Completed
+
+- Added the Public direct-default helper foundation, exact root/dialect gates,
+  primitive/nullable compatibility, presence and immutable direct insertion.
+- Added 12 focused tests for SPEC-015 rows 1–7.
+- Review 273 cycle 1 corrected hostile-root classification and independent
+  default-error collection; cycle 2 passed eleven areas with zero findings.
+- Core typecheck/build, 38 files/624 tests, lint, docs and diff hygiene pass.
+
+### Next
+
+- Execute PLAN-031 checkpoint 2 only: nested presence and immutable
+  reconstruction, then repeat its review to zero findings.
+
+## 2026-08-03 — PLAN-031 approved
+
+### Completed
+
+- Drafted six ordered M29 checkpoints covering direct defaults, nested
+  reconstruction, references/composition/barriers, package consumers,
+  independent references and final closure.
+- Review 272 cycle 1 corrected one duplicated Public-export owner; cycle 2
+  passed all ten areas and exact disjoint ownership of all 21 SPEC-015 rows.
+- PLAN-031 revision 0 is Approved; only checkpoints 1–6 in order are
+  authorized. No implementation, release, Git or external action occurred.
+
+### Next
+
+- Execute PLAN-031 checkpoint 1 only and repeat its complete review to zero
+  findings.
+
+## 2026-08-03 — SPEC-015 accepted
+
+### Completed
+
+- Drafted the bounded M29 observable contract for one pure explicit
+  schema-default candidate helper under Accepted ADR-032.
+- Closed its raw-schema pipeline, primitive/default matrix, array barriers,
+  presence/materialization, diagnostics, structural sharing, package contract
+  and 21-row core/reference conformance matrix.
+- Review 271 cycle 1 repeated all fourteen contract areas with zero findings;
+  SPEC-015 v0.1.0 is Accepted under the authorized
+  zero-finding/no-scope-expansion rule.
+- Prettier, documentation links/state and diff hygiene pass. No source,
+  package, dependency, version, release, Git or external action changed.
+
+### Next
+
+- Draft and completely review PLAN-031; it is not Approved and no
+  implementation is active.
+
+## 2026-08-03 — D-039 selected and ADR-032 accepted
+
+### Completed
+
+- Ricard selected the bounded D-039 core direction recommended by review 269,
+  promoting only M29 architecture and reserving ADR-032.
+- ADR-032 revision 0 defines one pure application-triggered candidate helper
+  for primitive-leaf defaults in object trees, including accepted local
+  references/composition while keeping arrays and container defaults Deferred.
+- Review 270 cycle 1 corrected four contract inconsistencies; cycle 2 repeated
+  all fourteen areas with zero findings, so ADR-032 is Accepted under the
+  authorized zero-finding/no-scope-expansion rule.
+- Prettier, documentation links/state, targeted stale-state search and diff
+  hygiene pass. No source, package, dependency, version, release, Git or
+  external action changed.
+
+### Next
+
+- Draft and completely review SPEC-015 for the Accepted M29 architecture; no
+  implementation plan or code is active.
+
+## 2026-08-03 — Post-M28 capability comparison prepared
+
+### Completed
+
+- Review 269 cycle 1 compares remaining core, platform, workflow and
+  compatibility directions with zero findings.
+- Bounded D-039 explicit defaults is the technical recommendation if core
+  entity-creation functionality remains the priority; React, wizard/workflow
+  and legacy Angular are materially different product alternatives.
+- No candidate, M29, ADR, SPEC, plan, code, dependency, release, Git or
+  external action is active.
+
+### Next
+
+- Ricard selects the next product direction before any promotion or design.
+
+## 2026-08-03 — PLAN-030 and M28 completed
+
+### Completed
+
+- Completed checkpoint 6 and PLAN-030 revision 0 after reviewing all 21
+  SPEC-014 rows, Public/Internal surfaces, package/consumer invariance,
+  reference parity and persistent state.
+- Corrected ten lint findings and six stale current-state documentation
+  surfaces in review 268 cycle 1; cycle 2 repeated the complete frozen matrix
+  with zero findings.
+- Format/lint/types, 67 files and 914 unit tests, package/clean/source
+  consumers, release/repository tooling, 885-file public scan, release-security
+  audit, snippets, 637 boundaries and 24 Chromium tests pass.
+- M28 is complete and the source checkout implements M1–M28 and G0. Published
+  M23 package versions/artifacts remain unchanged.
+- No dependency, version, release, publication, commit, push or other external
+  action occurred.
+
+### Next
+
+- Compare the remaining deferred functional candidates and ask Ricard to
+  select the next product direction before promotion or implementation.
+
+## 2026-08-03 — PLAN-030 checkpoint 5 completed
+
+### Completed
+
+- Added one authoring-safe shared object-composition scenario with a pure local
+  reference, an inline contribution, disjoint fields, cross-branch
+  requiredness, combined UI ordering and validator-visible data.
+- Added independent Angular and Standard unit/Chromium evidence for identical
+  projection, edits, synchronous validation, diagnostics, application-owned
+  roots, accessibility and dark-theme rendering.
+- Corrected four findings across review 267 cycles 1–2. Cycle 3 repeated all
+  twelve areas and SPEC-014 row 21 with zero findings.
+- Scenario types/build and 61 tests, Angular 29 unit + 13 Chromium tests,
+  Standard 64 unit + 11 Chromium tests, eight snippets, 637 import boundaries,
+  documentation and diff hygiene pass.
+- No manifest, lockfile, package, dependency, version, release, publication,
+  commit, push or other external action occurred.
+
+### Next
+
+- Execute PLAN-030 checkpoint 6 only — complete workspace matrix, all 21-row
+  review and persistent-state reconciliation — then repeat to zero findings.
+
+## 2026-08-03 — PLAN-030 checkpoint 4 completed
+
+### Completed
+
+- Documented the bounded static object-composition source contract and explicit
+  general-composition exclusions in the core package README.
+- Extended built-package, clean-consumer and isolated-source checks with valid
+  and conflicting composition behavior while retaining exact root exports.
+- Review 266 cycle 1 passed all ten package/consumer areas and SPEC-014 row 20
+  with zero findings.
+- Core types/build, all 37 files and 612 tests, package smoke, clean consumers,
+  source reconstruction, documentation and diff hygiene pass. The known
+  sandbox-only Angular build abort passed outside that restriction.
+- No manifest, lockfile, package, dependency, peer, version, release,
+  publication, commit, push or external action occurred.
+
+### Next
+
+- Implement PLAN-030 checkpoint 5 only — one shared authored scenario and
+  independent Angular/Standard evidence — then repeat its review to zero
+  findings.
+
+## 2026-08-03 — PLAN-030 checkpoint 3 completed
+
+### Completed
+
+- Applied one existing UI Schema use site to combined root/nested catalogs and
+  existing absolute policies to arrays contributed by composition branches.
+- Resolved composed item identity/requiredness and added selective suppression
+  only where an invalid or duplicate catalog makes dependent policy evidence
+  unknowable.
+- Proved exact original-schema identity and complete-value delivery to the
+  replaceable validator; added named valid/error JSON conformance fixtures.
+- Corrected three findings across review 265 cycles 1–2. Cycle 3 mapped and
+  repeated SPEC-014 core rows 1–19 with zero findings.
+- Prettier, core typecheck/build, all 37 files and 612 tests, documentation and
+  diff hygiene pass. No package, dependency, version, release, publication,
+  commit, push or external action occurred.
+
+### Next
+
+- Implement PLAN-030 checkpoint 4 only — Public package and consumer
+  invariance — then repeat its full review to zero findings.
+
+## 2026-08-03 — PLAN-030 checkpoint 2 completed
+
+### Completed
+
+- Added iterative depth-first reduction for root, nested-object and collection
+  item-root compositions, including pure local-reference branches.
+- Added first-source property ownership, cross-branch required union, delayed
+  unmanaged warnings and wrapper/contribution title-description reduction.
+- Added exact duplicate, annotation and unsupported-target conflicts with
+  immutable document/reference/template provenance, cycle separation, legal
+  acyclic sharing, deep iteration and hostile-reflection containment.
+- Corrected four findings across review 264 cycles 1–2. Cycle 3 repeated all
+  thirteen areas with zero findings.
+- Prettier, core typecheck/build, all 36 files and 602 tests, documentation and
+  diff hygiene pass. No package, dependency, version, release, publication,
+  commit, push or external action occurred.
+
+### Next
+
+- Implement PLAN-030 checkpoint 3 only — collections, UI, validator ownership
+  and complete core conformance — then repeat its full review to zero findings.
+
+## 2026-08-03 — PLAN-030 checkpoint 1 completed
+
+### Completed
+
+- Added an Internal iterative composition foundation and integrated exact
+  object-`allOf` wrapper/exterior failures at root, property, item root,
+  item-template property and local-reference target locations.
+- Added exact primitive/nullable/array incompatibility, `$ref`/`allOf`
+  precedence, branch-kind, template/reference and hostile-reflection evidence.
+- Corrected four findings across review 263 cycles 1–3. Cycle 4 repeated all
+  eleven areas with zero findings.
+- Prettier, core typecheck/build, all 35 files and 587 tests, documentation for
+  371 Markdown files and 1,083 local links, and diff hygiene pass.
+- No package, dependency, version, release, publication, commit, push or
+  external action occurred.
+
+### Next
+
+- Implement PLAN-030 checkpoint 2 only — ordered contribution reduction and
+  provenance — then complete its repeated zero-finding review.
+
+## 2026-08-03 — PLAN-030 approved
+
+### Completed
+
+- Corrected the stale root onboarding found in review 262 cycle 1.
+- Review 262 cycle 2 repeated all fifteen PLAN-030 areas with zero findings;
+  revision 0 is Approved under the authorized no-scope-expansion rule.
+- Implementation is authorized only for checkpoints 1–6 in order; no code,
+  dependency, version, release, publication, commit, push or external action was
+  performed during this documentation closure.
+
+### Next
+
+- Implement PLAN-030 checkpoint 1 only, then repeat its complete review until
+  one full pass has zero findings.
+
+## 2026-08-03 — PLAN-030 drafted
+
+### Completed
+
+- Drafted PLAN-030 revision 0 with six ordered checkpoints and explicit
+  allocation of all 21 SPEC-014 conformance rows.
+- Preserved the no-new-symbol/signature/package/dependency boundary and kept
+  implementation inactive pending a complete plan review and approval.
+
+### Next
+
+- Completely review PLAN-030 revision 0, correct every finding and repeat until
+  one full pass has zero findings.
+
+## 2026-08-03 — SPEC-014 accepted
+
+### Completed
+
+- Accepted SPEC-014 v0.1.0 under the authorized zero-finding/no-scope-expansion
+  rule after review 261 cycle 5 passed all fourteen areas.
+- Reconciled the specification index, onboarding, ADR index, roadmap, deferred
+  register and current status with the Accepted contract.
+- No implementation, dependency, version, release, commit, push or external
+  action is active.
+
+### Next
+
+- Prepare and completely review PLAN-030 only; do not start implementation.
+
+## 2026-08-03 — ADR-005 revision 7 accepted and SPEC-014 reviewed
+
+### Completed
+
+- Accepted ADR-005 revision 7 under the authorized zero-finding/no-scope-
+  expansion rule after review 260 cycle 5.
+- Drafted SPEC-014 v0.1.0 for the bounded M28 compiler contract, including
+  exact composition diagnostics and 21 conformance/reference-evidence rows.
+- Corrected twelve contract/evidence findings across review 261 cycles 1–4;
+  cycle 5 repeated all fourteen areas with zero findings and no unresolved
+  authoritative-document conflict.
+- Prettier, documentation checks for 368 Markdown files and 1,078 local links,
+  and diff hygiene pass.
+- No plan, code, dependency, version, release, commit, push or external action
+  is active.
+
+### Next
+
+- Decide formal acceptance of SPEC-014 v0.1.0. Acceptance would authorize only
+  preparation and complete review of PLAN-030.
+
+## 2026-08-03 — ADR-031 accepted and ADR-005 revision 7 reviewed
+
+### Completed
+
+- Ricard formally accepted ADR-031 revision 0 after review 259 cycle 5; no
+  Public contract or implementation was activated.
+- Drafted ADR-005 revision 7 for the bounded object-`allOf` policy, closing
+  wrapper/contribution catalogs, safe exterior precedence, branch/reference
+  provenance, disjoint properties, required union and deterministic stopping.
+- Corrected thirteen normative/state findings across review 260 cycles 1–4.
+  Cycle 5 repeated all eleven areas with zero findings and no unresolved
+  authoritative-document conflict.
+- Prettier, documentation checks for 366 Markdown files and 1,073 local links,
+  and diff hygiene pass.
+- No SPEC, plan, code, dependency, version, release, commit, push or external
+  action is active.
+
+### Next
+
+- Decide formal acceptance of ADR-005 revision 7. Acceptance would authorize
+  only preparation and complete review of an M28 extension SPEC.
+
+## 2026-08-03 — D-007/M28 selected and ADR-031 completely reviewed
+
+### Completed
+
+- Ricard formally selected review 258's bounded static object-`allOf`
+  recommendation as M28 architecture design only.
+- Drafted ADR-031 revision 0 with object-only wrappers, iterative ordered
+  contributions, disjoint property names, required union, unambiguous
+  title/description reduction, one use-site UI Schema, exact original validator
+  input and no new Public symbol/signature.
+- Corrected twelve architecture/provenance/catalog/state findings across review
+  259 cycles 1–4. Cycle 5 repeated all fourteen areas with zero findings and no
+  unresolved conflict.
+- Prettier, documentation checks for 365 Markdown files and 1,070 local links,
+  and diff hygiene pass. No SPEC, plan, code, dependency, version, release,
+  commit, push or external action is active.
+
+### Next
+
+- Decide formal acceptance of ADR-031 revision 0. Acceptance would authorize
+  only preparation and complete review of ADR-005 revision 7.
+
+## 2026-08-03 — Post-M27 functional-capability selection reviewed
+
+### Completed
+
+- Compared the remaining Deferred functional candidates against the completed
+  M27 baseline and their documented restart conditions.
+- Review 258 cycle 1 found four stale M27 summaries. After correction, cycle 2
+  repeats the complete review with zero findings and recommends only a bounded
+  static object-`allOf` D-007 architecture question. D-039 defaults remains
+  Deferred because it still lacks a concrete entity-creation consumer and an
+  accepted initialization input boundary.
+- Reconciled ADR-030/SPEC-013/PLAN-029 index and onboarding summaries plus the
+  ROADMAP M27 gate labels with the completed milestone.
+- Prettier, documentation checks for 363 Markdown files and 1,065 local links,
+  and diff hygiene pass. No M28, ADR identifier, SPEC, plan, implementation,
+  dependency, version, release, commit, push or external action is active.
+
+### Next
+
+- Ricard decides whether to accept review 258's recommendation. Acceptance
+  would promote only bounded M28 architecture design and make drafting and
+  completely reviewing ADR-031 the exact next action.
+
+## 2026-08-03 — PLAN-029/M27 completed
+
+### Completed
+
+- Completed all six PLAN-029 revision-1 checkpoints for the pure Public
+  `commitScopeToBaseline()` contract, package conformance and independent
+  Angular/Standard reference evidence.
+- Corrected eighteen final lint findings through typed/narrowed implementation
+  and test cleanup without semantic or Public-contract change.
+- Review 257 cycle 2 repeated the complete frozen matrix with zero findings:
+  formatting, docs, lint, types, 872 tests, four package smokes, clean/source
+  consumers, 41+24 policy tests, 861 public candidates, audit, eight snippets,
+  621 boundaries and Chromium 12+10 pass.
+- Confirmed no manifest, dependency, peer, lockfile, package-map, runtime or
+  adapter drift; M27 is complete with no active implementation task.
+
+### Next
+
+- Evaluate remaining deferred decisions and prepare a bounded promotion-
+  readiness review for the next functional capability; no ADR/SPEC/plan or
+  implementation is active yet.
+
+## 2026-08-03 — PLAN-029 checkpoint 5 completed
+
+### Completed
+
+- Added one detached shared scenario with partial profile, structural team,
+  current-only stable-item and unrelated-dirty evidence plus copied scopes,
+  labels and expectations.
+- Implemented independent Angular-signal and Standard-class candidate state,
+  direct root-helper calls, separate simulated acceptance and recreation reset.
+- Added equivalent accessible controls, live/copyable evidence and unit plus
+  Chromium journeys proving preparation isolation, partial dirty isolation,
+  collection order/insertion and current-only failure.
+- Corrected catalog inventories, the Angular scenario-count assertion and the
+  private-app hard bundle ceiling from 1.05 to 1.1 MB while retaining its 750 kB
+  warning. Review 256 cycle 3 repeated the complete matrix with zero findings.
+- Passed 57 scenario, 28 Angular and 62 Standard unit tests, eight snippets,
+  621 import boundaries, Chromium 12+10 and diff hygiene.
+
+### Next
+
+- Run checkpoint 6's complete frozen workspace matrix and repeated final M27
+  implementation review; no dependency, version, release or Git action.
+
+## 2026-08-03 — PLAN-029 checkpoint 4 completed
+
+### Completed
+
+- Mapped all applicable core/package SPEC-013 conformance rows to focused
+  foundation, static, collection, side-effect and package evidence; only the
+  checkpoint-5 reference-consumer row remains.
+- Added core README guidance that separates pure candidate calculation,
+  application-owned persistence and the later baseline-only runtime update.
+- Proved no validator/async/text/listener/operation/console effect and preserved
+  interaction plus async generation when the candidate becomes the baseline.
+- Review 255 cycle 1 passed with zero findings: formatting, typecheck/build, all
+  577 core tests, package smoke, clean consumers, source rebuilds, deep-import
+  rejection, documentation and diff hygiene pass with no dependency drift.
+
+### Next
+
+- Implement checkpoint 5 shared scenario and independent Angular/Standard
+  candidate preparation, simulated acceptance and accessible parity evidence.
+
+## 2026-08-03 — PLAN-029 checkpoint 3 completed
+
+### Completed
+
+- Implemented whole-array reconstruction by stable identity, matched/new item
+  projection, structural order and collection descriptor preservation.
+- Implemented non-structural stable item/node confirmation with exact identity,
+  baseline order and off-target sharing.
+- Exposed exactly `commitScopeToBaseline()` from the core root after Internal
+  cases passed; built declarations and exact package-root smoke pass.
+- Corrected success diagnostics to reuse the existing shared empty tuple;
+  review 254 cycle 2 repeated the complete matrix with zero findings.
+- Passed formatting, core typecheck/build, all 576 tests, package smoke,
+  documentation and diff hygiene.
+
+### Next
+
+- Complete checkpoint 4 core/package conformance, README ownership guidance,
+  side-effect/runtime evidence and clean/source consumer checks.
+
+## 2026-08-02 — PLAN-029 checkpoint 2 completed
+
+### Completed
+
+- Implemented the still-Internal primitive and non-collection object baseline
+  reconstruction with missing/incompatible semantics and minimal ancestors.
+- Preserved baseline unmanaged descriptors/prototypes, excluded current-only
+  unmanaged data and added semantic no-effect plus structural-sharing behavior.
+- Added 17 focused cases, including invalid business terminals, null
+  prototypes, changing traps and iterative depth 1,200; review 253 cycle 1
+  passed the complete applicable matrix with zero findings.
+- Passed formatting, core typecheck/build, all 567 core tests, documentation
+  and diff hygiene.
+
+### Next
+
+- Implement checkpoint 3 whole collections and stable item/node targets; add
+  the sole Public root export only after their complete evidence passes.
+
+## 2026-08-02 — PLAN-029 checkpoint 1 completed
+
+### Completed
+
+- Implemented the unexported Internal definition/root/scope/target preparation,
+  exact frozen diagnostics, fail-closed availability and canonical overlaps.
+- Added 34 focused cases for accessors/traps, seven identity failures, static
+  versus stable C-001 parameters, copying/freezing, depth 1,200 and no Public
+  export.
+- Corrected direct caller-array length access found in review cycle 2; review
+  252 cycle 3 repeated the complete matrix with zero findings.
+- Passed formatting, core typecheck/build, all 550 core tests, documentation
+  and diff hygiene.
+
+### Next
+
+- Implement checkpoint 2 primitive and non-collection object reconstruction;
+  keep collections and the Public export assigned to checkpoint 3.
+
+## 2026-08-02 — C-001 resolved; PLAN-029 checkpoint 1 resumed
+
+### Completed
+
+- Corrected SPEC-013 v0.1.1 so every invalid-identity diagnostic carries its
+  collection fields while stable-address fields exist only for stable targets.
+- Review 250 cycle 1 repeated all twelve SPEC areas with zero findings and the
+  corrected SPEC was Accepted under the standing authorization.
+- Reconciled and Approved PLAN-029 revision 1 after review 251 cycle 1 repeated
+  all fourteen plan areas with zero findings and no checkpoint scope change.
+
+### Next
+
+- Complete checkpoint 1's Internal foundation, focused tests, six required
+  evidence commands and repeated full review; keep the Public export closed.
+
+## 2026-08-02 — PLAN-029 checkpoint 1 halted on C-001
+
+### Completed
+
+- Started the unexported Internal preparation module for definition/root
+  inspection, scope/target parsing, availability and canonicalization.
+- Confirmed the partial module typechecks and leaves the core package root and
+  Public declarations unchanged.
+- Review 249 cycle 1 found that Accepted SPEC-013 requires stable-address fields
+  for an invalid-identity diagnostic even when the selected target is a static
+  array/object and therefore has no `itemId`.
+
+### Next
+
+- Decide the recommended narrow SPEC-013 v0.1.1 diagnostic-matrix correction;
+  no further implementation is authorized until the contract is reconciled.
+
+## 2026-08-02 — PLAN-029 revision 0 approved
+
+### Completed
+
+- Drafted six ordered checkpoints from Internal validation through static and
+  collection reconstruction, delayed Public export, package conformance,
+  independent references and complete closure.
+- Corrected five sequencing/evidence findings across two review cycles; review
+  248 cycle 3 repeats all fourteen areas with zero findings.
+- Applied the standing zero-finding/no-scope-expansion authorization and
+  Approved PLAN-029 revision 0 for checkpoints 1–6 only.
+
+### Next
+
+- Execute checkpoint 1 Internal definition/root/scope/diagnostic foundation;
+  no Public export is allowed yet.
+
+## 2026-08-02 — SPEC-013 v0.1.0 accepted
+
+### Completed
+
+- Applied Ricard's standing authorization to accept a reviewed document after
+  review 247 cycle 3 passed with zero findings and no scope expansion.
+- Accepted the exact bounded M27 observable helper/diagnostic/reconstruction
+  contract and authorized PLAN-029 preparation/review only.
+- Kept plan approval, implementation, dependencies, versioning, release,
+  publication, commit and push inactive.
+
+### Next
+
+- Draft and completely review PLAN-029 before any M27 implementation.
+
+## 2026-08-02 — SPEC-013 v0.1.0 reviewed to zero findings
+
+### Completed
+
+- Drafted the exact bounded M27 Public signature, result envelope, processing
+  order, three diagnostic families and atomic target handling.
+- Closed static/stable parsing, managed projection, missing/incompatible
+  ancestors, collection structure/identity, descriptor preservation,
+  dirty-equivalent no-effect and iterative conformance.
+- Corrected five findings across two review cycles; review 247 cycle 3 repeats
+  all twelve areas with zero findings.
+- Kept SPEC-013 Draft pending explicit acceptance. No plan, code, dependency,
+  version, release, publication, commit, push or external action was activated.
+
+### Next
+
+- Decide formal acceptance of SPEC-013 v0.1.0. If accepted, prepare and
+  completely review PLAN-029 before implementation.
+
+## 2026-08-02 — ADR-030 revision 0 accepted
+
+### Completed
+
+- Ricard explicitly accepted the zero-finding ADR-030 revision 0 architecture.
+- Promoted D-038 only to bounded M27 contract design and authorized preparation
+  and complete review of SPEC-013.
+- Kept the Public helper contract, implementation, plan, versioning, release,
+  publication, commit and push inactive behind their later gates.
+
+### Next
+
+- Draft and completely review SPEC-013 for the exact observable
+  scope-to-baseline confirmation contract.
+
+## 2026-08-02 — ADR-030 revision 0 reviewed to zero findings
+
+### Completed
+
+- Drafted the bounded D-038/M27 architecture as one pure Public Experimental
+  core helper returning an application-owned baseline candidate through the
+  existing `ApplyOperationResult` contract.
+- Closed atomic fail-closed scopes, missing/incompatible managed projection,
+  overlap, whole-collection structure, non-structural stable item/node targets,
+  descriptor safety, sharing and async non-trigger behavior.
+- Corrected three review findings covering empty scopes, required-ancestor
+  effects and reflection-trap wording; review 246 cycle 2 repeats all twelve
+  areas with zero findings.
+- Kept ADR-030 Proposed pending explicit acceptance. No SPEC, implementation,
+  version, release, publication, commit, push or external action was activated.
+
+### Next
+
+- Decide formal acceptance of ADR-030 revision 0. If accepted, prepare and
+  completely review the dedicated M27 extension SPEC before any plan or code.
+
+## 2026-08-02 — D-038 selected for bounded M27 architecture design
+
+### Completed
+
+- Compared scoped baseline confirmation with defaults, issue visibility,
+  composition, batches, broader theming and legacy Angular after completed M26.
+- Review 245 cycle 1 selects only a pure neutral baseline-candidate utility:
+  accepted scopes and stable addresses choose data, while the application keeps
+  persistence and explicit external-state ownership.
+- Kept runtime mutation, autosave, HTTP, submit, transactions, declarative
+  scopes, defaults, packages, versions, release, commit and push inactive.
+
+### Next
+
+- Draft and completely review ADR-030 for the bounded D-038/M27 architecture;
+  no Public contract or implementation is authorized yet.
+
+## 2026-08-02 — PLAN-028 and M26 completed
+
+### Completed
+
+- Completed checkpoint 6 after restoring the frozen graph with zero lock or
+  dependency drift and inspecting Public declarations/exports, package maps,
+  core imports, Ajv production invariance and both application integrations.
+- Corrected 30 accumulated lint findings plus stale root/package onboarding,
+  ADR/index, roadmap, Deferred and current-state descriptions found by the
+  first complete closure pass.
+- Review 244 cycle 2 repeats formatting, documentation, lint, types/builds, all
+  803 tests, package/source/tooling/policy/security checks, eight snippets, 593
+  boundaries, Chromium 11+9 and diff hygiene with zero findings.
+- PLAN-028 revision 0 and M26 are Completed; implemented scope is M1–M26 and
+  G0. Published M23 versions/artifacts remain unchanged and no commit, push,
+  release, publication or other external mutation occurred.
+
+### Next
+
+- Evaluate the remaining Deferred register and select the next bounded
+  functional capability before preparing another ADR, SPEC or plan.
+
+## 2026-08-02 — PLAN-028 checkpoint 5 completed
+
+### Completed
+
+- Added one authoring-safe shared service-validation scenario with common
+  schema/UI Schema, controlled roots, issue metadata, labels and explanation.
+- Added independent deterministic Angular and Standard app effects and
+  accessible controls/evidence for pending/settled, sync blocking, replacement
+  cancellation, stale completion, rejection/exception and explicit retry,
+  without network, timers, renderer orchestration or operation emission.
+- Corrected Standard's immediate-pending renderer mount, isolated replaced
+  Angular controllers during configuration recreation and moved only the
+  Angular hard bundle threshold from 1.02 to 1.05 MB while retaining warnings.
+- Review 243 cycle 5 passes fourteen areas, eight snippets, 52 catalog, 27
+  Angular and 60 Standard tests, 593 boundaries, both production builds and
+  Chromium 11+9 with zero findings.
+- No dependency, version, release, commit, push or publication state changed.
+
+### Next
+
+- Execute PLAN-028 checkpoint 6 complete frozen workspace matrix and final M26
+  closure review.
+
+## 2026-08-02 — PLAN-028 checkpoint 4 completed
+
+### Completed
+
+- Forwarded async-validator identity through Angular runtime recreation, added
+  the exact directive retry method and retained root state in the existing
+  snapshot Signal and diagnostics channel.
+- Added configured/unconfigured, settle/fail/retry, replacement cancellation,
+  destroy/late-completion, package-prototype and built-consumer evidence without
+  renderer, output, scheduler, Ajv or peer/export changes.
+- Review 242 cycle 2 passes ten areas, all 15 files/131 Angular tests, typecheck,
+  build, package smoke and two consumer tests. The operator production build
+  passes with known budget/Ajv warnings; a Codex-host esbuild deadlock is
+  isolated as an environment observation.
+- No dependency, version, release, commit, push or publication state changed.
+
+### Next
+
+- Execute PLAN-028 checkpoint 5 shared scenario and independent Angular/
+  Standard integrations.
+
+## 2026-08-02 — PLAN-028 checkpoint 3 completed
+
+### Completed
+
+- Implemented descriptor-safe async result normalization, recursive detached
+  parameter copying, sync-first issue composition and exact global, nested,
+  collection and invalid-identity assignment.
+- Completed root/node/scope validity for every async state, explicit
+  false/no-issue and true/with-issue semantics, issue visibility and selective
+  structural sharing; retry/disposal evidence is closed.
+- Review 241 cycle 1 corrected recursive detachment, configured unscoped root
+  validity, hostile descriptor traps and isolation from unchanged synchronous
+  normalization, plus stale active-state documentation. Cycle 2 passes fifteen
+  areas, all 31 files/516 core tests, typecheck, build, package
+  smoke, formatting, 343-document/1,042-link documentation and diff hygiene.
+- No Ajv, Angular, Standard, dependency, version, release, commit, push or
+  external state changed.
+
+### Next
+
+- Execute PLAN-028 checkpoint 4 Angular projection.
+
+## 2026-08-02 — PLAN-028 checkpoint 2 completed
+
+### Completed
+
+- Implemented synchronous gating, positive safe generations, frozen neutral
+  cancellation, exact triggers/retry, pending/blocked/settled/failed lifecycle
+  and silent stale/disposed completion in framework-neutral core.
+- Added deterministic coverage for borrowed identities, callback ordering and
+  isolation, non-triggers, atomic sync failure, hostile/repeated thenables,
+  exception/rejection/malformed outcomes, completion release and overflow.
+- Review 240 cycle 1 removed a hostile double-`then` read and obsolete listener
+  retention. Cycle 2 passes twelve areas, 30 files/490 tests, typecheck, build,
+  package smoke, formatting, 342-document/1,041-link documentation and diff
+  hygiene.
+- Full result normalization/composition and scoped projection remain checkpoint 3. No dependency, Ajv/Angular/Standard behavior, version, release, commit,
+  push or external state changed.
+
+### Next
+
+- Execute PLAN-028 checkpoint 3 result normalization, composed snapshots,
+  scopes, retry and disposal closure.
+
+## 2026-08-02 — PLAN-028 checkpoint 1 completed
+
+### Completed
+
+- Added the exact four Public Experimental async-validation types, optional
+  option/snapshot members, runtime retry surface and core-root declarations.
+- Implemented descriptor-safe async option classification after visibility,
+  including absence, inherited, own undefined, accessors, malformed ports and
+  own callable acceptance; unconfigured snapshots retain their exact shape.
+- Review 239 cycle 1 corrected `exactOptionalPropertyTypes` representation for
+  own undefined. Cycle 2 passes nine areas, 29 files/477 tests, typecheck,
+  build, package smoke, formatting, 341-document/1,040-link documentation and
+  diff hygiene.
+- Configured generation/result orchestration remains assigned to checkpoints
+  2–3. No dependency, Ajv/Angular/Standard behavior, version, release, commit,
+  push or external state changed.
+
+### Next
+
+- Execute PLAN-028 checkpoint 2 generation, cancellation, trigger and stale
+  thenable lifecycle.
+
+## 2026-08-02 — SPEC-012 accepted and PLAN-028 reviewed
+
+### Completed
+
+- Ricard formally accepted SPEC-012 v0.1.0 after review 237 cycle 2's complete
+  zero-finding pass; the bounded D-003/M26 observable contract is authoritative.
+- Drafted PLAN-028 revision 0 as six ordered checkpoints: Public/options, core
+  lifecycle, observable results, Angular, shared independent reference targets
+  and complete closure.
+- Review 238 cycle 1 corrected checkpoint sizing, overflow testability,
+  edited-schema recreation and final Ajv/import-graph inspection. Cycle 2
+  repeated eighteen areas with zero findings; formatting, documentation checks
+  for 340 files/1,038 links and diff hygiene pass.
+- No implementation, dependency, version, release, commit, push or external
+  state changed. PLAN-028 remains Draft pending separate approval.
+
+### Next
+
+- Decide formal approval of PLAN-028 revision 0. If approved, begin checkpoint
+  1 only and preserve every later/external gate.
+
+## 2026-08-02 — SPEC-012 v0.1.0 drafted and completely reviewed
+
+### Completed
+
+- Drafted the exact Public Experimental D-003/M26 port, cancellation,
+  generation, retry, state, validity, issue-composition, adapter and conformance
+  contracts under Accepted ADR-029 revision 0.
+- Review 237 cycle 1 corrected option-check ordering, completed-generation
+  listener cleanup, overflow routing and an unsupported cancellation-listener
+  misuse outcome.
+- Review 237 cycle 2 repeated eighteen areas with zero findings. Diff hygiene
+  formatting and documentation checks pass for 338 Markdown documents and
+  1,034 local links. SPEC-012 remains Draft; no plan, code, dependency,
+  release, commit, push or external state changed.
+
+### Next
+
+- Decide formal acceptance of SPEC-012 v0.1.0. Acceptance may authorize only
+  preparation and complete review of PLAN-028.
+
+## 2026-08-02 — ADR-029 revision 0 accepted
+
+### Completed
+
+- Drafted the bounded M26 architecture with an optional core async-validation
+  port, unchanged synchronous validator/Ajv contract and consumer-owned
+  debounce, HTTP and transport cancellation adaptation.
+- Review cycle 1 corrected field/scope pending validity, unmanaged async paths,
+  borrowed input/result immutability and throwing cancellation callbacks.
+- Review 236 cycle 2 repeated fourteen areas with zero findings and accepts
+  ADR-029 revision 0. No implementation, dependency, version, release, commit,
+  push or external state changed.
+
+### Next
+
+- Draft and completely review SPEC-012. A plan and implementation remain
+  unauthorized until that observable contract is separately accepted.
+
+## 2026-08-02 — D-003 selected for bounded M26 architecture design
+
+### Completed
+
+- Compared D-003 async validation with D-039 defaults, D-030 localization,
+  D-031 issue visibility, D-007 composition, D-013 dynamic definitions and a
+  second framework adapter.
+- Review 235 cycle 1 selects D-003 because its synchronous-validation
+  prerequisite is complete and the capability provides clear service-backed
+  consumer value with a bounded framework-neutral design question.
+- Promoted only architecture design for application-supplied async validation,
+  deterministic issue composition and pending/cancel/stale lifecycle. No
+  Public contract, implementation, dependency, version, release, commit or
+  external state changed.
+
+### Next
+
+- Draft and completely review ADR-029. Ajv `$async`, remote schemas, HTTP,
+  implementation and every broader Deferred capability remain inactive.
+
+## 2026-08-02 — PLAN-027 revision 1 and M25 completed
+
+### Completed
+
+- Ricard confirmed revocation of the npm token exposed during local diagnostics
+  and accepted PLAN-027 revision 1's narrow frozen-install correction.
+- Repeated the complete corrected matrix after the accepted frozen restore:
+  formatting, 332 documents/1,023 links, lint, types, 744 tests, package smoke,
+  isolated source builds, release/public/security checks, eight snippets, 572
+  boundaries and both Chromium suites pass.
+- Review 234 cycle 3 closes with zero findings. PLAN-027 revision 1 and M25 are
+  Completed; implemented capability is M1–M25 and G0.
+- Package versions, dependencies, peers, exports, `pnpm-lock.yaml`, published
+  M23 artifacts and external release state remain unchanged. No commit or push
+  occurred during checkpoints 2–6.
+
+### Next
+
+- Evaluate the remaining Deferred register and select the next bounded
+  functional capability after M25.
+
+## 2026-08-02 — PLAN-027 checkpoint 6 paused at offline-install gate
+
+### Completed
+
+- Corrected four lint/type-safety findings and repeated formatting,
+  documentation, lint, types, 744 tests, package/source/release/public/security
+  checks, eight snippets, 572 boundaries and both Chromium suites successfully.
+- Inspected package manifests, peers, exports, dependency/lockfile diff,
+  validator production source and the complete scoped diff with no contract or
+  dependency drift.
+- Restored the exact 522-package frozen graph after each failed offline attempt;
+  `pnpm-lock.yaml` remains unchanged.
+
+### Blocked
+
+- A from-scratch `pnpm install --frozen-lockfile --offline` still fails because
+  the configured local pnpm store lacks required Angular tarballs, even after a
+  frozen fetch reports the graph reused. Closing the plan therefore requires
+  either repairing that store or explicitly revising the verification gate.
+- A diagnostic command exposed a locally configured npm authentication token
+  in process output. The value was not copied into project files; it must be
+  revoked/rotated before another npm operation.
+
+### Next
+
+- Revoke the npm token, decide the PLAN-027 offline-gate interpretation, then
+  repeat the required final matrix and complete M25 only after a zero-finding
+  pass under the accepted gate.
+
+## 2026-08-02 — PLAN-027 checkpoint 5 completed
+
+### Completed
+
+- Added the authoring-safe shared `fixed-values` feature/scenario with direct,
+  nested, collection-template and local-reference fixed leaves plus nullable,
+  enum and semantic-format coexistence.
+- Added four shared application-owned control values/labels and independently
+  projected them in Angular and Standard without renderer operations.
+- Added focused Chromium evidence for exact values/states, Ajv mismatch issues,
+  incompatible and blocked data, locale labels, static DOM and empty history.
+- Review cycles corrected the closed authoring vocabulary/non-empty transition
+  contract, a stale Angular scenario count and an Angular-only locator used by
+  Standard. Review 233 cycle 4 passes all 47 scenario, 26 Angular and 57
+  Standard unit tests, snippets, builds, 572 boundaries, all ten Angular and
+  eight Standard Chromium tests, documentation links and diff hygiene with
+  zero findings.
+- No dependency, Public contract, package version, release, publication,
+  commit, push or external state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 6: repeat the complete repository matrix and
+  close PLAN-027/M25 only after a full zero-finding pass.
+
+## 2026-08-02 — PLAN-027 checkpoint 4 completed
+
+### Completed
+
+- Added Standard-owned fixed presentation selected from the normalized own
+  `fixedValue` before ordinary editable controls, without importing Angular.
+- Implemented the complete controlled-value state table, static accessible
+  group, exact whitespace handling, issue visibility and zero intentions.
+- Added the bounded private English/Spanish map for the four accepted status
+  sources with exact English fallback for every other locale.
+- Review cycle 1 replaced an invalid jsdom computed-style assertion with direct
+  stylesheet evidence; cycle 2 corrected visibility-policy evidence to use
+  `setValidationVisibility()`. Review 232 cycle 3 passes formatting, strict
+  types, all 56 Standard tests, production build, snippets, 568 boundaries,
+  documentation links and diff hygiene with zero findings.
+- No dependency, Public contract, package version, release, publication,
+  commit, push or external state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 5: add the shared fixed-values scenario and
+  cross-target Angular/Standard browser evidence.
+
+## 2026-08-02 — PLAN-027 checkpoint 3 completed
+
+### Completed
+
+- Added and root-exported the standalone `OnPush` Angular fixed-value renderer
+  with descriptor-safe rank-30 native selection and unchanged lower ranks.
+- Added the three required localized fixed-status labels, exact projection
+  order/fallbacks and neutral no-resolver projection for ordinary fields.
+- Implemented the accepted controlled-value state table, deterministic static
+  accessibility, whitespace handling, visible issues and zero intentions.
+- Review cycle 1 added missing explicit text-order evidence. Cycle 2 found the
+  reference bundle 3.91 kB over its prior error budget; Ricard authorized a
+  narrow `1MB` to `1.02MB` recalibration while retaining the `750kB` warning.
+- Review 231 cycle 3 passes formatting, strict types, build, all 126 Angular
+  tests, package smoke, the built-package consumer, documentation links and
+  diff hygiene with zero findings.
+- No dependency, entry point, peer, package version, release, publication,
+  commit, push or external state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 4: implement the independent Standard fixed-value
+  projection and its bounded private localization.
+
+## 2026-08-02 — PLAN-027 checkpoint 2 completed
+
+### Completed
+
+- Added focused validator conformance for matching and mismatching string,
+  number, integer, boolean and nullable primitive `const` schemas after core
+  compiler success.
+- Verified exact ordered `const` issues, canonical paths, detached frozen
+  `allowedValue` parameters, identity-cache reuse and schema/value
+  non-mutation.
+- Verified `const` coexists with the selected `email` format and a supported
+  same-document reference through the existing factory configuration.
+- Review 230 cycle 1 passes formatting, strict types, build, all 15 validator
+  tests, package smoke, documentation links and diff hygiene with zero
+  findings.
+- Confirmed zero change to validator production source, dependencies, options,
+  exports, cache rules, issue mapping, package versions or external state.
+
+### Next
+
+- Execute PLAN-027 checkpoint 3: implement and verify the Angular fixed-value
+  renderer and its localized static presentation.
+
+## 2026-08-02 — Standard visual parity extended
+
+### Completed
+
+- Made Scenario, Interactive consumer, Schemas and Observable evidence
+  independent native disclosures, open by default and DOM-preserving when
+  collapsed.
+- Applied the Angular-approved dark selection outcome independently to Standard
+  editable JSON and highlighted code.
+- Added a Standard-owned JSON syntax theme after cycle 1 found that the prior
+  light-oriented CodeMirror tokens lost contrast inside dark selections.
+- Review 229 cycle 2 passes formatting, strict types, 55 Standard tests, eight
+  snippet checks, production build, all seven Standard Chromium tests,
+  documentation and diff hygiene with zero findings.
+- No Public contract, dependency, version, milestone, commit, push or external
+  state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 2 through the existing Ajv integration without
+  production drift.
+
+## 2026-08-02 — Angular scenario controls clarified
+
+### Completed
+
+- Labelled the controlled Role selector's required missing-value sentinel
+  `Select a role`, leaving its three domain choices unchanged.
+- Styled native advanced-presentation tabs as joined tabs and panels, with a
+  persistent visual state driven by their existing `aria-selected` contract.
+- Confirmed that selecting Contact, removing focus and resetting the scenario
+  retain both target-owned state and its visible treatment.
+- Review 228 cycle 1 identified the stale compiled internal scenario catalog;
+  after rebuilding it, cycle 2 passes formatting, strict types, 44 scenario
+  tests, 26 Angular tests, eight snippet checks, production build, all nine
+  Angular Chromium tests, documentation and diff hygiene with zero findings.
+- No Public contract, dependency, version, milestone, commit, push or external
+  state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 2 through the existing Ajv integration without
+  production drift.
+
+## 2026-08-02 — Angular dark editor selection refined
+
+### Completed
+
+- Added an explicit theme-aware JSON selection color and a stable dark code
+  selection color, both `#2b3852` in dark presentation.
+- Applied the colors to CodeMirror selection layers and native selection
+  fallback rendering in editable JSON and read-only highlighted examples.
+- Runtime inspection confirms selection remains distinct from the editor
+  background while syntax colors and text stay legible.
+- Review 227 cycle 1 corrected a CSS-serialization-coupled regression assertion;
+  cycle 2 repeats the complete review with formatting, strict types, 26 Angular
+  tests, eight snippet checks, production build, documentation and diff hygiene
+  passing with zero findings.
+- No Public contract, dependency, version, milestone, commit, push or external
+  state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 2 through the existing Ajv integration without
+  production drift.
+
+## 2026-08-02 — Angular Schemas made collapsible
+
+### Completed
+
+- Applied the shared native disclosure pattern to the promoted first-level
+  Schemas region and kept it open by default.
+- Confirmed at runtime that Schemas hides and restores its configuration
+  controls, tabs and editors independently of Interactive consumer.
+- Extended regression evidence from three to all four first-level reversible
+  disclosures.
+- Review 226 cycle 1 passes formatting, strict types, 26 Angular tests, eight
+  snippet checks, production build, runtime inspection, documentation and diff
+  hygiene with zero findings.
+- No Public contract, dependency, version, milestone, commit, push or external
+  state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 2 through the existing Ajv integration without
+  production drift.
+
+## 2026-08-02 — Angular workspace aligned with Standard
+
+### Completed
+
+- Promoted Schemas from inside the Angular Interactive consumer disclosure to
+  an independent sibling region at its right, matching Standard.
+- Preserved the two-column desktop composition, existing single-column
+  responsive fallback and all configuration/editor behavior.
+- Confirmed at runtime that collapsing Interactive consumer hides only the form
+  preview while Schemas remains visible and operable.
+- Added structural regression evidence and completed review 225 cycle 1 with
+  formatting, strict types, 26 Angular tests, eight snippet checks, production
+  build, documentation and diff hygiene passing with zero findings.
+- No Public contract, dependency, version, milestone, commit, push or external
+  state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 2 through the existing Ajv integration without
+  production drift.
+
+## 2026-08-02 — Angular reference groups made collapsible
+
+### Completed
+
+- Removed the tab strips' incidental vertical scrollbar while retaining
+  responsive horizontal overflow.
+- Made Reference scenario, Interactive consumer and Observable evidence native
+  default-open disclosures without changing their region labels or content.
+- Added regression evidence for all three reversible disclosure states and the
+  tablist overflow rule.
+- Review 224 cycle 1 passes runtime interaction inspection, formatting, strict
+  types, all 26 Angular reference tests, eight snippet checks, production build,
+  documentation and diff hygiene with zero findings.
+- No Public contract, dependency, version, milestone, commit, push or external
+  state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 2 through the existing Ajv integration without
+  production drift.
+
+## 2026-08-02 — Angular reference tab hierarchy refined
+
+### Completed
+
+- Replaced the equal-width button-like tab treatment with content-width tabs,
+  a shared baseline and an active surface visually joined to its panel.
+- Moved all shared Schema status, actions, guidance, confirmation and diagnostic
+  content before the tab interface so tabs remain immediately adjacent to the
+  selected editor.
+- Applied the same joined composition to Observable evidence and retained
+  horizontal overflow on narrow screens.
+- Preserved deterministic IDs, ARIA relationships, roving focus and keyboard
+  behavior; added structural regression evidence for tab/panel adjacency.
+- Review 223 cycle 1 passes both themes at runtime, formatting, strict types,
+  all 26 Angular reference tests, eight snippet checks, production build and
+  diff hygiene with zero findings.
+- No Public contract, dependency, version, milestone, commit, push or external
+  state changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 2 through the existing Ajv integration without
+  production drift.
+
+## 2026-08-02 — PLAN-027 checkpoint 1 completed
+
+### Completed
+
+- Core now root-exports `PrimitiveFixedValue`, exposes optional primitive-only
+  `fixedValue` and carries the three accepted fixed-status text members.
+- Primitive `const` compiles descriptor-safely through direct, nested,
+  collection-template and local-reference leaves with exact immutable values,
+  diagnostics, provenance and string-enum coherence.
+- Iterative manual-definition validation emits the accepted direct and wrapped
+  defect envelopes while preserving existing-before-fixed precedence.
+- Operations and controlled runtime behavior remain application-owned and do
+  not insert, repair or enforce fixed values.
+- Review 222 corrected a stale unsupported fixture, one ordinary choice
+  traversal, review formatting and two missing explicit conformance mappings.
+  Cycle 5 repeated formatting, strict types, build, all 471 core tests, package
+  smoke, documentation and diff checks with zero findings.
+- No dependency, version, release, publication, commit, push or external state
+  changed.
+
+### Next
+
+- Execute PLAN-027 checkpoint 2 and prove ordinary Ajv `const` assertion
+  through the existing validator API without production drift.
+
+## 2026-08-01 — PLAN-027 revision 0 approved
+
+### Completed
+
+- PLAN-027 maps SPEC-011 to six ordered checkpoints: core, existing Ajv
+  evidence, Angular fixed renderer, independent Standard projection, shared
+  reference evidence and complete closure.
+- Review 221 corrected six ownership, localization, final-matrix, wording and
+  accepted-state findings. Cycle 6 repeated all sixteen areas and state
+  reconciliation with zero findings.
+- Formatting, documentation verification (320 documents/1011 local links) and
+  `git diff --check` pass after approval reconciliation.
+- PLAN-027 revision 0 is Approved for checkpoints 1–6. No checkpoint has
+  started and no code, dependency, version, commit, push, release or external
+  state changed during this planning task.
+
+### Next
+
+- Execute PLAN-027 checkpoint 1 and completely review it before checkpoint 2.
+
+## 2026-08-01 — SPEC-011 v0.1.0 accepted
+
+### Completed
+
+- SPEC-011 fixes the Public primitive `fixedValue` contract, exact compiler
+  and manual-definition diagnostics, unchanged controlled runtime/Ajv boundary,
+  rank-30 Angular fixed renderer and independent Standard semantics.
+- Review 220 corrected eight contract, accessibility, localization,
+  compatibility, indexing and onboarding findings. Cycle 4 repeated all
+  seventeen areas and accepted-state reconciliation with zero findings.
+- Formatting, documentation verification (318 documents/1007 local links) and
+  `git diff --check` pass after the accepted-state reconciliation.
+- SPEC-011 v0.1.0 is Accepted and promotes no broader D-036 scope.
+- No code, dependency, package version, release, commit, push or external state
+  changed during this normative checkpoint.
+
+### Next
+
+- Draft and completely review PLAN-027 before implementation.
+
+## 2026-08-01 — D-036/M25 architecture accepted
+
+### Completed
+
+- Ricard accepted review 218's dedicated static fixed presentation and the
+  bounded compile-time `const`/string-`enum` coherence rule.
+- ADR-028 revision 0, ADR-005 revision 6 and ADR-022 revision 3 were reviewed
+  coordinately; review 219 cycle 2 repeated all fourteen areas with zero
+  findings and accepts the architecture.
+- D-036 is promoted only for the primitive M25 slice. Broader readonly,
+  hidden, object/array `const`, defaults, implementation, version and release
+  scope remain inactive.
+- Current-state reconciliation passes formatting, documentation verification
+  (316 documents/1001 local links) and `git diff --check` with zero findings.
+- No code, dependency, package version, commit, push or external state changed
+  during this architecture checkpoint.
+
+### Next
+
+- Draft and completely review SPEC-011 before preparing any implementation
+  plan.
+
+## 2026-07-31 — D-036 selected as the M25 candidate
+
+### Completed
+
+- Ricard selected D-036 `const` and fixed-value presentation as the next
+  functional candidate after M24.
+- Review 218 cycle 1 found a bounded primitive slice viable without changing
+  application ownership, operations or validator replacement.
+- The review recommends a dedicated static fixed renderer that shows actual
+  controlled state, emits no operations and preserves Ajv assertion.
+- No ADR, SPEC, plan, implementation, dependency, version, commit, push or
+  external mutation is authorized by this selection.
+
+### Next
+
+- Accept or revise the fixed-presentation architecture and the recommended
+  compile-time rejection of `const`/`enum` contradictions.
+
+## 2026-07-30 — PLAN-026 and M24 completed
+
+### Completed
+
+- The bounded D-037 slice now normalizes, validates and independently projects
+  `email`, `date` and `date-time` across core, the private Ajv validator,
+  Angular, Standard and the shared reference platform.
+- Final cycles corrected one onboarding omission and one strictly typed
+  Standard baseline fixture.
+- Review 217 cycle 4 repeated the complete applicable matrix with zero
+  findings: frozen install, 313 documents/993 links, lint, types, builds, 705
+  tests, package/source/policy/security checks, 550 boundaries and 16 Chromium
+  cases.
+- PLAN-026 revision 0 and M24 are complete. Package versions and published M23
+  artifacts remain unchanged; no commit, push, release or external mutation
+  occurred.
+
+### Next
+
+- Review Deferred functional candidates and select the next milestone before
+  drafting another normative or implementation document.
+
+## 2026-07-30 — PLAN-026 checkpoint 4 completed
+
+### Completed
+
+- One shared semantic-contact scenario demonstrates `email`, `date` and
+  timezone-preserving `date-time` behavior in Angular and Standard.
+- Review cycles corrected a stale scenario count, the exact conformance-oracle
+  boundary and ambiguous accessible E2E locators.
+- Review 216 cycle 5 passed 44 shared-scenario tests, 26 Angular-shell tests,
+  55 Standard-shell tests, 550 import boundaries and both complete Chromium
+  suites with zero findings.
+- Clarification of the historical checkpoint-2 entry: exact
+  `ajv-formats@3.0.1` is development/conformance tooling; runtime uses the
+  attributed browser-safe ESM subset.
+
+### Next
+
+- Execute PLAN-026 checkpoint 5 and repeat the complete M24 review until one
+  full pass has zero findings.
+
+## 2026-07-30 — PLAN-026 checkpoint 3 completed
+
+### Completed
+
+- Angular and Standard independently project `email`, `date` and the textual
+  timezone-preserving `date-time` fallback.
+- Enum select precedence, exact DOM-value emission and controlled runtime
+  behavior remain unchanged.
+- Review 215 cycle 1 passed all 107 Angular tests, all 54 Standard tests and
+  both target builds with zero findings.
+
+### Next
+
+- Add and completely review the shared M24 reference scenario and Chromium
+  evidence.
+
+## 2026-07-30 — PLAN-026 checkpoint 2 completed
+
+### Completed
+
+- The private validator owns exact `ajv-formats@3.0.1`, registers only the
+  selected formats in full mode and emits existing immutable `format` issues.
+- Cycle 1 found console warnings for unregistered formats; fixed
+  `logger: false` preserves tolerant no-console behavior.
+- Review 214 cycle 2 passed types, 11 validator tests, build, package smoke and
+  manifest/lock inspection with zero findings.
+
+### Next
+
+- Implement PLAN-026 checkpoint 3 independently in Angular and Standard.
+
+## 2026-07-30 — PLAN-026 checkpoint 1 completed
+
+### Completed
+
+- Core now exports the Experimental `StringSemanticFormat` contract and
+  normalizes `email`, `date` and `date-time` without validating data.
+- Descriptor-safe diagnostics and direct, nested, collection-template,
+  nullable, enum and local-reference propagation are covered.
+- Manual string definitions accept only the selected formats.
+- Review 213 cycle 1 passed formatting, strict types, build and all 459 core
+  tests with zero findings.
+
+### Next
+
+- Implement PLAN-026 checkpoint 2 in the private reusable Ajv validator.
+
+## 2026-07-30 — M24 normative gates completed
+
+### Completed
+
+- Review 209 promoted only D-037 `email`, `date` and `date-time` after one
+  complete zero-finding pass.
+- ADR-027 revision 0 coordinates ADR-005 revision 5 and ADR-022 revision 2;
+  review 210 passed all twelve areas and accepted the architecture.
+- SPEC-010 v0.1.0 and PLAN-026 revision 0 passed reviews 211–212 with zero
+  findings and are Accepted/Approved respectively.
+- No implementation, package version, release, publication, commit, push or
+  external mutation occurred in this checkpoint.
+
+### Next
+
+- Execute PLAN-026 checkpoint 1: core contract, compiler and conformance.
+
+## 2026-07-30 — PLAN-025 and M23 completed
+
+### Completed
+
+- Review 208 cycle 1 corrected the M23 live verifier, froze M19 historical
+  consumer tuples, reconciled obsolete M21 alias expectations and fixed the
+  explicit M23 security-audit invocation.
+- Ricard authorized one exact historical-policy exception for the benign
+  pnpm-store path in blob `8edc2b93`, review 132. Tests prove every other local
+  home-path occurrence remains rejected.
+- Review 208 cycle 4 repeated exact M23/M19/M21 registry evidence, all eight
+  M23 consumers, the frozen local/tooling/security matrix and both Chromium
+  reference suites with zero findings.
+- PLAN-025 revision 0, checkpoint 16, M23 and the promoted D-043 slice are
+  complete. No commit, push, Git tag, GitHub Release, later npm release or
+  backup deletion occurred.
+
+### Next
+
+- Select the next functional capability before drafting a new SPEC, ADR or
+  implementation plan.
+
+## 2026-07-30 — Checkpoint 15 token restrictions completed
+
+### Completed
+
+- Ricard executed only
+  `npm access set mfa=publish @rabassoft/schema-engine-angular-aria`.
+- Fresh npmjs.com observation confirms Angular Aria and the previously verified
+  core/base packages all select “Require two-factor authentication and disallow
+  bypass 2fa tokens.”
+- All three packages remain public with exact stage-only trusted publishers.
+  Authenticated identity remains `ricardrabasso` and the token list remains
+  empty.
+- Aliases remain core/base `next/latest: 0.4.1` plus pilot
+  `next/latest: 0.2.1`.
+- Review 207 cycle 1 accepts the scoped transition with zero findings and
+  completes checkpoint 15. No unrelated npm, Git or GitHub state changed.
+
+### Next
+
+- Decide only checkpoint 16's complete read-only final closure. It grants no
+  later release or external mutation.
+
+## 2026-07-30 — Base Angular token policy restricted
+
+### Completed
+
+- Ricard executed only
+  `npm access set mfa=publish @rabassoft/schema-engine-angular`.
+- Fresh npmjs.com observation confirms base Angular selects “Require two-factor
+  authentication and disallow bypass 2fa tokens.”
+- Core remains strict; Angular Aria remains on the previous
+  bypass-token-compatible policy. All three packages remain public with exact
+  stage-only trusted publishers.
+- Authenticated identity remains `ricardrabasso`, the token list remains empty
+  and aliases remain core/base `next/latest: 0.4.1` plus pilot
+  `next/latest: 0.2.1`.
+- Review 206 cycle 1 corrects stale STATUS verification counts; cycle 2 accepts
+  the complete repeated review with zero findings.
+
+### Next
+
+- Decide only the Angular Aria package's immediate mutation to “Require
+  two-factor authentication and disallow bypass 2fa tokens.”
+
+## 2026-07-30 — Core package token policy restricted
+
+### Completed
+
+- Ricard executed only
+  `npm access set mfa=publish @rabassoft/schema-engine` and completed npm's
+  interactive authentication.
+- Fresh npmjs.com observation confirms the core package selects “Require
+  two-factor authentication and disallow bypass 2fa tokens.”
+- Core remains public with its exact stage-only trusted publisher. Base Angular
+  and Angular Aria remain public with unchanged trusted publishers and the
+  previous bypass-token-compatible policy.
+- Authenticated identity remains `ricardrabasso`, the token list remains empty
+  and aliases remain core/base `next/latest: 0.4.1` plus pilot
+  `next/latest: 0.2.1`.
+- Review 205 cycle 1 accepts the scoped transition with zero findings. No
+  unrelated npm, Git or GitHub state changed.
+
+### Next
+
+- Decide only the base Angular package's immediate mutation to “Require
+  two-factor authentication and disallow bypass 2fa tokens.” Angular Aria
+  remains separately gated.
+
+## 2026-07-30 — Checkpoint 15 token-policy preflight accepted
+
+### Completed
+
+- Ricard authorized only checkpoint 15's authenticated read-only package-access
+  and token preflight.
+- npm CLI and npmjs.com confirm identity `ricardrabasso`, account 2FA mode
+  `auth-and-writes`, verified `ricard@rabassoft.com` email and zero account/
+  organization tokens.
+- Core, base Angular and Angular Aria remain public and each retains exactly one
+  stage-only trusted publisher for `rabassoft/schema-engine`,
+  `npm-publish.yml`, environment `npm-publish`.
+- All three packages currently select the policy that permits either 2FA or a
+  granular access token with bypass 2FA.
+- Review 204 cycle 1 corrects the stale ROADMAP gate, cycle 2 corrects review
+  formatting and cycle 3 accepts the complete repeated read-only review with
+  zero findings.
+- Fresh post-preflight registry observation preserves core/base
+  `next/latest: 0.4.1` and pilot `next/latest: 0.2.1`.
+- No package setting, token, access, trusted publisher, alias, publication, Git
+  or GitHub state changed.
+
+### Next
+
+- Decide only the core package's immediate mutation to “Require two-factor
+  authentication and disallow bypass 2fa tokens.” Base Angular and Angular
+  Aria remain separately gated.
+
+## 2026-07-30 — Core latest transition observed
+
+### Completed
+
+- Ricard executed only the separately authorized core `latest` transition.
+- Fresh authenticated observation returns core/base `next/latest: 0.4.1` and
+  pilot `next/latest: 0.2.1`, closing the mixed window.
+- A fresh core `@latest` tarball is 217599 bytes and byte-identical to the
+  selected protected-main candidate, with SHA-512
+  `7a2f641fbf6bea6f217987bd67883fa5e7654fd60f32db51b1d73998cb8e09f7885cf9bb5a02e046138d9d83558038b173490229a51da89bb6ea11bddffb6592`.
+- All eight exact/`next`/`latest`/unqualified lower/current consumer
+  invocations pass native and pilot partial compilation, typecheck, unit test,
+  production build and Chromium E2E.
+- Fresh audit verifies 15 registry signatures and 6 attestations.
+- Review 203 cycle 1 corrects accepted review 202's stale pending outcome plus
+  stale root onboarding and current-state preflight text.
+- Review 203 cycle 2 repeats every applicable area with zero findings and
+  then corrects the stale current objective before the complete cycle 3 review.
+- Review 203 cycle 3 repeats every applicable area with zero findings and
+  accepts checkpoint 14.
+- Formatting, 296-document/963-link documentation, lint, 41 release-tooling
+  tests, 23 public-policy tests, 777-file public-tree policy, workflow policy
+  and diff checks pass.
+
+### Next
+
+- Decide only checkpoint 15's read-only package-access/token preflight. No
+  restriction or token removal is authorized.
+
+## 2026-07-30 — Base Angular latest transition observed
+
+### Completed
+
+- Ricard executed only the separately authorized base Angular `latest`
+  transition.
+- Fresh authenticated observation returns base Angular `next/latest: 0.4.1`,
+  pilot `next/latest: 0.2.1` and core `next: 0.4.1`/`latest: 0.4.0`.
+- A fresh base `@latest` tarball is 127734 bytes and byte-identical to the
+  selected protected-main candidate, with SHA-512
+  `016138d763fcee7e80eebb3a0c1f05e39d96efea94a07ada4a48f1c16e3550b27531ed8f70da3e3b51627f3a7fd89c98afcf6ec5ad0889d7ddde4e59024f961a`.
+- Review 202 cycle 1 corrects one stale release-state date before the complete
+  repeated review.
+- Review 202 cycle 2 passes the technical matrix, then corrects one final stale
+  current-state question before the complete cycle 3 review.
+- Review 202 cycle 3 repeats all applicable areas with zero findings and accepts
+  checkpoint 13.
+- Formatting, 295-document/960-link documentation, lint, 41 release-tooling
+  tests, 23 public-policy tests, 776-file public-tree policy, workflow policy
+  and diff checks pass.
+
+### Next
+
+- Decide only
+  `npm dist-tag add @rabassoft/schema-engine@0.4.1 latest`.
+
+## 2026-07-30 — Pilot latest transition observed
+
+### Completed
+
+- Ricard authorized only the exact pilot `latest` mutation.
+- Fresh observation before executing it already returned pilot
+  `latest: 0.2.1`; this task did not repeat the command.
+- Review 201 cycle 1 verified a fresh `@latest` download byte-identical to the
+  selected 29281-byte candidate, then found three stale documentation/policy
+  claims.
+- After correcting all three findings, review 201 cycle 2 passed the automated
+  matrix but found and corrected two final current-state summary
+  inconsistencies.
+- Review 201 cycle 3 then repeats every applicable area with zero findings and
+  accepts checkpoint 12.
+- Core/base `next` remain `0.4.1` and `latest` remain `0.4.0`. The planned
+  one-edge mixed window is preserved and no coordinated default evidence is
+  claimed.
+- Formatting, 294-document/957-link documentation, lint, 41 release-tooling
+  tests, 23 public-policy tests, 775-file public-tree policy, workflow policy
+  and diff checks pass.
+
+### Next
+
+- Decide only
+  `npm dist-tag add @rabassoft/schema-engine-angular@0.4.1 latest`.
+
+## 2026-07-29 — Pilot latest preflight passed
+
+### Completed
+
+- Ricard separately authorized only checkpoint 12's read-only preflight.
+- Review 200 cycle 1 verifies authenticated identity, all three exact candidate
+  bytes, signatures/attestations, metadata/access, current aliases, applicable
+  consumers and mixed-window recovery with zero findings.
+- `next` remains core/base `0.4.1` and pilot `0.2.1`; `latest` remains
+  core/base `0.4.0` and pilot `0.2.0`.
+- No registry, access, trust, token, Git or GitHub mutation occurred.
+- Formatting, 293-document/954-link documentation, lint, 41 release-tooling
+  tests, 23 public-policy tests, 774-file public-tree policy, workflow policy
+  and diff checks pass.
+
+### Next
+
+- Decide only the exact pilot `latest` command:
+  `npm dist-tag add @rabassoft/schema-engine-angular-aria@0.2.1 latest`.
+
+## 2026-07-29 — Pilot checkpoint 11 completed
+
+### Completed
+
+- Ricard completed browser 2FA for only pilot stage
+  `86d03e2d-3630-459d-8805-122e972f34b5`.
+- Pilot `0.2.1` is public exactly and under `next`; all three `latest` aliases
+  remain on M21.
+- Review 199 cycle 1 corrected the explicit M23 invocation and transitive
+  Vitest/Rolldown `@emnapi/*` strict-peer drift in the ephemeral M20 consumer
+  generator. Cycle 2 verifies candidate-byte identity, exports/styles, peers,
+  source/license, signature, exact protected-main provenance and all four
+  exact/`next` native/pilot lanes with zero findings.
+- The consumer-harness correction changes no public package, dependency,
+  declaration, runtime behavior or supported peer range.
+- Formatting, 292-document/951-link documentation, lint, 41 release-tooling
+  tests, 23 public-policy tests, 773-file public-tree policy, workflow policy
+  and diff checks pass.
+
+### Next
+
+- Decide the separately gated read-only checkpoint-12 preflight for only the
+  pilot `latest` transition.
+
+## 2026-07-29 — Base checkpoint 10 completed
+
+### Completed
+
+- The first authorized base approval stopped before mutation on per-operation
+  npm 2FA. Ricard restored the expired session and completed browser
+  authentication for only stage `8e81ef31-188c-4f32-8140-a7ee6af237c7`.
+- Base Angular `0.4.1` is public exactly and under `next`; `latest` remains
+  `0.4.0`.
+- Review 198 cycle 1 verifies candidate-byte identity, integrity, packed core
+  peer `^0.4.0`, framework peers, runtime dependencies, repository/source/
+  license, signature, SLSA provenance from exact protected `main@028a98c` and
+  exact/`next` consumers at Angular 22.0.6/22.0.7 with zero findings.
+- Formatting, 291-document/948-link documentation, lint, 41 release-tooling
+  tests, 23 public-policy tests, 772-file public-tree policy, workflow policy
+  and diff checks pass.
+- Pilot stage `86d03e2d-3630-459d-8805-122e972f34b5` remains unchanged and
+  unapproved.
+
+### Next
+
+- Decide 2FA approval of only the exact pilot stage
+  `86d03e2d-3630-459d-8805-122e972f34b5`.
+
+## 2026-07-28 — Core checkpoint 9 completed
+
+### Completed
+
+- Ricard authorized approval of only core stage
+  `86becb8b-9722-4a2d-aa5e-06678893c50a`.
+- Although the CLI ended with a post-consumption `E404`, fresh registry state
+  proves core `0.4.1` is public exactly and under `next`; `latest` remains
+  `0.4.0`.
+- Review 197 cycle 1 corrects stale pre-publication documentation policy; cycle
+  2 verifies candidate-byte identity, integrity, public access,
+  repository/source/license, registry signature, SLSA provenance from exact
+  protected `main@028a98c` and exact/`next` clean consumers with zero findings.
+- Formatting, 290-document/945-link documentation, lint, 41 release-tooling
+  tests, 23 public-policy tests, 771-file public-tree policy, workflow policy
+  and diff checks pass.
+- Base stage `8e81ef31-188c-4f32-8140-a7ee6af237c7` and pilot stage
+  `86d03e2d-3630-459d-8805-122e972f34b5` remain unchanged and unapproved.
+
+### Next
+
+- Decide 2FA approval of only the exact base Angular stage
+  `8e81ef31-188c-4f32-8140-a7ee6af237c7`.
+
+## 2026-07-28 — Replacement checkpoint 8 completed
+
+### Completed
+
+- Ricard separately approved environment `npm-publish`; run `30377052519`
+  completed `stage` job `90336699234` in 1m58s.
+- Review 196 cycle 1 verifies three exact replacement stage IDs and downloads.
+  Every tarball is byte-identical to the selected review 194/195 candidate.
+- Packed manifests, licenses, package-local Corresponding Source, isolated
+  source rebuilds and security/rights checks pass.
+- Core/base `0.4.1` and pilot `0.2.1` remain unpublished; `next`/`latest`
+  aliases remain on core/base `0.4.0` and pilot `0.2.0`.
+
+### Next
+
+- Decide 2FA approval of only core stage
+  `86becb8b-9722-4a2d-aa5e-06678893c50a`.
+
+## 2026-07-28 — Replacement workflow awaits environment approval
+
+### Completed
+
+- Ricard authorized exact `npm-publish.yml` dispatch with `release=m23` and
+  `source_commit=028a98cfb1c96c821b6233c82f688a416e987656`.
+- Run `30377052519` targets that exact protected-main SHA.
+- `verify-release` job `90335307910` passed all steps in 5m04s.
+
+### In progress
+
+- Stage job `90336699234` is `waiting` for separate authenticated approval of
+  environment `npm-publish`. No replacement stage exists.
+
+### Next
+
+- Decide only the environment approval. After approval, observe the run and
+  inspect/download all three stages before any package approval.
+
+## 2026-07-28 — Replacement checkpoint-8 gate accepted
+
+### Completed
+
+- Review 195 cycle 1 corrected formatting; cycle 2 passes with zero findings
+  after all obsolete stages were rejected.
+- Reobserved exact protected `main@028a98c`, workflow, environment, branch
+  controls, three stage-only trust relations, package authority and empty
+  stage/version state.
+- A fresh exact-main clone reproduces review 194's three candidate hashes and
+  passes frozen offline install, build, readiness, neutral dry runs and focused
+  policy checks.
+- No workflow dispatch, environment approval, stage, publication, alias or
+  token mutation occurred.
+
+### Next
+
+- Decide the exact replacement `npm-publish.yml` dispatch on `main` with
+  `release=m23` and
+  `source_commit=028a98cfb1c96c821b6233c82f688a416e987656`.
+
+## 2026-07-28 — All obsolete M23 stages rejected
+
+### Completed
+
+- With Ricard's exact authorization, permanently rejected only Angular Aria
+  stage `de129160-ae80-4a15-8f43-dbc64a6f25fb`.
+- All three obsolete stage IDs now return `E404`. Core/base `0.4.1` and pilot
+  `0.2.1` remain unpublished.
+- Public `latest` and `next` aliases remain core/base `0.4.0` and pilot
+  `0.2.0`. No workflow dispatch, stage approval or publication occurred.
+
+### Next
+
+- Repeat the complete checkpoint-8 pre-dispatch read-only gate. Present the
+  exact replacement workflow dispatch only after that gate passes.
+
+## 2026-07-28 — Obsolete base Angular stage rejected
+
+### Completed
+
+- The first authorized rejection attempt ended with an npm browser-auth
+  completion `E404`; read-only observation confirmed that no mutation occurred.
+- Retried the same exact authorized action and permanently rejected base
+  Angular stage `bd1e0399-d41a-405c-8b24-dcc9a63eb761`.
+- Its authenticated stage view now returns `E404`. Base Angular `0.4.1`
+  remains unpublished and `latest`/`next` remain `0.4.0`.
+- Angular Aria stage `de129160-ae80-4a15-8f43-dbc64a6f25fb` remains observable
+  with unchanged metadata. No other npm mutation occurred.
+
+### Next
+
+- Decide permanent rejection of only the obsolete Angular Aria stage.
+  Replacement workflow dispatch remains a separate gate.
+
+## 2026-07-28 — Obsolete core stage rejected
+
+### Completed
+
+- With Ricard's exact authorization, permanently rejected only core stage
+  `a748719f-7fe6-4c79-ac23-61e3ee8ffb25`.
+- Its authenticated stage view now returns `E404`. Core `0.4.1` remains
+  unpublished and `latest`/`next` remain `0.4.0`.
+- Base Angular stage `bd1e0399-d41a-405c-8b24-dcc9a63eb761` and Angular Aria
+  stage `de129160-ae80-4a15-8f43-dbc64a6f25fb` remain observable with
+  unchanged metadata. No other npm mutation occurred.
+
+### Next
+
+- Decide permanent rejection of only the obsolete base Angular stage. Angular
+  Aria rejection and replacement workflow dispatch remain separate gates.
+
+## 2026-07-28 — Obsolete npm stages reobserved
+
+### Completed
+
+- Restored authenticated npm access as `ricardrabasso`.
+- Exact authenticated views and downloads reproduce review 189's three stage
+  IDs, metadata, sizes, SHA-1 and SHA-512 values without registry mutation.
+- All three downloaded tarballs still differ from review 194's corrected
+  selected SHA-512 values. Core/base `0.4.1` and pilot `0.2.1` remain
+  unpublished.
+- Public `latest` and `next` aliases remain core/base `0.4.0` and pilot
+  `0.2.0`.
+
+### Next
+
+- Decide permanent rejection of only obsolete core stage
+  `a748719f-7fe6-4c79-ac23-61e3ee8ffb25`. Base/pilot rejection and replacement
+  workflow dispatch remain separate gates.
+
+## 2026-07-28 — Review 194 evidence delivered
+
+### Completed
+
+- PR #24 merged exact head `e1afca6` as protected `develop@4a244b9`.
+- Required run `30339984396`, job `90213156210`, passed in 5m06s; post-merge
+  run `30345205617`, job `90229681030`, passed in 4m06s.
+- Exact `main@028a98c` remains the merge base and ancestor of `develop`;
+  corrected selected candidate evidence and npm remain unchanged.
+
+### Next
+
+- Ricard runs `npm login`. Then reobserve all three stage lists and candidate
+  hashes read-only before deciding rejection of only the obsolete core stage.
+
 ## 2026-07-28 — Corrected protected-main candidates selected
 
 ### Completed
