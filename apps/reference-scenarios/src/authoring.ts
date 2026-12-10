@@ -36,6 +36,7 @@ const FEATURES: ReadonlySet<ReferenceFeature> = new Set([
   'conditional-field-state',
   'string-enum-array',
   'primitive-array',
+  'nullable-string-enum',
   'discriminated-object-alternatives',
   'linear-wizard',
 ]);

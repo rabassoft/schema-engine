@@ -279,6 +279,132 @@ describe('React native primitive renderers', () => {
       expect(setValue).toHaveBeenCalledWith('');
     });
 
+    it('keeps missing, empty and null separate with explicit accessible intentions', () => {
+      const setValue = vi.fn<(value: unknown) => RuntimeActionResult>(
+        () => SUCCESS,
+      );
+      const removeValue = vi.fn(() => SUCCESS);
+      const props = rendererProps(enumField, snapshot({ kind: 'missing' }), {
+        setValue,
+        removeValue,
+      });
+      render(createElement(NativeStringEnumRenderer, props));
+      const select = host.querySelector('select');
+      expect(select?.value).toBe('');
+      clickButton('Set null');
+      expect(setValue).toHaveBeenLastCalledWith(null);
+      expect(document.activeElement).toBe(select);
+      expect(host.textContent).not.toContain('Null value');
+      render(
+        createElement(
+          NativeStringEnumRenderer,
+          rendererProps(enumField, snapshot({ kind: 'value', value: null }), {
+            setValue,
+            removeValue,
+          }),
+        ),
+      );
+      expect(host.textContent).toContain('Null value');
+      expect(
+        host.querySelector('select')?.getAttribute('aria-describedby'),
+      ).toContain('description');
+      expect(
+        [...host.querySelectorAll('button')].some(
+          (button) => button.textContent === 'Set null',
+        ),
+      ).toBe(false);
+      clickButton('Clear');
+      expect(removeValue).toHaveBeenCalledOnce();
+      render(
+        createElement(
+          NativeStringEnumRenderer,
+          rendererProps(enumField, snapshot({ kind: 'value', value: '' }), {
+            setValue,
+            removeValue,
+          }),
+        ),
+      );
+      expect(host.querySelector('select')?.value).toBe('choice:1');
+      expect(host.textContent).not.toContain('Null value');
+    });
+
+    it('reconciles an unconfirmed choice and leaves legacy values untouched', () => {
+      const setValue = vi.fn<(value: unknown) => RuntimeActionResult>(
+        () => SUCCESS,
+      );
+      render(
+        createElement(
+          NativeStringEnumRenderer,
+          rendererProps(
+            enumField,
+            snapshot({ kind: 'value', value: 'legacy' }),
+            { setValue },
+          ),
+        ),
+      );
+      const select = host.querySelector('select');
+      expect(select?.value).toBe('');
+      expect(setValue).not.toHaveBeenCalled();
+      setSelect(select, 'choice:1');
+      expect(setValue).toHaveBeenLastCalledWith('');
+      expect(select?.value).toBe('');
+    });
+
+    it('exposes null for missing ancestors and omits it for non-nullable enum', () => {
+      const setValue = vi.fn<(value: unknown) => RuntimeActionResult>(
+        () => SUCCESS,
+      );
+      render(
+        createElement(
+          NativeStringEnumRenderer,
+          rendererProps(
+            enumField,
+            snapshot({
+              kind: 'blocked',
+              reason: 'missing-ancestor',
+              at: ['parent'],
+            }),
+            { setValue },
+          ),
+        ),
+      );
+      clickButton('Set null');
+      expect(setValue).toHaveBeenCalledWith(null);
+      render(
+        createElement(
+          NativeStringEnumRenderer,
+          rendererProps(
+            { ...enumField, nullable: false },
+            snapshot({ kind: 'missing' }),
+            { setValue },
+          ),
+        ),
+      );
+      expect(host.textContent).not.toContain('Set null');
+    });
+
+    it('suppresses null interactions for incompatible ancestors', () => {
+      const setValue = vi.fn(() => SUCCESS);
+      render(
+        createElement(
+          NativeStringEnumRenderer,
+          rendererProps(
+            enumField,
+            snapshot({
+              kind: 'blocked',
+              reason: 'incompatible-ancestor',
+              at: ['parent'],
+            }),
+            { setValue },
+          ),
+        ),
+      );
+      expect(host.textContent).not.toContain('Set null');
+      setSelect(host.querySelector('select'), 'choice:0');
+      expect(host.querySelector('select')?.value).toBe('');
+      expect(setValue).not.toHaveBeenCalled();
+    });
+
     it('restores an incompatible confirmed value to the sentinel on blur', () => {
       render(
         createElement(

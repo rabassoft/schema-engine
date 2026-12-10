@@ -3007,7 +3007,11 @@ function inspectNullableCapability(node: object):
             : actualType(nullable.value),
     };
   }
-  if (nullable.value === true) {
+  if (
+    nullable.value === true &&
+    (readValue(node, 'kind') !== 'string' ||
+      readOwnDataMember(node, 'fixedValue').kind !== 'missing')
+  ) {
     const choices = readOwnDataMember(node, 'choices');
     if (
       choices.kind === 'value' &&

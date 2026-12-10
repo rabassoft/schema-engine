@@ -31,6 +31,7 @@ export type ReferenceFeature =
   | 'conditional-field-state'
   | 'string-enum-array'
   | 'primitive-array'
+  | 'nullable-string-enum'
   | 'discriminated-object-alternatives'
   | 'linear-wizard';
 

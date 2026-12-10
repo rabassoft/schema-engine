@@ -1,9 +1,9 @@
 # ADR 005: Política de dialecto y compatibilidad de JSON Schema
 
-- **Estado:** Accepted revision 12
+- **Estado:** Accepted revision 13
 - **Fecha:** 13 de julio de 2026
 - **Fecha de aceptación:** 13 de julio de 2026
-- **Revisión aceptada:** 12 — listas primitivas ordenadas M36
+- **Revisión aceptada:** 13 — enum string anulable M37
 - **Fecha de aceptación de revisión 1:** 14 de julio de 2026
 - **Relacionado con:** [`SPEC-001`](../specs/001-controlled-form-runtime.md)
 - **Revisado parcialmente por:**
@@ -18,7 +18,7 @@
 - **Revisión 3 coordinada con:**
   [`ADR-016`](./016-resolucion-referencias-locales.md) Accepted
 - **Fecha de aceptación de revisión 3:** 14 de julio de 2026
-- **Autoridad vigente:** las secciones 1–20 conservan la conducta de M1–M33, incluida la precedencia de los diagnósticos de presentación M33 fijada en revisión 11. La sección 21 amplía exclusivamente la clasificación de las listas primitivas según SPEC-022.
+- **Autoridad vigente:** las secciones 1–20 conservan la conducta de M1–M33, incluida la precedencia de los diagnósticos de presentación M33 fijada en revisión 11. Las secciones 21 y 22 amplían exclusivamente la clasificación de las listas primitivas y el enum string anulable según SPEC-022 y SPEC-023.
 - **Revisión 2 completa:** ciclo 3 pasó las nueve áreas sin hallazgos y Ricard
   aceptó formalmente revision 2
 - **Revisión 3 completa y aceptada:**
@@ -2215,3 +2215,7 @@ paquete, release, publicación o Git.
 ## 21. Listas primitivas ordenadas (revisión 12)
 
 [ADR-039](./039-controlled-free-primitive-array-field.md) y [SPEC-022](../specs/022-controlled-primitive-array-field.md) amplían la clasificación de arrays de la sección 17. Una propiedad ordinaria admite un campo atómico de lista libre si sus items inline declaran string o number en la forma de SPEC-022. La presencia de enum en un item string conserva la ruta de clasificación y los diagnósticos de SPEC-017. Las colecciones de objetos siguen su política de identidad. Las listas libres en plantillas de colección y en alternativas discriminadas continúan diferidas.
+
+## 22. Enum string anulable (revisión 13)
+
+[ADR-040](./040-nullable-string-enums.md) y [SPEC-023](../specs/023-nullable-string-enums.md) definen la excepción al bloqueo de enum sobre hojas string anulables. El enum requiere un null y al menos una cadena distinta. La inspección, los diagnósticos y su precedencia, incluidas las combinaciones con const, se especifican en SPEC-023. Se admiten las ubicaciones de hoja editable directa y de plantilla descritas allí.

@@ -1137,3 +1137,9 @@ plugins, persistencia, productos ni trabajo comercial.
 ### M36 — Listas primitivas ordenadas — completado
 
 [PLAN-038](../plans/038-controlled-free-primitive-array-field.md) y [SPEC-022](../specs/022-controlled-primitive-array-field.md) entregan en el workspace listas de strings y números finitos en propiedades ordinarias. Una edición reemplaza el campo completo y conserva duplicados y orden. La [revisión 353](../reviews/353-ordered-primitive-lists.md) cerró el incremento.
+
+### M37 — Enum string anulable — completado
+
+[PLAN-039](../plans/039-nullable-string-enums.md) y [SPEC-023](../specs/023-nullable-string-enums.md) cubren propiedades directas y campos de una plantilla de colección. La aplicación distingue ausencia, null, cadena vacía y cada string del catálogo. Los mapas, las variantes generales y la recursión quedan pendientes de un caso concreto.
+
+La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el workspace.

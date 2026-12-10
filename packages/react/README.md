@@ -21,7 +21,7 @@ been selected.
 
 Use only the package root. Deep imports are unsupported.
 
-The current source renders free string and finite-number lists as ordered fields. The shared **Controlled primitive lists** scenario exercises these fields through the React reference host.
+The current source renders free string and finite-number lists as ordered fields and offers separate selection, Set null and Clear actions for nullable string enums. The shared **Controlled primitive lists** and **Nullable string choices** scenarios exercise these fields through the React reference host.
 
 ## Controlled client example
 

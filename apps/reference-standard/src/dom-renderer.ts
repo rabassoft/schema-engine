@@ -33,6 +33,7 @@ import type {
   WizardTextMember,
 } from '@rabassoft/schema-engine';
 
+import { resolveFieldText } from './field-text.js';
 import { createPrimitiveArrayField } from './primitive-array-field.js';
 
 interface FieldBinding {
@@ -942,6 +943,7 @@ export class StandardDomRenderer {
         node,
         this.runtime,
         this.options.embeddedCollectionControls !== false,
+        this.options,
         (entry, ownerInstance, renderNode, cleanups) =>
           this.renderPresentation(entry, ownerInstance, renderNode, cleanups),
       );
@@ -964,7 +966,7 @@ export class StandardDomRenderer {
     const binding =
       node.kind === 'primitive-array'
         ? createPrimitiveArrayField(node, intentions, this.options)
-        : createFieldBinding(node, intentions);
+        : createFieldBinding(node, intentions, this.options);
     this.bindings.set(node.key, binding);
     cleanups.push(() => {
       if (this.bindings.get(node.key) === binding)
@@ -1047,6 +1049,7 @@ function createFieldBinding(
   definition:
     Exclude<FieldDefinition, { kind: 'primitive-array' }> | FieldTemplate,
   intentions: FieldIntentions,
+  options: StandardDomRendererOptions,
   idScope = '',
 ): FieldBinding {
   if (hasOwnFixedValue(definition))
@@ -1084,6 +1087,16 @@ function createFieldBinding(
     container.append(hint);
   }
 
+  const nullableChoices =
+    definition.kind === 'string' && definition.nullable
+      ? definition.choices
+      : undefined;
+  function nullableToken(value: unknown): string {
+    const index = nullableChoices!.findIndex(
+      (choice) => choice.value === value,
+    );
+    return index === -1 ? '' : choiceToken(index);
+  }
   const control = createControl(definition);
   control.id = controlId;
   control.required = definition.required;
@@ -1096,11 +1109,23 @@ function createFieldBinding(
   actions.append(clear);
   const setNull = definition.nullable ? button('Set null') : undefined;
   if (setNull !== undefined) actions.append(setNull);
+  if (nullableChoices !== undefined && setNull !== undefined) {
+    label.id = controlId + '-label';
+    setNull.id = controlId + '-set-null';
+    clear.id = controlId + '-clear';
+    for (const element of [clear, setNull])
+      element.setAttribute('aria-labelledby', element.id + ' ' + label.id);
+  }
   container.append(actions);
 
-  const presence = document.createElement('output');
+  const presence =
+    nullableChoices === undefined
+      ? document.createElement('output')
+      : document.createElement('span');
   presence.className = 'presence-state';
-  presence.setAttribute('aria-live', 'polite');
+  if (nullableChoices === undefined)
+    presence.setAttribute('aria-live', 'polite');
+  else presence.id = controlId + '-null-value';
   container.append(presence);
 
   const issues = document.createElement('ul');
@@ -1126,18 +1151,35 @@ function createFieldBinding(
       fieldInteractive(currentSnapshot) &&
       currentSnapshot?.presence.kind === 'value'
     ) {
+      if (nullableChoices !== undefined) control.focus();
       intentions.remove();
     }
   });
   if (setNull !== undefined) {
     listen(setNull, 'click', () => {
-      if (fieldInteractive(currentSnapshot)) intentions.set(null);
+      if (fieldInteractive(currentSnapshot)) {
+        if (nullableChoices !== undefined) control.focus();
+        intentions.set(null);
+      }
     });
   }
 
   if (definition.kind === 'string') {
     const eventType = control instanceof HTMLSelectElement ? 'change' : 'input';
     listen(control, eventType, () => {
+      if (
+        nullableChoices !== undefined &&
+        control instanceof HTMLSelectElement
+      ) {
+        const index = choiceIndex(control.value, nullableChoices.length);
+        if (fieldInteractive(currentSnapshot) && index !== undefined)
+          intentions.set(nullableChoices[index]!.value);
+        const confirmed = currentSnapshot?.presence;
+        control.value = nullableToken(
+          confirmed?.kind === 'value' ? confirmed.value : undefined,
+        );
+        return;
+      }
       if (!fieldInteractive(currentSnapshot)) return;
       if (control instanceof HTMLSelectElement && control.value === MISSING) {
         if (currentSnapshot?.presence.kind === 'value') {
@@ -1193,6 +1235,40 @@ function createFieldBinding(
     }
   }
 
+  let textLocale: string | undefined;
+  let nullStatus = 'Null value';
+  function reconcileNullableTexts(locale: string) {
+    if (
+      textLocale === locale ||
+      !setNull ||
+      !nullableChoices ||
+      !(control instanceof HTMLSelectElement)
+    )
+      return;
+    textLocale = locale;
+    const common = {
+      formId: options.formId ?? 'reference-standard',
+      locale,
+      field: definition,
+    };
+    const resolve = (
+      source: string,
+      context: Extract<TextResolutionContext, { field: unknown }>,
+    ) => resolveFieldText(source, context, currentSnapshot!.path, options);
+    setNull.textContent = resolve('Set null', {
+      ...common,
+      member: 'set-null',
+    });
+    clear.textContent = resolve('Clear', { ...common, member: 'clear' });
+    nullStatus = resolve('Null value', { ...common, member: 'null-value' });
+    nullableChoices.forEach((choice, index) => {
+      control.options[index + 1]!.textContent = resolve(choice.label, {
+        ...common,
+        member: 'choice',
+        choice,
+      });
+    });
+  }
   function reconcile(snapshot: FieldRuntimeSnapshot, locale: string): void {
     const previousPresence = currentSnapshot?.presence;
     currentSnapshot = snapshot;
@@ -1205,7 +1281,21 @@ function createFieldBinding(
       snapshot.presence.kind === 'value' ? snapshot.presence.value : undefined;
     const isPresent = snapshot.presence.kind === 'value';
     const isNull = isPresent && value === null;
-    presence.value = presenceLabel(snapshot);
+    reconcileNullableTexts(locale);
+    if (presence instanceof HTMLOutputElement)
+      presence.value = presenceLabel(snapshot);
+    else {
+      presence.hidden = !isNull;
+      presence.textContent = isNull ? nullStatus : '';
+      control.setAttribute(
+        'aria-describedby',
+        (isNull
+          ? [...describedBy.slice(0, -1), presence.id, issuesId]
+          : describedBy
+        ).join(' '),
+      );
+      if (setNull !== undefined) setNull.hidden = isNull || unavailable;
+    }
     clear.hidden = !isPresent;
     clear.disabled = disabled;
     if (setNull !== undefined) setNull.disabled = disabled || isNull;
@@ -1225,7 +1315,12 @@ function createFieldBinding(
       }
     } else if (control instanceof HTMLSelectElement) {
       if (!focused || presenceChanged(previousPresence, snapshot.presence))
-        control.value = typeof value === 'string' ? value : MISSING;
+        control.value =
+          nullableChoices === undefined
+            ? typeof value === 'string'
+              ? value
+              : MISSING
+            : nullableToken(value);
     } else if (control instanceof HTMLInputElement) {
       if (!focused || presenceChanged(previousPresence, snapshot.presence))
         control.value = typeof value === 'string' ? value : '';
@@ -1777,6 +1872,7 @@ function createCollectionBinding(
   definition: ArrayNodeDefinition,
   runtime: FormRuntime<object>,
   embeddedControls: boolean,
+  options: StandardDomRendererOptions,
   renderPresentation: RenderStandardPresentation,
 ): CollectionBinding {
   const collectionPath = stringPath(definition.path);
@@ -1864,6 +1960,7 @@ function createCollectionBinding(
             () => current,
             () => add.focus(),
             embeddedControls,
+            options,
             renderPresentation,
           );
           items.set(itemSnapshot.address.itemId, binding);
@@ -1888,6 +1985,7 @@ function createItemBinding(
   getCollection: () => ArrayRuntimeSnapshot | undefined,
   focusAfterRemove: () => void,
   embeddedControls: boolean,
+  options: StandardDomRendererOptions,
   renderPresentation: RenderStandardPresentation,
 ) {
   const fieldset = document.createElement('fieldset');
@@ -1997,6 +2095,7 @@ function createItemBinding(
         remove: () => runtime.requestRemoveItemValue(target),
         locale: () => runtime.getSnapshot().locale,
       },
+      options,
       `${domId(collection.key)}-${itemId}`,
     );
     fieldBindings.push({ relativePath: template.relativePath, binding });
@@ -2105,10 +2204,20 @@ function createControl(
   }
   if (definition.kind === 'string' && definition.choices !== undefined) {
     const select = document.createElement('select');
-    select.append(option(MISSING, 'Missing'));
-    for (const choice of definition.choices) {
-      select.append(option(choice.value, choice.label));
-    }
+    const placeholder = option(
+      definition.nullable ? '' : MISSING,
+      definition.nullable ? (definition.placeholder ?? 'Missing') : 'Missing',
+    );
+    placeholder.disabled = definition.nullable;
+    select.append(placeholder);
+    definition.choices.forEach((choice, index) => {
+      select.append(
+        option(
+          definition.nullable ? choiceToken(index) : choice.value,
+          choice.label,
+        ),
+      );
+    });
     return select;
   }
   const input = document.createElement('input');

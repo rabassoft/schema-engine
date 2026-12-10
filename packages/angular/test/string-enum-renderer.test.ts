@@ -90,6 +90,110 @@ describe('native string enum renderer step 5', () => {
     expect(getterCalls).toBe(0);
   });
 
+  it('projects nullable choices with separate null and clear intentions', () => {
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection()],
+    });
+    const fixture = TestBed.createComponent(SchemaStringEnumRendererComponent);
+    fixture.componentRef.setInput('field', { ...enumField, nullable: true });
+    fixture.componentRef.setInput('snapshot', snapshot({ kind: 'missing' }));
+    fixture.componentRef.setInput('formId', 'enum form');
+    fixture.componentRef.setInput('locale', 'en');
+    fixture.componentRef.setInput('texts', texts);
+    const emitted: unknown[] = [];
+    let removes = 0;
+    fixture.componentInstance.setValue.subscribe((value) =>
+      emitted.push(value),
+    );
+    fixture.componentInstance.removeValue.subscribe(() => removes++);
+    fixture.detectChanges();
+    TestBed.tick();
+    const root = fixture.nativeElement as HTMLElement;
+    const select = root.querySelector('select')!;
+    const nullButton = [...root.querySelectorAll('button')].find(
+      (item) => item.textContent?.trim() === 'Set null',
+    );
+    expect(nullButton).toBeDefined();
+    nullButton!.click();
+    expect(emitted).toEqual([null]);
+    expect(document.activeElement).toBe(select);
+    fixture.componentRef.setInput(
+      'snapshot',
+      snapshot({ kind: 'value', value: null }),
+    );
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(select.value).toBe('');
+    const status = root.querySelector('[id$="-null-value"]')!;
+    expect(status.textContent?.trim()).toBe('Null value');
+    expect(select.getAttribute('aria-describedby')).toContain(status.id);
+    expect(
+      [...root.querySelectorAll('button')].some(
+        (item) => item.textContent?.trim() === 'Set null',
+      ),
+    ).toBe(false);
+    [...root.querySelectorAll('button')]
+      .find((item) => item.textContent?.trim() === 'Clear')!
+      .click();
+    expect(removes).toBe(1);
+    select.value = 'choice:0';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(emitted).toEqual([null, '']);
+    expect(select.value).toBe('');
+  });
+
+  it('preserves invalid controlled values and blocks unavailable intentions', () => {
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection()],
+    });
+    const fixture = TestBed.createComponent(SchemaStringEnumRendererComponent);
+    fixture.componentRef.setInput('field', { ...enumField, nullable: true });
+    fixture.componentRef.setInput(
+      'snapshot',
+      snapshot({ kind: 'value', value: 'legacy' }),
+    );
+    fixture.componentRef.setInput('formId', 'enum form');
+    fixture.componentRef.setInput('locale', 'en');
+    fixture.componentRef.setInput('texts', {
+      ...texts,
+      setNullLabel: 'Nulo',
+      nullValueLabel: 'Valor nulo',
+    });
+    const emitted: unknown[] = [];
+    fixture.componentInstance.setValue.subscribe((value) =>
+      emitted.push(value),
+    );
+    fixture.detectChanges();
+    TestBed.tick();
+    const root = fixture.nativeElement as HTMLElement;
+    const select = root.querySelector('select')!;
+    expect(select.value).toBe('');
+    expect(emitted).toEqual([]);
+    expect(root.textContent).toContain('Nulo');
+    fixture.componentRef.setInput(
+      'snapshot',
+      snapshot({ kind: 'blocked', reason: 'missing-ancestor', at: [] }),
+    );
+    fixture.detectChanges();
+    TestBed.tick();
+    [...root.querySelectorAll('button')]
+      .find((item) => item.textContent?.trim() === 'Nulo')!
+      .click();
+    expect(emitted).toEqual([null]);
+    fixture.componentRef.setInput(
+      'snapshot',
+      snapshot({ kind: 'blocked', reason: 'incompatible-ancestor', at: [] }),
+    );
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(select.disabled).toBe(true);
+    expect(root.textContent).not.toContain('Nulo');
+    select.value = 'choice:0';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(emitted).toEqual([null]);
+    expect(select.value).toBe('');
+  });
+
   it('uses private tokens and emits the exact empty-string domain value', () => {
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection()],

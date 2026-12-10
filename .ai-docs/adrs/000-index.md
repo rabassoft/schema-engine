@@ -34,7 +34,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 2. [ADR 002: Estrategia de Versionado (Lockstep) y Compatibilidad](./002-versionado-lockstep.md) — **Superseded por ADR-010.**
 3. [ADR 003: Arquitectura Headless y Desacoplamiento de Interfaz (UI)](./003-arquitectura-headless-ui.md) — Pre-SPEC; estado formal pendiente de normalización.
 4. [ADR 004: Estrategia de Renderizado Dinámico (Patrón Registry Agnóstico)](./004-renderizado-dinamico-registry.md) — **Superseded por ADR-007.**
-5. [ADR 005: Política de dialecto y compatibilidad de JSON Schema](./005-politica-dialecto-json-schema.md) — **Accepted revision 12, including the M36 grammar in section 21.**
+5. [ADR 005: Política de dialecto y compatibilidad de JSON Schema](./005-politica-dialecto-json-schema.md) — **Accepted revision 13, including the M36 and M37 grammar in sections 21–22.**
 6. [ADR 006: Límite y nombre público del paquete inicial](./006-limite-paquete-inicial.md) — **Accepted.**
 7. [ADR 007: Resolución de renderers mediante testers puntuados](./007-resolucion-renderers-testers.md) — **Accepted.**
 8. [ADR 008: Instanciación inline de renderers Angular con ViewContainerRef](./008-instanciacion-renderers-angular.md) — **Accepted.**
@@ -70,6 +70,8 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 38. [ADR 038: First client-rendered React adapter and independent reference shell](./038-first-react-adapter-and-reference-shell.md) — **Accepted revision 0 after review 339 cycle 5 passed all eighteen areas with zero findings; it authorizes SPEC-021 preparation and review only.**
 
 39. [ADR 039: Controlled Free Primitive Array Field](./039-controlled-free-primitive-array-field.md) — **Accepted revision 0.**
+
+40. [ADR 040: Nullable String Enums](./040-nullable-string-enums.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

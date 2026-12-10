@@ -26,6 +26,7 @@ import {
   describedBy,
   fieldDisabled,
   fieldInteractive,
+  fieldUnavailable,
   fieldIds,
 } from './common.js';
 
@@ -73,6 +74,20 @@ const choiceTokenPrefix = 'choice:';
           </option>
         }
       </select>
+      @if (canSetNull()) {
+        <button
+          type="button"
+          [id]="ids().setNull"
+          [disabled]="disabled()"
+          [attr.aria-labelledby]="ids().setNull + ' ' + ids().label"
+          (click)="onSetNull()"
+        >
+          {{ texts().setNullLabel }}
+        </button>
+      }
+      @if (confirmedNull()) {
+        <span [id]="ids().nullValue">{{ texts().nullValueLabel }}</span>
+      }
       @if (snapshot().presence.kind === 'value') {
         <button
           type="button"
@@ -124,6 +139,20 @@ export class SchemaStringEnumRendererComponent implements AngularFieldRenderer {
   protected readonly ariaInvalid = computed(() =>
     this.snapshot().showIssues && !this.snapshot().valid ? 'true' : null,
   );
+  protected readonly confirmedNull = computed(() => {
+    const presence = this.snapshot().presence;
+    return (
+      this.field().nullable &&
+      presence.kind === 'value' &&
+      presence.value === null
+    );
+  });
+  protected readonly canSetNull = computed(
+    () =>
+      this.field().nullable &&
+      !fieldUnavailable(this.snapshot()) &&
+      !this.confirmedNull(),
+  );
   private readonly confirmedToken = computed(() => {
     const presence = this.snapshot().presence;
     if (presence.kind !== 'value' || typeof presence.value !== 'string')
@@ -141,11 +170,16 @@ export class SchemaStringEnumRendererComponent implements AngularFieldRenderer {
   }
 
   protected onChange(event: Event): void {
-    if (!fieldInteractive(this.snapshot())) return;
-    const token = (event.target as HTMLSelectElement).value;
-    const index = choiceIndex(token, this.choices().length);
-    if (index === undefined) return;
-    this.setValue.emit(this.choices()[index]!.value);
+    const select = event.target as HTMLSelectElement;
+    const confirmed = this.confirmedToken();
+    try {
+      if (!fieldInteractive(this.snapshot())) return;
+      const index = choiceIndex(select.value, this.choices().length);
+      if (index !== undefined) this.setValue.emit(this.choices()[index]!.value);
+    } finally {
+      this.controlField().reset(confirmed);
+      select.value = confirmed;
+    }
   }
 
   protected onBlur(): void {
@@ -162,6 +196,15 @@ export class SchemaStringEnumRendererComponent implements AngularFieldRenderer {
     if (!fieldInteractive(this.snapshot())) return;
     this.controlField().focusBoundControl();
     this.removeValue.emit();
+  }
+
+  protected onSetNull(): void {
+    if (!fieldInteractive(this.snapshot())) return;
+    try {
+      this.controlField().focusBoundControl();
+    } finally {
+      this.setValue.emit(null);
+    }
   }
 
   focus(options?: FocusOptions): void {

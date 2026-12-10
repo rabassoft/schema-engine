@@ -32,6 +32,7 @@ const EXPECTED_SCENARIOS = [
   'conditional-field-state',
   'string-enum-array',
   'primitive-array',
+  'nullable-string-enum',
   'discriminated-object-alternatives',
   'linear-wizard',
 ] as const;
@@ -59,6 +60,7 @@ const EXPECTED_FEATURES: readonly ReferenceFeature[] = [
   'conditional-field-state',
   'string-enum-array',
   'primitive-array',
+  'nullable-string-enum',
   'discriminated-object-alternatives',
   'linear-wizard',
 ];
@@ -134,6 +136,7 @@ const EXPECTED_TRANSITIONS = {
     'restore-initial-state',
   ],
   'primitive-array': ['initialize', 'reject-add'],
+  'nullable-string-enum': ['set-null', 'reject-empty', 'column-choice'],
   'discriminated-object-alternatives': [
     'select-dog',
     'edit-dog-branch',
@@ -209,6 +212,7 @@ describe('reference scenario catalog', () => {
       'conditional-field-state': ['conditional-field-state'],
       'string-enum-array': ['string-enum-array'],
       'primitive-array': ['primitive-array'],
+      'nullable-string-enum': ['nullable-string-enum'],
       'discriminated-object-alternatives': [
         'discriminated-object-alternatives',
       ],

@@ -18,7 +18,7 @@
   [visual walkthrough](./project/ANGULAR-NESTED-INSPECTOR-TRIAL.md#reproducir-la-colisión-en-el-inspector-visual)
   reproduces a conflict at both owning fields.
 
-[SPEC-022 v0.1.0](./specs/022-controlled-primitive-array-field.md) defines ordered, homogeneous free string and number lists in the workspace. Each edit replaces the whole list with a strict expectation on the previous value.
+[SPEC-022 v0.1.0](./specs/022-controlled-primitive-array-field.md) defines ordered, homogeneous free string and number lists in the workspace. Each edit replaces the whole list with a strict expectation on the previous value. [SPEC-023 v0.1.0](./specs/023-nullable-string-enums.md) allows a string enum with explicit null at editable fields, including collection item fields. The empty string is a selectable value, Set null writes null, and Clear removes the property.
 
 ## Project state
 
@@ -46,6 +46,7 @@
 
 ## Specifications
 
+- [SPEC-023 v0.1.0: Nullable String Enums](./specs/023-nullable-string-enums.md) — Accepted.
 - [SPEC-022 v0.1.0: Controlled Free Primitive Array Field](./specs/022-controlled-primitive-array-field.md) — Accepted.
 
 - [SPEC-001 v0.1.15: Controlled Form Runtime](./specs/001-controlled-form-runtime.md)
@@ -143,6 +144,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 
 ## Current and latest completed implementation plans
 
+- [PLAN-039: Nullable String Enums](./plans/039-nullable-string-enums.md) — Completed after [review 354](./reviews/354-nullable-string-enums.md).
 - [PLAN-038: Ordered Primitive Lists](./plans/038-controlled-free-primitive-array-field.md) — Completed after [review 353](./reviews/353-ordered-primitive-lists.md).
 - [PLAN-037 completed revision 0: First Client-Rendered React Adapter](./plans/037-first-react-adapter.md)
   — Review 341 cycle 2 passes all fifteen plan areas and exact 36-row ownership
@@ -173,6 +175,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 
 ## Acceptance reviews
 
+- [Review 354 — Nullable string enums](./reviews/354-nullable-string-enums.md)
 - [Review 353 — Ordered primitive lists](./reviews/353-ordered-primitive-lists.md)
 
 - [PLAN-037 final implementation review](./reviews/352-plan-037-final-implementation-review.md) — Cycle 1 audits all 36 rows and repeats eighteen frozen areas with zero findings, completing checkpoint 10, PLAN-037 and M35
@@ -1012,6 +1015,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 
 ## Architecture Decision Records
 
+- [ADR-040: Nullable String Enums](./adrs/040-nullable-string-enums.md) — Accepted revision 0.
 - [ADR-039: Controlled Free Primitive Array Field](./adrs/039-controlled-free-primitive-array-field.md) — Accepted revision 0.
 
 - [ADR index](./adrs/000-index.md)

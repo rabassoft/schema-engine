@@ -22,3 +22,4 @@
 20. [SPEC-020: Controlled Linear Declarative Wizard](./020-controlled-linear-declarative-wizard.md) — **Accepted 0.1.0 after review 329 cycle 2 passed all fifteen areas and 24 rows with zero findings; completed PLAN-036 revision 0 implements all rows after final review 336 cycle 2.**
 21. [SPEC-021: First Client-Rendered React Adapter](./021-first-react-adapter.md) — **Accepted 0.1.0 after review 340 cycle 2 passed all eighteen areas and 36 rows with zero findings; it authorizes PLAN-037 preparation/review only.**
 22. [SPEC-022: Controlled Free Primitive Array Field](./022-controlled-primitive-array-field.md) — **Accepted 0.1.0.**
+23. [SPEC-023: Nullable String Enums](./023-nullable-string-enums.md) — **Accepted 0.1.0.**

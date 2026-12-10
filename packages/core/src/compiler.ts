@@ -6081,7 +6081,11 @@ function inspectValidField(
       continue;
     }
 
-    if (nullable && keyword === 'enum') {
+    if (
+      nullable &&
+      keyword === 'enum' &&
+      (type !== 'string' || Object.hasOwn(field, 'const'))
+    ) {
       stringEnum = { kind: 'schema-blocked' };
       diagnostics.push(
         diagnostic({
@@ -6154,7 +6158,13 @@ function inspectValidField(
     }
 
     if (keyword === 'enum') {
-      stringEnum = inspectStringEnum(field, diagnostics, dataPath, fieldPath);
+      stringEnum = inspectStringEnum(
+        field,
+        diagnostics,
+        dataPath,
+        fieldPath,
+        nullable,
+      );
       continue;
     }
 
@@ -6415,15 +6425,20 @@ function inspectStringEnum(
   diagnostics: Diagnostic[],
   dataPath: readonly string[],
   fieldPath: readonly (string | number)[],
+  nullable = false,
 ): StringEnumState {
   const documentPath = [...fieldPath, 'enum'] as const;
+  const expectedArray = nullable
+    ? 'array of unique strings and null'
+    : 'array of unique strings';
+  const expectedItem = nullable ? 'string or null' : 'string';
   const descriptor = Object.getOwnPropertyDescriptor(field, 'enum');
 
   if (descriptor === undefined || !('value' in descriptor)) {
     diagnostics.push(
       invalidSchemaKeywordDescriptor(
         'enum',
-        'array of unique strings',
+        expectedArray,
         documentPath,
         dataPath,
         descriptor === undefined ? 'missing' : 'accessor',
@@ -6438,7 +6453,7 @@ function inspectStringEnum(
       invalidSchemaKeywordValue(
         'enum',
         value,
-        'array of unique strings',
+        expectedArray,
         documentPath,
         dataPath,
       ),
@@ -6451,7 +6466,9 @@ function inspectStringEnum(
       invalidSchemaKeywordValue(
         'enum',
         value,
-        'non-empty array of unique strings',
+        nullable
+          ? 'non-empty array of unique strings and null'
+          : 'non-empty array of unique strings',
         documentPath,
         dataPath,
       ),
@@ -6462,6 +6479,7 @@ function inspectStringEnum(
   const values: string[] = [];
   const seen = new Set<string>();
   let blocked = false;
+  let hasNull = false;
 
   for (let index = 0; index < value.length; index += 1) {
     const entryPath = [...documentPath, index] as const;
@@ -6471,7 +6489,7 @@ function inspectStringEnum(
       diagnostics.push(
         invalidSchemaKeywordDescriptor(
           'enum',
-          'string',
+          expectedItem,
           entryPath,
           dataPath,
           entryDescriptor === undefined ? 'missing' : 'accessor',
@@ -6482,9 +6500,31 @@ function inspectStringEnum(
     }
 
     const entry: unknown = entryDescriptor.value;
+    if (nullable && entry === null) {
+      if (hasNull) {
+        diagnostics.push(
+          invalidSchemaKeywordValue(
+            'enum',
+            entry,
+            'unique null',
+            entryPath,
+            dataPath,
+          ),
+        );
+        blocked = true;
+      }
+      hasNull = true;
+      continue;
+    }
     if (typeof entry !== 'string') {
       diagnostics.push(
-        invalidSchemaKeywordValue('enum', entry, 'string', entryPath, dataPath),
+        invalidSchemaKeywordValue(
+          'enum',
+          entry,
+          expectedItem,
+          entryPath,
+          dataPath,
+        ),
       );
       blocked = true;
       continue;
@@ -6508,6 +6548,18 @@ function inspectStringEnum(
     values.push(entry);
   }
 
+  if (nullable && !blocked && (!hasNull || values.length === 0)) {
+    diagnostics.push(
+      invalidSchemaKeywordValue(
+        'enum',
+        value,
+        'at least one string and exactly one null',
+        documentPath,
+        dataPath,
+      ),
+    );
+    blocked = true;
+  }
   return blocked ? { kind: 'schema-blocked' } : { kind: 'valid', values };
 }
 

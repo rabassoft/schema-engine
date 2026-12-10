@@ -764,3 +764,29 @@ for (const itemType of ['string', 'number']) {
   assert.equal(compiled.definition.fields[0].kind, 'primitive-array');
   assert.equal(compiled.definition.fields[0].itemType, itemType);
 }
+
+const nullableEnumSchema = {
+  type: 'object',
+  properties: { mode: { type: ['null', 'string'], enum: ['', null, 'on'] } },
+};
+const nullableEnum = compileFormDefinition({ schema: nullableEnumSchema });
+assert.equal(nullableEnum.success, true);
+assert.equal(nullableEnum.definition.fields[0].nullable, true);
+assert.deepEqual(
+  nullableEnum.definition.fields[0].choices.map((choice) => choice.value),
+  ['', 'on'],
+);
+const nullableRuntime = createControlledFormRuntime({
+  formId: 'smoke',
+  definition: nullableEnum.definition,
+  schema: nullableEnumSchema,
+  value: {},
+  baselineValue: {},
+  locale: 'en',
+  validator: { validate: () => ({ valid: true, issues: [] }) },
+});
+assert.equal(nullableRuntime.success, true);
+assert.equal(
+  nullableRuntime.runtime.requestSetValue(['mode'], null).success,
+  true,
+);

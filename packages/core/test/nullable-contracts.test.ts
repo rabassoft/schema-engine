@@ -129,7 +129,7 @@ describe('PLAN-014 checkpoint 1 nullable contracts', () => {
     }
   });
 
-  it('treats an inherited member as missing and rejects nullable choices', () => {
+  it('treats an inherited member as missing and rejects nullable choices with fixedValue', () => {
     Object.defineProperty(Object.prototype, 'nullable', {
       configurable: true,
       value: true,
@@ -153,6 +153,7 @@ describe('PLAN-014 checkpoint 1 nullable contracts', () => {
 
     const direct = field(true);
     direct.choices = [{ value: 'a', label: 'A' }];
+    direct.fixedValue = 'a';
     expect(validateCollectionFormDefinition(definition(direct))).toEqual({
       success: false,
       defect: {
@@ -173,6 +174,7 @@ describe('PLAN-014 checkpoint 1 nullable contracts', () => {
       nullable: true,
       constraints: {},
       choices: [{ value: 'a', label: 'A' }],
+      fixedValue: 'a',
     };
     expect(
       validateCollectionFormDefinition(collectionDefinition(template)),
@@ -230,6 +232,7 @@ describe('PLAN-014 checkpoint 1 nullable contracts', () => {
       nullable: true,
       constraints: {},
       choices: [{ value: 'a', label: 'A' }],
+      fixedValue: 'a',
     };
     const templateResult = applyFormOperation(
       collectionDefinition(template) as never,
@@ -307,6 +310,7 @@ describe('PLAN-014 checkpoint 1 nullable contracts', () => {
       nullable: true,
       constraints: {},
       choices: [{ value: 'a', label: 'A' }],
+      fixedValue: 'a',
     };
     const templateResult = createControlledFormRuntime({
       formId: 'form',

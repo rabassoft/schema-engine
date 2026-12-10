@@ -7,6 +7,32 @@ import { createAjvSchemaValidator } from '../src/index.js';
 const DIALECT = 'https://json-schema.org/draft/2020-12/schema';
 
 describe('createAjvSchemaValidator', () => {
+  it('accepts empty strings and null while reporting an out-of-catalog value at its column', () => {
+    const schema = {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          mode: { type: ['string', 'null'], enum: ['', 'null', null] },
+        },
+        required: ['mode'],
+      },
+    };
+    const data = [
+      { mode: '' },
+      { mode: 'null' },
+      { mode: null },
+      {},
+      { mode: 'legacy' },
+    ];
+    const result = createAjvSchemaValidator().validate(schema, data);
+    expect(result.issues.map(({ code, path }) => ({ code, path }))).toEqual([
+      { code: 'required', path: [3, 'mode'] },
+      { code: 'enum', path: [4, 'mode'] },
+    ]);
+    expect(data[4]?.mode).toBe('legacy');
+  });
+
   it('retains the indexed type issue and original data for an ordered primitive list', () => {
     const schema = {
       type: 'object',

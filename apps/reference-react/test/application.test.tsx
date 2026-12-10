@@ -75,6 +75,36 @@ describe('independent React reference application', () => {
     expect(group?.querySelector('textarea')).not.toBeNull();
   });
 
+  it('confirms and rejects nullable enum edits in the shared scenario', () => {
+    act(() => setSelect(scenarioSelect(), 'nullable-string-enum'));
+    const preview = host.querySelector<HTMLElement>(
+      '[data-testid="form-preview"]',
+    );
+    const nullButton = [...(preview?.querySelectorAll('button') ?? [])].find(
+      (button) => button.textContent === 'Set null',
+    );
+    if (!nullButton) throw new Error('Expected root null action');
+    act(() => nullButton.click());
+    expect(stateEvidence()).toContain('"mode": null');
+    const modeLabel = [...(preview?.querySelectorAll('label') ?? [])].find(
+      (label) => label.textContent === 'Mode',
+    );
+    const mode = modeLabel?.htmlFor
+      ? host.querySelector<HTMLSelectElement>(`[id="${modeLabel.htmlFor}"]`)
+      : null;
+    if (!mode) throw new Error('Expected root mode select');
+    click('Reject');
+    act(() => setSelect(mode, 'choice:0'));
+    expect(mode.value).toBe('');
+    expect(stateEvidence()).toContain('"mode": null');
+    click('Confirm');
+    const alpha = preview?.querySelector<HTMLElement>('[data-schema-item-key]');
+    const alphaSelect = alpha?.querySelector<HTMLSelectElement>('select');
+    if (!alphaSelect) throw new Error('Expected alpha mode select');
+    act(() => setSelect(alphaSelect, 'choice:1'));
+    expect(stateEvidence()).toContain('__schema_engine_missing__');
+  });
+
   it('switches theme and exposes editable schema controls and snippets', () => {
     const theme = host.querySelector<HTMLSelectElement>('[aria-label="Theme"]');
     if (theme === null) throw new Error('Expected theme selector.');

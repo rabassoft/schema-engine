@@ -6,6 +6,11 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — Deliver nullable string enums for configuration fields
+
+- Delivered [M37 nullable string enums](../reviews/354-nullable-string-enums.md), including editable fields on identified collection items. The select uses indexed tokens, the existing explicit null action and property removal. Core keeps string-only choices and accepts the controlled value even when an external validator reports an unknown string.
+- Repeated independent reviews to zero findings and verified all three reference applications, 1,465 workspace tests and 51 Chromium journeys, including the Angular label pilot. Maps, general variants and recursion await a concrete use case.
+
 ## 2026-12-10 — Deliver ordered primitive lists
 
 - Delivered ordered free lists for strings and finite numbers after the [M36 design and implementation reviews](../reviews/353-ordered-primitive-lists.md). The editors preserve duplicates and distinguish initializing an empty list from removing the property. External replacements invalidate pending row edits.

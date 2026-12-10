@@ -21,6 +21,7 @@ const scenarios = [
   ['conditional-field-state', 'Controlled conditional field state'],
   ['string-enum-array', 'Controlled multiple choices'],
   ['primitive-array', 'Controlled primitive lists'],
+  ['nullable-string-enum', 'Nullable string choices'],
   ['discriminated-object-alternatives', 'Controlled object alternatives'],
   ['linear-wizard', 'Controlled linear wizard'],
 ] as const;

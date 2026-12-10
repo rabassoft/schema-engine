@@ -55,9 +55,9 @@ exact implemented boundary.
   [contribution policy](./CONTRIBUTING.md) and
   [Code of Conduct](./CODE_OF_CONDUCT.md).
 
-[SPEC-022 v0.1.0](./.ai-docs/specs/022-controlled-primitive-array-field.md) defines ordered, homogeneous free string and number lists in the workspace. Each edit replaces the whole list with a strict expectation on the previous value.
+[SPEC-022 v0.1.0](./.ai-docs/specs/022-controlled-primitive-array-field.md) defines ordered, homogeneous free string and number lists in the workspace. Each edit replaces the whole list with a strict expectation on the previous value. [SPEC-023 v0.1.0](./.ai-docs/specs/023-nullable-string-enums.md) allows a string enum with explicit null at editable fields, including collection item fields. The empty string is a selectable value, Set null writes null, and Clear removes the property.
 
-The workspace contains the completed M1–M36 controlled-form ecosystem,
+The workspace contains the completed M1–M37 controlled-form ecosystem,
 verified public Experimental packages and the sanitized public history,
 governance and protected controls completed by PLAN-024. Its G0 review passed;
 SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003 v0.1.2, SPEC-004 v0.1.1, SPEC-005
@@ -290,7 +290,7 @@ Primitive leaves may additionally use the exact JSON Schema type array
 `[primitive, "null"]` or `["null", primitive]`. This remains a closed nullable
 leaf capability, not a general union or nullable-container feature. Native
 string, number/integer and boolean renderers expose an explicit localized null
-intention and confirmed-null status; string enum remains excluded.
+intention and confirmed-null status. Current workspace source extends this behavior to the string-enum select under SPEC-023.
 
 Source consumers moving from the published `0.1.0` boundary must make two
 coordinated Experimental migrations: every manually authored primitive
