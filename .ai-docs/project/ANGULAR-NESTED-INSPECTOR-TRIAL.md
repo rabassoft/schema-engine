@@ -79,6 +79,14 @@ Desde la raíz del workspace se pueden repetir las pruebas del fixture y del ins
 pnpm --filter @schema-engine-internal/reference-angular exec vitest run test/field-key-host.test.ts test/nested-inspector.test.ts
 ```
 
+### Ciclo de vida del formulario en el primer consumidor
+
+El componente padre monta el formulario compartido en una rama condicional del diálogo. Le entrega las secciones de la definición preparada para el renderer y, por separado, el grupo de controles. Durante la apertura puede transformar la configuración de origen, normalizar campos y completar sus textos de ayuda. Al añadir una ayuda crea un objeto nuevo para ese campo; en las demás ramas de ese recorrido devuelve el campo recibido. Filtrar una lista conserva los objetos que pasan el filtro. La comparación de referencias del inspector debe partir de la definición que finalmente se muestra. El componente examinado prepara esa definición al abrir y carece de un flujo general de recarga periódica de configuración.
+
+Con el diálogo abierto se observaron dos resultados de una consulta asíncrona. Si la respuesta vigente actualiza el valor de un control, el padre conserva la definición y el borrador puede seguir pendiente. Si la respuesta vigente obliga a usar el formulario alternativo, el padre retira la definición compartida y sustituye el grupo de controles. El inspector que se integre deberá cerrar su sesión en esa transición y al cerrar el diálogo. El padre descarta las respuestas antiguas de esa consulta comprobando la revisión y si el componente sigue vivo.
+
+El fixture neutral reproduce la diferencia entre editar un valor de vista previa y terminar la sesión con una propuesta pendiente. Para el piloto queda elegir dónde aplicar una edición de la definición visible al documento de origen: las transformaciones pueden haber copiado el campo. [Pruebas del host](../../apps/reference-angular/test/field-key-host.test.ts) y [pruebas del inspector](../../apps/reference-angular/test/nested-inspector.test.ts).
+
 ### Reproducir la colisión en el inspector visual
 
 1. Ejecutar `pnpm reference:dev` y abrir `/#nested-inspector`. Elegir **Flat control names**. El ejemplo empieza con un documento válido: en **Alpha**, `access` es un campo de texto; en **Beta**, `access_confirm` es un campo explícito.

@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-10 — First Angular consumer mount and editor session
+
+- Traced the [shared form mount](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#ciclo-de-vida-del-formulario-en-el-primer-consumidor)
+  from configuration preparation through a value-only update and the switch
+  to the fallback renderer. The latter withdraws the shared definition.
+- Added a neutral host test for confirming a draft after changing a preview
+  control and rejecting an old draft when the shared editor session ends.
+  The remaining integration question is how a confirmed edit maps back to
+  the source when the rendered field is a copy.
+- All 86 Angular reference unit tests passed. The independent review found
+  zero outstanding issues in the consumer comparison and regression.
+
 ## 2026-12-10 — Protected keys in the first Angular inspector integration
 
 - Recorded the decision to edit section titles and field labels while keeping

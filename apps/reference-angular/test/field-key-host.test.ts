@@ -164,6 +164,32 @@ describe('private flat-control host policy', () => {
     expect(host.confirm(retried).ok).toBe(false);
     expect(host.root!.groups[0]!.fields[0]!.label).toBe('Fresh');
   });
+  it('keeps a draft across preview edits but ends it with the editor session', () => {
+    const host = new FieldKeyHost();
+    expect(host.load(document()).ok).toBe(true);
+    const definition = host.root;
+    const preview = host.controls;
+    const draft = host.capture(edit('alpha', 'one', 'one', 'Changed'));
+
+    preview.controls['one']!.setValue('preview value');
+    expect(host.root).toBe(definition);
+    expect(host.controls).toBe(preview);
+    expect(host.confirm(draft).ok).toBe(true);
+    expect(host.root!.groups[0]!.fields[0]!.label).toBe('Changed');
+
+    const stale = host.capture(edit('alpha', 'one', 'Changed', 'Old session'));
+    host.clearCapture(stale); // Close the editor session.
+    expect(host.confirm(stale).ok).toBe(false);
+    expect(host.load(host.root!).ok).toBe(true); // Reopen with the same definition.
+    expect(host.confirm(stale).ok).toBe(false);
+    const fresh = host.capture(
+      edit('alpha', 'one', 'Changed', 'Fresh session'),
+    );
+    expect(host.confirm(stale).ok).toBe(false);
+    expect(host.root!.groups[0]!.fields[0]!.label).toBe('Changed');
+    expect(host.confirm(fresh).ok).toBe(true);
+    expect(host.root!.groups[0]!.fields[0]!.label).toBe('Fresh session');
+  });
   it('starts a new editing session on a successful full load even with the same root', () => {
     const host = new FieldKeyHost();
     host.load(document());
