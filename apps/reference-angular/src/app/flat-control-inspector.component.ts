@@ -17,10 +17,10 @@ import {
   flatExample,
   hostSchema,
   type Document,
+  type Pending,
 } from './field-key-host.js';
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
 
-type Pending = { group: string; operation: FormOperation };
 const schema = hostSchema('fields');
 
 @Component({
@@ -155,11 +155,13 @@ export class FlatControlInspectorComponent {
   readonly diagnostic = computed(() =>
     this.candidate().issues.map((issue) => ({
       heading:
-        issue.kind === 'collision'
-          ? 'Control name conflict:'
-          : issue.kind === 'duplicate'
-            ? 'Duplicate key:'
-            : 'Invalid field:',
+        issue.kind === 'stale'
+          ? 'Field or section changed. Cancel this draft and edit again.'
+          : issue.kind === 'collision'
+            ? 'Control name conflict:'
+            : issue.kind === 'duplicate'
+              ? 'Duplicate key:'
+              : 'Invalid field:',
       key: issue.key,
       owners: (issue.locations ?? []).map((location) => {
         const path = location.path
@@ -220,16 +222,15 @@ export class FlatControlInspectorComponent {
         operation.type === 'set-item-value' &&
         JSON.stringify(first.target) === JSON.stringify(operation.target)
       ) {
-        this.pending.set({
-          group,
-          operation: { ...operation, expected: first.expected },
-        });
+        this.pending.set(this.host.updateCapture(previous, operation.value));
       } else {
         this.message.set('Resolve the pending edit first');
         this.epoch.update((v) => v + 1);
         return;
       }
-    } else this.pending.set({ group, operation });
+    } else {
+      this.pending.set(this.host.capture({ group, operation }));
+    }
     this.message.set('');
   }
   confirm(): void {
@@ -244,6 +245,10 @@ export class FlatControlInspectorComponent {
     this.message.set('Edit accepted');
   }
   cancel(): void {
+    if (this.candidate().issues.some((issue) => issue.kind === 'stale'))
+      this.epoch.update((v) => v + 1);
+    const pending = this.pending();
+    if (pending) this.host.clearCapture(pending);
     this.pending.set(undefined);
     this.message.set('Edit cancelled');
   }

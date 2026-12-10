@@ -27,8 +27,8 @@
 
 ## Current objective
 
-Use the Angular reference to evaluate nested edits and flat-control naming
-conflicts before choosing a consumer integration.
+Prepare the first Angular consumer integration using protected section and
+field keys and the existing two-inspector API.
 
 ## In progress
 
@@ -36,6 +36,10 @@ None.
 
 ## Latest completed work
 
+- Recorded the protected-key decision for the first Angular consumer. The
+  neutral inspector rejects drafts after a field key is recycled, restores
+  the accepted label on cancellation and accepts a fresh edit of the replacement.
+  Reordering the same fields preserves their pending edits.
 - Added the neutral flat-control host to the visual inspector. A pending
   conflict shows both owning locations and their origins. Rejection retains
   the accepted document, baseline and preview form, including entered values.
@@ -50,15 +54,12 @@ None.
 - Integrated the reviewed configuration-editor study and M35 functional base
   into protected `develop` via PR 26 at `3a29bbd`. The catalog React cases
   passed CI independently. D-048 remains Deferred.
-- The independent study review reproduced 13 compiler probes, an immutable
-  edit after reordering and three rejections. Its second pass had zero findings.
 
 ## Exact next action
 
-Before integrating a consumer, confirm whether its editing workflow requires
-renaming a section or field key. The tested host policy protects both. A
-consumer that needs renaming must define how to update name-based references
-and handle pending edits.
+Before wiring the real consumer, check how its host supplies refreshed
+configuration to an open inspector. Use the fixture's draft rejection policy
+when the host cannot establish continuity of the edited field.
 
 ## Blockers and conflicts
 
@@ -74,18 +75,17 @@ and handle pending edits.
 
 ## Latest verification
 
-- Angular reference passed 76 unit tests and 25 Chromium journeys, including
-  two new browser regressions for live conflict reporting and recovery. The
-  second independent review closed with zero findings. Workspace builds,
-  typechecks, tests, package smoke checks, lint, formatting, documentation,
-  reference boundaries and repository policy passed.
+- All 85 Angular reference unit tests passed, including same-key replacement,
+  removal and reinsertion, fresh edits after cancellation and reordering.
+  All 25 Chromium journeys passed in a serial run. The third complete
+  independent review closed with zero findings.
 - The configuration-editor study and its independent review are archived from
   documentation commit `3328016`. M35 implementation evidence is recorded in
   review 352.
 
 ## Task document map
 
-- [Reproduce a visual conflict](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#reproducir-la-colisión-en-el-inspector-visual), [consumer key comparison and host fixture](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#contraste-con-el-primer-consumidor-angular), [Angular two-inspector trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md), [configuration-editor study](./CONFIGURATION-EDITOR-STUDY.md) and [independent study review](../reviews/configuration-editor-study-review.md)
+- [Protected keys and draft lifetime](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#qué-ocurre-si-otro-campo-reutiliza-una-clave), [reproduce a visual conflict](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#reproducir-la-colisión-en-el-inspector-visual), [consumer key comparison and host fixture](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#contraste-con-el-primer-consumidor-angular), [configuration-editor study](./CONFIGURATION-EDITOR-STUDY.md) and [independent study review](../reviews/configuration-editor-study-review.md)
 - [Product purpose](./PROJECT-PHILOSOPHY.md) and [deferred D-048](../roadmap/deferred-decisions.md#d-048)
 - [M35 architecture](../adrs/038-first-react-adapter-and-reference-shell.md), [SPEC-021](../specs/021-first-react-adapter.md), [completed PLAN-037](../plans/037-first-react-adapter.md) and [final review 352](../reviews/352-plan-037-final-implementation-review.md)
 - [Roadmap](./ROADMAP.md) and [work log](./WORKLOG.md)

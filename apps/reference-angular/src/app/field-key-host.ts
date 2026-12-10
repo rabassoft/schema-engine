@@ -143,7 +143,77 @@ function buildControls(
   for (const key of keys) entries[key] = new FormControl('');
   return new FormGroup(entries);
 }
+export type Pending = { group: string; operation: FormOperation };
+
 export class FieldKeyHost {
+  private readonly issued = new WeakSet<Pending>();
+  private tracked:
+    | {
+        pending: Pending;
+        group: string;
+        fields: readonly Entry[];
+        groupValue: Document['groups'][number] | undefined;
+        valid: boolean;
+        vacantKey: string | undefined;
+      }
+    | undefined;
+
+  capture(request: Pending): Pending {
+    if (this.issued.has(request)) return request;
+    const pending = { ...request };
+    this.issued.add(pending);
+    const group = this.root?.groups.find((item) => item.key === pending.group);
+    const operation = pending.operation;
+    const ids: string[] = [];
+    if (
+      operation.type === 'set-item-value' ||
+      operation.type === 'remove-item-value'
+    )
+      ids.push(operation.target.itemId);
+    if (operation.type === 'remove-item' || operation.type === 'move-item')
+      ids.push(operation.itemId);
+    if (
+      (operation.type === 'insert-item' || operation.type === 'move-item') &&
+      (operation.placement.kind === 'before' ||
+        operation.placement.kind === 'after')
+    )
+      ids.push(operation.placement.itemId);
+    const fields = ids.map((id) =>
+      group?.fields.find((field) => field.key === id),
+    );
+    this.tracked = {
+      pending,
+      group: pending.group,
+      groupValue: group,
+      fields: fields.filter((field): field is Entry => !!field),
+      valid:
+        !!group &&
+        fields.every(Boolean) &&
+        (operation.type !== 'insert-item' ||
+          !group.fields.some((field) => field.key === operation.itemId)),
+      vacantKey:
+        operation.type === 'insert-item' ? operation.itemId : undefined,
+    };
+    return pending;
+  }
+  updateCapture(pending: Pending, value: unknown): Pending {
+    if (
+      this.tracked?.pending !== pending ||
+      pending.operation.type !== 'set-item-value'
+    )
+      return pending;
+    const updated: Pending = {
+      group: pending.group,
+      operation: { ...pending.operation, value },
+    };
+    this.issued.add(updated);
+    this.tracked.pending = updated;
+    return updated;
+  }
+  clearCapture(pending: Pending): void {
+    if (this.tracked?.pending === pending) this.tracked = undefined;
+  }
+
   private readonly state = signal<{
     root: Document | undefined;
     baseline: Document | undefined;
@@ -159,7 +229,9 @@ export class FieldKeyHost {
     return this.state().controls;
   }
   load(value: Document): Result {
-    return this.accept(value, true);
+    const result = this.accept(value, true);
+    if (result.ok && this.tracked) this.tracked.valid = false;
+    return result;
   }
   loadLatest(value: Document): Result {
     return this.accept(value);
@@ -169,6 +241,12 @@ export class FieldKeyHost {
     issues: Issue[];
   } {
     const root = this.root;
+    if (
+      !this.tracked ||
+      this.tracked.pending !== pending ||
+      !this.tracked.valid
+    )
+      return { issues: [{ kind: 'stale' }] };
     const matches =
       root?.groups.filter((group) => group.key === pending.group) ?? [];
     if (!root || matches.length !== 1) return { issues: [{ kind: 'parent' }] };
@@ -193,13 +271,33 @@ export class FieldKeyHost {
     const candidate = this.evaluate(pending);
     if (!candidate.value || candidate.issues.length)
       return { ok: false, issues: candidate.issues };
-    if (candidate.value === this.root) return { ok: true, issues: [] };
-    return this.accept(candidate.value);
+    if (candidate.value !== this.root) {
+      const result = this.accept(candidate.value);
+      if (!result.ok) return result;
+    }
+    this.clearCapture(pending);
+    return { ok: true, issues: [] };
   }
   private accept(value: Document, setBaseline = false): Result {
     const { issues, keys } = validate(value);
     if (issues.length) return { ok: false, issues };
     const controls = buildControls(keys);
+    const tracked = this.tracked;
+    if (tracked?.valid) {
+      const next = value.groups.find((group) => group.key === tracked.group);
+      const continuous =
+        next &&
+        (tracked.fields.length > 0
+          ? tracked.fields.every((field) => next.fields.includes(field))
+          : next === tracked.groupValue);
+      if (
+        !continuous ||
+        (tracked.vacantKey !== undefined &&
+          next.fields.some((field) => field.key === tracked.vacantKey))
+      )
+        tracked.valid = false;
+      else tracked.groupValue = next;
+    }
     this.state.update((previous) => ({
       root: value,
       baseline: setBaseline ? value : previous.baseline,

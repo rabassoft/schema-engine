@@ -55,16 +55,28 @@ En la comprobación en memoria del constructor del consumidor, al repetir un nom
 
 ### Decisión del host y prueba neutral
 
-Para este incremento las identidades de sección y campo quedan protegidas. Se aceptan cadenas no blancas y se comparan por su valor exacto, incluidas las mayúsculas. Cambiar una etiqueta conserva la identidad. Un futuro renombrado de claves necesitaría resolver las referencias por nombre y las propuestas pendientes. Reciclar una clave mientras sigue pendiente una edición presenta el mismo problema. [Identidad de colecciones en SPEC-003](../specs/003-collection-runtime.md).
+**Decisión para la primera integración.** El inspector debe permitir editar el título de la sección y la etiqueta del campo, y proteger `section.id` y `field.field` una vez asignadas. El ensayo cubre selección, edición y reordenación con claves estables. El contrato del primer consumidor distingue títulos y etiquetas de esas claves. Se aceptan cadenas no blancas y se comparan por su valor exacto, incluidas las mayúsculas. [Identidad de colecciones en SPEC-003](../specs/003-collection-runtime.md).
+
+Cambiar la clave de una sección afectaría al seguimiento de su vista, al estado de colapso, a la selección del inspector y a las propuestas dirigidas a sus hijos. El constructor registra los controles por nombre de campo en un formulario plano, por lo que cambiar solo la sección conserva esos nombres. Cambiar la clave de un campo también afectaría a la búsqueda de su valor inicial, al valor serializado, a los errores de dominio y, en una contraseña, al nombre de su confirmación. En el contraste con el constructor, cargar los valores bajo el nombre anterior dejó al nuevo control con su valor por defecto.
+
+Si un flujo futuro exige renombrar, el host tendrá que migrar esas referencias y los valores en edición, comprobar las colisiones y resolver las propuestas cuyo destino o referencia de posición use la clave antigua. Las reglas entre campos requieren revisar tanto los nombres declarados como el código que lee el registro de valores. Las condiciones y dependencias declaradas por otros modelos solo cuentan cuando la integración las consume.
 
 El fixture representa las secciones con `groups[]` y los campos con `fields[]`. Usa `key` como identidad protegida en ambas colecciones. Comprueba las claves antes de construir el formulario y al confirmar una propuesta sobre el documento vigente. Un diagnóstico de colisión identifica las dos ubicaciones y, si interviene una confirmación generada, el campo que la genera. Un rechazo conserva el documento, el formulario y el baseline aceptados. La regla de unicidad global pertenece al host que construye el formulario plano. En el ensayo genérico sigue siendo válido repetir una identidad de hijo en dos grupos diferentes.
 
 La caracterización del consumidor se hizo en memoria con ejemplos neutrales. La prueba versionada monta un `FormGroup` independiente para verificar qué nombres se registrarían. Tras una edición válida de la configuración reconstruye los controles vacíos. La migración de valores introducidos en un formulario en uso queda fuera del ensayo. [Validación del host](../../apps/reference-angular/src/app/field-key-host.ts) y [casos de prueba](../../apps/reference-angular/test/field-key-host.test.ts).
 
-Desde la raíz del workspace se puede repetir la prueba con
+### Qué ocurre si otro campo reutiliza una clave
+
+En el fixture neutral se abre un borrador de etiqueta y el host acepta una actualización externa antes de confirmarlo. El campo sustituto tiene la misma clave y la misma etiqueta inicial. Ambas coincidencias satisfacen las precondiciones de la operación de edición. Por eso el host comprueba además la continuidad del campo desde la primera pulsación hasta la confirmación.
+
+Si el campo desaparece en una versión aceptada o el host recibe otro objeto en su lugar, el borrador pierde su destino. Aunque vuelva la clave o el usuario siga escribiendo, el inspector rechaza la confirmación. El rechazo conserva el documento vigente, su formulario de vista previa con los valores que contiene y el baseline. Al cancelar, el control vuelve a mostrar la etiqueta aceptada del sustituto y permite iniciar una edición nueva. Una reordenación que conserva el campo permite confirmar la propuesta original.
+
+Esta política se aplica al host plano del ensayo. En una actualización (`loadLatest`), el host comprueba que el mismo objeto de campo sigue dentro de la sección con la clave original. Para mover un campo antes o después de otro, comprueba también el objeto que sirve de referencia de posición. Una recarga que reconstruye los campos desde JSON interrumpe el borrador, aunque el contenido sea idéntico. Una carga completa aceptada (`load`) inicia una sesión de edición nueva. Un consumidor que necesite conservar borradores durante esas recargas tendría que aportar evidencia de continuidad entre versiones.
+
+Desde la raíz del workspace se pueden repetir las pruebas del fixture y del inspector con
 
 ```sh
-pnpm --filter @schema-engine-internal/reference-angular exec vitest run test/field-key-host.test.ts
+pnpm --filter @schema-engine-internal/reference-angular exec vitest run test/field-key-host.test.ts test/nested-inspector.test.ts
 ```
 
 ### Reproducir la colisión en el inspector visual

@@ -238,6 +238,94 @@ describe('nested inspector host', () => {
       root.querySelector('[data-testid="flat-document"]')?.textContent,
     ).toContain('Access XY');
   });
+  it('does not apply a captured label draft to a replacement field with the same key', () => {
+    const fixture = create();
+    const root = fixture.nativeElement as HTMLElement;
+    [...root.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Flat control names')!
+      .click();
+    fixture.detectChanges();
+    TestBed.tick();
+    const flat = fixture.debugElement.query(
+      By.directive(FlatControlInspectorComponent),
+    ).componentInstance as FlatControlInspectorComponent;
+    const input = root.querySelector<HTMLInputElement>(
+      'form[aria-label="Fields inspector"] input',
+    )!;
+    input.value = 'Draft';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    TestBed.tick();
+    const original = flat.host.root!;
+    const baseline = flat.host.baseline;
+    const alpha = original.groups[0]!;
+    const latest = {
+      groups: [
+        { ...alpha, fields: [{ ...alpha.fields[0]! }] },
+        original.groups[1]!,
+      ],
+    };
+    expect(flat.host.loadLatest(latest).ok).toBe(true);
+    fixture.detectChanges();
+    TestBed.tick();
+    const controls = flat.host.controls;
+    const preview = root.querySelector<HTMLInputElement>(
+      '[data-testid="flat-preview"] input',
+    )!;
+    preview.value = 'kept';
+    preview.dispatchEvent(new Event('input'));
+    input.value = 'Draft again';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    TestBed.tick();
+    [...root.querySelectorAll('button')]
+      .find(
+        (b) =>
+          b.textContent?.trim() === 'Confirm pending' && !b.closest('[hidden]'),
+      )!
+      .click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(flat.host.root).toBe(latest);
+    expect(flat.host.baseline).toBe(baseline);
+    expect(flat.host.controls).toBe(controls);
+    expect(controls.controls['access']!.value).toBe('kept');
+    expect(
+      root.querySelector('[data-testid="flat-diagnostic"]')?.textContent,
+    ).toContain('Field or section changed. Cancel this draft and edit again.');
+    expect(preview.value).toBe('kept');
+    expect(latest.groups[0]!.fields[0]!.label).toBe('Access');
+    [...root.querySelectorAll('button')]
+      .find(
+        (b) =>
+          b.textContent?.trim() === 'Cancel pending' && !b.closest('[hidden]'),
+      )!
+      .click();
+    fixture.detectChanges();
+    TestBed.tick();
+    const freshInput = root.querySelector<HTMLInputElement>(
+      'form[aria-label="Fields inspector"] input',
+    )!;
+    expect(freshInput.value).toBe('Access');
+    expect(
+      root.querySelector('[data-testid="flat-diagnostic"]')?.textContent,
+    ).not.toContain('Field or section changed');
+    expect(flat.host.controls).toBe(controls);
+    expect(controls.controls['access']!.value).toBe('kept');
+    freshInput.value = 'Fresh edit';
+    freshInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    TestBed.tick();
+    [...root.querySelectorAll('button')]
+      .find(
+        (b) =>
+          b.textContent?.trim() === 'Confirm pending' && !b.closest('[hidden]'),
+      )!
+      .click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(flat.host.root!.groups[0]!.fields[0]!.label).toBe('Fresh edit');
+  });
   it('revalidates a pending edit against externally loaded roots and updates the visible host', () => {
     const fixture = create();
     const root = fixture.nativeElement as HTMLElement;
