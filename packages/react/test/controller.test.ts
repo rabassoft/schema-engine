@@ -339,6 +339,24 @@ describe('ReactFormController hostile lifecycle', () => {
         getNodeSnapshot: () => undefined,
         getItemSnapshot: () => undefined,
         getCollectionNodeSnapshot: () => undefined,
+        getChildCollectionSnapshot: () => undefined,
+        getChildItemSnapshot: () => undefined,
+        getChildNodeSnapshot: () => undefined,
+        getLineageValidationSnapshot: () =>
+          Object.freeze({
+            valid: true,
+            issues: Object.freeze([]),
+            diagnostics: Object.freeze([]),
+          }),
+        requestSetChildItemValue: () => runtimeResult,
+        requestRemoveChildItemValue: () => runtimeResult,
+        requestInsertChildItem: () => runtimeResult,
+        requestRemoveChildItem: () => runtimeResult,
+        requestMoveChildItem: () => runtimeResult,
+        focusChild: () => runtimeResult,
+        blurChild: () => runtimeResult,
+        showLineageValidationErrors: () => runtimeResult,
+        resetLineageTouched: () => runtimeResult,
         requestSetValue: () => runtimeResult,
         requestRemoveValue: () => runtimeResult,
         requestSetItemValue: () => runtimeResult,
@@ -389,6 +407,61 @@ describe('ReactFormController hostile lifecycle', () => {
       expect(result).toBe(runtimeResult);
     for (const result of results.slice(20, 24))
       expect(result).toBe(wizardResult);
+    for (const result of results.slice(24, 27))
+      expect(result).toMatchObject({ success: true, value: undefined });
+    expect(results[27]).toMatchObject({
+      success: true,
+      value: { valid: true },
+    });
+    for (const result of results.slice(28)) expect(result).toBe(runtimeResult);
+    const childCollection = {
+      kind: 'child-collection',
+      parentCollectionPath: ['items'],
+      parentItemId: 'parent',
+      relativePath: ['children'],
+    };
+    const childItem = {
+      kind: 'child-item',
+      collection: childCollection,
+      itemId: 'child',
+    };
+    const childNode = {
+      kind: 'child-node',
+      item: childItem,
+      relativePath: ['name'],
+    };
+    const lineage = { id: 'lineage', targets: [childNode] };
+    expect(calls.get('getChildCollectionSnapshot')).toHaveBeenCalledWith(
+      childCollection,
+    );
+    expect(calls.get('getChildItemSnapshot')).toHaveBeenCalledWith(childItem);
+    expect(calls.get('getChildNodeSnapshot')).toHaveBeenCalledWith(childNode);
+    expect(calls.get('requestSetChildItemValue')).toHaveBeenCalledWith(
+      childNode,
+      'value',
+    );
+    expect(calls.get('requestRemoveChildItemValue')).toHaveBeenCalledWith(
+      childNode,
+    );
+    expect(calls.get('requestRemoveChildItem')).toHaveBeenCalledWith(childItem);
+    expect(calls.get('blurChild')).toHaveBeenCalledWith(childNode);
+    expect(calls.get('requestInsertChildItem')).toHaveBeenCalledWith(
+      childCollection,
+      'new',
+      {},
+      { kind: 'end' },
+    );
+    expect(calls.get('requestMoveChildItem')).toHaveBeenCalledWith(childItem, {
+      kind: 'end',
+    });
+    expect(calls.get('focusChild')).toHaveBeenCalledWith(childNode);
+    expect(calls.get('getLineageValidationSnapshot')).toHaveBeenCalledWith(
+      lineage,
+    );
+    expect(calls.get('showLineageValidationErrors')).toHaveBeenCalledWith(
+      lineage,
+    );
+    expect(calls.get('resetLineageTouched')).toHaveBeenCalledWith(lineage);
     expect(calls.get('updateExternalState')).toHaveBeenCalledWith({
       wizardSelection: { requestId: 1, selectedStepId: 'step' },
     });
@@ -454,6 +527,19 @@ describe('ReactFormController hostile lifecycle', () => {
           },
         ],
       });
+  });
+
+  it('makes every child facade method stale after replacement of the epoch', () => {
+    const controller = new ReactFormController<Value>();
+    controller.commit(config());
+    const actions = controller.store.getSnapshot().actions;
+    controller.commit(config({ formId: 'replacement' }));
+    for (const result of invokeEveryAction(actions).slice(24))
+      expect(result).toMatchObject({
+        success: false,
+        diagnostics: [{ code: 'STALE_REACT_FORM_ACTION' }],
+      });
+    controller.cleanup();
   });
 
   it('reconciles external values in one ordered update before visibility', () => {
@@ -570,6 +656,23 @@ function invokeEveryAction(actions: ReactFormActions): readonly Readonly<{
   const node = Object.freeze({ ...item, relativePath: ['name'] });
   const placement = Object.freeze({ kind: 'end' as const });
   const scope = Object.freeze({ id: 'scope', paths: [path] });
+  const childCollection = Object.freeze({
+    kind: 'child-collection' as const,
+    parentCollectionPath: ['items'],
+    parentItemId: 'parent',
+    relativePath: ['children'],
+  });
+  const childItem = Object.freeze({
+    kind: 'child-item' as const,
+    collection: childCollection,
+    itemId: 'child',
+  });
+  const childNode = Object.freeze({
+    kind: 'child-node' as const,
+    item: childItem,
+    relativePath: ['name'],
+  });
+  const lineage = Object.freeze({ id: 'lineage', targets: [childNode] });
   return [
     actions.getFieldSnapshot(path),
     actions.getNodeSnapshot(path),
@@ -595,6 +698,19 @@ function invokeEveryAction(actions: ReactFormActions): readonly Readonly<{
     actions.requestWizardNext(),
     actions.requestWizardComplete(),
     actions.rejectWizardIntention(1),
+    actions.getChildCollectionSnapshot(childCollection),
+    actions.getChildItemSnapshot(childItem),
+    actions.getChildNodeSnapshot(childNode),
+    actions.getLineageValidationSnapshot(lineage),
+    actions.requestSetChildItemValue(childNode, 'value'),
+    actions.requestRemoveChildItemValue(childNode),
+    actions.requestInsertChildItem(childCollection, 'new', {}, placement),
+    actions.requestRemoveChildItem(childItem),
+    actions.requestMoveChildItem(childItem, placement),
+    actions.focusChild(childNode),
+    actions.blurChild(childNode),
+    actions.showLineageValidationErrors(lineage),
+    actions.resetLineageTouched(lineage),
   ];
 }
 

@@ -2,6 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type {
+  ChildCollectionAddress,
+  ChildItemAddress,
+  ChildNodeAddress,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
+  LineageFormScope,
   CollectionItemAddress,
   CollectionNodeAddress,
   CollectionPlacement,
@@ -83,6 +89,38 @@ export interface ReactFormActions {
   getCollectionNodeSnapshot(
     address: CollectionNodeAddress,
   ): ReadResult<RuntimeTreeSnapshot | undefined>;
+  getChildCollectionSnapshot(
+    address: ChildCollectionAddress,
+  ): ReadResult<ChildArrayRuntimeSnapshot | undefined>;
+  getChildItemSnapshot(
+    address: ChildItemAddress,
+  ): ReadResult<ChildItemRuntimeSnapshot | undefined>;
+  getChildNodeSnapshot(
+    address: ChildNodeAddress,
+  ): ReadResult<RuntimeTreeSnapshot | undefined>;
+  requestSetChildItemValue(
+    target: ChildNodeAddress,
+    value: unknown,
+  ): RuntimeActionResult;
+  requestRemoveChildItemValue(target: ChildNodeAddress): RuntimeActionResult;
+  requestInsertChildItem(
+    collection: ChildCollectionAddress,
+    itemId: string,
+    item: unknown,
+    placement: CollectionPlacement,
+  ): RuntimeActionResult;
+  requestRemoveChildItem(target: ChildItemAddress): RuntimeActionResult;
+  requestMoveChildItem(
+    target: ChildItemAddress,
+    placement: CollectionPlacement,
+  ): RuntimeActionResult;
+  focusChild(target: ChildNodeAddress): RuntimeActionResult;
+  blurChild(target: ChildNodeAddress): RuntimeActionResult;
+  getLineageValidationSnapshot(
+    scope: LineageFormScope,
+  ): ReadResult<ValidationSnapshot>;
+  showLineageValidationErrors(scope: LineageFormScope): RuntimeActionResult;
+  resetLineageTouched(scope: LineageFormScope): RuntimeActionResult;
   requestSetValue(path: DataPath, value: unknown): RuntimeActionResult;
   requestRemoveValue(path: DataPath): RuntimeActionResult;
   requestSetItemValue(

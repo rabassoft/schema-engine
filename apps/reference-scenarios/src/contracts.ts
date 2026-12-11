@@ -17,6 +17,7 @@ export type ReferenceFeature =
   | 'locale'
   | 'nested-objects'
   | 'object-collections'
+  | 'nested-object-collections'
   | 'local-references'
   | 'presentation-groups'
   | 'advanced-layout'

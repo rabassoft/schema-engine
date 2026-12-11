@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   EnvironmentInjector,
   Injectable,
   Injector,
@@ -22,7 +23,11 @@ import {
 import { DOCUMENT } from '@angular/common';
 import type {
   ArrayNodeDefinition,
+  ArrayNodeTemplate,
   ArrayRuntimeSnapshot,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
+  ChildNodeAddress,
   CollectionNodeAddress,
   DiscriminatedObjectRuntimeSnapshot,
   FieldDefinition,
@@ -43,6 +48,7 @@ import { SchemaFormDirective, readRuntimeContext } from './form.directive.js';
 import {
   FIELD_INSTANCE_CONTEXT,
   itemNodeIdBase,
+  childItemNodeIdBase,
   nodeIdBase,
 } from './native/common.js';
 import { adapterDiagnostic } from './renderer.js';
@@ -76,7 +82,7 @@ import {
 export class SchemaNodeOutletComponent {
   readonly definition = input.required<FormNodeDefinition | FormNodeTemplate>();
   readonly snapshot = input.required<NodeRuntimeSnapshot>();
-  readonly address = input<CollectionNodeAddress>();
+  readonly address = input<CollectionNodeAddress | ChildNodeAddress>();
 
   private readonly form = inject(SchemaFormDirective);
   private readonly environmentInjector = inject(EnvironmentInjector);
@@ -101,7 +107,7 @@ export class SchemaNodeOutletComponent {
         definition,
         runtimeContext.formId,
         snapshot.nodeKind,
-        address?.itemId,
+        snapshot.key,
       ] as const;
       if (sameIdentity(this.lastIdentity, identity)) return;
       this.lastIdentity = identity;
@@ -136,17 +142,39 @@ export class SchemaNodeOutletComponent {
           );
           return;
         }
-        if (definition.kind === 'array' && snapshot.nodeKind === 'array') {
+        if (
+          definition.kind === 'array' &&
+          'path' in definition &&
+          snapshot.nodeKind === 'array'
+        ) {
           this.componentRef = this.collectionHostFactory.create(
             container,
             this.environmentInjector,
             () => {
               const candidate = this.definition();
-              return candidate.kind === 'array' ? candidate : definition;
+              return candidate.kind === 'array' && 'path' in candidate
+                ? candidate
+                : definition;
             },
             () => {
               const candidate = this.snapshot();
               return candidate.nodeKind === 'array' ? candidate : snapshot;
+            },
+          );
+          return;
+        }
+        if (
+          definition.kind === 'array' &&
+          snapshot.nodeKind === 'child-array'
+        ) {
+          this.componentRef = container.createComponent(
+            ChildCollectionHostComponent,
+            {
+              environmentInjector: this.environmentInjector,
+              bindings: [
+                inputBinding('definition', () => this.definition()),
+                inputBinding('snapshot', () => this.snapshot()),
+              ],
             },
           );
           return;
@@ -180,14 +208,14 @@ export class SchemaNodeOutletComponent {
         }
       } catch {
         this.destroyComponent(container);
-        if (definition.kind === 'array' && 'path' in definition) {
+        if (definition.kind === 'array') {
           this.form.reportDiagnostics([
             adapterDiagnostic(
               'COLLECTION_HOST_INSTANTIATION_FAILED',
               'error',
               { node: definition.name },
               'Collection host could not be instantiated.',
-              definition.path,
+              'path' in definition ? definition.path : snapshot.path,
             ),
           ]);
         } else if (
@@ -200,9 +228,7 @@ export class SchemaNodeOutletComponent {
               'error',
               { node: definition.name },
               'Object host could not be instantiated.',
-              'path' in definition
-                ? definition.path
-                : this.address()?.collectionPath,
+              'path' in definition ? definition.path : snapshot.path,
             ),
           ]);
         }
@@ -343,7 +369,7 @@ export class SchemaPresentationOutletComponent {
 
   private nodeAddress(
     node: AngularPresentationNode,
-  ): CollectionNodeAddress | undefined {
+  ): CollectionNodeAddress | ChildNodeAddress | undefined {
     const owner = this.owner();
     if (
       owner.kind === 'root' ||
@@ -351,6 +377,12 @@ export class SchemaPresentationOutletComponent {
       !('relativePath' in node)
     )
       return undefined;
+    if (owner.kind === 'child-item' || owner.kind === 'child-template-object')
+      return Object.freeze({
+        kind: 'child-node',
+        item: owner.address,
+        relativePath: node.relativePath,
+      });
     return Object.freeze({
       collectionPath: owner.ownerPath,
       itemId: owner.itemId,
@@ -379,7 +411,7 @@ export class ObjectHostFactory {
     environmentInjector: EnvironmentInjector,
     definition: () => ObjectNodeDefinition | ObjectNodeTemplate,
     snapshot: () => ObjectRuntimeSnapshot | DiscriminatedObjectRuntimeSnapshot,
-    address: () => CollectionNodeAddress | undefined,
+    address: () => CollectionNodeAddress | ChildNodeAddress | undefined,
   ): ComponentRef<unknown> {
     return container.createComponent(ObjectHostComponent, {
       environmentInjector,
@@ -413,7 +445,7 @@ export class ObjectHostFactory {
 class LeafOutletHostComponent {
   readonly definition = input.required<FieldDefinition | FieldTemplate>();
   readonly snapshot = input.required<FieldRuntimeSnapshot>();
-  readonly address = input<CollectionNodeAddress>();
+  readonly address = input<CollectionNodeAddress | ChildNodeAddress>();
 }
 
 @Component({
@@ -477,7 +509,7 @@ class ObjectHostComponent {
   readonly snapshot = input.required<
     ObjectRuntimeSnapshot | DiscriminatedObjectRuntimeSnapshot
   >();
-  readonly address = input<CollectionNodeAddress>();
+  readonly address = input<CollectionNodeAddress | ChildNodeAddress>();
 
   private readonly form = inject(SchemaFormDirective);
   private readonly projector = inject(AngularTextProjector);
@@ -539,25 +571,50 @@ class ObjectHostComponent {
     const address = this.address();
     if (address === undefined)
       throw new Error('Template object owner address is unavailable.');
+    if ('kind' in address && address.kind === 'child-node') {
+      const collection = address.item.collection;
+      return Object.freeze({
+        kind: 'child-template-object',
+        ownerPath: collection.parentCollectionPath,
+        templatePath: definition.relativePath,
+        itemId: address.item.itemId,
+        address: address.item,
+        staticOwner: Object.freeze([
+          'child-template-object',
+          collection.parentCollectionPath,
+          collection.relativePath,
+          definition.relativePath,
+        ]),
+        ownerInstance: Object.freeze([
+          'child-item-object',
+          collection.parentCollectionPath,
+          collection.parentItemId,
+          collection.relativePath,
+          address.item.itemId,
+          definition.relativePath,
+        ]),
+      });
+    }
+    const parentAddress = address as CollectionNodeAddress;
     const itemAddress = Object.freeze({
-      collectionPath: address.collectionPath,
-      itemId: address.itemId,
+      collectionPath: parentAddress.collectionPath,
+      itemId: parentAddress.itemId,
     });
     return Object.freeze({
       kind: 'template-object',
-      ownerPath: address.collectionPath,
+      ownerPath: parentAddress.collectionPath,
       templatePath: definition.relativePath,
-      itemId: address.itemId,
+      itemId: parentAddress.itemId,
       address: itemAddress,
       staticOwner: Object.freeze([
         'item-template-object',
-        address.collectionPath,
+        parentAddress.collectionPath,
         definition.relativePath,
       ] as const),
       ownerInstance: Object.freeze([
         'item-object',
-        address.collectionPath,
-        address.itemId,
+        parentAddress.collectionPath,
+        parentAddress.itemId,
         definition.relativePath,
       ] as const),
     });
@@ -572,12 +629,14 @@ class ObjectHostComponent {
             context?.formId ?? '',
             (definition as ObjectFieldDefinition).path,
           )
-        : itemNodeIdBase(
-            context?.formId ?? '',
-            address.collectionPath,
-            address.itemId,
-            address.relativePath,
-          );
+        : 'kind' in address && address.kind === 'child-node'
+          ? childItemNodeIdBase(context?.formId ?? '', address)
+          : itemNodeIdBase(
+              context?.formId ?? '',
+              (address as CollectionNodeAddress).collectionPath,
+              (address as CollectionNodeAddress).itemId,
+              address.relativePath,
+            );
     return Object.freeze({
       legend: `${base}--legend`,
       description: `${base}--description`,
@@ -721,6 +780,7 @@ export class CollectionHostFactory {
   `,
 })
 class CollectionHostComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly definition = input.required<ArrayNodeDefinition>();
   readonly snapshot = input.required<ArrayRuntimeSnapshot>();
 
@@ -875,9 +935,12 @@ class CollectionHostComponent {
     this.lastItems = items;
     if (previous === undefined) return;
     const active = this.document.activeElement;
-    if (!(active instanceof HTMLElement)) return;
-    const owner = active.closest<HTMLElement>('[data-schema-item-key]');
-    const activeKey = owner?.dataset['schemaItemKey'];
+    if (
+      !(active instanceof HTMLElement) ||
+      !this.host.nativeElement.contains(active)
+    )
+      return;
+    const activeKey = owningItemKey(active, previous);
     if (activeKey === undefined) return;
     const previousIndex = previous.findIndex((item) => item.key === activeKey);
     if (previousIndex < 0) return;
@@ -885,8 +948,22 @@ class CollectionHostComponent {
     const activeId = active.id;
     queueMicrotask(() => {
       if (currentIndex >= 0) {
-        if (activeId.length > 0)
-          this.document.getElementById(activeId)?.focus();
+        const candidate = active.isConnected
+          ? active
+          : activeId.length > 0
+            ? this.document.getElementById(activeId)
+            : null;
+        candidate?.focus();
+        if (this.document.activeElement !== candidate || candidate === null) {
+          const context = readRuntimeContext(this.form);
+          const retained = items[currentIndex];
+          if (context && retained)
+            this.document
+              .getElementById(
+                `${itemNodeIdBase(context.formId, this.definition().path, retained.address.itemId, [])}--legend`,
+              )
+              ?.focus();
+        }
         return;
       }
       const target =
@@ -1209,4 +1286,401 @@ function sameIdentity(
     left.length === right.length &&
     left.every((value, index) => value === right[index])
   );
+}
+
+@Component({
+  selector: 'schema-child-collection-host',
+  standalone: true,
+  imports: [forwardRef(() => ChildItemOutletComponent)],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <fieldset [attr.aria-describedby]="describedBy()">
+      <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
+      @if (texts().description; as description) {
+        <p [id]="ids().description">{{ description }}</p>
+      }
+      @if (texts().hint; as hint) {
+        <p [id]="ids().hint">{{ hint }}</p>
+      }
+      @if (texts().tooltip; as tooltip) {
+        <details>
+          <summary [attr.aria-label]="tooltip">ⓘ</summary>
+          <p [id]="ids().tooltip">{{ tooltip }}</p>
+        </details>
+      }
+      @if (texts().identityError; as identityError) {
+        <p [id]="ids().identity" role="alert">{{ identityError }}</p>
+      }
+      @if (snapshot().showIssues && texts().issueMessages.length) {
+        <ul [id]="ids().issues" aria-live="polite">
+          @for (message of texts().issueMessages; track $index) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      }
+      @for (item of items(); track item.snapshot.key) {
+        <schema-child-item-outlet
+          [collection]="definition()"
+          [instance]="snapshot()"
+          [snapshot]="item.snapshot"
+          [previousItemId]="item.previousItemId"
+          [nextItemId]="item.nextItemId"
+        />
+      }
+    </fieldset>
+  `,
+})
+class ChildCollectionHostComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly definition = input.required<ArrayNodeTemplate>();
+  readonly snapshot = input.required<ChildArrayRuntimeSnapshot>();
+  private readonly form = inject(SchemaFormDirective);
+  private readonly projector = inject(AngularTextProjector);
+  private readonly document = inject(DOCUMENT);
+  private readonly textState = signal<AngularCollectionTextSnapshot>(
+    emptyCollectionTextSnapshot(),
+  );
+  private lastIdentity: readonly unknown[] | undefined;
+  private previous: readonly ChildItemRuntimeSnapshot[] | undefined;
+  protected readonly texts = this.textState.asReadonly();
+  protected readonly ids = computed(() => {
+    const address = this.snapshot().address;
+    const base = `se-${encodeURIComponent(JSON.stringify([readRuntimeContext(this.form)?.formId ?? '', 'child-collection', address.parentCollectionPath, address.parentItemId, address.relativePath]))}`;
+    return {
+      legend: `${base}--legend`,
+      description: `${base}--description`,
+      hint: `${base}--hint`,
+      tooltip: `${base}--tooltip`,
+      identity: `${base}--identity`,
+      issues: `${base}--issues`,
+    };
+  });
+  protected readonly describedBy = computed(() => {
+    const ids = this.ids();
+    const texts = this.texts();
+    const values = [
+      ...(texts.description === undefined ? [] : [ids.description]),
+      ...(texts.hint === undefined ? [] : [ids.hint]),
+      ...(texts.identityError === undefined ? [] : [ids.identity]),
+      ...(this.snapshot().showIssues && texts.issueMessages.length
+        ? [ids.issues]
+        : []),
+    ];
+    return values.length ? values.join(' ') : null;
+  });
+  protected readonly items = computed(() => {
+    const items = this.snapshot().items;
+    return items.map((snapshot, i) => ({
+      snapshot,
+      previousItemId: items[i - 1]?.address.itemId,
+      nextItemId: items[i + 1]?.address.itemId,
+    }));
+  });
+  constructor() {
+    effect(() => {
+      const definition = this.definition();
+      const snapshot = this.snapshot();
+      const context = readRuntimeContext(this.form);
+      const locale = this.form.snapshot()?.locale;
+      if (!context || locale === undefined) return;
+      const identity = [definition, snapshot, context.formId, locale];
+      if (sameIdentity(this.lastIdentity, identity)) return;
+      this.lastIdentity = identity;
+      const result = this.projector.projectChildCollection(
+        definition,
+        snapshot,
+        context.formId,
+        locale,
+      );
+      this.textState.set(result.texts);
+      this.form.reportDiagnostics(result.diagnostics);
+    });
+    effect(() => {
+      const items = this.snapshot().items;
+      const previous = this.previous;
+      this.previous = items;
+      if (!previous) return;
+      const active = this.document.activeElement;
+      if (
+        !(active instanceof HTMLElement) ||
+        !this.host.nativeElement.contains(active)
+      )
+        return;
+      const key = owningItemKey(active, previous);
+      const previousIndex = previous.findIndex((item) => item.key === key);
+      if (previousIndex < 0) return;
+      const retained = items.some((item) => item.key === key);
+      const activeId = active.id;
+      queueMicrotask(() => {
+        if (retained) {
+          const candidate = active.isConnected
+            ? active
+            : activeId
+              ? this.document.getElementById(activeId)
+              : null;
+          candidate?.focus();
+          if (this.document.activeElement !== candidate || candidate === null) {
+            const context = readRuntimeContext(this.form);
+            const item = items.find((entry) => entry.key === key);
+            if (context && item)
+              this.document
+                .getElementById(
+                  `${childItemNodeIdBase(context.formId, { kind: 'child-node', item: item.address, relativePath: [] })}--legend`,
+                )
+                ?.focus();
+          }
+          return;
+        }
+        const target =
+          items[previousIndex] ??
+          items[Math.min(previousIndex - 1, items.length - 1)];
+        const context = readRuntimeContext(this.form);
+        const id =
+          !target || !context
+            ? this.ids().legend
+            : `${childItemNodeIdBase(context.formId, { kind: 'child-node', item: target.address, relativePath: [] })}--legend`;
+        this.document.getElementById(id)?.focus();
+      });
+    });
+  }
+}
+
+@Component({
+  selector: 'schema-child-item-outlet',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ng-template #container />`,
+})
+class ChildItemOutletComponent {
+  readonly collection = input.required<ArrayNodeTemplate>();
+  readonly instance = input.required<ChildArrayRuntimeSnapshot>();
+  readonly snapshot = input.required<ChildItemRuntimeSnapshot>();
+  readonly previousItemId = input<string>();
+  readonly nextItemId = input<string>();
+  private readonly form = inject(SchemaFormDirective);
+  private readonly environmentInjector = inject(EnvironmentInjector);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly container = viewChild.required('container', {
+    read: ViewContainerRef,
+  });
+  private ref: ComponentRef<unknown> | undefined;
+  private identity: readonly unknown[] | undefined;
+
+  constructor() {
+    effect(() => {
+      const collection = this.collection();
+      const instance = this.instance();
+      const snapshot = this.snapshot();
+      const context = readRuntimeContext(this.form);
+      const container = this.container();
+      if (!context) return;
+      const identity = [collection, context, snapshot.key];
+      if (sameIdentity(this.identity, identity)) return;
+      this.identity = identity;
+      this.destroy(container);
+      try {
+        this.ref = container.createComponent(ChildItemHostComponent, {
+          environmentInjector: this.environmentInjector,
+          bindings: [
+            inputBinding('collection', () => this.collection()),
+            inputBinding('instance', () => this.instance()),
+            inputBinding('snapshot', () => this.snapshot()),
+            inputBinding('previousItemId', () => this.previousItemId()),
+            inputBinding('nextItemId', () => this.nextItemId()),
+          ],
+        });
+      } catch {
+        this.destroy(container);
+        this.form.reportDiagnostics([
+          adapterDiagnostic(
+            'ITEM_HOST_INSTANTIATION_FAILED',
+            'error',
+            { node: collection.name, itemId: snapshot.address.itemId },
+            'Item host could not be instantiated.',
+            instance.path,
+          ),
+        ]);
+      }
+    });
+    this.destroyRef.onDestroy(() => this.destroy(this.container()));
+  }
+  private destroy(container: ViewContainerRef): void {
+    const ref = this.ref;
+    this.ref = undefined;
+    if (!ref) {
+      container.clear();
+      return;
+    }
+    const index = container.indexOf(ref.hostView);
+    if (index >= 0) container.remove(index);
+    else if (!ref.hostView.destroyed) ref.destroy();
+  }
+}
+
+@Component({
+  selector: 'schema-child-item-host',
+  standalone: true,
+  imports: [SchemaPresentationOutletComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <fieldset [attr.data-schema-item-key]="snapshot().key">
+      <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
+      <div>
+        <button
+          type="button"
+          [id]="ids().remove"
+          [attr.aria-label]="texts().remove"
+          (click)="remove()"
+        >
+          {{ texts().remove }}
+        </button>
+        <button
+          type="button"
+          [id]="ids().moveEarlier"
+          [attr.aria-label]="texts().moveEarlier"
+          [disabled]="previousItemId() === undefined"
+          (click)="moveEarlier()"
+        >
+          {{ texts().moveEarlier }}
+        </button>
+        <button
+          type="button"
+          [id]="ids().moveLater"
+          [attr.aria-label]="texts().moveLater"
+          [disabled]="nextItemId() === undefined"
+          (click)="moveLater()"
+        >
+          {{ texts().moveLater }}
+        </button>
+      </div>
+      @if (snapshot().showIssues && texts().issueMessages.length) {
+        <ul [id]="ids().issues" aria-live="polite">
+          @for (message of texts().issueMessages; track $index) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      }
+      @for (
+        entry of collection().item.presentation;
+        track entry.kind === 'form-node' ? entry.node.key : entry.key
+      ) {
+        <schema-presentation-outlet
+          [entry]="entry"
+          [owner]="owner()"
+          [definition]="collection().item"
+          [snapshot]="snapshot()"
+          [locale]="locale()"
+        />
+      }
+    </fieldset>
+  `,
+})
+class ChildItemHostComponent {
+  readonly collection = input.required<ArrayNodeTemplate>();
+  readonly instance = input.required<ChildArrayRuntimeSnapshot>();
+  readonly snapshot = input.required<ChildItemRuntimeSnapshot>();
+  readonly previousItemId = input<string>();
+  readonly nextItemId = input<string>();
+  private readonly form = inject(SchemaFormDirective);
+  private readonly projector = inject(AngularTextProjector);
+  private readonly textState = signal<AngularItemTextSnapshot>(
+    emptyItemTextSnapshot(),
+  );
+  private lastIdentity: readonly unknown[] | undefined;
+  protected readonly texts = this.textState.asReadonly();
+  protected readonly locale = computed(
+    () => this.form.snapshot()?.locale ?? '',
+  );
+  protected readonly owner = computed<PresentationProjectionOwner>(() => {
+    const item = this.snapshot().address;
+    const collection = item.collection;
+    return Object.freeze({
+      kind: 'child-item',
+      ownerPath: collection.parentCollectionPath,
+      templatePath: Object.freeze([]),
+      itemId: item.itemId,
+      address: item,
+      staticOwner: Object.freeze([
+        'child-template',
+        collection.parentCollectionPath,
+        collection.relativePath,
+      ]),
+      ownerInstance: Object.freeze([
+        'child-item',
+        collection.parentCollectionPath,
+        collection.parentItemId,
+        collection.relativePath,
+        item.itemId,
+      ]),
+    });
+  });
+  protected readonly ids = computed(() => {
+    const base = childItemNodeIdBase(
+      readRuntimeContext(this.form)?.formId ?? '',
+      { kind: 'child-node', item: this.snapshot().address, relativePath: [] },
+    );
+    return {
+      legend: `${base}--legend`,
+      remove: `${base}--remove`,
+      moveEarlier: `${base}--move-earlier`,
+      moveLater: `${base}--move-later`,
+      issues: `${base}--issues`,
+    };
+  });
+  constructor() {
+    effect(() => {
+      const collection = this.collection();
+      const instance = this.instance();
+      const item = this.snapshot();
+      const context = readRuntimeContext(this.form);
+      const locale = this.form.snapshot()?.locale;
+      if (!context || locale === undefined) return;
+      const identity = [collection, instance, item, context.formId, locale];
+      if (sameIdentity(this.lastIdentity, identity)) return;
+      this.lastIdentity = identity;
+      const result = this.projector.projectChildItem(
+        collection,
+        instance,
+        item,
+        context.formId,
+        locale,
+      );
+      this.textState.set(result.texts);
+      this.form.reportDiagnostics(result.diagnostics);
+    });
+  }
+  protected remove(): void {
+    this.form.requestRemoveChildItem(this.snapshot().address);
+  }
+  protected moveEarlier(): void {
+    const itemId = this.previousItemId();
+    if (itemId !== undefined)
+      this.form.requestMoveChildItem(this.snapshot().address, {
+        kind: 'before',
+        itemId,
+      });
+  }
+  protected moveLater(): void {
+    const itemId = this.nextItemId();
+    if (itemId !== undefined)
+      this.form.requestMoveChildItem(this.snapshot().address, {
+        kind: 'after',
+        itemId,
+      });
+  }
+}
+
+function owningItemKey(
+  active: HTMLElement,
+  items: readonly { readonly key: string }[],
+): string | undefined {
+  let owner = active.closest<HTMLElement>('[data-schema-item-key]');
+  while (owner !== null) {
+    const key = owner.dataset['schemaItemKey'];
+    if (key !== undefined && items.some((item) => item.key === key)) return key;
+    owner =
+      owner.parentElement?.closest<HTMLElement>('[data-schema-item-key]') ??
+      null;
+  }
+  return undefined;
 }

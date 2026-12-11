@@ -169,7 +169,45 @@ at the root and on direct nested-object and collection-item template owners
 through the Public Experimental container SPI with mandatory native fallback.
 Published `0.3.x` artifacts remain the earlier root-only historical contract.
 Published `0.4.0` includes these local forests and is available by exact
-version, `next` or `latest`. Current source supports both the atomic string-enum field and free ordered string or number lists. Arrays inside collection item templates, tuples, external references and generated identity remain deferred.
+version, `next` or `latest`. Current source supports both the atomic string-enum field and free ordered string or number lists. Primitive arrays and third-level collections inside item templates, tuples, external references and generated identity remain deferred.
+
+## Two-level identified collections in current source
+
+The PLAN-040 source projects an identified child object collection inside an
+identified parent item. The application supplies the parent and child
+`collectionPolicies` described in the [core example](../core/README.md#two-levels-of-identified-collections-in-current-source).
+A child address names the parent collection path and ID, the child-relative
+collection path, and, for an item or leaf, its child ID and relative node path.
+IDs are application-owned, stable and unique within each concrete list.
+
+`SchemaFormDirective` exposes `requestInsertItem` for a parent and
+`requestInsertChildItem` for a child; the host supplies the ID, item and
+placement. It also forwards child reads, set/remove/move and focus actions, plus
+lineage validation and touched-state methods. For example, with a directive
+reference named `form`:
+
+```ts
+form.requestInsertChildItem(
+  {
+    kind: 'child-collection',
+    parentCollectionPath: ['sections'],
+    parentItemId: 'billing',
+    relativePath: ['fields'],
+  },
+  'summary',
+  { id: 'summary', label: 'Summary' },
+  { kind: 'end' },
+);
+```
+
+The host handles `schemaOperation`, applies the emitted operation to its
+latest controlled value, and supplies the accepted value back; the directive
+does not generate IDs or persist changes. Removing, moving or invalidating an
+identity can make an outstanding intention stale. The shared
+[identified sections scenario](../../apps/reference-scenarios/README.md)
+exercises this in the Angular reference. This is current source under PLAN-040,
+not published `0.4.1`; deeper collections and cross-parent moves remain outside
+the accepted scope.
 
 ## Configuration fields in current workspace source
 

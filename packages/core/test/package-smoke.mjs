@@ -4,6 +4,7 @@ import {
   applyFormOperation,
   applyOperation,
   commitScopeToBaseline,
+  commitLineageScopeToBaseline,
   compileFormDefinition,
   createControlledFormRuntime,
   deriveSchemaDefaultCandidate,
@@ -14,10 +15,12 @@ assert.equal(typeof applyOperation, 'function');
 assert.equal(typeof applyFormOperation, 'function');
 assert.equal(typeof createControlledFormRuntime, 'function');
 assert.equal(typeof commitScopeToBaseline, 'function');
+assert.equal(typeof commitLineageScopeToBaseline, 'function');
 assert.equal(typeof deriveSchemaDefaultCandidate, 'function');
 assert.deepEqual(Object.keys(packageRoot).sort(), [
   'applyFormOperation',
   'applyOperation',
+  'commitLineageScopeToBaseline',
   'commitScopeToBaseline',
   'compileFormDefinition',
   'createControlledFormRuntime',
@@ -790,3 +793,79 @@ assert.equal(
   nullableRuntime.runtime.requestSetValue(['mode'], null).success,
   true,
 );
+
+// Exercise the new helper from the package root against identities at both levels.
+const lineageSchema = {
+  type: 'object',
+  properties: {
+    sections: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          fields: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { id: { type: 'string' }, label: { type: 'string' } },
+              required: ['id'],
+            },
+          },
+        },
+        required: ['id'],
+      },
+    },
+  },
+};
+const lineageDefinition = compileFormDefinition({
+  schema: lineageSchema,
+  collectionPolicies: [
+    { path: ['sections'], itemIdentityProperty: 'id' },
+    {
+      kind: 'child',
+      parentCollectionPath: ['sections'],
+      relativePath: ['fields'],
+      itemIdentityProperty: 'id',
+    },
+  ],
+});
+assert.equal(lineageDefinition.success, true);
+if (!lineageDefinition.success) throw new Error('Lineage compilation failed');
+const lineageBaseline = {
+  sections: [
+    { id: 'a', fields: [{ id: 'title', label: 'same' }] },
+    { id: 'b', fields: [{ id: 'title', label: 'same' }] },
+  ],
+};
+const lineageCurrent = {
+  sections: [
+    { id: 'b', fields: [{ id: 'title', label: 'changed' }] },
+    { id: 'a', fields: [{ id: 'title', label: 'same' }] },
+  ],
+};
+const lineageTarget = {
+  kind: 'child-node',
+  item: {
+    kind: 'child-item',
+    collection: {
+      kind: 'child-collection',
+      parentCollectionPath: ['sections'],
+      parentItemId: 'b',
+      relativePath: ['fields'],
+    },
+    itemId: 'title',
+  },
+  relativePath: ['label'],
+};
+const lineageConfirmed = commitLineageScopeToBaseline(
+  lineageDefinition.definition,
+  lineageBaseline,
+  lineageCurrent,
+  { id: 'child', targets: [lineageTarget] },
+);
+assert.equal(lineageConfirmed.success, true);
+assert.equal(lineageConfirmed.changed, true);
+assert.equal(lineageConfirmed.value.sections[1].fields[0].label, 'changed');
+assert.equal(lineageConfirmed.value.sections[0], lineageBaseline.sections[0]);
+assert.equal(lineageBaseline.sections[1].fields[0].label, 'same');

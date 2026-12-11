@@ -310,6 +310,19 @@ describe('useSchemaForm controlled lifecycle', () => {
     const handle = render(createConfig());
     expect(Object.keys(handle.actions).sort()).toEqual(
       [
+        'blurChild',
+        'focusChild',
+        'getChildCollectionSnapshot',
+        'getChildItemSnapshot',
+        'getChildNodeSnapshot',
+        'getLineageValidationSnapshot',
+        'requestInsertChildItem',
+        'requestMoveChildItem',
+        'requestRemoveChildItem',
+        'requestRemoveChildItemValue',
+        'requestSetChildItemValue',
+        'resetLineageTouched',
+        'showLineageValidationErrors',
         'blur',
         'confirmWizardSelection',
         'focus',

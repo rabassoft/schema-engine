@@ -8,11 +8,14 @@ import {
   copyStringDataPath,
   isOrdinaryObject,
   readOwnDataMember,
+  readOwnArrayLength,
+  copyOwnArray,
   sameDataPath,
 } from './path.js';
 import { actualType } from './value.js';
 
 export type NestedDefinitionReason =
+  | 'inspection-failed'
   | 'nodes-not-array'
   | 'invalid-node'
   | 'cyclic-node'
@@ -72,6 +75,9 @@ export interface NestedDefinitionDefect {
   readonly firstNodeIndexPath?: readonly number[];
   readonly templateIndexPath?: readonly number[];
   readonly firstTemplateIndexPath?: readonly number[];
+  readonly childTemplateIndexPath?: readonly number[];
+  readonly firstChildTemplateIndexPath?: readonly number[];
+  readonly childRelativePath?: readonly string[];
   readonly fieldIndex?: number;
   readonly alternativeIndex?: number;
   readonly childIndex?: number;
@@ -246,247 +252,285 @@ function collectFormDefinitionDefects(
   value: unknown,
   allowCollections: boolean,
 ): readonly NestedDefinitionDefect[] {
-  if (!isOrdinaryObject(value)) {
-    return Object.freeze([makeDefect('nodes-not-array')]);
-  }
-
-  const nodesMember = readOwnDataMember(value, 'nodes');
-  if (nodesMember.kind !== 'value' || !Array.isArray(nodesMember.value)) {
-    return Object.freeze([makeDefect('nodes-not-array')]);
-  }
-  const fieldsMember = readOwnDataMember(value, 'fields');
-  if (fieldsMember.kind !== 'value' || !Array.isArray(fieldsMember.value)) {
-    return Object.freeze([
-      makeDefect('inconsistent-leaf-projection', { fieldIndex: 0 }),
-    ]);
-  }
-
-  const nodes = nodesMember.value;
-  const fields = fieldsMember.value;
-  const leaves: FieldDefinition[] = [];
-  const firstIdentity = new Map<object, readonly number[]>();
-  const active = new Map<object, readonly number[]>();
-  const firstPath = new Map<string, readonly number[]>();
-  const stack: Frame[] = [];
+  let reflectionLocators: Omit<NestedDefinitionDefect, 'reason'> = {};
   const defects: NestedDefinitionDefect[] = [];
-  const fieldConditionTargets: DefinitionFieldConditionTarget[] = [];
-  const templateConditionTargets: DefinitionTemplateConditionTarget[] = [];
-  const objectPaths = new Set<string>();
-  const arrayPaths = new Set<string>();
-  const collectionPaths: (readonly string[])[] = [];
-
-  for (let index = nodes.length - 1; index >= 0; index -= 1) {
-    const member = readOwnDataMember(nodes, String(index));
-    stack.push({
-      phase: 'enter',
-      value: member.kind === 'value' ? member.value : undefined,
-      indexPath: Object.freeze([index]),
-      insideDiscriminatedObject: false,
-    });
-  }
-
-  while (stack.length > 0) {
-    const frame = stack.pop();
-    if (frame === undefined) break;
-    if (frame.phase === 'exit') {
-      active.delete(frame.value);
-      continue;
+  try {
+    if (!isOrdinaryObject(value)) {
+      return Object.freeze([makeDefect('nodes-not-array')]);
     }
 
-    if (!isOrdinaryObject(frame.value)) {
-      defects.push(
-        makeDefect('invalid-node', { nodeIndexPath: frame.indexPath }),
-      );
-      continue;
+    const nodesMember = readOwnDataMember(value, 'nodes');
+    if (nodesMember.kind !== 'value' || !Array.isArray(nodesMember.value)) {
+      return Object.freeze([makeDefect('nodes-not-array')]);
     }
-    const node = frame.value;
-    const activeIndex = active.get(node);
-    if (activeIndex !== undefined) {
-      defects.push(
-        makeDefect('cyclic-node', {
-          nodeIndexPath: frame.indexPath,
-          firstNodeIndexPath: activeIndex,
-        }),
-      );
-      continue;
-    }
-    const firstIndex = firstIdentity.get(node);
-    if (firstIndex !== undefined) {
-      defects.push(
-        makeDefect('reused-node', {
-          nodeIndexPath: frame.indexPath,
-          firstNodeIndexPath: firstIndex,
-        }),
-      );
-      continue;
+    const fieldsMember = readOwnDataMember(value, 'fields');
+    if (fieldsMember.kind !== 'value' || !Array.isArray(fieldsMember.value)) {
+      return Object.freeze([
+        makeDefect('inconsistent-leaf-projection', { fieldIndex: 0 }),
+      ]);
     }
 
-    const inspected =
-      readValue(node, 'kind') === 'discriminated-object'
-        ? inspectDiscriminatedObjectNode(node, frame.parentPath)
-        : inspectNode(node, frame.parentPath, allowCollections);
-    if (!inspected.success) {
-      defects.push(
-        makeDefect(inspected.reason, {
-          nodeIndexPath: frame.indexPath,
-          ...(inspected.path === undefined ? {} : { path: inspected.path }),
-          ...(inspected.alternativeIndex === undefined
-            ? {}
-            : { alternativeIndex: inspected.alternativeIndex }),
-          ...(inspected.childIndex === undefined
-            ? {}
-            : { childIndex: inspected.childIndex }),
-          ...(inspected.member === undefined
-            ? {}
-            : { member: inspected.member }),
-          ...(inspected.expected === undefined
-            ? {}
-            : { expected: inspected.expected }),
-          ...(inspected.actualType === undefined
-            ? {}
-            : { actualType: inspected.actualType }),
-          ...(Object.hasOwn(inspected, 'actualValue')
-            ? { actualValue: inspected.actualValue }
-            : {}),
-          ...(inspected.members === undefined
-            ? {}
-            : { members: inspected.members }),
-        }),
-      );
-      if (
-        inspected.reason === 'invalid-field-nullable' ||
-        inspected.reason === 'invalid-field-fixed-value' ||
-        inspected.reason === 'incompatible-field-capabilities' ||
-        inspected.reason === 'invalid-string-enum-array-field' ||
-        inspected.reason === 'invalid-primitive-array-field'
-      ) {
-        leaves.push(node as FieldDefinition);
+    const nodes = nodesMember.value;
+    const fields = fieldsMember.value;
+    const leaves: FieldDefinition[] = [];
+    const firstIdentity = new Map<object, readonly number[]>();
+    const active = new Map<object, readonly number[]>();
+    const firstPath = new Map<string, readonly number[]>();
+    const stack: Frame[] = [];
+    const fieldConditionTargets: DefinitionFieldConditionTarget[] = [];
+    const templateConditionTargets: DefinitionTemplateConditionTarget[] = [];
+    const objectPaths = new Set<string>();
+    const arrayPaths = new Set<string>();
+    const collectionPaths: (readonly string[])[] = [];
+
+    for (
+      let index = (readOwnArrayLength(nodes) ?? 0) - 1;
+      index >= 0;
+      index -= 1
+    ) {
+      stack.push({
+        phase: 'enter',
+        get value() {
+          const member = readOwnDataMember(nodes, String(index));
+          return member.kind === 'value' ? member.value : undefined;
+        },
+        indexPath: Object.freeze([index]),
+        insideDiscriminatedObject: false,
+      });
+    }
+
+    while (stack.length > 0) {
+      const frame = stack.pop();
+      if (frame === undefined) break;
+      if (frame.phase === 'exit') {
+        active.delete(frame.value);
+        continue;
       }
-      continue;
-    }
-    const duplicateIndex = firstPath.get(inspected.key);
-    if (duplicateIndex !== undefined) {
-      defects.push(
-        makeDefect('duplicate-node-path', {
-          nodeIndexPath: frame.indexPath,
-          firstNodeIndexPath: duplicateIndex,
-          path: inspected.path,
-        }),
-      );
-      continue;
-    }
 
-    firstIdentity.set(node, frame.indexPath);
-    firstPath.set(inspected.key, frame.indexPath);
-    active.set(node, frame.indexPath);
-    stack.push({ phase: 'exit', value: node });
-
-    if (inspected.kind === 'field') {
-      leaves.push(node as FieldDefinition);
-      if (
-        readValue(node, 'kind') !== 'string-enum-array' &&
-        readValue(node, 'kind') !== 'primitive-array' &&
-        frame.insideDiscriminatedObject !== true
-      ) {
-        fieldConditionTargets.push(
-          captureFieldConditionTarget(node, frame.indexPath, inspected.path),
+      reflectionLocators = { nodeIndexPath: frame.indexPath };
+      const frameValue = frame.value;
+      if (!isOrdinaryObject(frameValue)) {
+        defects.push(
+          makeDefect('invalid-node', { nodeIndexPath: frame.indexPath }),
         );
+        continue;
       }
-      continue;
-    }
+      const node = frameValue;
+      const activeIndex = active.get(node);
+      if (activeIndex !== undefined) {
+        defects.push(
+          makeDefect('cyclic-node', {
+            nodeIndexPath: frame.indexPath,
+            firstNodeIndexPath: activeIndex,
+          }),
+        );
+        continue;
+      }
+      const firstIndex = firstIdentity.get(node);
+      if (firstIndex !== undefined) {
+        defects.push(
+          makeDefect('reused-node', {
+            nodeIndexPath: frame.indexPath,
+            firstNodeIndexPath: firstIndex,
+          }),
+        );
+        continue;
+      }
 
-    if (inspected.kind === 'array') {
-      arrayPaths.add(canonicalDataPathKey(inspected.path));
-      collectionPaths.push(inspected.path);
-      defects.push(
-        ...collectTemplateDefects(
+      const inspected =
+        readValue(node, 'kind') === 'discriminated-object'
+          ? inspectDiscriminatedObjectNode(node, frame.parentPath)
+          : inspectNode(node, frame.parentPath, allowCollections);
+      if (!inspected.success) {
+        defects.push(
+          makeDefect(inspected.reason, {
+            nodeIndexPath: frame.indexPath,
+            ...(inspected.path === undefined ? {} : { path: inspected.path }),
+            ...(inspected.alternativeIndex === undefined
+              ? {}
+              : { alternativeIndex: inspected.alternativeIndex }),
+            ...(inspected.childIndex === undefined
+              ? {}
+              : { childIndex: inspected.childIndex }),
+            ...(inspected.member === undefined
+              ? {}
+              : { member: inspected.member }),
+            ...(inspected.expected === undefined
+              ? {}
+              : { expected: inspected.expected }),
+            ...(inspected.actualType === undefined
+              ? {}
+              : { actualType: inspected.actualType }),
+            ...(Object.hasOwn(inspected, 'actualValue')
+              ? { actualValue: inspected.actualValue }
+              : {}),
+            ...(inspected.members === undefined
+              ? {}
+              : { members: inspected.members }),
+          }),
+        );
+        if (
+          inspected.reason === 'invalid-field-nullable' ||
+          inspected.reason === 'invalid-field-fixed-value' ||
+          inspected.reason === 'incompatible-field-capabilities' ||
+          inspected.reason === 'invalid-string-enum-array-field' ||
+          inspected.reason === 'invalid-primitive-array-field'
+        ) {
+          leaves.push(node as FieldDefinition);
+        }
+        continue;
+      }
+      const duplicateIndex = firstPath.get(inspected.key);
+      if (duplicateIndex !== undefined) {
+        defects.push(
+          makeDefect('duplicate-node-path', {
+            nodeIndexPath: frame.indexPath,
+            firstNodeIndexPath: duplicateIndex,
+            path: inspected.path,
+          }),
+        );
+        continue;
+      }
+
+      firstIdentity.set(node, frame.indexPath);
+      firstPath.set(inspected.key, frame.indexPath);
+      active.set(node, frame.indexPath);
+      stack.push({ phase: 'exit', value: node });
+
+      if (inspected.kind === 'field') {
+        leaves.push(node as FieldDefinition);
+        if (
+          readValue(node, 'kind') !== 'string-enum-array' &&
+          readValue(node, 'kind') !== 'primitive-array' &&
+          frame.insideDiscriminatedObject !== true
+        ) {
+          fieldConditionTargets.push(
+            captureFieldConditionTarget(node, frame.indexPath, inspected.path),
+          );
+        }
+        continue;
+      }
+
+      if (inspected.kind === 'array') {
+        arrayPaths.add(canonicalDataPathKey(inspected.path));
+        collectionPaths.push(inspected.path);
+        const templateDefects = collectTemplateDefects(
           inspected.item.children,
           inspected.item.fields,
           inspected.path,
           inspected.identityProperty,
           templateConditionTargets,
-        ),
+        );
+        defects.push(...templateDefects);
+        if (
+          templateDefects.some(
+            (defect) => defect.reason === 'inspection-failed',
+          )
+        )
+          return Object.freeze(defects);
+        continue;
+      }
+
+      objectPaths.add(canonicalDataPathKey(inspected.path));
+
+      for (
+        let index = (readOwnArrayLength(inspected.children) ?? 0) - 1;
+        index >= 0;
+        index -= 1
+      ) {
+        stack.push({
+          phase: 'enter',
+          get value() {
+            const member = readOwnDataMember(inspected.children, String(index));
+            return member.kind === 'value' ? member.value : undefined;
+          },
+          indexPath: Object.freeze([...frame.indexPath, index]),
+          parentPath: inspected.path,
+          insideDiscriminatedObject:
+            frame.insideDiscriminatedObject === true ||
+            inspected.kind === 'discriminated-object',
+        });
+      }
+    }
+
+    const containsDiscriminatedObject =
+      firstIdentity.size > 0 &&
+      [...firstIdentity.keys()].some(
+        (node) => readValue(node, 'kind') === 'discriminated-object',
       );
-      continue;
-    }
-
-    objectPaths.add(canonicalDataPathKey(inspected.path));
-
-    for (let index = inspected.children.length - 1; index >= 0; index -= 1) {
-      const member = readOwnDataMember(inspected.children, String(index));
-      stack.push({
-        phase: 'enter',
-        value: member.kind === 'value' ? member.value : undefined,
-        indexPath: Object.freeze([...frame.indexPath, index]),
-        parentPath: inspected.path,
-        insideDiscriminatedObject:
-          frame.insideDiscriminatedObject === true ||
-          inspected.kind === 'discriminated-object',
-      });
-    }
-  }
-
-  const containsDiscriminatedObject =
-    firstIdentity.size > 0 &&
-    [...firstIdentity.keys()].some(
-      (node) => readValue(node, 'kind') === 'discriminated-object',
-    );
-  if (fields.length !== leaves.length) {
-    defects.push(
-      makeDefect(
-        containsDiscriminatedObject
-          ? 'inconsistent-alternative-projection'
-          : 'inconsistent-leaf-projection',
-        {
-          fieldIndex: Math.min(fields.length, leaves.length),
-          ...(containsDiscriminatedObject ? { member: 'fields' } : {}),
-        },
-      ),
-    );
-  }
-  const comparableLength = Math.min(fields.length, leaves.length);
-  for (let index = 0; index < comparableLength; index += 1) {
-    const member = readOwnDataMember(fields, String(index));
-    if (member.kind !== 'value' || member.value !== leaves[index]) {
+    reflectionLocators = {};
+    if ((readOwnArrayLength(fields) ?? 0) !== leaves.length) {
       defects.push(
         makeDefect(
           containsDiscriminatedObject
             ? 'inconsistent-alternative-projection'
             : 'inconsistent-leaf-projection',
           {
-            fieldIndex: index,
+            fieldIndex: Math.min(
+              readOwnArrayLength(fields) ?? 0,
+              leaves.length,
+            ),
             ...(containsDiscriminatedObject ? { member: 'fields' } : {}),
           },
         ),
       );
     }
-  }
+    const comparableLength = Math.min(
+      readOwnArrayLength(fields) ?? 0,
+      leaves.length,
+    );
+    for (let index = 0; index < comparableLength; index += 1) {
+      reflectionLocators = { fieldIndex: index };
+      const member = readOwnDataMember(fields, String(index));
+      if (member.kind !== 'value' || member.value !== leaves[index]) {
+        defects.push(
+          makeDefect(
+            containsDiscriminatedObject
+              ? 'inconsistent-alternative-projection'
+              : 'inconsistent-leaf-projection',
+            {
+              fieldIndex: index,
+              ...(containsDiscriminatedObject ? { member: 'fields' } : {}),
+            },
+          ),
+        );
+      }
+    }
 
-  if (defects.length === 0) {
-    defects.push(...collectRootPresentationDefects(value, nodes));
-    defects.push(...collectLocalPresentationDefects(nodes));
-  }
+    if (defects.length === 0) {
+      defects.push(...collectRootPresentationDefects(value, nodes));
+      if (!defects.some((defect) => defect.reason === 'inspection-failed'))
+        defects.push(...collectLocalPresentationDefects(nodes));
+      if (defects.some((defect) => defect.reason === 'inspection-failed'))
+        return Object.freeze(defects);
+    }
 
-  const baseDefinitionValid = defects.length === 0;
-  const detachedConditions: DetachedDefinitionCondition[] = [];
-  collectDefinitionConditionShapeDefects(
-    fieldConditionTargets,
-    templateConditionTargets,
-    detachedConditions,
-    defects,
-  );
-  if (baseDefinitionValid && defects.length === 0) {
-    collectDefinitionConditionSemanticDefects(
-      detachedConditions,
+    const baseDefinitionValid = defects.length === 0;
+    const detachedConditions: DetachedDefinitionCondition[] = [];
+    collectDefinitionConditionShapeDefects(
       fieldConditionTargets,
-      objectPaths,
-      arrayPaths,
-      collectionPaths,
+      templateConditionTargets,
+      detachedConditions,
       defects,
     );
-  }
+    if (baseDefinitionValid && defects.length === 0) {
+      collectDefinitionConditionSemanticDefects(
+        detachedConditions,
+        fieldConditionTargets,
+        objectPaths,
+        arrayPaths,
+        collectionPaths,
+        defects,
+      );
+    }
 
-  return Object.freeze(defects);
+    return Object.freeze(defects);
+  } catch {
+    return Object.freeze([
+      ...defects,
+      makeDefect('inspection-failed', reflectionLocators),
+    ]);
+  }
 }
 
 type PresentationOwner =
@@ -498,7 +542,7 @@ type PresentationOwner =
   | {
       readonly kind: 'item';
       readonly path: readonly string[];
-      readonly templatePath: readonly [];
+      readonly templatePath: readonly string[];
       readonly key: readonly ['item-template', readonly string[]];
     }
   | {
@@ -523,24 +567,39 @@ function collectRootPresentationDefects(
   definition: object,
   nodes: readonly unknown[],
 ): readonly NestedDefinitionDefect[] {
-  const presentation = readOwnDataMember(definition, 'presentation');
-  if (presentation.kind !== 'value' || !Array.isArray(presentation.value))
-    return [makeDefect('missing-presentation')];
-  let wizardIndex: number | undefined;
-  for (let index = 0; index < presentation.value.length; index += 1) {
-    const entry = readOwnDataMember(presentation.value, String(index));
-    if (
-      entry.kind === 'value' &&
-      isOrdinaryObject(entry.value) &&
-      readValue(entry.value, 'kind') === 'wizard'
+  let currentPath: readonly number[] | undefined;
+  try {
+    const presentation = readOwnDataMember(definition, 'presentation');
+    if (presentation.kind !== 'value' || !Array.isArray(presentation.value))
+      return [makeDefect('missing-presentation')];
+    let wizardIndex: number | undefined;
+    for (
+      let index = 0;
+      index < (readOwnArrayLength(presentation.value) ?? 0);
+      index += 1
     ) {
-      wizardIndex = index;
-      break;
+      currentPath = Object.freeze([index]);
+      const entry = readOwnDataMember(presentation.value, String(index));
+      if (
+        entry.kind === 'value' &&
+        isOrdinaryObject(entry.value) &&
+        readValue(entry.value, 'kind') === 'wizard'
+      ) {
+        wizardIndex = index;
+        break;
+      }
     }
+    return wizardIndex === undefined
+      ? collectPresentationDefects(definition, nodes)
+      : collectWizardDefinitionDefects(presentation.value, nodes, wizardIndex);
+  } catch {
+    return [
+      makeDefect(
+        'inspection-failed',
+        currentPath === undefined ? {} : { presentationIndexPath: currentPath },
+      ),
+    ];
   }
-  return wizardIndex === undefined
-    ? collectPresentationDefects(definition, nodes)
-    : collectWizardDefinitionDefects(presentation.value, nodes, wizardIndex);
 }
 
 function collectWizardDefinitionDefects(
@@ -548,7 +607,7 @@ function collectWizardDefinitionDefects(
   nodes: readonly unknown[],
   wizardIndex: number,
 ): readonly NestedDefinitionDefect[] {
-  if (presentation.length !== 1 || wizardIndex !== 0)
+  if ((readOwnArrayLength(presentation) ?? 0) !== 1 || wizardIndex !== 0)
     return [makeDefect('invalid-wizard-membership')];
   const wizardMember = readOwnDataMember(presentation, '0');
   if (wizardMember.kind !== 'value' || !isOrdinaryObject(wizardMember.value))
@@ -569,7 +628,7 @@ function collectWizardDefinitionDefects(
     label.value.trim().length === 0 ||
     steps.kind !== 'value' ||
     !Array.isArray(steps.value) ||
-    steps.value.length < 2 ||
+    (readOwnArrayLength(steps.value) ?? 0) < 2 ||
     !hasExactEnumerableKeys(wizard, [
       'kind',
       'id',
@@ -589,14 +648,20 @@ function collectWizardDefinitionDefects(
   }
 
   const expected = new Set<object>(
-    nodes.filter((node): node is object => isOrdinaryObject(node)),
+    copyOwnArray(nodes).filter((node): node is object =>
+      isOrdinaryObject(node),
+    ),
   );
   const seen = new Set<object>();
   const containerIds = new Set<string>();
   const seenSteps = new Set<object>();
   const stepIds = new Set<string>();
   const completionTargets: string[][] = [];
-  for (let stepIndex = 0; stepIndex < steps.value.length; stepIndex += 1) {
+  for (
+    let stepIndex = 0;
+    stepIndex < (readOwnArrayLength(steps.value) ?? 0);
+    stepIndex += 1
+  ) {
     const stepMember = readOwnDataMember(steps.value, String(stepIndex));
     if (stepMember.kind !== 'value' || !isOrdinaryObject(stepMember.value))
       return [
@@ -624,7 +689,7 @@ function collectWizardDefinitionDefects(
       stepLabel.value.trim().length === 0 ||
       children.kind !== 'value' ||
       !Array.isArray(children.value) ||
-      children.value.length === 0 ||
+      (readOwnArrayLength(children.value) ?? 0) === 0 ||
       !hasExactEnumerableKeys(step, [
         'kind',
         'id',
@@ -669,13 +734,13 @@ function collectWizardDefinitionDefects(
         }),
       ];
     const stepNodes = collectPresentedNodes(children.value);
-    const stepPaths: string[][] = [];
+    const stepPaths: (readonly string[])[] = [];
     for (const node of stepNodes) {
       const path = readOwnDataMember(node, 'path');
       if (
         path.kind !== 'value' ||
         !Array.isArray(path.value) ||
-        !path.value.every((segment) => typeof segment === 'string')
+        copyStringDataPath(path.value, true) === undefined
       ) {
         return [
           makeDefect('invalid-wizard-membership', {
@@ -683,7 +748,7 @@ function collectWizardDefinitionDefects(
           }),
         ];
       }
-      stepPaths.push([...path.value] as string[]);
+      stepPaths.push(copyStringDataPath(path.value, true)!);
     }
     const scopeDefect = validateWizardScope(
       scope,
@@ -727,7 +792,7 @@ function validateWizardScope(
     id.value !== expectedId ||
     paths.kind !== 'value' ||
     !Array.isArray(paths.value) ||
-    paths.value.length !== expectedPaths.length ||
+    (readOwnArrayLength(paths.value) ?? 0) !== expectedPaths.length ||
     globals.kind !== 'value' ||
     globals.value !== includeGlobalIssues ||
     !hasExactEnumerableKeys(scope, ['id', 'paths', 'includeGlobalIssues'])
@@ -741,8 +806,11 @@ function validateWizardScope(
     if (
       target.kind !== 'value' ||
       !Array.isArray(target.value) ||
-      !target.value.every((segment) => typeof segment === 'string') ||
-      !sameDataPath(target.value, expectedPaths[index] ?? [])
+      copyStringDataPath(target.value, true) === undefined ||
+      !sameDataPath(
+        copyStringDataPath(target.value, true)!,
+        expectedPaths[index] ?? [],
+      )
     ) {
       return makeDefect('invalid-wizard-scope', {
         ...(wizardStepIndex === undefined ? {} : { wizardStepIndex }),
@@ -755,7 +823,7 @@ function validateWizardScope(
 
 function collectPresentedNodes(entries: readonly unknown[]): readonly object[] {
   const result: object[] = [];
-  const stack = [...entries].reverse();
+  const stack = copyOwnArray(entries).reverse();
   while (stack.length > 0) {
     const entry = stack.pop();
     if (!isOrdinaryObject(entry)) continue;
@@ -776,7 +844,11 @@ function collectPresentedNodes(entries: readonly unknown[]): readonly object[] {
             : { kind: 'missing' as const };
     if (childMember.kind !== 'value' || !Array.isArray(childMember.value))
       continue;
-    for (let index = childMember.value.length - 1; index >= 0; index -= 1) {
+    for (
+      let index = (readOwnArrayLength(childMember.value) ?? 0) - 1;
+      index >= 0;
+      index -= 1
+    ) {
       const child = readOwnDataMember(childMember.value, String(index));
       if (child.kind !== 'value' || !isOrdinaryObject(child.value)) continue;
       if (kind === 'tabs' || kind === 'accordion') {
@@ -786,7 +858,7 @@ function collectPresentedNodes(entries: readonly unknown[]): readonly object[] {
           Array.isArray(panelChildren.value)
         ) {
           const panelEntries: readonly unknown[] = panelChildren.value;
-          stack.push(...[...panelEntries].reverse());
+          stack.push(...copyOwnArray(panelEntries).reverse());
         }
       } else if (kind === 'grid') {
         const gridChild = readOwnDataMember(child.value, 'child');
@@ -824,6 +896,14 @@ function collectPresentationDefects(
   return Object.freeze(
     defects.map((defect) => {
       const { reason, ...locators } = defect;
+      if (reason === 'inspection-failed')
+        return makeDefect(reason, {
+          ...locators,
+          path: owner.path,
+          ...(owner.kind !== 'object' && owner.templatePath.length > 0
+            ? { relativePath: owner.templatePath }
+            : {}),
+        });
       return makeDefect(reason, {
         ...locators,
         presentationOwnerKind: owner.kind,
@@ -844,384 +924,415 @@ function collectUnscopedPresentationDefects(
   owner: PresentationOwner | undefined,
   options?: PresentationDefectOptions,
 ): readonly NestedDefinitionDefect[] {
-  const member = readOwnDataMember(definition, 'presentation');
-  if (member.kind !== 'value' || !Array.isArray(member.value)) {
-    return [makeDefect('missing-presentation')];
-  }
-  const expected =
-    options?.expected ??
-    new Set<object>(
-      nodes.filter((node): node is object => isOrdinaryObject(node)),
-    );
-  const seen = options?.seen ?? new Set<object>();
-  const containerIds = options?.containerIds ?? new Set<string>();
-  const active = new Set<object>();
-  type PresentationFrame =
-    | { phase: 'enter'; value: unknown; path: readonly number[] }
-    | {
-        phase: 'panel';
-        value: unknown;
-        path: readonly number[];
-        ownerKind: 'tabs' | 'accordion';
-        ownerId: string;
-        panelIds: Set<string>;
+  let currentPath: readonly number[] | undefined;
+  try {
+    const member = readOwnDataMember(definition, 'presentation');
+    if (member.kind !== 'value' || !Array.isArray(member.value)) {
+      return [makeDefect('missing-presentation')];
+    }
+    const expected =
+      options?.expected ??
+      new Set<object>(
+        copyOwnArray(nodes).filter((node): node is object =>
+          isOrdinaryObject(node),
+        ),
+      );
+    const seen = options?.seen ?? new Set<object>();
+    const containerIds = options?.containerIds ?? new Set<string>();
+    const active = new Set<object>();
+    type PresentationFrame =
+      | { phase: 'enter'; value: unknown; path: readonly number[] }
+      | {
+          phase: 'panel';
+          value: unknown;
+          path: readonly number[];
+          ownerKind: 'tabs' | 'accordion';
+          ownerId: string;
+          panelIds: Set<string>;
+        }
+      | {
+          phase: 'grid-item';
+          value: unknown;
+          path: readonly number[];
+          gridId: string;
+          columns: 1 | 2 | 3 | 4;
+          itemIndex: number;
+        }
+      | { phase: 'exit'; value: object };
+    const stack: PresentationFrame[] = [];
+    const pushEntries = (
+      entries: readonly unknown[],
+      parentPath: readonly number[],
+    ): void => {
+      for (
+        let index = (readOwnArrayLength(entries) ?? 0) - 1;
+        index >= 0;
+        index -= 1
+      ) {
+        currentPath = Object.freeze([...parentPath, index]);
+        const child = readOwnDataMember(entries, String(index));
+        stack.push({
+          phase: 'enter',
+          value: child.kind === 'value' ? child.value : undefined,
+          path: Object.freeze([...parentPath, index]),
+        });
       }
-    | {
-        phase: 'grid-item';
-        value: unknown;
-        path: readonly number[];
-        gridId: string;
-        columns: 1 | 2 | 3 | 4;
-        itemIndex: number;
-      }
-    | { phase: 'exit'; value: object };
-  const stack: PresentationFrame[] = [];
-  const pushEntries = (
-    entries: readonly unknown[],
-    parentPath: readonly number[],
-  ): void => {
-    for (let index = entries.length - 1; index >= 0; index -= 1) {
-      const child = readOwnDataMember(entries, String(index));
+    };
+    for (
+      let index = (readOwnArrayLength(member.value) ?? 0) - 1;
+      index >= 0;
+      index -= 1
+    ) {
+      currentPath = Object.freeze([index]);
+      const entry = readOwnDataMember(member.value, String(index));
       stack.push({
         phase: 'enter',
-        value: child.kind === 'value' ? child.value : undefined,
-        path: Object.freeze([...parentPath, index]),
+        value: entry.kind === 'value' ? entry.value : undefined,
+        path: Object.freeze([index]),
       });
     }
-  };
-  for (let index = member.value.length - 1; index >= 0; index -= 1) {
-    const entry = readOwnDataMember(member.value, String(index));
-    stack.push({
-      phase: 'enter',
-      value: entry.kind === 'value' ? entry.value : undefined,
-      path: Object.freeze([index]),
-    });
-  }
-  while (stack.length > 0) {
-    const frame = stack.pop();
-    if (frame === undefined) break;
-    if (frame.phase === 'exit') {
-      active.delete(frame.value);
-      continue;
-    }
-    if (frame.phase === 'panel') {
+    while (stack.length > 0) {
+      const frame = stack.pop();
+      if (frame === undefined) break;
+      if (frame.phase === 'exit') {
+        active.delete(frame.value);
+        continue;
+      }
+      currentPath = frame.path;
+      if (frame.phase === 'panel') {
+        if (!isOrdinaryObject(frame.value)) {
+          return [
+            makeDefect('invalid-presentation-panel', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        const panel = frame.value;
+        const kind = readOwnDataMember(panel, 'kind');
+        const id = readOwnDataMember(panel, 'id');
+        const key = readOwnDataMember(panel, 'key');
+        const label = readOwnDataMember(panel, 'label');
+        const children = readOwnDataMember(panel, 'children');
+        if (
+          kind.kind !== 'value' ||
+          kind.value !== 'panel' ||
+          !isNonEmptyStringMember(id) ||
+          !isNonBlankStringMember(label) ||
+          !isDenseNonEmptyArrayMember(children)
+        ) {
+          return [
+            makeDefect('invalid-presentation-panel', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        if (active.has(panel)) {
+          return [
+            makeDefect('cyclic-presentation', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        if (
+          key.kind !== 'value' ||
+          key.value !==
+            presentationEntryKey(owner, [
+              frame.ownerKind,
+              frame.ownerId,
+              'panel',
+              id.value,
+            ])
+        ) {
+          return [
+            makeDefect('invalid-presentation-entry-key', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        if (frame.panelIds.has(id.value)) {
+          return [
+            makeDefect('duplicate-presentation-panel-id', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        frame.panelIds.add(id.value);
+        active.add(panel);
+        stack.push({ phase: 'exit', value: panel });
+        pushEntries(children.value, frame.path);
+        continue;
+      }
+      if (frame.phase === 'grid-item') {
+        if (!isOrdinaryObject(frame.value)) {
+          return [
+            makeDefect('invalid-presentation-grid-item', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        const item = frame.value;
+        const kind = readOwnDataMember(item, 'kind');
+        const key = readOwnDataMember(item, 'key');
+        const span = readOwnDataMember(item, 'span');
+        const child = readOwnDataMember(item, 'child');
+        if (
+          kind.kind !== 'value' ||
+          kind.value !== 'grid-item' ||
+          span.kind !== 'value' ||
+          !isGridSpan(span.value, frame.columns) ||
+          child.kind !== 'value' ||
+          !isOrdinaryObject(child.value)
+        ) {
+          return [
+            makeDefect('invalid-presentation-grid-item', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        if (active.has(item)) {
+          return [
+            makeDefect('cyclic-presentation', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        if (
+          key.kind !== 'value' ||
+          key.value !==
+            presentationEntryKey(owner, [
+              'grid',
+              frame.gridId,
+              'item',
+              frame.itemIndex,
+            ])
+        ) {
+          return [
+            makeDefect('invalid-presentation-entry-key', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        active.add(item);
+        stack.push({ phase: 'exit', value: item });
+        stack.push({
+          phase: 'enter',
+          value: child.value,
+          path: Object.freeze([...frame.path, 0]),
+        });
+        continue;
+      }
       if (!isOrdinaryObject(frame.value)) {
         return [
-          makeDefect('invalid-presentation-panel', {
+          makeDefect('invalid-presentation-entry', {
             presentationIndexPath: frame.path,
           }),
         ];
       }
-      const panel = frame.value;
-      const kind = readOwnDataMember(panel, 'kind');
-      const id = readOwnDataMember(panel, 'id');
-      const key = readOwnDataMember(panel, 'key');
-      const label = readOwnDataMember(panel, 'label');
-      const children = readOwnDataMember(panel, 'children');
+      const entry = frame.value;
+      const kind = readOwnDataMember(entry, 'kind');
+      if (kind.kind !== 'value') {
+        return [
+          makeDefect('invalid-presentation-entry', {
+            presentationIndexPath: frame.path,
+          }),
+        ];
+      }
+      if (kind.value === 'form-node') {
+        const node = readOwnDataMember(entry, 'node');
+        if (
+          node.kind !== 'value' ||
+          !isOrdinaryObject(node.value) ||
+          !expected.has(node.value)
+        ) {
+          return [
+            makeDefect('unknown-presented-node', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        } else if (seen.has(node.value)) {
+          return [
+            makeDefect('duplicate-presented-node', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        } else seen.add(node.value);
+        continue;
+      }
       if (
-        kind.kind !== 'value' ||
-        kind.value !== 'panel' ||
+        kind.value !== 'section' &&
+        kind.value !== 'tabs' &&
+        kind.value !== 'accordion' &&
+        kind.value !== 'grid'
+      ) {
+        return [
+          makeDefect('invalid-presentation-entry', {
+            presentationIndexPath: frame.path,
+          }),
+        ];
+      }
+      if (active.has(entry)) {
+        return [
+          makeDefect('cyclic-presentation', {
+            presentationIndexPath: frame.path,
+          }),
+        ];
+      }
+      const id = readOwnDataMember(entry, 'id');
+      const key = readOwnDataMember(entry, 'key');
+      const label = readOwnDataMember(entry, 'label');
+      if (kind.value === 'tabs' || kind.value === 'accordion') {
+        const panels = readOwnDataMember(entry, 'panels');
+        if (
+          !isNonEmptyStringMember(id) ||
+          !isNonBlankStringMember(label) ||
+          !isDenseNonEmptyArrayMember(panels)
+        ) {
+          return [
+            makeDefect(
+              kind.value === 'tabs'
+                ? 'invalid-presentation-tabs'
+                : 'invalid-presentation-accordion',
+              { presentationIndexPath: frame.path },
+            ),
+          ];
+        }
+        if (
+          key.kind !== 'value' ||
+          key.value !== presentationEntryKey(owner, [kind.value, id.value])
+        ) {
+          return [
+            makeDefect('invalid-presentation-entry-key', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        if (containerIds.has(id.value)) {
+          return [
+            makeDefect('duplicate-presentation-container-id', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        containerIds.add(id.value);
+        active.add(entry);
+        stack.push({ phase: 'exit', value: entry });
+        const panelIds = new Set<string>();
+        for (
+          let index = (readOwnArrayLength(panels.value) ?? 0) - 1;
+          index >= 0;
+          index -= 1
+        ) {
+          const panel = readOwnDataMember(panels.value, String(index));
+          stack.push({
+            phase: 'panel',
+            value: panel.kind === 'value' ? panel.value : undefined,
+            path: Object.freeze([...frame.path, index]),
+            ownerKind: kind.value,
+            ownerId: id.value,
+            panelIds,
+          });
+        }
+        continue;
+      }
+      if (kind.value === 'grid') {
+        const columns = readOwnDataMember(entry, 'columns');
+        const items = readOwnDataMember(entry, 'items');
+        if (
+          !isNonEmptyStringMember(id) ||
+          !isNonBlankStringMember(label) ||
+          columns.kind !== 'value' ||
+          !isGridColumns(columns.value) ||
+          !isDenseNonEmptyArrayMember(items)
+        ) {
+          return [
+            makeDefect('invalid-presentation-grid', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        if (
+          key.kind !== 'value' ||
+          key.value !== presentationEntryKey(owner, ['grid', id.value])
+        ) {
+          return [
+            makeDefect('invalid-presentation-entry-key', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        if (containerIds.has(id.value)) {
+          return [
+            makeDefect('duplicate-presentation-container-id', {
+              presentationIndexPath: frame.path,
+            }),
+          ];
+        }
+        containerIds.add(id.value);
+        active.add(entry);
+        stack.push({ phase: 'exit', value: entry });
+        for (
+          let index = (readOwnArrayLength(items.value) ?? 0) - 1;
+          index >= 0;
+          index -= 1
+        ) {
+          const item = readOwnDataMember(items.value, String(index));
+          stack.push({
+            phase: 'grid-item',
+            value: item.kind === 'value' ? item.value : undefined,
+            path: Object.freeze([...frame.path, index]),
+            gridId: id.value,
+            columns: columns.value,
+            itemIndex: index,
+          });
+        }
+        continue;
+      }
+
+      const children = readOwnDataMember(entry, 'children');
+      if (
         !isNonEmptyStringMember(id) ||
         !isNonBlankStringMember(label) ||
         !isDenseNonEmptyArrayMember(children)
       ) {
         return [
-          makeDefect('invalid-presentation-panel', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      if (active.has(panel)) {
-        return [
-          makeDefect('cyclic-presentation', {
+          makeDefect('invalid-presentation-section', {
             presentationIndexPath: frame.path,
           }),
         ];
       }
       if (
         key.kind !== 'value' ||
-        key.value !==
-          presentationEntryKey(owner, [
-            frame.ownerKind,
-            frame.ownerId,
-            'panel',
-            id.value,
-          ])
+        key.value !== presentationEntryKey(owner, ['section', id.value])
       ) {
         return [
-          makeDefect('invalid-presentation-entry-key', {
+          makeDefect('invalid-presentation-section-key', {
             presentationIndexPath: frame.path,
           }),
         ];
       }
-      if (frame.panelIds.has(id.value)) {
+      if (containerIds.has(id.value)) {
         return [
-          makeDefect('duplicate-presentation-panel-id', {
+          makeDefect('duplicate-presentation-section-id', {
             presentationIndexPath: frame.path,
           }),
         ];
       }
-      frame.panelIds.add(id.value);
-      active.add(panel);
-      stack.push({ phase: 'exit', value: panel });
+      containerIds.add(id.value);
+      active.add(entry);
+      stack.push({ phase: 'exit', value: entry });
       pushEntries(children.value, frame.path);
-      continue;
     }
-    if (frame.phase === 'grid-item') {
-      if (!isOrdinaryObject(frame.value)) {
-        return [
-          makeDefect('invalid-presentation-grid-item', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      const item = frame.value;
-      const kind = readOwnDataMember(item, 'kind');
-      const key = readOwnDataMember(item, 'key');
-      const span = readOwnDataMember(item, 'span');
-      const child = readOwnDataMember(item, 'child');
-      if (
-        kind.kind !== 'value' ||
-        kind.value !== 'grid-item' ||
-        span.kind !== 'value' ||
-        !isGridSpan(span.value, frame.columns) ||
-        child.kind !== 'value' ||
-        !isOrdinaryObject(child.value)
-      ) {
-        return [
-          makeDefect('invalid-presentation-grid-item', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      if (active.has(item)) {
-        return [
-          makeDefect('cyclic-presentation', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      if (
-        key.kind !== 'value' ||
-        key.value !==
-          presentationEntryKey(owner, [
-            'grid',
-            frame.gridId,
-            'item',
-            frame.itemIndex,
-          ])
-      ) {
-        return [
-          makeDefect('invalid-presentation-entry-key', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      active.add(item);
-      stack.push({ phase: 'exit', value: item });
-      stack.push({
-        phase: 'enter',
-        value: child.value,
-        path: Object.freeze([...frame.path, 0]),
-      });
-      continue;
-    }
-    if (!isOrdinaryObject(frame.value)) {
-      return [
-        makeDefect('invalid-presentation-entry', {
-          presentationIndexPath: frame.path,
-        }),
-      ];
-    }
-    const entry = frame.value;
-    const kind = readOwnDataMember(entry, 'kind');
-    if (kind.kind !== 'value') {
-      return [
-        makeDefect('invalid-presentation-entry', {
-          presentationIndexPath: frame.path,
-        }),
-      ];
-    }
-    if (kind.value === 'form-node') {
-      const node = readOwnDataMember(entry, 'node');
-      if (
-        node.kind !== 'value' ||
-        !isOrdinaryObject(node.value) ||
-        !expected.has(node.value)
-      ) {
-        return [
-          makeDefect('unknown-presented-node', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      } else if (seen.has(node.value)) {
-        return [
-          makeDefect('duplicate-presented-node', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      } else seen.add(node.value);
-      continue;
-    }
-    if (
-      kind.value !== 'section' &&
-      kind.value !== 'tabs' &&
-      kind.value !== 'accordion' &&
-      kind.value !== 'grid'
-    ) {
-      return [
-        makeDefect('invalid-presentation-entry', {
-          presentationIndexPath: frame.path,
-        }),
-      ];
-    }
-    if (active.has(entry)) {
-      return [
-        makeDefect('cyclic-presentation', {
-          presentationIndexPath: frame.path,
-        }),
-      ];
-    }
-    const id = readOwnDataMember(entry, 'id');
-    const key = readOwnDataMember(entry, 'key');
-    const label = readOwnDataMember(entry, 'label');
-    if (kind.value === 'tabs' || kind.value === 'accordion') {
-      const panels = readOwnDataMember(entry, 'panels');
-      if (
-        !isNonEmptyStringMember(id) ||
-        !isNonBlankStringMember(label) ||
-        !isDenseNonEmptyArrayMember(panels)
-      ) {
-        return [
-          makeDefect(
-            kind.value === 'tabs'
-              ? 'invalid-presentation-tabs'
-              : 'invalid-presentation-accordion',
-            { presentationIndexPath: frame.path },
-          ),
-        ];
-      }
-      if (
-        key.kind !== 'value' ||
-        key.value !== presentationEntryKey(owner, [kind.value, id.value])
-      ) {
-        return [
-          makeDefect('invalid-presentation-entry-key', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      if (containerIds.has(id.value)) {
-        return [
-          makeDefect('duplicate-presentation-container-id', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      containerIds.add(id.value);
-      active.add(entry);
-      stack.push({ phase: 'exit', value: entry });
-      const panelIds = new Set<string>();
-      for (let index = panels.value.length - 1; index >= 0; index -= 1) {
-        const panel = readOwnDataMember(panels.value, String(index));
-        stack.push({
-          phase: 'panel',
-          value: panel.kind === 'value' ? panel.value : undefined,
-          path: Object.freeze([...frame.path, index]),
-          ownerKind: kind.value,
-          ownerId: id.value,
-          panelIds,
-        });
-      }
-      continue;
-    }
-    if (kind.value === 'grid') {
-      const columns = readOwnDataMember(entry, 'columns');
-      const items = readOwnDataMember(entry, 'items');
-      if (
-        !isNonEmptyStringMember(id) ||
-        !isNonBlankStringMember(label) ||
-        columns.kind !== 'value' ||
-        !isGridColumns(columns.value) ||
-        !isDenseNonEmptyArrayMember(items)
-      ) {
-        return [
-          makeDefect('invalid-presentation-grid', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      if (
-        key.kind !== 'value' ||
-        key.value !== presentationEntryKey(owner, ['grid', id.value])
-      ) {
-        return [
-          makeDefect('invalid-presentation-entry-key', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      if (containerIds.has(id.value)) {
-        return [
-          makeDefect('duplicate-presentation-container-id', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
-      }
-      containerIds.add(id.value);
-      active.add(entry);
-      stack.push({ phase: 'exit', value: entry });
-      for (let index = items.value.length - 1; index >= 0; index -= 1) {
-        const item = readOwnDataMember(items.value, String(index));
-        stack.push({
-          phase: 'grid-item',
-          value: item.kind === 'value' ? item.value : undefined,
-          path: Object.freeze([...frame.path, index]),
-          gridId: id.value,
-          columns: columns.value,
-          itemIndex: index,
-        });
-      }
-      continue;
-    }
-
-    const children = readOwnDataMember(entry, 'children');
-    if (
-      !isNonEmptyStringMember(id) ||
-      !isNonBlankStringMember(label) ||
-      !isDenseNonEmptyArrayMember(children)
-    ) {
-      return [
-        makeDefect('invalid-presentation-section', {
-          presentationIndexPath: frame.path,
-        }),
-      ];
-    }
-    if (
-      key.kind !== 'value' ||
-      key.value !== presentationEntryKey(owner, ['section', id.value])
-    ) {
-      return [
-        makeDefect('invalid-presentation-section-key', {
-          presentationIndexPath: frame.path,
-        }),
-      ];
-    }
-    if (containerIds.has(id.value)) {
-      return [
-        makeDefect('duplicate-presentation-section-id', {
-          presentationIndexPath: frame.path,
-        }),
-      ];
-    }
-    containerIds.add(id.value);
-    active.add(entry);
-    stack.push({ phase: 'exit', value: entry });
-    pushEntries(children.value, frame.path);
+    if (options?.requireComplete !== false && seen.size !== expected.size)
+      return [makeDefect('missing-presented-node')];
+    return [];
+  } catch {
+    return [
+      makeDefect(
+        'inspection-failed',
+        currentPath === undefined ? {} : { presentationIndexPath: currentPath },
+      ),
+    ];
   }
-  if (options?.requireComplete !== false && seen.size !== expected.size)
-    return [makeDefect('missing-presented-node')];
-  return [];
 }
 
 function presentationEntryKey(
@@ -1251,7 +1362,11 @@ function collectLocalPresentationDefects(
     kind: OwnerFrame['kind'],
     collectionPath?: readonly string[],
   ): void => {
-    for (let index = values.length - 1; index >= 0; index -= 1) {
+    for (
+      let index = (readOwnArrayLength(values) ?? 0) - 1;
+      index >= 0;
+      index -= 1
+    ) {
       const member = readOwnDataMember(values, String(index));
       const value = member.kind === 'value' ? member.value : undefined;
       stack.push(
@@ -1283,6 +1398,8 @@ function collectLocalPresentationDefects(
           key: ['object', path],
         }),
       );
+      if (defects.some((defect) => defect.reason === 'inspection-failed'))
+        return Object.freeze(defects);
       pushNodes(children, 'node');
       continue;
     }
@@ -1300,7 +1417,28 @@ function collectLocalPresentationDefects(
           key: ['item-template', path],
         }),
       );
+      if (defects.some((defect) => defect.reason === 'inspection-failed'))
+        return Object.freeze(defects);
       pushNodes(itemChildren, 'template', path);
+      continue;
+    }
+    if (frame.kind === 'template' && nodeKind === 'array') {
+      const item = readValue(frame.value, 'item');
+      if (!isOrdinaryObject(item)) continue;
+      const itemChildren = readValue(item, 'children');
+      if (!Array.isArray(itemChildren)) continue;
+      defects.push(
+        ...collectPresentationDefects(item, itemChildren, {
+          kind: 'item',
+          path: frame.collectionPath,
+          templatePath:
+            copyStringDataPath(readValue(frame.value, 'relativePath')) ?? [],
+          key: ['item-template', frame.collectionPath],
+        }),
+      );
+      if (defects.some((defect) => defect.reason === 'inspection-failed'))
+        return Object.freeze(defects);
+      pushNodes(itemChildren, 'template', frame.collectionPath);
       continue;
     }
     if (frame.kind === 'template' && nodeKind === 'object') {
@@ -1328,11 +1466,15 @@ function isDenseNonEmptyArrayMember(
   if (
     member.kind !== 'value' ||
     !Array.isArray(member.value) ||
-    member.value.length === 0
+    (readOwnArrayLength(member.value) ?? 0) === 0
   ) {
     return false;
   }
-  for (let index = 0; index < member.value.length; index += 1) {
+  for (
+    let index = 0;
+    index < (readOwnArrayLength(member.value) ?? 0);
+    index += 1
+  ) {
     if (readOwnDataMember(member.value, String(index)).kind !== 'value')
       return false;
   }
@@ -1540,7 +1682,11 @@ function inspectDiscriminatedObjectNode(
     };
   }
   const choiceValues: string[] = [];
-  for (let index = 0; index < choices.value.length; index += 1) {
+  for (
+    let index = 0;
+    index < (readOwnArrayLength(choices.value) ?? 0);
+    index += 1
+  ) {
     const choice = readOwnDataMember(choices.value, String(index));
     if (choice.kind !== 'value' || !isOrdinaryObject(choice.value)) {
       return {
@@ -2026,192 +2172,278 @@ function collectTemplateDefects(
   collectionPath: readonly string[],
   identityProperty: string,
   conditionTargets: DefinitionTemplateConditionTarget[],
+  childCollectionPath?: readonly string[],
 ): readonly NestedDefinitionDefect[] {
-  const leaves: object[] = [];
-  const leafIndexPaths: (readonly number[])[] = [];
-  const firstIdentity = new Map<object, readonly number[]>();
-  const active = new Map<object, readonly number[]>();
-  const firstPath = new Map<string, readonly number[]>();
-  const stack: TemplateFrame[] = [];
+  let reflectionLocators: Omit<NestedDefinitionDefect, 'reason'> = {
+    path: collectionPath,
+  };
   const defects: NestedDefinitionDefect[] = [];
+  try {
+    const leaves: object[] = [];
+    const leafIndexPaths: (readonly number[])[] = [];
+    const firstIdentity = new Map<object, readonly number[]>();
+    const active = new Map<object, readonly number[]>();
+    const firstPath = new Map<string, readonly number[]>();
+    const stack: TemplateFrame[] = [];
 
-  for (let index = children.length - 1; index >= 0; index -= 1) {
-    const member = readOwnDataMember(children, String(index));
-    stack.push({
-      phase: 'enter',
-      value: member.kind === 'value' ? member.value : undefined,
-      indexPath: Object.freeze([index]),
-    });
-  }
-
-  while (stack.length > 0) {
-    const frame = stack.pop();
-    if (frame === undefined) break;
-    if (frame.phase === 'exit') {
-      active.delete(frame.value);
-      continue;
-    }
-    if (!isOrdinaryObject(frame.value)) {
-      defects.push(
-        makeDefect('invalid-item-template', {
-          templateIndexPath: frame.indexPath,
-          path: collectionPath,
-        }),
-      );
-      continue;
-    }
-    const template = frame.value;
-    const activeIndex = active.get(template);
-    if (activeIndex !== undefined) {
-      defects.push(
-        makeDefect('cyclic-template', {
-          templateIndexPath: frame.indexPath,
-          firstTemplateIndexPath: activeIndex,
-          path: collectionPath,
-        }),
-      );
-      continue;
-    }
-    const firstIndex = firstIdentity.get(template);
-    if (firstIndex !== undefined) {
-      defects.push(
-        makeDefect('reused-template', {
-          templateIndexPath: frame.indexPath,
-          firstTemplateIndexPath: firstIndex,
-          path: collectionPath,
-        }),
-      );
-      continue;
-    }
-
-    const inspected = inspectTemplateNode(
-      template,
-      collectionPath,
-      frame.parentPath,
-    );
-    if (!inspected.success) {
-      defects.push(
-        makeDefect(inspected.reason, {
-          templateIndexPath: frame.indexPath,
-          path: collectionPath,
-          ...(inspected.relativePath === undefined
-            ? {}
-            : { relativePath: inspected.relativePath }),
-          ...(inspected.member === undefined
-            ? {}
-            : { member: inspected.member }),
-          ...(inspected.expected === undefined
-            ? {}
-            : { expected: inspected.expected }),
-          ...(inspected.actualType === undefined
-            ? {}
-            : { actualType: inspected.actualType }),
-          ...(Object.hasOwn(inspected, 'actualValue')
-            ? { actualValue: inspected.actualValue }
-            : {}),
-          ...(inspected.members === undefined
-            ? {}
-            : { members: inspected.members }),
-        }),
-      );
-      if (
-        inspected.reason === 'invalid-field-nullable' ||
-        inspected.reason === 'invalid-field-fixed-value' ||
-        inspected.reason === 'incompatible-field-capabilities'
-      ) {
-        leaves.push(template);
-        leafIndexPaths.push(frame.indexPath);
-      }
-      continue;
-    }
-
-    const duplicateIndex = firstPath.get(inspected.key);
-    if (duplicateIndex !== undefined) {
-      defects.push(
-        makeDefect('duplicate-template-path', {
-          templateIndexPath: frame.indexPath,
-          firstTemplateIndexPath: duplicateIndex,
-          path: collectionPath,
-          relativePath: inspected.relativePath,
-        }),
-      );
-      continue;
-    }
-
-    firstIdentity.set(template, frame.indexPath);
-    firstPath.set(inspected.key, frame.indexPath);
-    active.set(template, frame.indexPath);
-    stack.push({ phase: 'exit', value: template });
-
-    if (
-      inspected.relativePath.length === 1 &&
-      inspected.relativePath[0] === identityProperty
+    for (
+      let index = (readOwnArrayLength(children) ?? 0) - 1;
+      index >= 0;
+      index -= 1
     ) {
-      defects.push(
-        makeDefect('identity-template-overlap', {
-          templateIndexPath: frame.indexPath,
-          path: collectionPath,
-          relativePath: inspected.relativePath,
-        }),
-      );
-    }
-
-    if (inspected.kind === 'field') {
-      leaves.push(template);
-      leafIndexPaths.push(frame.indexPath);
-      const conditions = captureConditionMembers(template);
-      if (
-        conditions.visibleWhen !== undefined ||
-        conditions.enabledWhen !== undefined
-      ) {
-        conditionTargets.push({
-          templateIndexPath: frame.indexPath,
-          relativePath: inspected.relativePath,
-          ...conditions,
-        });
-      }
-      continue;
-    }
-    for (let index = inspected.children.length - 1; index >= 0; index -= 1) {
-      const member = readOwnDataMember(inspected.children, String(index));
       stack.push({
         phase: 'enter',
-        value: member.kind === 'value' ? member.value : undefined,
-        indexPath: Object.freeze([...frame.indexPath, index]),
-        parentPath: inspected.relativePath,
+        get value() {
+          const member = readOwnDataMember(children, String(index));
+          return member.kind === 'value' ? member.value : undefined;
+        },
+        indexPath: Object.freeze([index]),
       });
     }
-  }
 
-  if (fields.length !== leaves.length) {
-    const fieldIndex = Math.min(fields.length, leaves.length);
-    const templateIndexPath = leafIndexPaths[fieldIndex];
-    defects.push(
-      makeDefect('inconsistent-template-leaf-projection', {
-        fieldIndex,
+    while (stack.length > 0) {
+      const frame = stack.pop();
+      if (frame === undefined) break;
+      if (frame.phase === 'exit') {
+        active.delete(frame.value);
+        continue;
+      }
+      reflectionLocators = {
         path: collectionPath,
-        ...(templateIndexPath === undefined ? {} : { templateIndexPath }),
-      }),
-    );
-  }
-  const comparableLength = Math.min(fields.length, leaves.length);
-  for (let index = 0; index < comparableLength; index += 1) {
-    const member = readOwnDataMember(fields, String(index));
-    if (member.kind !== 'value' || member.value !== leaves[index]) {
-      const templateIndexPath = leafIndexPaths[index];
+        templateIndexPath: frame.indexPath,
+      };
+      const frameValue = frame.value;
+      if (!isOrdinaryObject(frameValue)) {
+        defects.push(
+          makeDefect('invalid-item-template', {
+            templateIndexPath: frame.indexPath,
+            path: collectionPath,
+          }),
+        );
+        continue;
+      }
+      const template = frameValue;
+      const activeIndex = active.get(template);
+      if (activeIndex !== undefined) {
+        defects.push(
+          makeDefect('cyclic-template', {
+            templateIndexPath: frame.indexPath,
+            firstTemplateIndexPath: activeIndex,
+            path: collectionPath,
+          }),
+        );
+        continue;
+      }
+      const firstIndex = firstIdentity.get(template);
+      if (firstIndex !== undefined) {
+        defects.push(
+          makeDefect('reused-template', {
+            templateIndexPath: frame.indexPath,
+            firstTemplateIndexPath: firstIndex,
+            path: collectionPath,
+          }),
+        );
+        continue;
+      }
+
+      const inspected = inspectTemplateNode(
+        template,
+        collectionPath,
+        frame.parentPath,
+        childCollectionPath,
+      );
+      if (!inspected.success) {
+        defects.push(
+          makeDefect(inspected.reason, {
+            templateIndexPath: frame.indexPath,
+            path: collectionPath,
+            ...(inspected.relativePath === undefined
+              ? {}
+              : { relativePath: inspected.relativePath }),
+            ...(inspected.member === undefined
+              ? {}
+              : { member: inspected.member }),
+            ...(inspected.expected === undefined
+              ? {}
+              : { expected: inspected.expected }),
+            ...(inspected.actualType === undefined
+              ? {}
+              : { actualType: inspected.actualType }),
+            ...(Object.hasOwn(inspected, 'actualValue')
+              ? { actualValue: inspected.actualValue }
+              : {}),
+            ...(inspected.members === undefined
+              ? {}
+              : { members: inspected.members }),
+          }),
+        );
+        if (
+          inspected.reason === 'invalid-field-nullable' ||
+          inspected.reason === 'invalid-field-fixed-value' ||
+          inspected.reason === 'incompatible-field-capabilities'
+        ) {
+          leaves.push(template);
+          leafIndexPaths.push(frame.indexPath);
+        }
+        continue;
+      }
+
+      const duplicateIndex = firstPath.get(inspected.key);
+      if (duplicateIndex !== undefined) {
+        defects.push(
+          makeDefect('duplicate-template-path', {
+            templateIndexPath: frame.indexPath,
+            firstTemplateIndexPath: duplicateIndex,
+            path: collectionPath,
+            relativePath: inspected.relativePath,
+          }),
+        );
+        continue;
+      }
+
+      firstIdentity.set(template, frame.indexPath);
+      firstPath.set(inspected.key, frame.indexPath);
+      active.set(template, frame.indexPath);
+      stack.push({ phase: 'exit', value: template });
+
+      if (
+        inspected.relativePath.length === 1 &&
+        inspected.relativePath[0] === identityProperty
+      ) {
+        defects.push(
+          makeDefect('identity-template-overlap', {
+            templateIndexPath: frame.indexPath,
+            path: collectionPath,
+            relativePath: inspected.relativePath,
+          }),
+        );
+      }
+
+      if (inspected.kind === 'array') {
+        const childDefects = collectTemplateDefects(
+          inspected.children,
+          inspected.fields,
+          collectionPath,
+          inspected.identityProperty,
+          conditionTargets,
+          inspected.relativePath,
+        );
+        for (const defect of childDefects) {
+          const {
+            templateIndexPath,
+            firstTemplateIndexPath,
+            relativePath,
+            ...rest
+          } = defect;
+          defects.push(
+            Object.freeze({
+              ...rest,
+              templateIndexPath: frame.indexPath,
+              relativePath: inspected.relativePath,
+              ...(templateIndexPath === undefined
+                ? {}
+                : { childTemplateIndexPath: templateIndexPath }),
+              ...(firstTemplateIndexPath === undefined
+                ? {}
+                : { firstChildTemplateIndexPath: firstTemplateIndexPath }),
+              ...(relativePath === undefined
+                ? {}
+                : { childRelativePath: relativePath }),
+            }),
+          );
+        }
+        if (
+          childDefects.some((defect) => defect.reason === 'inspection-failed')
+        )
+          return Object.freeze(defects);
+        continue;
+      }
+
+      if (inspected.kind === 'field') {
+        leaves.push(template);
+        leafIndexPaths.push(frame.indexPath);
+        const conditions = captureConditionMembers(template);
+        if (
+          conditions.visibleWhen !== undefined ||
+          conditions.enabledWhen !== undefined
+        ) {
+          conditionTargets.push({
+            templateIndexPath: frame.indexPath,
+            relativePath: inspected.relativePath,
+            ...conditions,
+          });
+        }
+        continue;
+      }
+      for (
+        let index = (readOwnArrayLength(inspected.children) ?? 0) - 1;
+        index >= 0;
+        index -= 1
+      ) {
+        stack.push({
+          phase: 'enter',
+          get value() {
+            const member = readOwnDataMember(inspected.children, String(index));
+            return member.kind === 'value' ? member.value : undefined;
+          },
+          indexPath: Object.freeze([...frame.indexPath, index]),
+          parentPath: inspected.relativePath,
+        });
+      }
+    }
+
+    reflectionLocators = { path: collectionPath };
+    if ((readOwnArrayLength(fields) ?? 0) !== leaves.length) {
+      const fieldIndex = Math.min(
+        readOwnArrayLength(fields) ?? 0,
+        leaves.length,
+      );
+      const templateIndexPath = leafIndexPaths[fieldIndex];
       defects.push(
         makeDefect('inconsistent-template-leaf-projection', {
-          fieldIndex: index,
+          fieldIndex,
           path: collectionPath,
           ...(templateIndexPath === undefined ? {} : { templateIndexPath }),
         }),
       );
     }
+    const comparableLength = Math.min(
+      readOwnArrayLength(fields) ?? 0,
+      leaves.length,
+    );
+    for (let index = 0; index < comparableLength; index += 1) {
+      reflectionLocators = { path: collectionPath, fieldIndex: index };
+      const member = readOwnDataMember(fields, String(index));
+      if (member.kind !== 'value' || member.value !== leaves[index]) {
+        const templateIndexPath = leafIndexPaths[index];
+        defects.push(
+          makeDefect('inconsistent-template-leaf-projection', {
+            fieldIndex: index,
+            path: collectionPath,
+            ...(templateIndexPath === undefined ? {} : { templateIndexPath }),
+          }),
+        );
+      }
+    }
+    return defects;
+  } catch {
+    return Object.freeze([
+      ...defects,
+      makeDefect('inspection-failed', reflectionLocators),
+    ]);
   }
-  return defects;
 }
 
 type InspectedTemplateNode =
+  | {
+      readonly success: true;
+      readonly kind: 'array';
+      readonly key: string;
+      readonly relativePath: readonly string[];
+      readonly identityProperty: string;
+      readonly children: readonly unknown[];
+      readonly fields: readonly unknown[];
+    }
   | {
       readonly success: true;
       readonly kind: 'field';
@@ -2241,6 +2473,7 @@ function inspectTemplateNode(
   node: object,
   collectionPath: readonly string[],
   parentPath: readonly string[] | undefined,
+  childCollectionPath?: readonly string[],
 ): InspectedTemplateNode {
   const kind = readValue(node, 'kind');
   const name = readValue(node, 'name');
@@ -2249,7 +2482,7 @@ function inspectTemplateNode(
   const required = readValue(node, 'required');
   const label = readValue(node, 'label');
 
-  if (kind === 'array') {
+  if (kind === 'array' && childCollectionPath !== undefined) {
     return {
       success: false,
       reason: 'nested-array-template',
@@ -2258,14 +2491,22 @@ function inspectTemplateNode(
   }
   if (
     typeof kind !== 'string' ||
-    !['object', 'string', 'number', 'boolean'].includes(kind) ||
+    !['object', 'array', 'string', 'number', 'boolean'].includes(kind) ||
     typeof name !== 'string' ||
     typeof key !== 'string' ||
     relativePath === undefined ||
     typeof required !== 'boolean' ||
     typeof label !== 'string' ||
     relativePath.at(-1) !== name ||
-    key !== canonicalTemplateKey(collectionPath, relativePath) ||
+    key !==
+      (childCollectionPath === undefined
+        ? canonicalTemplateKey(collectionPath, relativePath)
+        : JSON.stringify([
+            'child-template',
+            collectionPath,
+            childCollectionPath,
+            relativePath,
+          ])) ||
     (parentPath !== undefined &&
       !sameDataPath(relativePath.slice(0, -1), parentPath)) ||
     !validOptionalText(node, 'description') ||
@@ -2276,6 +2517,30 @@ function inspectTemplateNode(
       success: false,
       reason: 'invalid-item-template',
       ...(relativePath === undefined ? {} : { relativePath }),
+    };
+  }
+  if (kind === 'array') {
+    const identity = readValue(node, 'identity');
+    if (!isOrdinaryObject(identity))
+      return { success: false, reason: 'invalid-array-node', relativePath };
+    const identityProperty = readValue(identity, 'property');
+    if (typeof identityProperty !== 'string')
+      return { success: false, reason: 'invalid-item-identity', relativePath };
+    const item = readValue(node, 'item');
+    if (!isOrdinaryObject(item) || readValue(item, 'kind') !== 'item-template')
+      return { success: false, reason: 'invalid-item-template', relativePath };
+    const children = readValue(item, 'children');
+    const fields = readValue(item, 'fields');
+    if (!Array.isArray(children) || !Array.isArray(fields))
+      return { success: false, reason: 'invalid-item-template', relativePath };
+    return {
+      success: true,
+      kind: 'array',
+      key,
+      relativePath,
+      identityProperty,
+      children,
+      fields,
     };
   }
   if (kind === 'object') {
@@ -3016,7 +3281,7 @@ function inspectNullableCapability(node: object):
     if (
       choices.kind === 'value' &&
       Array.isArray(choices.value) &&
-      choices.value.length > 0
+      (readOwnArrayLength(choices.value) ?? 0) > 0
     ) {
       return {
         reason: 'incompatible-field-capabilities',
@@ -3111,7 +3376,7 @@ function stringChoicesContain(
   choices: readonly unknown[],
   expected: unknown,
 ): boolean {
-  for (let index = 0; index < choices.length; index += 1) {
+  for (let index = 0; index < (readOwnArrayLength(choices) ?? 0); index += 1) {
     const choice = readOwnDataMember(choices, String(index));
     if (
       choice.kind === 'value' &&
@@ -3142,12 +3407,16 @@ function validStringField(node: object): boolean {
   if (
     choicesMember.kind !== 'value' ||
     !Array.isArray(choicesMember.value) ||
-    choicesMember.value.length === 0
+    (readOwnArrayLength(choicesMember.value) ?? 0) === 0
   ) {
     return false;
   }
   const seen = new Set<string>();
-  for (let index = 0; index < choicesMember.value.length; index += 1) {
+  for (
+    let index = 0;
+    index < (readOwnArrayLength(choicesMember.value) ?? 0);
+    index += 1
+  ) {
     const choiceMember = readOwnDataMember(choicesMember.value, String(index));
     if (
       choiceMember.kind !== 'value' ||
@@ -3223,7 +3492,7 @@ function inspectStringEnumArrayField(node: object):
   if (
     choices.kind !== 'value' ||
     !Array.isArray(choices.value) ||
-    choices.value.length === 0
+    (readOwnArrayLength(choices.value) ?? 0) === 0
   ) {
     return {
       member: 'choices',
@@ -3238,7 +3507,11 @@ function inspectStringEnumArrayField(node: object):
   }
 
   const seen = new Set<string>();
-  for (let index = 0; index < choices.value.length; index += 1) {
+  for (
+    let index = 0;
+    index < (readOwnArrayLength(choices.value) ?? 0);
+    index += 1
+  ) {
     const choice = readOwnDataMember(choices.value, String(index));
     if (choice.kind !== 'value' || !isOrdinaryObject(choice.value)) {
       return {

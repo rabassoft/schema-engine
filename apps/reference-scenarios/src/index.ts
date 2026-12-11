@@ -31,6 +31,7 @@ import { nullablePreferences } from './scenarios/nullable-preferences.js';
 import { objectComposition } from './scenarios/object-composition.js';
 import { presentationSections } from './scenarios/presentation-sections.js';
 import { recursiveLocalPresentation } from './scenarios/recursive-local-presentation.js';
+import { identifiedSections } from './scenarios/identified-sections.js';
 import { stableTeam } from './scenarios/stable-team.js';
 import { semanticContact } from './scenarios/semantic-contact.js';
 import { fixedValues } from './scenarios/fixed-values.js';
@@ -50,6 +51,7 @@ export const referenceScenarios = defineReferenceCatalog([
   controlledPrimitives,
   nestedProfile,
   stableTeam,
+  identifiedSections,
   localDefinitions,
   objectComposition,
   presentationSections,

@@ -4,6 +4,14 @@
 import type {
   AsyncSchemaValidator,
   AsyncValidationState,
+  ChildArrayRuntimeSnapshot,
+  ArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
+  ChildCollectionAddress,
+  ChildItemAddress,
+  ChildNodeAddress,
+  ArrayNodeTemplate,
+  FormNodeTemplate,
   CollectionItemAddress,
   CollectionNodeAddress,
   CollectionPlacement,
@@ -19,10 +27,12 @@ import type {
   FieldPresence,
   FieldRuntimeSnapshot,
   FormNodeDefinition,
+  FormDefinition,
   FormOperation,
   FormRuntime,
   FormRuntimeSnapshot,
   FormScope,
+  LineageFormScope,
   ItemRuntimeSnapshot,
   OperationListener,
   NodeRuntimeSnapshot,
@@ -52,11 +62,26 @@ import {
   AsyncGenerationCounter,
 } from './internal/async-validation.js';
 import { diagnostic } from './internal/diagnostics.js';
+import { createDefinitionView } from './internal/definition-view.js';
+import {
+  captureDefinition,
+  DefinitionCaptureError,
+} from './internal/capture-definition.js';
+import {
+  applyChildCollectionOperation,
+  type ParsedChildAction,
+} from './internal/child-collection-operation.js';
 import {
   type NestedDefinitionDefect,
   validateCollectionFormDefinition,
 } from './internal/nested-definition.js';
 import {
+  canonicalChildCollectionKey,
+  canonicalChildItemKey,
+  canonicalChildNodeKey,
+  copyChildCollectionAddress,
+  copyChildItemAddress,
+  copyChildNodeAddress,
   canonicalInstanceNodeKey,
   canonicalItemKey,
   copyCollectionItemAddress,
@@ -74,6 +99,8 @@ import {
   copyStringDataPath,
   isOrdinaryObject,
   readOwnDataMember,
+  readOwnArrayLength,
+  copyOwnArray,
 } from './internal/path.js';
 import { actualType, describeActualValue } from './internal/value.js';
 import {
@@ -218,11 +245,11 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     conditions: ReadonlyMap<string, DetachedRuntimeFieldConditions>,
     validation: ValidValidation,
   ) {
-    const rootPresentation = options.definition.presentation[0];
+    const rootPresentation = copyOwnArray(options.definition.presentation)[0];
     this.wizard =
-      options.definition.presentation.length === 1 &&
+      (readOwnArrayLength(options.definition.presentation) ?? 0) === 1 &&
       rootPresentation?.kind === 'wizard'
-        ? rootPresentation
+        ? { ...rootPresentation, steps: copyOwnArray(rootPresentation.steps) }
         : undefined;
     this.wizardVisited =
       this.wizard?.steps.map((_, index) => index === 0) ?? [];
@@ -303,6 +330,581 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         copied.itemId,
         copied.relativePath,
       ),
+    );
+  }
+
+  getChildCollectionSnapshot(
+    address: ChildCollectionAddress,
+  ): ChildArrayRuntimeSnapshot | undefined {
+    let copied: ReturnType<typeof copyChildCollectionAddress>;
+    try {
+      copied = copyChildCollectionAddress(address);
+    } catch {
+      return undefined;
+    }
+    if (copied === undefined) return undefined;
+    const snapshot = this.snapshotByKey.get(
+      canonicalChildCollectionKey(copied),
+    );
+    return snapshot?.nodeKind === 'child-array' ? snapshot : undefined;
+  }
+
+  getChildItemSnapshot(
+    address: ChildItemAddress,
+  ): ChildItemRuntimeSnapshot | undefined {
+    let copied: ReturnType<typeof copyChildItemAddress>;
+    try {
+      copied = copyChildItemAddress(address);
+    } catch {
+      return undefined;
+    }
+    if (copied === undefined) return undefined;
+    const snapshot = this.snapshotByKey.get(canonicalChildItemKey(copied));
+    return snapshot?.nodeKind === 'child-item' ? snapshot : undefined;
+  }
+
+  getChildNodeSnapshot(
+    address: ChildNodeAddress,
+  ): RuntimeTreeSnapshot | undefined {
+    let copied: ReturnType<typeof copyChildNodeAddress>;
+    try {
+      copied = copyChildNodeAddress(address);
+    } catch {
+      return undefined;
+    }
+    if (copied === undefined) return undefined;
+    return copied.relativePath.length === 0
+      ? this.getChildItemSnapshot(copied.item)
+      : this.snapshotByKey.get(canonicalChildNodeKey(copied));
+  }
+
+  requestSetChildItemValue(
+    target: ChildNodeAddress,
+    value: unknown,
+  ): RuntimeActionResult {
+    return this.requestChildLeaf('set-child-item-value', target, value);
+  }
+
+  requestRemoveChildItemValue(target: ChildNodeAddress): RuntimeActionResult {
+    return this.requestChildLeaf('remove-child-item-value', target);
+  }
+
+  private childDefinition(address: ChildCollectionAddress):
+    | {
+        parent: Extract<FormNodeDefinition, { kind: 'array' }>;
+        child: ArrayNodeTemplate;
+      }
+    | undefined {
+    const parent = this.collectionDefinition(address.parentCollectionPath);
+    if (parent === undefined) return undefined;
+    const stack: FormNodeTemplate[] = copyOwnArray(parent.item.children);
+    while (stack.length > 0) {
+      const node = stack.pop();
+      if (node === undefined) break;
+      if (
+        node.kind === 'array' &&
+        canonicalDataPathKey(node.relativePath) ===
+          canonicalDataPathKey(address.relativePath)
+      )
+        return { parent, child: node };
+      if (node.kind === 'object') stack.push(...copyOwnArray(node.children));
+    }
+    return undefined;
+  }
+
+  private requestChildLeaf(
+    type: 'set-child-item-value' | 'remove-child-item-value',
+    target: ChildNodeAddress,
+    value?: unknown,
+  ): RuntimeActionResult {
+    const action =
+      type === 'set-child-item-value'
+        ? 'requestSetChildItemValue'
+        : 'requestRemoveChildItemValue';
+    const disposed = this.disposedResult(action);
+    if (disposed) return disposed;
+    const checked = this.validateChildAction(action, type, target);
+    if (checked.diagnostics.length) return actionFailure(checked.diagnostics);
+    const copied = checked.parsed?.node;
+    if (copied === undefined) return actionFailure([]);
+    const definition = this.childDefinition(copied.item.collection);
+    if (definition === undefined) {
+      const unavailable = this.childUnavailable(
+        action,
+        copied.item.collection,
+        false,
+      );
+      return actionFailure(unavailable ? [unavailable] : []);
+    }
+    const field = copyOwnArray(definition.child.item.fields).find(
+      (candidate) =>
+        canonicalDataPathKey(candidate.relativePath) ===
+        canonicalDataPathKey(copied.relativePath),
+    );
+    if (field === undefined)
+      return actionFailure([
+        runtimeDiagnostic(
+          'INVALID_CHILD_COLLECTION_RUNTIME_TARGET',
+          {
+            action,
+            member: 'target.relativePath',
+            expected: 'managed primitive leaf',
+            reason: hasChildTemplateObject(
+              definition.child,
+              copied.relativePath,
+            )
+              ? 'non-leaf-target'
+              : 'node-not-managed',
+          },
+          'Child collection runtime target is invalid.',
+          copied.item.collection.parentCollectionPath,
+        ),
+      ]);
+    const unavailable = this.childUnavailable(
+      action,
+      copied.item.collection,
+      false,
+    );
+    if (unavailable) return actionFailure([unavailable]);
+    const snapshot = this.getChildNodeSnapshot(copied);
+    if (snapshot?.nodeKind !== 'field')
+      return actionFailure([
+        runtimeDiagnostic(
+          'UNADDRESSABLE_CHILD_COLLECTION',
+          { action, level: 'child', reason: 'item-not-found' },
+          'Child collection is not addressable.',
+          this.getChildCollectionSnapshot(copied.item.collection)?.path ??
+            copied.item.collection.parentCollectionPath,
+        ),
+      ]);
+    if (
+      snapshot.presence.kind === 'blocked' &&
+      snapshot.presence.reason === 'incompatible-ancestor'
+    )
+      return actionFailure([
+        incompatibleRuntimeAncestor(
+          action,
+          snapshot.path,
+          snapshot.presence.at,
+          this.value,
+        ),
+      ]);
+    if (type === 'set-child-item-value' && !compatible(field, value))
+      return actionFailure([
+        runtimeDiagnostic(
+          'INCOMPATIBLE_COLLECTION_OPERATION_VALUE',
+          {
+            operationType: type,
+            reason: 'leaf-type',
+            actualType: actualType(value),
+            field: field.name,
+            fieldType: fieldType(field),
+          },
+          'Collection operation value is incompatible.',
+          snapshot.path,
+        ),
+      ]);
+    if (
+      type === 'remove-child-item-value' &&
+      snapshot.presence.kind !== 'value'
+    )
+      return actionSuccess(false, false);
+    const present = snapshot.presence.kind === 'value';
+    const actual = present ? snapshot.presence.value : undefined;
+    if (type === 'set-child-item-value' && present && Object.is(actual, value))
+      return actionSuccess(false, false);
+    const operation = Object.freeze({
+      type,
+      metadata: Object.freeze({
+        id: this.nextOperationId,
+        formId: this.options.formId,
+      }),
+      target: copied,
+      parentIdentityProperty: definition.parent.identity.property,
+      identityProperty: definition.child.identity.property,
+      expected: present
+        ? Object.freeze({ kind: 'value' as const, value: actual })
+        : Object.freeze({ kind: 'missing' as const }),
+      ...(type === 'set-child-item-value' ? { value } : {}),
+      source: 'user' as const,
+    }) as FormOperation;
+    this.nextOperationId += 1;
+    return actionSuccess(false, true, this.notifyOperations(operation));
+  }
+
+  requestInsertChildItem(
+    collection: ChildCollectionAddress,
+    itemId: string,
+    item: unknown,
+    placement: CollectionPlacement,
+  ): RuntimeActionResult {
+    return this.requestChildStructural(
+      'insert-child-item',
+      collection,
+      itemId,
+      item,
+      placement,
+    );
+  }
+  requestRemoveChildItem(target: ChildItemAddress): RuntimeActionResult {
+    return this.requestChildStructural('remove-child-item', target);
+  }
+  requestMoveChildItem(
+    target: ChildItemAddress,
+    placement: CollectionPlacement,
+  ): RuntimeActionResult {
+    return this.requestChildStructural(
+      'move-child-item',
+      target,
+      undefined,
+      undefined,
+      placement,
+    );
+  }
+  focusChild(target: ChildNodeAddress): RuntimeActionResult {
+    return this.interactChild('focusChild', target);
+  }
+  blurChild(target: ChildNodeAddress): RuntimeActionResult {
+    return this.interactChild('blurChild', target);
+  }
+
+  private validateChildAction(
+    action: string,
+    type:
+      | 'set-child-item-value'
+      | 'remove-child-item-value'
+      | 'insert-child-item'
+      | 'remove-child-item'
+      | 'move-child-item',
+    target: unknown,
+    itemId?: unknown,
+    item?: unknown,
+    placement?: unknown,
+  ): {
+    readonly diagnostics: readonly Diagnostic[];
+    readonly parsed?: ParsedChildAction;
+  } {
+    const operation = {
+      type,
+      metadata: { id: 1, formId: 'probe' },
+      source: 'user',
+      parentIdentityProperty: '',
+      identityProperty: '\u0000',
+      ...(type === 'insert-child-item'
+        ? { collection: target, itemId, item, placement }
+        : { target }),
+      ...(type === 'move-child-item' ? { placement } : {}),
+      ...(type === 'set-child-item-value' || type === 'remove-child-item-value'
+        ? {
+            expected: { kind: 'value', value: 0 },
+            ...(type === 'set-child-item-value' ? { value: 0 } : {}),
+          }
+        : {}),
+    } as unknown as FormOperation;
+    let parsed: ParsedChildAction | undefined;
+    const diagnostics = freezeDiagnostics(
+      applyChildCollectionOperation(undefined, {}, operation, type, (value) => {
+        parsed = value;
+      })
+        .diagnostics.filter(
+          (entry) =>
+            entry.code === 'INVALID_CHILD_COLLECTION_OPERATION' &&
+            entry.parameters['reason'] !== 'identity-target-not-editable',
+        )
+        .map((entry) => {
+          const parameters = { ...entry.parameters };
+          delete parameters['operationType'];
+          return runtimeDiagnostic(
+            'INVALID_CHILD_COLLECTION_RUNTIME_TARGET',
+            { action, ...parameters },
+            'Child collection runtime target is invalid.',
+            entry.dataPath,
+          );
+        }),
+    );
+    return { diagnostics, ...(parsed === undefined ? {} : { parsed }) };
+  }
+  private childUnavailable(
+    action: string,
+    address: ChildCollectionAddress,
+    allowMissing: boolean,
+  ): Diagnostic | undefined {
+    const parent = this.collectionDefinition(address.parentCollectionPath);
+    const issue = (
+      level: 'parent' | 'child',
+      reason: string,
+      path: DataPath,
+      blockingPath?: DataPath,
+    ) =>
+      runtimeDiagnostic(
+        'UNADDRESSABLE_CHILD_COLLECTION',
+        {
+          action,
+          level,
+          reason,
+          ...(blockingPath === undefined ? {} : { blockingPath }),
+        },
+        'Child collection is not addressable.',
+        path,
+      );
+    if (!parent)
+      return issue(
+        'parent',
+        'collection-not-managed',
+        address.parentCollectionPath,
+      );
+    const parentSnapshot = this.snapshotByKey.get(parent.key);
+    if (!parentSnapshot || parentSnapshot.nodeKind !== 'array')
+      return issue(
+        'parent',
+        'collection-not-managed',
+        address.parentCollectionPath,
+      );
+    const reason = (
+      snapshot: ArrayRuntimeSnapshot | ChildArrayRuntimeSnapshot,
+    ): string | undefined =>
+      snapshot.identityState.kind === 'invalid'
+        ? 'invalid-identity'
+        : snapshot.presence.kind === 'incompatible'
+          ? 'incompatible-array'
+          : snapshot.presence.kind === 'missing'
+            ? 'collection-missing'
+            : snapshot.presence.kind === 'blocked'
+              ? snapshot.presence.reason === 'incompatible-ancestor'
+                ? 'incompatible-ancestor'
+                : 'collection-missing'
+              : undefined;
+    const parentReason = reason(parentSnapshot);
+    if (parentReason)
+      return issue(
+        'parent',
+        parentReason,
+        address.parentCollectionPath,
+        parentReason === 'incompatible-ancestor' &&
+          parentSnapshot.presence.kind === 'blocked'
+          ? parentSnapshot.presence.at
+          : undefined,
+      );
+    const parentItem = this.getItemSnapshot({
+      collectionPath: address.parentCollectionPath,
+      itemId: address.parentItemId,
+    });
+    if (!parentItem)
+      return issue('parent', 'item-not-found', address.parentCollectionPath);
+    const path: DataPath = [...parentItem.dataPath, ...address.relativePath];
+    const childSnapshot = this.getChildCollectionSnapshot(address);
+    if (!childSnapshot) return issue('child', 'collection-not-managed', path);
+    const childReason = reason(childSnapshot);
+    if (childReason && !(allowMissing && childReason === 'collection-missing'))
+      return issue(
+        'child',
+        childReason,
+        path,
+        childReason === 'incompatible-ancestor' &&
+          childSnapshot.presence.kind === 'blocked'
+          ? childSnapshot.presence.at
+          : undefined,
+      );
+    return undefined;
+  }
+  private requestChildStructural(
+    type: 'insert-child-item' | 'remove-child-item' | 'move-child-item',
+    target: ChildCollectionAddress | ChildItemAddress,
+    itemId?: string,
+    item?: unknown,
+    placement?: CollectionPlacement,
+  ): RuntimeActionResult {
+    const action =
+      type === 'insert-child-item'
+        ? 'requestInsertChildItem'
+        : type === 'remove-child-item'
+          ? 'requestRemoveChildItem'
+          : 'requestMoveChildItem';
+    const disposed = this.disposedResult(action);
+    if (disposed) return disposed;
+    const checked = this.validateChildAction(
+      action,
+      type,
+      target,
+      itemId,
+      item,
+      placement,
+    );
+    if (checked.diagnostics.length) return actionFailure(checked.diagnostics);
+    const copiedItem = checked.parsed?.item;
+    const collection = checked.parsed?.collection;
+    if (!collection) return actionFailure([]);
+    const id = type === 'insert-child-item' ? itemId! : copiedItem!.itemId;
+    const copiedPlacement = checked.parsed?.placement;
+    const def = this.childDefinition(collection);
+    const unavailable = this.childUnavailable(
+      action,
+      collection,
+      type === 'insert-child-item' &&
+        (copiedPlacement?.kind === 'start' || copiedPlacement?.kind === 'end'),
+    );
+    if (unavailable) return actionFailure([unavailable]);
+    if (!def) return actionFailure([]);
+    const array = this.getChildCollectionSnapshot(collection)!;
+    const existing = this.getChildItemSnapshot({
+      kind: 'child-item',
+      collection,
+      itemId: id,
+    });
+    const path = array.path;
+    const childFailure = (reason: string) =>
+      actionFailure([
+        runtimeDiagnostic(
+          'UNADDRESSABLE_CHILD_COLLECTION',
+          { action, level: 'child', reason },
+          'Child collection is not addressable.',
+          path,
+        ),
+      ]);
+    if (type !== 'insert-child-item' && !existing)
+      return childFailure('item-not-found');
+    if (type === 'insert-child-item' && existing)
+      return childFailure('item-id-already-exists');
+    if (
+      copiedPlacement &&
+      (copiedPlacement.kind === 'before' || copiedPlacement.kind === 'after') &&
+      !this.getChildItemSnapshot({
+        kind: 'child-item',
+        collection,
+        itemId: copiedPlacement.itemId,
+      })
+    )
+      return childFailure('anchor-not-found');
+    if (type === 'insert-child-item') {
+      if (!isOrdinaryObject(item))
+        return actionFailure([
+          runtimeDiagnostic(
+            'INCOMPATIBLE_COLLECTION_OPERATION_VALUE',
+            {
+              operationType: type,
+              reason: 'item-not-object',
+              actualType: actualType(item),
+            },
+            'Collection operation value is incompatible.',
+            path,
+          ),
+        ]);
+      const identity = readOwnDataMember(item, def.child.identity.property);
+      if (identity.kind !== 'value' || identity.value !== id)
+        return actionFailure([
+          runtimeDiagnostic(
+            'INCOMPATIBLE_COLLECTION_OPERATION_VALUE',
+            {
+              operationType: type,
+              reason: 'item-identity-mismatch',
+              actualType: actualType(
+                identity.kind === 'value' ? identity.value : undefined,
+              ),
+              identityProperty: def.child.identity.property,
+            },
+            'Collection operation value is incompatible.',
+            path,
+          ),
+        ]);
+    }
+    const operation = Object.freeze({
+      type,
+      metadata: Object.freeze({
+        id: this.nextOperationId++,
+        formId: this.options.formId,
+      }),
+      source: 'user' as const,
+      parentIdentityProperty: def.parent.identity.property,
+      identityProperty: def.child.identity.property,
+      ...(type === 'insert-child-item'
+        ? { collection, itemId: id, item, placement: copiedPlacement }
+        : {
+            target: copiedItem,
+            ...(type === 'move-child-item'
+              ? { placement: copiedPlacement }
+              : {}),
+          }),
+    }) as FormOperation;
+    return actionSuccess(false, true, this.notifyOperations(operation));
+  }
+  private interactChild(
+    action: 'focusChild' | 'blurChild',
+    target: ChildNodeAddress,
+  ): RuntimeActionResult {
+    const disposed = this.disposedResult(action);
+    if (disposed) return disposed;
+    const checked = this.validateChildAction(
+      action,
+      'set-child-item-value',
+      target,
+    );
+    if (checked.diagnostics.length) return actionFailure(checked.diagnostics);
+    const copied = checked.parsed?.node;
+    if (!copied) return actionFailure([]);
+    const def = this.childDefinition(copied.item.collection);
+    if (!def) {
+      const unavailable = this.childUnavailable(
+        action,
+        copied.item.collection,
+        false,
+      );
+      return actionFailure(unavailable ? [unavailable] : []);
+    }
+    const field = copyOwnArray(def.child.item.fields).find(
+      (candidate) =>
+        canonicalDataPathKey(candidate.relativePath) ===
+        canonicalDataPathKey(copied.relativePath),
+    );
+    if (!field)
+      return actionFailure([
+        runtimeDiagnostic(
+          'INVALID_CHILD_COLLECTION_RUNTIME_TARGET',
+          {
+            action,
+            member: 'target.relativePath',
+            expected: 'managed primitive leaf',
+            reason: hasChildTemplateObject(def.child, copied.relativePath)
+              ? 'non-leaf-target'
+              : 'node-not-managed',
+          },
+          'Child collection runtime target is invalid.',
+          copied.item.collection.parentCollectionPath,
+        ),
+      ]);
+    const unavailable = this.childUnavailable(
+      action,
+      copied.item.collection,
+      false,
+    );
+    if (unavailable) return actionFailure([unavailable]);
+    const snapshot = this.getChildNodeSnapshot(copied);
+    if (snapshot?.nodeKind !== 'field') {
+      const array = this.getChildCollectionSnapshot(copied.item.collection);
+      return actionFailure([
+        runtimeDiagnostic(
+          'UNADDRESSABLE_CHILD_COLLECTION',
+          { action, level: 'child', reason: 'item-not-found' },
+          'Child collection is not addressable.',
+          array?.path ?? copied.item.collection.parentCollectionPath,
+        ),
+      ]);
+    }
+    if (
+      snapshot.presence.kind === 'blocked' &&
+      snapshot.presence.reason === 'incompatible-ancestor'
+    )
+      return actionFailure([
+        incompatibleRuntimeAncestor(
+          action,
+          snapshot.path,
+          snapshot.presence.at,
+          this.value,
+        ),
+      ]);
+    return this.interactWithKey(
+      action === 'focusChild' ? 'focus' : 'blur',
+      snapshot.key,
+      snapshot,
     );
   }
 
@@ -553,9 +1155,35 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       }
     }
     const previousSnapshot = this.snapshot;
+    const previousDynamicKeys = new Set<string>();
+    if (valueChanged) {
+      const ignoredFields = new Set<string>();
+      for (const snapshot of this.snapshotByKey.values()) {
+        if (snapshot.nodeKind === 'item')
+          collectScopeTree(snapshot, previousDynamicKeys, ignoredFields);
+      }
+    }
     this.snapshot = this.buildSnapshot(previousSnapshot);
     let interactionChanged = false;
     if (valueChanged) {
+      for (const [id, keys] of this.forcedScopes) {
+        const retained = new Set(
+          [...keys].filter(
+            (key) =>
+              !previousDynamicKeys.has(key) || this.snapshotByKey.has(key),
+          ),
+        );
+        if (retained.size !== keys.size) {
+          this.forcedScopes.set(id, retained);
+          interactionChanged = true;
+        }
+      }
+      for (const key of [...this.wizardForcedKeys]) {
+        if (previousDynamicKeys.has(key) && !this.snapshotByKey.has(key)) {
+          this.wizardForcedKeys.delete(key);
+          interactionChanged = true;
+        }
+      }
       for (const key of [...this.touched]) {
         if (!this.snapshotByKey.has(key) && !this.alternativeOwners.has(key)) {
           this.touched.delete(key);
@@ -643,6 +1271,205 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     let changed = false;
     for (const name of names) changed = this.touched.delete(name) || changed;
     return this.commitInteraction(changed, parsed?.diagnostics ?? EMPTY);
+  }
+
+  resetLineageTouched(scope: LineageFormScope): RuntimeActionResult {
+    const disposed = this.disposedResult('resetLineageTouched');
+    if (disposed) return disposed;
+    const parsed = this.parseLineageScope(scope);
+    if (!parsed.success) return actionFailure(parsed.diagnostics);
+    let changed = false;
+    for (const key of parsed.fieldKeys)
+      changed = this.touched.delete(key) || changed;
+    return this.commitInteraction(changed, parsed.diagnostics);
+  }
+  getLineageValidationSnapshot(scope: LineageFormScope): ValidationSnapshot {
+    const parsed = this.parseLineageScope(scope);
+    if (!parsed.success)
+      return Object.freeze({
+        valid: false,
+        issues: EMPTY,
+        diagnostics: parsed.diagnostics,
+        ...(this.asyncValidation === undefined
+          ? {}
+          : { asyncValidation: this.asyncValidation }),
+      });
+    const issues = this.issues.filter(
+      (issue) =>
+        (issue.path.length === 0 && parsed.includeGlobal) ||
+        (() => {
+          const runtimeKey = assignedRuntimeIssueKey(
+            issue.path,
+            this.snapshotByPath,
+          );
+          const staticKey = effectiveAssignedIssueKey(
+            issue.path,
+            this.nodeByKey,
+            this.alternativeOwners,
+            this.value,
+          );
+          return (
+            (runtimeKey !== undefined && parsed.nodeKeys.has(runtimeKey)) ||
+            (staticKey !== undefined && parsed.nodeKeys.has(staticKey))
+          );
+        })(),
+    );
+    return Object.freeze({
+      valid:
+        (this.asyncValidation === undefined ||
+          this.asyncValidation.status === 'settled') &&
+        issues.length === 0,
+      issues: Object.freeze(issues),
+      diagnostics: parsed.diagnostics,
+      ...(this.asyncValidation === undefined
+        ? {}
+        : { asyncValidation: this.asyncValidation }),
+    });
+  }
+  showLineageValidationErrors(scope: LineageFormScope): RuntimeActionResult {
+    const disposed = this.disposedResult('showLineageValidationErrors');
+    if (disposed) return disposed;
+    const parsed = this.parseLineageScope(scope);
+    if (!parsed.success) return actionFailure(parsed.diagnostics);
+    const previous = this.forcedScopes.get(parsed.id);
+    const changed =
+      previous === undefined || !sameSet(previous, parsed.nodeKeys);
+    if (changed) this.forcedScopes.set(parsed.id, parsed.nodeKeys);
+    return this.commitInteraction(changed, parsed.diagnostics);
+  }
+  private parseLineageScope(scope: unknown): ParsedScope {
+    try {
+      return this.parseLineageScopeUnchecked(scope);
+    } catch {
+      return {
+        success: false,
+        diagnostics: freezeDiagnostics([
+          runtimeDiagnostic(
+            'INVALID_SCOPE',
+            {
+              member: 'scope',
+              expected: 'valid FormScope',
+              reason: 'inspection-failed',
+            },
+            'Scope is invalid.',
+          ),
+        ]),
+      };
+    }
+  }
+  private parseLineageScopeUnchecked(scope: unknown): ParsedScope {
+    const invalid = (): ParsedScope => ({
+      success: false,
+      diagnostics: freezeDiagnostics([
+        runtimeDiagnostic(
+          'INVALID_SCOPE',
+          {
+            member: 'scope',
+            expected: 'valid FormScope',
+            reason: 'invalid-value',
+          },
+          'Scope is invalid.',
+        ),
+      ]),
+    });
+    if (!isOrdinaryObject(scope)) return invalid();
+    const id = read(scope, 'id');
+    if (
+      id.kind !== 'value' ||
+      typeof id.value !== 'string' ||
+      id.value.length === 0
+    )
+      return invalid();
+    const targets = read(scope, 'targets');
+    if (targets.kind !== 'value' || !Array.isArray(targets.value))
+      return invalid();
+    const nodeKeys = new Set<string>();
+    const fieldKeys = new Set<string>();
+    const diagnostics: Diagnostic[] = [];
+    const targetLength = readOwnDataMember(targets.value, 'length');
+    if (
+      targetLength.kind !== 'value' ||
+      typeof targetLength.value !== 'number' ||
+      !Number.isSafeInteger(targetLength.value) ||
+      targetLength.value < 0
+    )
+      return invalid();
+    const global = read(scope, 'includeGlobalIssues');
+    if (
+      global.kind === 'accessor' ||
+      (global.kind === 'value' && typeof global.value !== 'boolean')
+    )
+      return invalid();
+    for (let index = 0; index < targetLength.value; index++) {
+      const entry = readOwnDataMember(targets.value, String(index));
+      const target = entry.kind === 'value' ? entry.value : undefined;
+      const kind = isRecord(target)
+        ? read(target, 'kind')
+        : { kind: 'missing' as const };
+      let snapshot: RuntimeTreeSnapshot | undefined;
+      let handled = false;
+      if (kind.kind === 'value' && kind.value === 'static') {
+        const member = read(target as object, 'path');
+        const path =
+          member.kind === 'value' && Array.isArray(member.value)
+            ? member.value
+            : undefined;
+        if (path) {
+          const parsed = this.parseScope({ id: id.value, paths: [path] });
+          if (parsed.success) {
+            for (const key of parsed.nodeKeys) nodeKeys.add(key);
+            for (const key of parsed.fieldKeys) fieldKeys.add(key);
+            diagnostics.push(...parsed.diagnostics);
+            handled = true;
+          }
+        }
+      } else if (kind.kind === 'value' && kind.value === 'parent-item') {
+        const member = read(target as object, 'address');
+        const address =
+          member.kind === 'value'
+            ? copyCollectionItemAddress(member.value)
+            : undefined;
+        if (address) snapshot = this.getItemSnapshot(address);
+      } else if (kind.kind === 'value' && kind.value === 'parent-node') {
+        const member = read(target as object, 'address');
+        const address =
+          member.kind === 'value'
+            ? copyCollectionNodeAddress(member.value)
+            : undefined;
+        if (address) snapshot = this.getCollectionNodeSnapshot(address);
+      } else if (kind.kind === 'value' && kind.value === 'child-collection') {
+        const copied = copyChildCollectionAddress(target, true);
+        if (copied) snapshot = this.getChildCollectionSnapshot(copied);
+      } else if (kind.kind === 'value' && kind.value === 'child-item') {
+        const copied = copyChildItemAddress(target, true);
+        if (copied) snapshot = this.getChildItemSnapshot(copied);
+      } else if (kind.kind === 'value' && kind.value === 'child-node') {
+        const copied = copyChildNodeAddress(target, true);
+        if (copied) snapshot = this.getChildNodeSnapshot(copied);
+      }
+      if (snapshot) {
+        collectScopeTree(snapshot, nodeKeys, fieldKeys);
+        handled = true;
+      }
+      if (!handled)
+        diagnostics.push(
+          runtimeDiagnostic(
+            'UNKNOWN_SCOPE_PATH',
+            { scopeId: id.value, path: [] },
+            'Scope path is not managed.',
+            undefined,
+            'warning',
+          ),
+        );
+    }
+    return {
+      success: true,
+      id: id.value,
+      nodeKeys,
+      fieldKeys,
+      includeGlobal: global.kind === 'value' && global.value === true,
+      diagnostics: freezeDiagnostics(diagnostics),
+    };
   }
 
   setValidationVisibility(
@@ -2023,7 +2850,7 @@ function validateOptions<TData extends object>(
         ]),
       };
   }
-  const options = value as unknown as ControlledFormRuntimeOptions<TData>;
+  let options = value as unknown as ControlledFormRuntimeOptions<TData>;
   if (typeof options.formId !== 'string' || options.formId.length === 0)
     return {
       success: false,
@@ -2031,9 +2858,21 @@ function validateOptions<TData extends object>(
         invalidOption('formId', 'non-empty string', options.formId),
       ]),
     };
-  const definitionValidation = validateCollectionFormDefinition(
-    options.definition,
-  );
+  let view: FormDefinition;
+  let viewSources: WeakMap<object, object>;
+  try {
+    const capturedView = createDefinitionView(options.definition);
+    view = capturedView.definition;
+    viewSources = capturedView.sources;
+  } catch {
+    return {
+      success: false,
+      diagnostics: freezeDiagnostics([
+        invalidDefinitionOption(undefined, { reason: 'inspection-failed' }),
+      ]),
+    };
+  }
+  const definitionValidation = validateCollectionFormDefinition(view);
   if (!definitionValidation.success)
     return {
       success: false,
@@ -2044,9 +2883,46 @@ function validateOptions<TData extends object>(
         ),
       ]),
     };
-  const rootPresentation = options.definition.presentation[0];
+  try {
+    const captured = captureDefinition(view, viewSources);
+    const safeOptions = {} as ControlledFormRuntimeOptions<TData>;
+    for (const key of [
+      'formId',
+      'schema',
+      'value',
+      'baselineValue',
+      'locale',
+      'validator',
+      'asyncValidator',
+      'validationVisibility',
+      'wizardState',
+    ]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (descriptor !== undefined)
+        Object.defineProperty(safeOptions, key, descriptor);
+    }
+    Object.defineProperty(safeOptions, 'definition', {
+      value: captured.definition,
+      enumerable: true,
+    });
+    options = safeOptions;
+  } catch (error) {
+    return {
+      success: false,
+      diagnostics: freezeDiagnostics([
+        invalidDefinitionOption(undefined, {
+          reason: 'inspection-failed',
+          ...(error instanceof DefinitionCaptureError &&
+          error.presentationIndexPath !== undefined
+            ? { presentationIndexPath: error.presentationIndexPath }
+            : {}),
+        }),
+      ]),
+    };
+  }
+  const rootPresentation = copyOwnArray(options.definition.presentation)[0];
   const wizard =
-    options.definition.presentation.length === 1 &&
+    (readOwnArrayLength(options.definition.presentation) ?? 0) === 1 &&
     rootPresentation?.kind === 'wizard'
       ? rootPresentation
       : undefined;
@@ -2069,10 +2945,12 @@ function validateOptions<TData extends object>(
       return invalidWizardState('selectedStepId', 'invalid-value');
     if (!hasExactOwnMembers(wizardState.value, ['selectedStepId']))
       return invalidWizardState('wizardState', 'invalid-value');
-    if (selected.value !== wizard.steps[0]?.id)
+    if (selected.value !== copyOwnArray(wizard.steps)[0]?.id)
       return invalidWizardState('selectedStepId', 'unexpected-initial-step');
   }
-  const conditions = detachRuntimeFieldConditions(options.definition.fields);
+  const conditions = detachRuntimeFieldConditions(
+    copyOwnArray(options.definition.fields),
+  );
   const valueDiagnostic = validateManagedExternalData(
     options.value,
     options.definition.nodes,
@@ -2209,8 +3087,10 @@ function runValidator(
   const issues: ValidationIssue[] = [];
   const diagnostics: Diagnostic[] = [];
   const nodes = buildDefinitionIndexes(definitions).nodes;
-  for (let index = 0; index < rawIssues.length; index += 1) {
-    const issue: unknown = rawIssues[index];
+  const issueLength = readOwnArrayLength(rawIssues) ?? 0;
+  for (let index = 0; index < issueLength; index += 1) {
+    const entry = readOwnDataMember(rawIssues, String(index));
+    const issue: unknown = entry.kind === 'value' ? entry.value : undefined;
     const normalized = normalizeIssue(issue, index);
     if (!normalized.success) return normalized;
     issues.push(normalized.issue);
@@ -2253,7 +3133,8 @@ function normalizeAsyncValidationResult(
     return undefined;
   }
   const issues: ValidationIssue[] = [];
-  for (let index = 0; index < issuesEntry.value.length; index += 1) {
+  const issueLength = readOwnArrayLength(issuesEntry.value) ?? 0;
+  for (let index = 0; index < issueLength; index += 1) {
     const entry = read(issuesEntry.value, String(index));
     if (entry.kind !== 'value') return undefined;
     const normalized = normalizeAsyncIssue(entry.value, index);
@@ -2366,10 +3247,11 @@ function buildDefinitionIndexes(
     | { readonly phase: 'enter'; readonly node: FormNodeDefinition }
     | { readonly phase: 'exit'; readonly node: ObjectNodeDefinition };
   const stack: Frame[] = [];
-  for (let index = definitions.length - 1; index >= 0; index -= 1) {
+  const rootNodes = copyOwnArray(definitions);
+  for (let index = rootNodes.length - 1; index >= 0; index -= 1) {
     stack.push({
       phase: 'enter',
-      node: definitions[index] as FormNodeDefinition,
+      node: rootNodes[index] as FormNodeDefinition,
     });
   }
   while (stack.length > 0) {
@@ -2378,7 +3260,7 @@ function buildDefinitionIndexes(
     if (frame.phase === 'exit') {
       const nodeKeys = new Set<string>([frame.node.key]);
       const fieldKeys = new Set<string>();
-      for (const child of frame.node.children) {
+      for (const child of copyOwnArray(frame.node.children)) {
         for (const key of descendantNodes.get(child.key) ?? EMPTY) {
           nodeKeys.add(key);
         }
@@ -2406,10 +3288,11 @@ function buildDefinitionIndexes(
       continue;
     }
     stack.push({ phase: 'exit', node: frame.node });
-    for (let index = frame.node.children.length - 1; index >= 0; index -= 1) {
+    const children = copyOwnArray(frame.node.children);
+    for (let index = children.length - 1; index >= 0; index -= 1) {
       stack.push({
         phase: 'enter',
-        node: frame.node.children[index] as FormNodeDefinition,
+        node: children[index] as FormNodeDefinition,
       });
     }
   }
@@ -2744,7 +3627,9 @@ function invalidDefinitionOption(
             ? 'valid FormDefinition with string-enum-array fields'
             : 'valid collection FormDefinition',
       reason: 'invalid-value',
-      ...describeActualValue(value),
+      ...(defect.reason === 'inspection-failed'
+        ? {}
+        : describeActualValue(value)),
       definitionReason: defect.reason,
       ...(defect.member === undefined
         ? {}
@@ -2853,6 +3738,16 @@ function invalidDefinitionOption(
               ...defect.firstTemplateIndexPath,
             ]),
           }),
+      ...(defect.childTemplateIndexPath === undefined
+        ? {}
+        : {
+            childTemplateIndexPath: Object.freeze([
+              ...defect.childTemplateIndexPath,
+            ]),
+          }),
+      ...(defect.childRelativePath === undefined
+        ? {}
+        : { childRelativePath: Object.freeze([...defect.childRelativePath]) }),
       ...(defect.fieldIndex === undefined
         ? {}
         : { fieldIndex: defect.fieldIndex }),
@@ -3068,6 +3963,23 @@ function parseRuntimeNodeAddress(
   };
 }
 
+function hasChildTemplateObject(
+  collection: ArrayNodeTemplate,
+  path: readonly string[],
+): boolean {
+  const key = canonicalDataPathKey(path);
+  const stack = copyOwnArray(collection.item.children);
+  while (stack.length) {
+    const node = stack.pop();
+    if (!node) break;
+    if (node.kind === 'object') {
+      if (canonicalDataPathKey(node.relativePath) === key) return true;
+      stack.push(...copyOwnArray(node.children));
+    }
+  }
+  return false;
+}
+
 function parseRuntimeStringPath(
   object: object,
   member: string,
@@ -3089,7 +4001,16 @@ function parseRuntimeStringPath(
     );
     return undefined;
   }
-  if (!Array.isArray(entry.value) || entry.value.length === 0) {
+  const length = Array.isArray(entry.value)
+    ? readOwnDataMember(entry.value, 'length')
+    : undefined;
+  if (
+    !Array.isArray(entry.value) ||
+    length?.kind !== 'value' ||
+    typeof length.value !== 'number' ||
+    !Number.isSafeInteger(length.value) ||
+    length.value <= 0
+  ) {
     diagnostics.push(
       invalidRuntimeTarget(
         action,
@@ -3104,7 +4025,7 @@ function parseRuntimeStringPath(
   }
   const result: string[] = [];
   let valid = true;
-  for (let index = 0; index < entry.value.length; index += 1) {
+  for (let index = 0; index < length.value; index += 1) {
     const segment = readOwnDataMember(entry.value, String(index));
     const indexedMember = `${member}[${index}]`;
     if (segment.kind !== 'value') {
@@ -3194,7 +4115,7 @@ function hasTemplateObject(
   relativePath: readonly string[],
 ): boolean {
   const key = canonicalDataPathKey(relativePath);
-  const stack = [...collection.item.children].reverse();
+  const stack = copyOwnArray(collection.item.children).reverse();
   while (stack.length > 0) {
     const node = stack.pop();
     if (node === undefined) break;
@@ -3204,9 +4125,7 @@ function hasTemplateObject(
     )
       return true;
     if (node.kind === 'object') {
-      for (let index = node.children.length - 1; index >= 0; index -= 1) {
-        stack.push(node.children[index] as (typeof node.children)[number]);
-      }
+      stack.push(...copyOwnArray(node.children).reverse());
     }
   }
   return false;
@@ -3364,8 +4283,16 @@ function copyPath(path: unknown): readonly unknown[] {
 }
 function safePath(value: unknown): readonly (string | number)[] | undefined {
   if (!Array.isArray(value)) return undefined;
+  const length = readOwnDataMember(value, 'length');
+  if (
+    length.kind !== 'value' ||
+    typeof length.value !== 'number' ||
+    !Number.isSafeInteger(length.value) ||
+    length.value < 0
+  )
+    return undefined;
   const path: (string | number)[] = [];
-  for (let index = 0; index < value.length; index += 1) {
+  for (let index = 0; index < length.value; index += 1) {
     const entry = read(value, String(index));
     if (
       entry.kind !== 'value' ||
@@ -3501,7 +4428,9 @@ function buildNestedSnapshots<TData extends object>(
     input.value,
   );
   const previousByKey = indexSnapshots(input.previous?.nodes ?? EMPTY);
-  const nodes = new Array<NodeRuntimeSnapshot>(input.definitions.length);
+  const nodes = new Array<NodeRuntimeSnapshot>(
+    readOwnArrayLength(input.definitions) ?? 0,
+  );
   const fields: FieldRuntimeSnapshot[] = [];
   const byKey = new Map<string, RuntimeTreeSnapshot>();
   const byPath = new Map<string, RuntimeTreeSnapshot>();
@@ -3530,10 +4459,11 @@ function buildNestedSnapshots<TData extends object>(
     kind: 'object',
     value: input.baseline,
   };
-  for (let index = input.definitions.length - 1; index >= 0; index -= 1) {
+  const rootNodes = copyOwnArray(input.definitions);
+  for (let index = rootNodes.length - 1; index >= 0; index -= 1) {
     stack.push({
       phase: 'enter',
-      definition: input.definitions[index] as FormNodeDefinition,
+      definition: rootNodes[index] as FormNodeDefinition,
       current: currentRoot,
       baseline: baselineRoot,
       output: nodes,
@@ -3555,7 +4485,7 @@ function buildNestedSnapshots<TData extends object>(
       );
       const base = {
         key: frame.definition.key,
-        path: [...frame.definition.path],
+        path: copyOwnArray(frame.definition.path),
         presence: frame.currentPresence,
         dirty: objectDirty(
           frame.currentPresence,
@@ -3655,7 +4585,7 @@ function buildNestedSnapshots<TData extends object>(
               frame.definition,
               selection?.alternativeIndex,
             )
-          : frame.definition.children;
+          : copyOwnArray(frame.definition.children);
       const children = new Array<NodeRuntimeSnapshot>(activeChildren.length);
       stack.push({
         phase: 'exit',
@@ -3695,7 +4625,7 @@ function buildNestedSnapshots<TData extends object>(
     const candidate = freezeField({
       nodeKind: 'field',
       key: frame.definition.key,
-      path: [...frame.definition.path],
+      path: copyOwnArray(frame.definition.path),
       presence: current.presence as FieldPresence,
       dirty: fieldDirty(
         frame.definition,
@@ -3912,14 +4842,15 @@ function indexSnapshots(
     if (
       node.nodeKind === 'object' ||
       node.nodeKind === 'discriminated-object' ||
-      node.nodeKind === 'item'
+      node.nodeKind === 'item' ||
+      node.nodeKind === 'child-item'
     ) {
       for (let index = node.children.length - 1; index >= 0; index -= 1) {
         stack.push(node.children[index] as NodeRuntimeSnapshot);
       }
-    } else if (node.nodeKind === 'array') {
+    } else if (node.nodeKind === 'array' || node.nodeKind === 'child-array') {
       for (let index = node.items.length - 1; index >= 0; index -= 1) {
-        stack.push(node.items[index] as ItemRuntimeSnapshot);
+        stack.push(node.items[index] as RuntimeTreeSnapshot);
       }
     }
   }
@@ -3936,16 +4867,20 @@ function indexRuntimeTree(
     const node = stack.pop();
     if (node === undefined) break;
     byKey.set(node.key, node);
-    const path = node.nodeKind === 'item' ? node.dataPath : node.path;
+    const path =
+      node.nodeKind === 'item' || node.nodeKind === 'child-item'
+        ? node.dataPath
+        : node.path;
     byPath.set(canonicalDataPathKey(path), node);
-    if (node.nodeKind === 'array') {
+    if (node.nodeKind === 'array' || node.nodeKind === 'child-array') {
       for (let index = node.items.length - 1; index >= 0; index -= 1) {
-        stack.push(node.items[index] as ItemRuntimeSnapshot);
+        stack.push(node.items[index] as RuntimeTreeSnapshot);
       }
     } else if (
       node.nodeKind === 'object' ||
       node.nodeKind === 'discriminated-object' ||
-      node.nodeKind === 'item'
+      node.nodeKind === 'item' ||
+      node.nodeKind === 'child-item'
     ) {
       for (let index = node.children.length - 1; index >= 0; index -= 1) {
         stack.push(node.children[index] as NodeRuntimeSnapshot);
@@ -4057,9 +4992,9 @@ function collectScopeTree(
     nodeKeys.add(node.key);
     if (node.nodeKind === 'field') {
       fieldKeys.add(node.key);
-    } else if (node.nodeKind === 'array') {
+    } else if (node.nodeKind === 'array' || node.nodeKind === 'child-array') {
       for (let index = node.items.length - 1; index >= 0; index -= 1) {
-        stack.push(node.items[index] as ItemRuntimeSnapshot);
+        stack.push(node.items[index] as RuntimeTreeSnapshot);
       }
     } else {
       for (let index = node.children.length - 1; index >= 0; index -= 1) {
@@ -4328,7 +5263,8 @@ function parseScope(
   const fieldKeys = new Set<string>();
   const diagnostics: Diagnostic[] = [];
   const paths: readonly unknown[] = pathsEntry.value;
-  for (let index = 0; index < paths.length; index += 1) {
+  const pathsLength = readOwnArrayLength(paths) ?? 0;
+  for (let index = 0; index < pathsLength; index += 1) {
     const pathEntry = read(paths, String(index));
     const path = pathEntry.kind === 'value' ? pathEntry.value : undefined;
     const staticKey = Array.isArray(path) ? managedPathKey(path) : undefined;
@@ -4384,6 +5320,7 @@ function parseScope(
       collectScopeTree(stableNode, nodeKeys, fieldKeys);
     } else if (
       staticRuntime?.nodeKind === 'array' ||
+      staticRuntime?.nodeKind === 'object' ||
       staticRuntime?.nodeKind === 'discriminated-object'
     ) {
       collectScopeTree(staticRuntime, nodeKeys, fieldKeys);

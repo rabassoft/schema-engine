@@ -5,19 +5,19 @@
 
 ## Checkpoint
 
-- **Updated:** 2026-12-10 by Codex
-- **Branch:** `develop`
+- **Updated:** 2026-12-11 by Codex
+- **Branch:** `codex/m38-platform-lab-candidate`
 - **Accepted specifications:** SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003
   v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
   SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0 and SPEC-023 v0.1.0
-- **Last implementation plan:** PLAN-039 revision 0, Completed
-- **Last completed implementation plan:** PLAN-039 revision 0
+- **Last implementation plan:** PLAN-040 revision 0, Completed
+- **Last completed implementation plan:** PLAN-040 revision 0
 - **Active implementation task:** None
 - **Last accepted ADR:** ADR-040 revision 0
-- **Implemented capability:** M1–M37 and G0
+- **Implemented capability:** M1–M38 and G0
 - **Published packages:** core/base `0.4.1` and pilot `0.2.1` resolve exactly,
   through `next`, `latest` and unqualified installation; all remain Public +
   Experimental + Active
@@ -27,7 +27,7 @@
 
 ## Current objective
 
-The Angular label pilot and the two configuration-field extensions are ready for consumer evaluation.
+Integrate the verified M38 candidate into `develop` and support the consumer's first development-only editor integration.
 
 ## In progress
 
@@ -35,23 +35,27 @@ None.
 
 ## Latest completed work
 
+- Prepared the M38 integration diff against `develop@74ac091`. Rechecked the reviewed source with the neutral pilot documentation and reproduced both archives. The validator-row reference experiment remains a separate change.
+- The installed core and Angular `0.5.0-lab.0` pair passed the synthetic two-level consumer trial with Angular `22.2.5`. The label change and both moves reached the owner in memory through `valueChange`. The rebuilt inspector and Material preview matched the complete accepted document, including the sibling metadata and both ordered minimum rules.
+- A separate M38 pre-delivery review corrected operation immutability, validation and baseline diagnostics, redundant baseline reconstruction, large-form performance and visual isolation. Core and Angular are available as a reproducible local candidate pair at `0.5.0-lab.0`.
+- M38 implements native two-level identified object collections with one controlled runtime, lineage scopes and baseline confirmation, and Angular, React and Standard projections. Complete core review 361 cycle 12 and integration review 366 cycle 4 passed with zero findings.
+
 - M37 supports nullable string enums at editable direct, nested, referenced and collection-item fields. The neutral column case separates null, a literal empty string, ordinary strings and absence.
-- M36 supports ordered string and finite-number lists at ordinary fields. Angular, Standard and React edit the whole list and retain duplicates and the application’s last confirmed value.
-- The one-label Angular pilot follows the visible field to its owning section and field, confirms into the source, rebuilds the preview and reopens the inspector with the confirmed label and original baseline.
-- The nested inspector protects keys, rejects drafts after identity reuse or withdrawal, and shows both locations of a host key conflict.
 
 ## Exact next action
 
-When consumer integration resumes, select a concrete configuration field and verify its round trip against the owning host document.
+Review the M38 draft pull request against `develop` before merging. The consumer's [development-only label slice](./CONFIGURATION-EDITOR-STUDY.md#orden-propuesto-para-la-integración) has a separate acceptance test for draft expiry, save and fresh reload.
 
 ## Blockers and conflicts
 
-- No known functional-contract conflict at M37. The workspace capabilities exceed the published M23 packages.
-- Maps, general variants and recursion await a concrete consumer case. Production integration is a separate host change.
-- Angular's reference build passes with an initial bundle 6.42 kB above its warning budget.
+- No known functional-contract conflict within the verified M38 scope. The workspace capabilities exceed the published M23 packages.
+- The ordinary editor entry, persistence and fresh reload, and a frontend build that resolves the candidate and validation without the harness are pending consumer verification. Maps, general variants and recursion await a concrete consumer case.
+- The isolated candidate Angular reference build passes with an initial bundle 74.07 kB above its 1.30 MB warning budget and an Ajv CommonJS warning.
+- The pre-existing root operation path proxy observation and private React license pointer are recorded separately in [review 364](../reviews/364-preexisting-root-operation-proxy.md) and [review 367](../reviews/367-preexisting-react-package-license.md); neither is a PLAN-040 regression.
 
 ## Open questions
 
+- How should the consumer handle layout metadata when exposing field moves? Which delivery channel and validation dependency should its frontend use beyond the harness?
 - A session-local experiment can address one of two similar validator rows
   in an unchanged list. A visual editor still needs a lifetime policy for
   external updates, including removal and reuse.
@@ -60,11 +64,17 @@ When consumer integration resumes, select a concrete configuration field and ver
 
 ## Latest verification
 
-- Workspace builds, type checks, 1,465 unit tests, package smoke checks, lint, formatting, documentation, reference boundaries and diff checks passed.
-- Packed module inventories and offline source reconstruction passed. The isolated React consumers passed on React/DOM 19.2.0 and 19.2.8.
-- All 51 Chromium journeys passed across Angular (28), Standard (18) and React (5). They include the label reconstruction in Angular. Both increments closed after independent review repeated with zero outstanding findings.
+- The consumer trial passed type checking, Angular compilation, nine session tests and two Chromium journeys again in a temporary copy. Both archives matched the selected candidate hashes and the lockfile integrities. `pnpm docs:check`, the affected Markdown checks and `git diff --check` passed.
+- The integration copy passed a frozen offline install, the workspace build, type checking, 1,668 workspace tests and all 59 Chromium journeys (31 Angular, 19 Standard, 9 React). Package consumers, artifact inventories, formatting, lint, documentation, snippets, reference boundaries and diff checks passed. Both rebuilt archives matched the selected candidate byte for byte.
+- The selected private core and Angular archives matched a separate clean build byte for byte and passed isolated source and consumer builds, Angular AOT and execution using Angular 22.0.6. The candidate adapter rejects public core 0.4.1 under strict peer resolution.
+- The repeated independent functional and packaging reviews found zero outstanding findings. [Review 368](../reviews/368-m38-local-candidate-review.md) records the cases, corrections and delivery checks.
 
 ## Task document map
+
+- [Installed two-level trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#comprobación-de-colecciones-con-el-candidato-local) and [consumer integration criteria](./CONFIGURATION-EDITOR-STUDY.md#del-piloto-instalado-al-editor-habitual).
+- [Local candidate delivery and installation](../releases/0.5.0-lab.0.md) and [independent pre-delivery review](../reviews/368-m38-local-candidate-review.md).
+
+- Two-level collections: [PLAN-040](../plans/040-nested-identified-collections.md), [core review 361](../reviews/361-plan-040-core-implementation-review.md), [integration review 366](../reviews/366-plan-040-integration-review.md), and [neutral scenario](../../apps/reference-scenarios/README.md).
 
 - Ordered lists: [SPEC-022](../specs/022-controlled-primitive-array-field.md), [PLAN-038](../plans/038-controlled-free-primitive-array-field.md) and [review 353](../reviews/353-ordered-primitive-lists.md).
 - Nullable string enums: [SPEC-023](../specs/023-nullable-string-enums.md), [PLAN-039](../plans/039-nullable-string-enums.md) and [review 354](../reviews/354-nullable-string-enums.md).

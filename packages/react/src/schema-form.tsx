@@ -12,6 +12,10 @@ import {
 } from 'react';
 import type {
   ArrayNodeDefinition,
+  ArrayNodeTemplate,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
+  ChildNodeAddress,
   ArrayRuntimeSnapshot,
   CollectionNodeAddress,
   DataPath,
@@ -61,6 +65,7 @@ import {
 } from './internal/registry.js';
 import { internalReactRendererRegistryBrand } from './internal/registry-brand.js';
 import { BridgeStore } from './internal/store.js';
+import { markChildFieldSnapshot } from './internal/native/common.js';
 import { projectFieldText } from './internal/text.js';
 import {
   AccordionHost,
@@ -76,6 +81,8 @@ import {
 } from './internal/compound.js';
 import {
   projectCollectionText,
+  projectChildCollectionText,
+  projectChildItemText,
   projectItemText,
   projectObjectText,
   projectPresentationLabel,
@@ -555,6 +562,10 @@ function prepareProjection<TData extends object>(
       item.address.itemId,
       node.key,
     ]);
+    if (node.kind === 'array') {
+      if (snapshot.nodeKind !== 'child-array') return undefined;
+      return projectChildCollection(node, snapshot, projectionInteractive);
+    }
     if (node.kind !== 'object') {
       if (snapshot.nodeKind !== 'field') return undefined;
       const target: CollectionNodeAddress = Object.freeze({
@@ -600,6 +611,136 @@ function prepareProjection<TData extends object>(
       snapshot: objectSnapshot,
       texts,
       children: Object.freeze(content),
+    });
+  };
+
+  const projectChildNode = (
+    node: FormNodeTemplate,
+    item: ChildItemRuntimeSnapshot,
+    snapshots: ReadonlyMap<string, NodeRuntimeSnapshot>,
+    interactive: boolean,
+  ): ReactElement | undefined => {
+    const snapshot = snapshots.get(
+      pathKey([...item.dataPath, ...node.relativePath]),
+    );
+    if (snapshot === undefined || node.kind === 'array') return undefined;
+    const ownerKey = snapshot.key;
+    if (node.kind !== 'object') {
+      if (snapshot.nodeKind !== 'field') return undefined;
+      markChildFieldSnapshot(snapshot);
+      const address: ChildNodeAddress = Object.freeze({
+        kind: 'child-node',
+        item: item.address,
+        relativePath: node.relativePath,
+      });
+      return projectField(
+        node,
+        snapshot,
+        ownerKey,
+        { kind: 'child', address },
+        interactive,
+      );
+    }
+    if (snapshot.nodeKind !== 'object') return undefined;
+    const texts = projectCompoundText(ownerKey, node, [snapshot.issues], () =>
+      projectObjectText(node, snapshot, composition.context),
+    );
+    const content = projectEntries(
+      node.presentation,
+      (child) => projectChildNode(child, item, snapshots, interactive),
+      ownerKey,
+      item.key,
+    );
+    return createElement(ObjectHost, {
+      key: ownerKey,
+      formId: composition.context.formId ?? '',
+      ownerKey,
+      snapshot,
+      texts,
+      children: Object.freeze(content),
+    });
+  };
+
+  const projectChildCollection = (
+    collection: ArrayNodeTemplate,
+    snapshot: ChildArrayRuntimeSnapshot,
+    interactive: boolean,
+  ): ReactElement => {
+    const ownerKey = snapshot.key;
+    const texts = projectCompoundText(
+      ownerKey,
+      collection,
+      [snapshot.identityState, snapshot.issues, snapshot.path],
+      () =>
+        projectChildCollectionText(collection, snapshot, composition.context),
+    );
+    const projectedItems: ProjectedItem[] = snapshot.items.map(
+      (item, index) => {
+        const itemTexts = projectCompoundText(
+          item.key,
+          collection.item,
+          [item.index, item.issues, snapshot.path],
+          () =>
+            projectChildItemText(
+              collection,
+              snapshot,
+              item,
+              composition.context,
+            ),
+        );
+        const snapshots = snapshotPathMap(item.children);
+        const content = projectEntries(
+          collection.item.presentation,
+          (child) => projectChildNode(child, item, snapshots, interactive),
+          item.key,
+          item.key,
+        );
+        const previous = snapshot.items[index - 1];
+        const next = snapshot.items[index + 1];
+        return Object.freeze({
+          snapshot: item,
+          texts: itemTexts,
+          content: Object.freeze(content),
+          remove: Object.freeze(() => {
+            if (interactive && composition.context.isCurrent())
+              composition.form.actions.requestRemoveChildItem(item.address);
+          }),
+          moveEarlier: Object.freeze(() => {
+            if (
+              interactive &&
+              composition.context.isCurrent() &&
+              previous !== undefined
+            )
+              composition.form.actions.requestMoveChildItem(item.address, {
+                kind: 'before',
+                itemId: previous.address.itemId,
+              });
+          }),
+          moveLater: Object.freeze(() => {
+            if (
+              interactive &&
+              composition.context.isCurrent() &&
+              next !== undefined
+            )
+              composition.form.actions.requestMoveChildItem(item.address, {
+                kind: 'after',
+                itemId: next.address.itemId,
+              });
+          }),
+          canMoveEarlier: previous !== undefined,
+          canMoveLater: next !== undefined,
+        });
+      },
+    );
+    const focusBeforeUpdate = captureCollectionFocus(ownerKey);
+    return createElement(CollectionHost, {
+      key: ownerKey,
+      formId: composition.context.formId ?? '',
+      ownerKey,
+      snapshot,
+      texts,
+      items: Object.freeze(projectedItems),
+      ...(focusBeforeUpdate === undefined ? {} : { focusBeforeUpdate }),
     });
   };
 
@@ -692,6 +833,7 @@ function prepareProjection<TData extends object>(
     entries: readonly PresentationEntryDefinition<TNode>[],
     nodeProjector: (node: TNode) => ReactElement | undefined,
     parentKey: string,
+    childItemKey?: string,
   ): ReactElement[] => {
     const projectedEntries: ReactElement[] = [];
     for (const entry of entries) {
@@ -700,7 +842,16 @@ function prepareProjection<TData extends object>(
         if (child !== undefined) projectedEntries.push(child);
         continue;
       }
-      const ownerKey = JSON.stringify([parentKey, entry.key]);
+      const ownerKey =
+        childItemKey === undefined
+          ? JSON.stringify([parentKey, entry.key])
+          : JSON.stringify([
+              'child-presentation',
+              childItemKey,
+              entry.kind,
+              entry.key,
+              null,
+            ]);
       const label = projectCompoundText(ownerKey, entry, [], () =>
         projectPresentationLabel(entry, composition.context),
       );
@@ -711,23 +862,45 @@ function prepareProjection<TData extends object>(
             formId: composition.context.formId ?? '',
             ownerKey,
             label,
+            childOwner: childItemKey !== undefined,
             children: Object.freeze(
-              projectEntries(entry.children, nodeProjector, ownerKey),
+              projectEntries(
+                entry.children,
+                nodeProjector,
+                ownerKey,
+                childItemKey,
+              ),
             ),
           }),
         );
         continue;
       }
       if (entry.kind === 'grid') {
-        const gridItems: GridItem[] = entry.items.flatMap((item) => {
+        const gridItems: GridItem[] = entry.items.flatMap((item, index) => {
           const child = projectEntries(
             [item.child],
             nodeProjector,
             ownerKey,
+            childItemKey,
           )[0];
           return child === undefined
             ? []
-            : [Object.freeze({ key: item.key, span: item.span, child })];
+            : [
+                Object.freeze({
+                  key:
+                    childItemKey === undefined
+                      ? item.key
+                      : JSON.stringify([
+                          'child-presentation',
+                          childItemKey,
+                          'grid',
+                          entry.key,
+                          index,
+                        ]),
+                  span: item.span,
+                  child,
+                }),
+              ];
         });
         projectedEntries.push(
           createElement(GridHost, {
@@ -736,12 +909,22 @@ function prepareProjection<TData extends object>(
             ownerKey,
             label,
             items: Object.freeze(gridItems),
+            childOwner: childItemKey !== undefined,
           }),
         );
         continue;
       }
       const panels: PresentationPanel[] = entry.panels.map((panel) => {
-        const panelOwnerKey = JSON.stringify([ownerKey, panel.key]);
+        const panelOwnerKey =
+          childItemKey === undefined
+            ? JSON.stringify([ownerKey, panel.key])
+            : JSON.stringify([
+                'child-presentation',
+                childItemKey,
+                entry.kind,
+                entry.key,
+                panel.id,
+              ]);
         const panelLabel = projectCompoundText(panelOwnerKey, panel, [], () =>
           projectPresentationLabel(panel, composition.context),
         );
@@ -749,7 +932,12 @@ function prepareProjection<TData extends object>(
           key: panelOwnerKey,
           label: panelLabel,
           children: Object.freeze(
-            projectEntries(panel.children, nodeProjector, panel.key),
+            projectEntries(
+              panel.children,
+              nodeProjector,
+              panel.key,
+              childItemKey,
+            ),
           ),
         });
       });
@@ -761,6 +949,7 @@ function prepareProjection<TData extends object>(
               ownerKey,
               label,
               panels: Object.freeze(panels),
+              childOwner: childItemKey !== undefined,
             })
           : createElement(AccordionHost, {
               key: entry.key,
@@ -768,6 +957,7 @@ function prepareProjection<TData extends object>(
               ownerKey,
               label,
               panels: Object.freeze(panels),
+              childOwner: childItemKey !== undefined,
             }),
       );
     }
@@ -985,7 +1175,8 @@ function wizardValidationText(
 
 type FieldOwnerTarget =
   | { readonly kind: 'path'; readonly path: DataPath }
-  | { readonly kind: 'item'; readonly address: CollectionNodeAddress };
+  | { readonly kind: 'item'; readonly address: CollectionNodeAddress }
+  | { readonly kind: 'child'; readonly address: ChildNodeAddress };
 
 function snapshotPathMap(
   snapshots: readonly NodeRuntimeSnapshot[],
@@ -1017,22 +1208,40 @@ function identityEquals(
   );
 }
 
-function captureCollectionFocus(
-  collectionKey: string,
-): { readonly itemKey: string; readonly id: string } | undefined {
+function captureCollectionFocus(collectionKey: string):
+  | {
+      readonly collection: HTMLElement;
+      readonly itemKey: string;
+      readonly id: string;
+      readonly element: HTMLElement;
+    }
+  | undefined {
   if (typeof document === 'undefined') return undefined;
   const active = document.activeElement;
   if (!(active instanceof HTMLElement)) return undefined;
-  const collection = active.closest<HTMLElement>(
-    '[data-schema-collection-key]',
-  );
-  if (collection?.dataset['schemaCollectionKey'] !== collectionKey)
-    return undefined;
-  const item = active.closest<HTMLElement>('[data-schema-item-key]');
+  let collection = active.closest<HTMLElement>('[data-schema-collection-key]');
+  while (
+    collection !== null &&
+    collection.dataset['schemaCollectionKey'] !== collectionKey
+  )
+    collection =
+      collection.parentElement?.closest<HTMLElement>(
+        '[data-schema-collection-key]',
+      ) ?? null;
+  if (collection === null) return undefined;
+  let item = active.closest<HTMLElement>('[data-schema-item-key]');
+  while (
+    item !== null &&
+    item.parentElement?.closest<HTMLElement>('[data-schema-collection-key]') !==
+      collection
+  )
+    item =
+      item.parentElement?.closest<HTMLElement>('[data-schema-item-key]') ??
+      null;
   const itemKey = item?.dataset['schemaItemKey'];
   return itemKey === undefined
     ? undefined
-    : Object.freeze({ itemKey, id: active.id });
+    : Object.freeze({ collection, itemKey, id: active.id, element: active });
 }
 
 function createRendererProps<TData extends object>(
@@ -1058,28 +1267,44 @@ function createRendererProps<TData extends object>(
       invoke('requestSetValue', () =>
         target.kind === 'path'
           ? composition.form.actions.requestSetValue(target.path, value)
-          : composition.form.actions.requestSetItemValue(target.address, value),
+          : target.kind === 'item'
+            ? composition.form.actions.requestSetItemValue(
+                target.address,
+                value,
+              )
+            : composition.form.actions.requestSetChildItemValue(
+                target.address,
+                value,
+              ),
       ),
     ),
     removeValue: Object.freeze(() =>
       invoke('requestRemoveValue', () =>
         target.kind === 'path'
           ? composition.form.actions.requestRemoveValue(target.path)
-          : composition.form.actions.requestRemoveItemValue(target.address),
+          : target.kind === 'item'
+            ? composition.form.actions.requestRemoveItemValue(target.address)
+            : composition.form.actions.requestRemoveChildItemValue(
+                target.address,
+              ),
       ),
     ),
     fieldFocus: Object.freeze(() =>
       invoke('focus', () =>
-        composition.form.actions.focus(
-          target.kind === 'path' ? target.path : target.address,
-        ),
+        target.kind === 'child'
+          ? composition.form.actions.focusChild(target.address)
+          : composition.form.actions.focus(
+              target.kind === 'path' ? target.path : target.address,
+            ),
       ),
     ),
     fieldBlur: Object.freeze(() =>
       invoke('blur', () =>
-        composition.form.actions.blur(
-          target.kind === 'path' ? target.path : target.address,
-        ),
+        target.kind === 'child'
+          ? composition.form.actions.blurChild(target.address)
+          : composition.form.actions.blur(
+              target.kind === 'path' ? target.path : target.address,
+            ),
       ),
     ),
     rendererDiagnostics: Object.freeze((input: readonly Diagnostic[]) => {

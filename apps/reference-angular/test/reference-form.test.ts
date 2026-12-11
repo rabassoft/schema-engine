@@ -12,6 +12,7 @@ import {
 } from '@rabassoft/schema-engine-angular';
 import { createAjvSchemaValidator } from '@rabassoft/schema-engine-validator-ajv';
 import {
+  referenceScenarios,
   stringEnumArrayControlStates,
   type ReferenceScenario,
 } from '@schema-engine-internal/reference-scenarios';
@@ -736,6 +737,71 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(component.canRestoreOriginalConfiguration()).toBe(false);
   });
 
+  it('generates distinct host identities for repeated section and per-section field insertions', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.selectScenario('identified-sections');
+    fixture.detectChanges();
+    TestBed.tick();
+    for (const action of [
+      () => component.insertExampleSection(),
+      () => component.insertExampleSection(),
+      () => component.insertExampleField('alpha'),
+      () => component.insertExampleField('alpha'),
+      () => component.insertExampleField('beta'),
+      () => component.insertExampleField('section-1'),
+    ]) {
+      action();
+      fixture.detectChanges();
+      TestBed.tick();
+    }
+    expect(component.identifiedSections()).toEqual([
+      expect.objectContaining({
+        id: 'alpha',
+        fieldIds: ['title', 'summary', 'field-1', 'field-2'],
+      }),
+      expect.objectContaining({
+        id: 'beta',
+        fieldIds: ['title', 'note', 'field-3'],
+      }),
+      expect.objectContaining({ id: 'section-1', fieldIds: ['field-4'] }),
+      expect.objectContaining({ id: 'section-2', fieldIds: [] }),
+    ]);
+    expect(
+      component.history().filter((entry) => entry.status === 'applied'),
+    ).toHaveLength(6);
+  });
+
+  it('skips identities already present in application-owned values', () => {
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component.selectScenario('identified-sections');
+    component.replaceValue({
+      sections: [
+        {
+          id: 'section-1',
+          name: 'Existing',
+          fields: [{ id: 'field-1', label: 'Existing field', help: '' }],
+        },
+      ],
+    });
+    fixture.detectChanges();
+    TestBed.tick();
+    component.insertExampleSection();
+    fixture.detectChanges();
+    TestBed.tick();
+    component.insertExampleField('section-1');
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(component.identifiedSections()).toEqual([
+      expect.objectContaining({
+        id: 'section-1',
+        fieldIds: ['field-1', 'field-2'],
+      }),
+      expect.objectContaining({ id: 'section-2', fieldIds: [] }),
+    ]);
+  });
+
   it('renders semantic navigation, controls, inspectors and build-checked excerpts', () => {
     const fixture = createComponent();
     const root = fixture.nativeElement as HTMLElement;
@@ -746,7 +812,14 @@ describe('ReferenceFormComponent application ownership', () => {
 
     expect(navigation).not.toBeNull();
     expect(selector).toBeInstanceOf(HTMLSelectElement);
-    expect(root.querySelectorAll('#scenario-selector option')).toHaveLength(20);
+    expect(root.querySelectorAll('#scenario-selector option')).toHaveLength(
+      referenceScenarios.length,
+    );
+    expect(
+      root.querySelector(
+        '#scenario-selector option[value="identified-sections"]',
+      ),
+    ).not.toBeNull();
     expect(
       root.querySelector('label[for="scenario-selector"]')?.textContent,
     ).toBe('Scenario');

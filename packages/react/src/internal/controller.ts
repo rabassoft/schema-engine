@@ -3,6 +3,10 @@
 
 import {
   createControlledFormRuntime,
+  type ChildCollectionAddress,
+  type ChildItemAddress,
+  type ChildNodeAddress,
+  type LineageFormScope,
   type CollectionItemAddress,
   type CollectionNodeAddress,
   type CollectionPlacement,
@@ -429,6 +433,62 @@ export class ReactFormController<TData extends object> {
       getCollectionNodeSnapshot: (address: CollectionNodeAddress) =>
         read('getCollectionNodeSnapshot', (value) =>
           value.getCollectionNodeSnapshot(address),
+        ),
+      getChildCollectionSnapshot: (address: ChildCollectionAddress) =>
+        read('getChildCollectionSnapshot', (value) =>
+          value.getChildCollectionSnapshot(address),
+        ),
+      getChildItemSnapshot: (address: ChildItemAddress) =>
+        read('getChildItemSnapshot', (value) =>
+          value.getChildItemSnapshot(address),
+        ),
+      getChildNodeSnapshot: (address: ChildNodeAddress) =>
+        read('getChildNodeSnapshot', (value) =>
+          value.getChildNodeSnapshot(address),
+        ),
+      requestSetChildItemValue: (address: ChildNodeAddress, value: unknown) =>
+        runtime('requestSetChildItemValue', (target) =>
+          target.requestSetChildItemValue(address, value),
+        ),
+      requestRemoveChildItemValue: (address: ChildNodeAddress) =>
+        runtime('requestRemoveChildItemValue', (target) =>
+          target.requestRemoveChildItemValue(address),
+        ),
+      requestInsertChildItem: (
+        address: ChildCollectionAddress,
+        itemId: string,
+        item: unknown,
+        placement: CollectionPlacement,
+      ) =>
+        runtime('requestInsertChildItem', (target) =>
+          target.requestInsertChildItem(address, itemId, item, placement),
+        ),
+      requestRemoveChildItem: (address: ChildItemAddress) =>
+        runtime('requestRemoveChildItem', (target) =>
+          target.requestRemoveChildItem(address),
+        ),
+      requestMoveChildItem: (
+        address: ChildItemAddress,
+        placement: CollectionPlacement,
+      ) =>
+        runtime('requestMoveChildItem', (target) =>
+          target.requestMoveChildItem(address, placement),
+        ),
+      focusChild: (address: ChildNodeAddress) =>
+        runtime('focusChild', (target) => target.focusChild(address)),
+      blurChild: (address: ChildNodeAddress) =>
+        runtime('blurChild', (target) => target.blurChild(address)),
+      getLineageValidationSnapshot: (scope: LineageFormScope) =>
+        read('getLineageValidationSnapshot', (target) =>
+          target.getLineageValidationSnapshot(scope),
+        ),
+      showLineageValidationErrors: (scope: LineageFormScope) =>
+        runtime('showLineageValidationErrors', (target) =>
+          target.showLineageValidationErrors(scope),
+        ),
+      resetLineageTouched: (scope: LineageFormScope) =>
+        runtime('resetLineageTouched', (target) =>
+          target.resetLineageTouched(scope),
         ),
       requestSetValue: (path: DataPath, value: unknown) =>
         runtime('requestSetValue', (target) =>

@@ -14,6 +14,7 @@ import {
 import type { FieldRuntimeSnapshot } from '@rabassoft/schema-engine';
 import type { ReactFieldRendererProps } from '../../contracts.js';
 import {
+  isChildFieldSnapshot,
   describedBy,
   fieldDisabled,
   fieldIds,
@@ -27,7 +28,11 @@ import { createNumberCodec, type NumberRendererField } from './number-codec.js';
 export function NativeStringRenderer(
   props: ReactFieldRendererProps,
 ): ReactElement {
-  const ids = fieldIds(props.formId, props.snapshot.key);
+  const ids = fieldIds(
+    props.formId,
+    props.snapshot.key,
+    isChildFieldSnapshot(props.snapshot),
+  );
   const confirmed = confirmedString(props.snapshot);
   const [buffer, setBuffer] = useState(confirmed);
   const control = useRef<HTMLInputElement>(null);
@@ -97,7 +102,11 @@ export function NativeStringRenderer(
 export function NativeStringEnumRenderer(
   props: ReactFieldRendererProps,
 ): ReactElement {
-  const ids = fieldIds(props.formId, props.snapshot.key);
+  const ids = fieldIds(
+    props.formId,
+    props.snapshot.key,
+    isChildFieldSnapshot(props.snapshot),
+  );
   const choices = ownChoices(props.field);
   const confirmed = confirmedChoiceToken(props.snapshot, choices);
   const [token, setToken] = useState(confirmed);
@@ -181,7 +190,11 @@ export function NativeStringEnumRenderer(
 export function NativeStringEnumArrayRenderer(
   props: ReactFieldRendererProps,
 ): ReactElement {
-  const ids = fieldIds(props.formId, props.snapshot.key);
+  const ids = fieldIds(
+    props.formId,
+    props.snapshot.key,
+    isChildFieldSnapshot(props.snapshot),
+  );
   const choices = ownChoices(props.field);
   const presentation = useMemo(
     () => inspectSelection(props.snapshot, choices),
@@ -312,7 +325,11 @@ export function NativeNumberRenderer(
   if (props.field.kind !== 'number')
     throw new Error('Native number renderer requires a number field.');
   const field: NumberRendererField = props.field;
-  const ids = fieldIds(props.formId, props.snapshot.key);
+  const ids = fieldIds(
+    props.formId,
+    props.snapshot.key,
+    isChildFieldSnapshot(props.snapshot),
+  );
   const codec = useMemo(() => createNumberCodec(props.locale), [props.locale]);
   const value = confirmedNumber(props.snapshot, field);
   const confirmed = value === undefined ? '' : codec.format(value, field);
@@ -389,7 +406,11 @@ export function NativeNumberRenderer(
 export function NativeBooleanRenderer(
   props: ReactFieldRendererProps,
 ): ReactElement {
-  const ids = fieldIds(props.formId, props.snapshot.key);
+  const ids = fieldIds(
+    props.formId,
+    props.snapshot.key,
+    isChildFieldSnapshot(props.snapshot),
+  );
   const confirmed =
     props.snapshot.presence.kind === 'value' &&
     props.snapshot.presence.value === true;
@@ -453,12 +474,16 @@ export function NativeBooleanRenderer(
 export function NativeFixedRenderer(
   props: ReactFieldRendererProps,
 ): ReactElement {
-  const ids = fieldIds(props.formId, props.snapshot.key);
+  const ids = fieldIds(
+    props.formId,
+    props.snapshot.key,
+    isChildFieldSnapshot(props.snapshot),
+  );
   const display = displayFixedValue(props);
   return createElement(
     'div',
     {
-      id: ids.control,
+      id: ids.child ? ids.group : ids.control,
       role: 'group',
       hidden: !props.snapshot.visible,
       'aria-labelledby': ids.label,
@@ -471,6 +496,7 @@ export function NativeFixedRenderer(
     createElement(
       'span',
       {
+        ...(ids.child ? { id: ids.fixedValue } : {}),
         'data-fixed-value-state': display.state,
         style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
       },
@@ -498,7 +524,14 @@ function nullableActions(
           key: 'null',
           type: 'button',
           disabled: fieldDisabled(props.snapshot),
-          'aria-label': `${props.texts.setNullLabel}: ${props.texts.label}`,
+          ...(ids.child
+            ? {
+                id: ids.setNull,
+                'aria-labelledby': `${ids.setNull} ${ids.label}`,
+              }
+            : {
+                'aria-label': `${props.texts.setNullLabel}: ${props.texts.label}`,
+              }),
           onClick: () => {
             if (!fieldInteractive(props.snapshot)) return;
             try {

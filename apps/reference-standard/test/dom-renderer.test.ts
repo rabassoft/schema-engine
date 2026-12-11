@@ -8,6 +8,7 @@ import {
 } from '@schema-engine-internal/reference-scenarios';
 import {
   compileFormDefinition,
+  applyFormOperation,
   createControlledFormRuntime,
   type FormOperation,
   type Diagnostic,
@@ -25,6 +26,1373 @@ afterEach(() => {
 });
 
 describe('StandardDomRenderer', () => {
+  it('projects child text, issues and nullable enum ARIA against its own lineage', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        sections: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['id'],
+            properties: {
+              id: { type: 'string' },
+              fields: {
+                type: 'array',
+                title: 'Fields',
+                description: 'Field description',
+                items: {
+                  type: 'object',
+                  required: ['id'],
+                  properties: {
+                    id: { type: 'string' },
+                    status: {
+                      type: ['string', 'null'],
+                      enum: ['', 'ready', null],
+                      title: 'Status',
+                      description: 'Status description',
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    const uiSchema = {
+      fields: {
+        sections: {
+          item: {
+            fields: {
+              fields: {
+                hint: 'Field hint',
+                item: { fields: { status: { hint: 'Status hint' } } },
+              },
+            },
+          },
+        },
+      },
+    };
+    const compiled = compileFormDefinition({
+      schema,
+      uiSchema,
+      collectionPolicies: [
+        { path: ['sections'], itemIdentityProperty: 'id' },
+        {
+          kind: 'child',
+          parentCollectionPath: ['sections'],
+          relativePath: ['fields'],
+          itemIdentityProperty: 'id',
+        },
+      ],
+    });
+    if (!compiled.success) throw new Error('fixture must compile');
+    let value: Readonly<object> = {
+      sections: [
+        {
+          id: 'a',
+          fields: [
+            { id: 'title', status: null },
+            { id: 'other', status: '' },
+          ],
+        },
+        { id: 'b', fields: [] },
+      ],
+    };
+    const created = createControlledFormRuntime({
+      definition: compiled.definition,
+      schema,
+      value,
+      baselineValue: value,
+      formId: 'text',
+      locale: 'en',
+      validationVisibility: 'all',
+      validator: {
+        validate: () => ({
+          valid: false,
+          issues: [
+            { code: 'sections-issue', path: ['sections'], parameters: {} },
+            { code: 'section-issue', path: ['sections', 0], parameters: {} },
+            {
+              code: 'list-issue',
+              path: ['sections', 0, 'fields'],
+              parameters: {},
+            },
+            {
+              code: 'status-issue',
+              path: ['sections', 1, 'fields', 1, 'status'],
+              parameters: {},
+            },
+            {
+              code: 'item-issue',
+              path: ['sections', 0, 'fields', 0],
+              parameters: {},
+            },
+          ],
+        }),
+      },
+    });
+    if (!created.success) throw new Error(JSON.stringify(created.diagnostics));
+    const operations: FormOperation[] = [];
+    created.runtime.subscribeOperations((operation) => {
+      operations.push(operation);
+      const applied = applyFormOperation(compiled.definition, value, operation);
+      if (!applied.success) throw new Error('operation rejected');
+      value = applied.value;
+      created.runtime.updateExternalState({ value });
+    });
+    const calls: string[] = [];
+    const host = document.createElement('main');
+    const renderer = new StandardDomRenderer(
+      host,
+      compiled.definition,
+      created.runtime,
+      {
+        formId: 'text',
+        resolveText: (source, context) => {
+          if ('contextKind' in context)
+            calls.push(`${context.contextKind}:${context.member}`);
+          return source;
+        },
+      },
+    );
+    created.runtime.subscribe((snapshot) => renderer.reconcile(snapshot));
+    renderer.reconcile(created.runtime.getSnapshot());
+    const group = host.querySelector<HTMLElement>(
+      '.collection-group .collection-group',
+    )!;
+    const parentGroup = host.querySelector<HTMLElement>(
+      '[data-collection-name="sections"]',
+    )!;
+    const parentItem = item(parentGroup, 'a');
+    for (const [owner, message] of [
+      [parentGroup, 'sections-issue'],
+      [parentItem, 'section-issue'],
+    ] as const) {
+      const ownedList = owner.querySelector(':scope > ul')!;
+      expect(ownedList?.textContent).toBe(message);
+      expect(owner.getAttribute('aria-describedby')?.split(' ')).toContain(
+        ownedList.id,
+      );
+    }
+    const sibling = item(parentGroup, 'b');
+    expect(sibling.getAttribute('aria-describedby')).toBeNull();
+    expect(group.querySelector('legend')?.textContent).toBe('Fields');
+    expect(group.textContent).toContain('Field description');
+    expect(group.textContent).toContain('Field hint');
+    expect(group.textContent).toContain('list-issue');
+    expect(group.textContent).toContain('item-issue');
+    expect(calls).toContain('child-collection-node:description');
+    expect(calls).toContain('child-collection-node:hint');
+    expect(calls).toContain('child-collection-node:issue');
+    expect(calls).toContain('child-collection:issue');
+    const select = group.querySelector<HTMLSelectElement>('select')!;
+    const labelled = group.querySelector<HTMLLabelElement>(
+      `label[for="${select.id}"]`,
+    )!;
+    expect(labelled.id).toMatch(/--label$/u);
+    const described = select.getAttribute('aria-describedby')!.split(' ');
+    expect(described.some((id) => id.endsWith('--null-value'))).toBe(true);
+    expect(
+      described.every((id) => group.querySelector(`[id="${id}"]`) !== null),
+    ).toBe(true);
+    const ids = [...group.querySelectorAll('[id]')].map(
+      (element) => element.id,
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    select.value = 'choice:0';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(operations.at(-1)).toMatchObject({
+      type: 'set-child-item-value',
+      value: '',
+    });
+    expect(select.value).toBe('choice:0');
+    select.value = 'choice:1';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(operations.at(-1)).toMatchObject({ value: 'ready' });
+    (
+      group.querySelector(
+        `[id="${select.id.replace(/--control$/u, '--clear')}"]`,
+      ) as HTMLButtonElement
+    ).click();
+    expect(operations.at(-1)).toMatchObject({
+      type: 'remove-child-item-value',
+    });
+    expect(select.getAttribute('aria-describedby') ?? '').not.toContain(
+      '--null-value',
+    );
+    (
+      group.querySelector(
+        `[id="${select.id.replace(/--control$/u, '--set-null')}"]`,
+      ) as HTMLButtonElement
+    ).click();
+    expect(operations.at(-1)).toMatchObject({
+      type: 'set-child-item-value',
+      value: null,
+    });
+    expect(operations).toHaveLength(4);
+    created.runtime.requestMoveChildItem(
+      {
+        kind: 'child-item',
+        collection: {
+          kind: 'child-collection',
+          parentCollectionPath: ['sections'],
+          parentItemId: 'a',
+          relativePath: ['fields'],
+        },
+        itemId: 'title',
+      },
+      { kind: 'after', itemId: 'other' },
+    );
+    created.runtime.requestMoveItem(
+      { collectionPath: ['sections'], itemId: 'a' },
+      { kind: 'after', itemId: 'b' },
+    );
+    expect(operations).toHaveLength(6);
+    const controlId = select.id;
+    const verify = (
+      state: 'null' | 'missing' | 'value',
+      expectedOperations: number,
+    ) => {
+      expect(operations).toHaveLength(expectedOperations);
+      const operationsBefore = operations.length;
+      renderer.reconcile(created.runtime.getSnapshot());
+      expect(operations).toHaveLength(operationsBefore);
+      const itemRoot = select.closest('fieldset')!;
+      const ownedIds = [
+        itemRoot,
+        ...itemRoot.querySelectorAll<HTMLElement>('[id]'),
+      ]
+        .map((element) => element.id)
+        .filter(Boolean);
+      expect(new Set(ownedIds).size).toBe(ownedIds.length);
+      const description = controlId.replace(/--control$/u, '--description');
+      const hint = controlId.replace(/--control$/u, '--hint');
+      const issues = controlId.replace(/--control$/u, '--issues');
+      const nullValue = controlId.replace(/--control$/u, '--null-value');
+      expect(
+        group.querySelector(`[id="${description}"]`)?.textContent,
+      ).toContain('Status description');
+      expect(group.querySelector(`[id="${hint}"]`)?.textContent).toContain(
+        'Status hint',
+      );
+      expect(group.querySelector(`[id="${issues}"]`)?.textContent).toContain(
+        'status-issue',
+      );
+      const describedBy = (select.getAttribute('aria-describedby') ?? '').split(
+        /\s+/u,
+      );
+      expect(describedBy).toEqual(
+        expect.arrayContaining([description, hint, issues]),
+      );
+      expect(describedBy.includes(nullValue)).toBe(state === 'null');
+      for (const id of describedBy)
+        expect(group.querySelector(`[id="${id}"]`)).not.toBeNull();
+      expect(
+        group.querySelector<HTMLLabelElement>(`label[for="${controlId}"]`),
+      ).not.toBeNull();
+      expect(
+        group.querySelector(
+          `[id="${controlId.replace(/--control$/u, '--clear')}"]`,
+        ),
+      ).not.toBeNull();
+      expect(
+        group.querySelector(
+          `[id="${controlId.replace(/--control$/u, '--set-null')}"]`,
+        ),
+      ).not.toBeNull();
+      expect(select.getAttribute('aria-invalid')).toBe('true');
+      for (const suffix of ['clear', 'set-null']) {
+        const actionId = controlId.replace(/--control$/u, `--${suffix}`);
+        const action = group.querySelector<HTMLElement>(`[id="${actionId}"]`)!;
+        expect(action.getAttribute('aria-labelledby')).toBe(
+          `${actionId} ${controlId.replace(/--control$/u, '--label')}`,
+        );
+        expect(action.hidden).toBe(
+          suffix === 'clear' ? state === 'missing' : state === 'null',
+        );
+      }
+    };
+    document.body.append(host);
+    select.focus();
+    expect(document.activeElement).toBe(select);
+    const count = operations.length;
+    renderer.reconcile(created.runtime.getSnapshot());
+    expect(operations).toHaveLength(count);
+    verify('null', 6);
+    select.value = 'choice:0';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    verify('value', 7);
+    expect(operations.at(-1)).toMatchObject({
+      type: 'set-child-item-value',
+      value: '',
+    });
+    select.value = 'choice:1';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    verify('value', 8);
+    expect(operations.at(-1)).toMatchObject({
+      type: 'set-child-item-value',
+      value: 'ready',
+    });
+    (
+      group.querySelector(
+        `[id="${controlId.replace(/--control$/u, '--clear')}"]`,
+      ) as HTMLButtonElement
+    ).click();
+    expect(document.activeElement).toBe(select);
+    verify('missing', 9);
+    expect(operations.at(-1)).toMatchObject({
+      type: 'remove-child-item-value',
+    });
+    (
+      group.querySelector(
+        `[id="${controlId.replace(/--control$/u, '--set-null')}"]`,
+      ) as HTMLButtonElement
+    ).click();
+    expect(document.activeElement).toBe(select);
+    verify('null', 10);
+    expect(operations.at(-1)).toMatchObject({
+      type: 'set-child-item-value',
+      value: null,
+    });
+    calls.length = 0;
+    value = {
+      sections: [
+        { id: 'a', fields: [{ id: 'duplicate' }, { id: 'duplicate' }] },
+      ],
+    };
+    created.runtime.updateExternalState({ value });
+    const order = calls.filter(
+      (call) =>
+        call === 'child-collection:identity-error' ||
+        call === 'child-collection-node:issue',
+    );
+    expect(order).toContain('child-collection-node:issue');
+    expect(order[0]).toBe('child-collection:identity-error');
+    renderer.dispose();
+    created.runtime.dispose();
+  });
+  it('binds exact child and parent paths when leaf names repeat', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        sections: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['id'],
+            properties: {
+              id: { type: 'string' },
+              fields: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['id'],
+                  properties: {
+                    id: { type: 'string' },
+                    details: {
+                      type: 'object',
+                      properties: { label: { type: 'string' } },
+                    },
+                    label: { type: 'string' },
+                  },
+                },
+              },
+              label: { type: 'string' },
+            },
+          },
+        },
+      },
+    };
+    const compiled = compileFormDefinition({
+      schema,
+      collectionPolicies: [
+        { path: ['sections'], itemIdentityProperty: 'id' },
+        {
+          kind: 'child',
+          parentCollectionPath: ['sections'],
+          relativePath: ['fields'],
+          itemIdentityProperty: 'id',
+        },
+      ],
+    });
+    if (!compiled.success) throw new Error('fixture must compile');
+    const value = {
+      sections: [
+        {
+          id: 'a',
+          label: 'parent',
+          fields: [
+            { id: 'title', details: { label: 'nested' }, label: 'child' },
+          ],
+        },
+      ],
+    };
+    const created = createControlledFormRuntime({
+      definition: compiled.definition,
+      schema,
+      value,
+      baselineValue: value,
+      formId: 'paths',
+      locale: 'en',
+      validator: { validate: () => ({ valid: true, issues: [] }) },
+    });
+    if (!created.success) throw new Error('runtime must start');
+    const host = document.createElement('main');
+    const renderer = new StandardDomRenderer(
+      host,
+      compiled.definition,
+      created.runtime,
+    );
+    renderer.reconcile(created.runtime.getSnapshot());
+    const values = [
+      ...host.querySelectorAll<HTMLInputElement>(
+        '[data-field-name="label"] input',
+      ),
+    ].map((input) => input.value);
+    expect(values).toEqual(['nested', 'child', 'parent']);
+    renderer.dispose();
+    created.runtime.dispose();
+  });
+  it('creates required __proto__ descendants as own data without changing Object.prototype', () => {
+    const schema = JSON.parse(
+      '{"type":"object","properties":{"sections":{"type":"array","items":{"type":"object","required":["id"],"properties":{"id":{"type":"string"},"fields":{"type":"array","items":{"type":"object","required":["id"],"properties":{"id":{"type":"string"},"__proto__":{"type":"object","properties":{"polluted":{"type":"string"}},"required":["polluted"]}}}}}}}}}',
+    ) as unknown;
+    const compiled = compileFormDefinition({
+      schema,
+      collectionPolicies: [
+        { path: ['sections'], itemIdentityProperty: 'id' },
+        {
+          kind: 'child',
+          parentCollectionPath: ['sections'],
+          relativePath: ['fields'],
+          itemIdentityProperty: 'id',
+        },
+      ],
+    });
+    if (!compiled.success) throw new Error('fixture must compile');
+    let value: Readonly<object> = { sections: [{ id: 'a', fields: [] }] };
+    const created = createControlledFormRuntime({
+      definition: compiled.definition,
+      schema,
+      value,
+      baselineValue: value,
+      formId: 'proto',
+      locale: 'en',
+      validator: { validate: () => ({ valid: true, issues: [] }) },
+    });
+    if (!created.success) throw new Error(JSON.stringify(created.diagnostics));
+    const runtime = created.runtime;
+    runtime.subscribeOperations((operation) => {
+      const result = applyFormOperation(compiled.definition, value, operation);
+      if (!result.success) throw new Error('operation rejected');
+      value = result.value;
+      runtime.updateExternalState({ value });
+    });
+    const host = document.createElement('main');
+    const renderer = new StandardDomRenderer(
+      host,
+      compiled.definition,
+      runtime,
+      {
+        createChildItem: (_address, id) =>
+          Object.defineProperty({ id }, '__proto__', {
+            value: { polluted: id },
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          }),
+      },
+    );
+    runtime.subscribe((snapshot) => renderer.reconcile(snapshot));
+    renderer.reconcile(runtime.getSnapshot());
+    const group = host.querySelector<HTMLElement>(
+      '.collection-group .collection-group',
+    )!;
+    group.querySelector<HTMLInputElement>(
+      'input[aria-label="New child id"]',
+    )!.value = 'new';
+    clickButton(group, 'Add child');
+    const child = (
+      value as { sections: Array<{ fields: Array<Record<string, unknown>> }> }
+    ).sections[0]!.fields[0]!;
+    expect(Object.hasOwn(child, '__proto__')).toBe(true);
+    expect(child['__proto__']).toEqual({ polluted: 'new' });
+    expect(Object.hasOwn(Object.prototype, 'polluted')).toBe(false);
+    renderer.dispose();
+    runtime.dispose();
+  });
+  it('does not re-resolve child text for an unchanged snapshot', () => {
+    const application = new StandardReferenceApplication(
+      undefined,
+      'identified-sections',
+    );
+    const runtime = application.getRuntime()!;
+    const calls: string[] = [];
+    const renderer = new StandardDomRenderer(
+      document.createElement('main'),
+      application.getState().definition!,
+      runtime,
+      {
+        resolveText: (source, context) => {
+          if (
+            'contextKind' in context &&
+            context.contextKind === 'child-collection-node'
+          )
+            calls.push(context.member);
+          return source;
+        },
+      },
+    );
+    renderer.reconcile(runtime.getSnapshot());
+    const count = calls.length;
+    renderer.reconcile(runtime.getSnapshot());
+    expect(calls).toHaveLength(count);
+    renderer.dispose();
+    application.dispose();
+  });
+
+  it.each([
+    ['missing', { id: 'beta' }, true],
+    ['incompatible', { id: 'beta', fields: 'bad' }, true],
+    [
+      'identity-invalid',
+      { id: 'beta', fields: [{ id: 'dup' }, { id: 'dup' }] },
+      true,
+    ],
+    ['removed-parent', undefined, false],
+  ])('projects child contexts for %s', (name, parent, exists) => {
+    const application = new StandardReferenceApplication(
+      undefined,
+      'identified-sections',
+    );
+    const runtime = application.getRuntime()!;
+    const calls: Array<{ kind: string; member: string; parent: string }> = [];
+    const renderer = new StandardDomRenderer(
+      document.createElement('main'),
+      application.getState().definition!,
+      runtime,
+      {
+        resolveText: (source, context) => {
+          if (
+            'contextKind' in context &&
+            (context.contextKind === 'child-collection' ||
+              context.contextKind === 'child-collection-node')
+          )
+            calls.push({
+              kind: context.contextKind,
+              member: context.member,
+              parent: context.instance.address.parentItemId,
+            });
+          return source;
+        },
+      },
+    );
+    application.replaceValue({
+      sections: [{ id: 'alpha', fields: [] }, ...(parent ? [parent] : [])],
+    });
+    renderer.reconcile(runtime.getSnapshot());
+    const selected = calls.filter((entry) => entry.parent === 'beta');
+    expect(
+      selected.some(
+        (entry) =>
+          entry.kind === 'child-collection-node' && entry.member === 'label',
+      ),
+    ).toBe(exists);
+    expect(selected.some((entry) => entry.member === 'identity-error')).toBe(
+      name === 'identity-invalid',
+    );
+    expect(
+      selected.some(
+        (entry) =>
+          entry.kind === 'child-collection' &&
+          entry.member !== 'identity-error',
+      ),
+    ).toBe(false);
+    renderer.dispose();
+    application.dispose();
+  });
+
+  it('labels the parent collection and updates its item positions after moving a section', () => {
+    const { host, application } = mount('identified-sections');
+    const sections = host.querySelector<HTMLElement>(
+      '[data-collection-name="sections"]',
+    )!;
+    expect(sections.tagName).toBe('FIELDSET');
+    expect(sections.querySelector(':scope > legend')?.textContent).toBe(
+      'Sections',
+    );
+    const position = (id: string) =>
+      item(sections, id).querySelector(':scope > legend')?.textContent;
+    expect(position('alpha')).toBe('Item 1');
+    expect(position('beta')).toBe('Item 2');
+    application
+      .getRuntime()!
+      .requestMoveItem(
+        { collectionPath: ['sections'], itemId: 'beta' },
+        { kind: 'before', itemId: 'alpha' },
+      );
+    expect(position('beta')).toBe('Item 1');
+    expect(position('alpha')).toBe('Item 2');
+  });
+
+  it('does not project child contexts when parent identity is invalid', () => {
+    const application = new StandardReferenceApplication(
+      undefined,
+      'identified-sections',
+    );
+    const runtime = application.getRuntime()!;
+    const calls: string[] = [];
+    const host = document.createElement('main');
+    const renderer = new StandardDomRenderer(
+      host,
+      application.getState().definition!,
+      runtime,
+      {
+        resolveText: (source, context) => {
+          if (
+            'contextKind' in context &&
+            (context.contextKind === 'child-collection' ||
+              context.contextKind === 'child-collection-node')
+          )
+            calls.push(context.contextKind);
+          return source;
+        },
+      },
+    );
+    application.replaceValue({
+      sections: [
+        { id: 'alpha', fields: [] },
+        { id: 'alpha', fields: [] },
+      ],
+    });
+    renderer.reconcile(runtime.getSnapshot());
+    expect(calls).toEqual([]);
+    const insertion = host.querySelector<HTMLElement>('.collection-insert')!;
+    expect(insertion.hidden).toBe(true);
+    expect(insertion.querySelector('button')?.disabled).toBe(true);
+    expect(host.querySelector('[data-item-id]')).toBeNull();
+    renderer.dispose();
+    application.dispose();
+  });
+  it.each([
+    ['missing ancestor', undefined],
+    ['incompatible ancestor', 'bad'],
+  ])('projects blocked child collection for %s', (_name, group) => {
+    const childSchema = {
+      type: 'array',
+      title: 'Nested fields',
+      items: {
+        type: 'object',
+        required: ['id'],
+        properties: { id: { type: 'string' }, label: { type: 'string' } },
+      },
+    };
+    const schema = {
+      type: 'object',
+      properties: {
+        sections: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['id'],
+            properties: {
+              id: { type: 'string' },
+              group: { type: 'object', properties: { fields: childSchema } },
+            },
+          },
+        },
+      },
+    };
+    const compiled = compileFormDefinition({
+      schema,
+      collectionPolicies: [
+        { path: ['sections'], itemIdentityProperty: 'id' },
+        {
+          kind: 'child',
+          parentCollectionPath: ['sections'],
+          relativePath: ['group', 'fields'],
+          itemIdentityProperty: 'id',
+        },
+      ],
+    });
+    if (!compiled.success) throw new Error('fixture did not compile');
+    const value = {
+      sections: [{ id: 'a', ...(group === undefined ? {} : { group }) }],
+    };
+    const created = createControlledFormRuntime({
+      definition: compiled.definition,
+      schema,
+      value,
+      baselineValue: value,
+      formId: 'blocked',
+      locale: 'en',
+      validator: { validate: () => ({ valid: true, issues: [] }) },
+    });
+    if (!created.success) throw new Error('runtime failed');
+    const calls: string[] = [];
+    const renderer = new StandardDomRenderer(
+      document.createElement('main'),
+      compiled.definition,
+      created.runtime,
+      {
+        resolveText: (source, context) => {
+          if (
+            'contextKind' in context &&
+            (context.contextKind === 'child-collection' ||
+              context.contextKind === 'child-collection-node')
+          )
+            calls.push(`${context.contextKind}:${context.member}`);
+          return source;
+        },
+      },
+    );
+    renderer.reconcile(created.runtime.getSnapshot());
+    expect(calls).toContain('child-collection-node:label');
+    expect(calls).not.toContain('child-collection:identity-error');
+    expect(calls.some((entry) => entry.startsWith('child-collection:'))).toBe(
+      false,
+    );
+    renderer.dispose();
+    created.runtime.dispose();
+  });
+  it('suppresses child insertion controls for invalid identity', () => {
+    const { host, application } = mount('identified-sections');
+    application.replaceValue({
+      sections: [
+        {
+          id: 'alpha',
+          fields: [
+            { id: 'x', label: 'x' },
+            { id: 'x', label: 'y' },
+          ],
+        },
+        { id: 'beta', fields: [] },
+      ],
+    });
+    const group = item(host, 'alpha').querySelector<HTMLElement>(
+      '.collection-group',
+    )!;
+    expect(group.querySelector('[role="alert"]')?.textContent).toContain(
+      'invalid identity',
+    );
+    expect(group.querySelector<HTMLElement>('.collection-insert')?.hidden).toBe(
+      true,
+    );
+  });
+
+  it('keeps focus and the same control through child and parent movement and restores it after removal', () => {
+    const { host, application } = mount('identified-sections');
+    const runtime = application.getRuntime()!;
+    const title = item(item(host, 'beta'), 'title');
+    const input = fieldControl(title, 'label');
+    input.focus();
+    const collection = {
+      kind: 'child-collection',
+      parentCollectionPath: ['sections'],
+      parentItemId: 'beta',
+      relativePath: ['fields'],
+    } as const;
+    const address = {
+      kind: 'child-item',
+      collection,
+      itemId: 'title',
+    } as const;
+    runtime.requestMoveChildItem(address, { kind: 'after', itemId: 'note' });
+    expect(fieldControl(item(item(host, 'beta'), 'title'), 'label')).toBe(
+      input,
+    );
+    expect(document.activeElement).toBe(input);
+    runtime.requestMoveItem(
+      { collectionPath: ['sections'], itemId: 'beta' },
+      { kind: 'before', itemId: 'alpha' },
+    );
+    expect(fieldControl(item(item(host, 'beta'), 'title'), 'label')).toBe(
+      input,
+    );
+    expect(document.activeElement).toBe(input);
+    runtime.requestRemoveChildItem(address);
+    expect((document.activeElement as HTMLElement).tagName).toBe('LEGEND');
+    expect((document.activeElement as HTMLElement).textContent).toBe('Item 1');
+  });
+
+  it('keeps focus on an element without an id through both movements', () => {
+    const { host, application } = mount('identified-sections');
+    const runtime = application.getRuntime()!;
+    const title = item(item(host, 'beta'), 'title');
+    const input = fieldControl(title, 'label');
+    input.removeAttribute('id');
+    input.focus();
+    const collection = {
+      kind: 'child-collection',
+      parentCollectionPath: ['sections'],
+      parentItemId: 'beta',
+      relativePath: ['fields'],
+    } as const;
+    const address = {
+      kind: 'child-item',
+      collection,
+      itemId: 'title',
+    } as const;
+    runtime.requestMoveChildItem(address, { kind: 'after', itemId: 'note' });
+    expect(fieldControl(item(item(host, 'beta'), 'title'), 'label')).toBe(
+      input,
+    );
+    expect(document.activeElement).toBe(input);
+    runtime.requestMoveItem(
+      { collectionPath: ['sections'], itemId: 'beta' },
+      { kind: 'before', itemId: 'alpha' },
+    );
+    expect(fieldControl(item(item(host, 'beta'), 'title'), 'label')).toBe(
+      input,
+    );
+    expect(document.activeElement).toBe(input);
+    runtime.requestRemoveChildItem(address);
+    expect((document.activeElement as HTMLElement).tagName).toBe('LEGEND');
+    expect((document.activeElement as HTMLElement).textContent).toBe('Item 1');
+  });
+
+  it('does not offer implicit child insertion without an application item factory', () => {
+    const application = new StandardReferenceApplication(
+      undefined,
+      'identified-sections',
+    );
+    const runtime = application.getRuntime()!;
+    const host = document.createElement('main');
+    const renderer = new StandardDomRenderer(
+      host,
+      application.getState().definition!,
+      runtime,
+    );
+    renderer.reconcile(runtime.getSnapshot());
+    const insert = item(host, 'beta').querySelector<HTMLElement>(
+      '.collection-insert',
+    )!;
+    expect(insert.hidden).toBe(true);
+    renderer.dispose();
+    application.dispose();
+  });
+
+  it('falls back once per child projection when text resolvers fail', () => {
+    const application = new StandardReferenceApplication(
+      undefined,
+      'identified-sections',
+    );
+    const runtime = application.getRuntime()!;
+    const host = document.createElement('main');
+    const batches: (readonly Diagnostic[])[] = [];
+    const renderer = new StandardDomRenderer(
+      host,
+      application.getState().definition!,
+      runtime,
+      {
+        formId: 'text',
+        resolveText: (source, context) => {
+          if (
+            'contextKind' in context &&
+            context.contextKind === 'child-collection-node' &&
+            context.member === 'label'
+          ) {
+            if (context.instance.address.parentItemId === 'alpha')
+              throw new Error('private data');
+            return null as never;
+          }
+          return source;
+        },
+        reportDiagnostics: (batch) => batches.push(batch),
+      },
+    );
+    const snapshot = runtime.getSnapshot();
+    renderer.reconcile(snapshot);
+    expect(
+      item(host, 'alpha').querySelector('.collection-group > legend')
+        ?.textContent,
+    ).toBe('Fields');
+    expect(
+      item(host, 'beta').querySelector('.collection-group > legend')
+        ?.textContent,
+    ).toBe('Fields');
+    expect(batches.flat()).toHaveLength(2);
+    expect(batches.flat().map((x) => x.parameters['reason'])).toEqual([
+      'exception',
+      'non-string-result',
+    ]);
+    expect(JSON.stringify(batches)).not.toContain('private data');
+    expect(batches.flat().map((x) => x.dataPath)).toEqual([
+      ['sections', 0, 'fields'],
+      ['sections', 1, 'fields'],
+    ]);
+    renderer.reconcile(snapshot);
+    expect(batches.flat()).toHaveLength(2);
+    renderer.dispose();
+    application.dispose();
+  });
+
+  it('uses child presentation identity and retains tab state after parent reorder', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        sections: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['id'],
+            properties: {
+              id: { type: 'string' },
+              fields: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['id'],
+                  properties: {
+                    id: { type: 'string' },
+                    label: {
+                      type: ['string', 'null'],
+                      enum: ['A', 'B', 'Other', null],
+                    },
+                    help: { type: 'string' },
+                    detail: { type: 'string' },
+                    fixed: { type: 'string', const: 'fixed' },
+                    'summary--child-node-\ud800': { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    const uiSchema = {
+      fields: {
+        sections: {
+          item: {
+            fields: {
+              fields: {
+                item: {
+                  presentation: [
+                    {
+                      kind: 'tabs',
+                      id: 'editor',
+                      label: 'Editor',
+                      panels: [
+                        {
+                          kind: 'panel',
+                          id: 'one',
+                          label: 'One',
+                          children: ['label'],
+                        },
+                        {
+                          kind: 'panel',
+                          id: 'two',
+                          label: 'Two',
+                          children: ['help'],
+                        },
+                      ],
+                    },
+                    {
+                      kind: 'accordion',
+                      id: 'details',
+                      label: 'Details',
+                      panels: [
+                        {
+                          kind: 'panel',
+                          id: 'detail',
+                          label: 'Detail',
+                          children: ['detail'],
+                        },
+                      ],
+                    },
+                    {
+                      kind: 'grid',
+                      id: 'grid',
+                      label: 'Grid',
+                      columns: 2,
+                      items: [
+                        { span: 1, child: 'fixed' },
+                        { span: 1, child: 'summary--child-node-\ud800' },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    const compiled = compileFormDefinition({
+      schema,
+      uiSchema,
+      collectionPolicies: [
+        { path: ['sections'], itemIdentityProperty: 'id' },
+        {
+          kind: 'child',
+          parentCollectionPath: ['sections'],
+          relativePath: ['fields'],
+          itemIdentityProperty: 'id',
+        },
+      ],
+    });
+    if (!compiled.success) throw new Error('fixture must compile');
+    let value = {
+      sections: [
+        {
+          id: 'a',
+          fields: [{ id: 'title', label: 'A', help: 'A help', fixed: 'fixed' }],
+        },
+        {
+          id: 'b',
+          fields: [
+            { id: 'title', label: 'B', help: 'B help', fixed: 'fixed' },
+            { id: 'other', label: 'Other', help: 'Help', fixed: 'fixed' },
+          ],
+        },
+      ],
+    };
+    const created = createControlledFormRuntime({
+      definition: compiled.definition,
+      schema,
+      value,
+      baselineValue: value,
+      formId: 'present',
+      locale: 'en',
+      validator: { validate: () => ({ valid: true, issues: [] }) },
+    });
+    if (!created.success) throw new Error('runtime must start');
+    const runtime = created.runtime;
+    runtime.subscribeOperations((operation) => {
+      const result = applyFormOperation(compiled.definition, value, operation);
+      if (!result.success) throw new Error('operation rejected');
+      value = result.value;
+      runtime.updateExternalState({ value });
+    });
+    const host = document.createElement('main');
+    document.body.append(host);
+    const renderer = new StandardDomRenderer(
+      host,
+      compiled.definition,
+      runtime,
+      { formId: 'present' },
+    );
+    const otherHost = document.createElement('main');
+    const otherRenderer = new StandardDomRenderer(
+      otherHost,
+      compiled.definition,
+      runtime,
+      { formId: 'other--child-item-\ud800' },
+    );
+    runtime.subscribe((snapshot) => {
+      renderer.reconcile(snapshot);
+      otherRenderer.reconcile(snapshot);
+    });
+    renderer.reconcile(runtime.getSnapshot());
+    otherRenderer.reconcile(runtime.getSnapshot());
+    const verify = () => {
+      const groups = [host, otherHost].flatMap((root) => [
+        ...root.querySelectorAll<HTMLElement>(
+          '.collection-group .collection-group',
+        ),
+      ]);
+      const ids = groups.flatMap((group) =>
+        [group, ...group.querySelectorAll<HTMLElement>('[id]')]
+          .map((element) => element.id)
+          .filter(Boolean),
+      );
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const group of groups) {
+        expect(group.querySelector('[role="tab"]')).not.toBeNull();
+        expect(group.querySelector('[aria-expanded]')).not.toBeNull();
+        expect(group.querySelector('.presentation-grid-cell')).not.toBeNull();
+        expect(group.querySelector('select')).not.toBeNull();
+        expect(group.querySelector('[data-fixed-value-state]')).not.toBeNull();
+        const owned = new Map(
+          [group, ...group.querySelectorAll<HTMLElement>('[id]')].map(
+            (element) => [element.id, element],
+          ),
+        );
+        for (const element of group.querySelectorAll(
+          '[aria-describedby], [aria-labelledby], [aria-controls], label[for]',
+        ))
+          for (const attribute of [
+            'aria-describedby',
+            'aria-labelledby',
+            'aria-controls',
+            'for',
+          ])
+            for (const id of element.getAttribute(attribute)?.split(/\s+/u) ??
+              [])
+              expect(owned.has(id)).toBe(true);
+        for (const panel of group.querySelectorAll<HTMLElement>(
+          '[hidden][inert]',
+        ))
+          expect(panel.hasAttribute('inert')).toBe(true);
+        for (const trigger of group.querySelectorAll<HTMLElement>(
+          '[aria-expanded][aria-controls]',
+        ))
+          expect(
+            owned
+              .get(trigger.getAttribute('aria-controls')!)
+              ?.getAttribute('aria-labelledby'),
+          ).toBe(trigger.id);
+        for (const tab of group.querySelectorAll<HTMLElement>('[role="tab"]'))
+          expect(
+            owned
+              .get(tab.getAttribute('aria-controls')!)
+              ?.getAttribute('aria-labelledby'),
+          ).toBe(tab.id);
+      }
+    };
+    verify();
+    const beta = item(item(host, 'b'), 'title');
+    const tabs = [...beta.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs).toHaveLength(2);
+    tabs[1]!.click();
+    const tablist = beta.querySelector<HTMLElement>('[role="tablist"]')!;
+    const ownerHex = tablist.id.split('--')[1]!;
+    const owner = ownerHex
+      .match(/.{4}/gu)!
+      .map((x) => String.fromCharCode(parseInt(x, 16)))
+      .join('');
+    const parsed = JSON.parse(owner) as unknown[];
+    expect(parsed[0]).toBe('child-presentation');
+    expect(parsed[2]).toBe('tabs');
+    for (const tab of tabs) {
+      const panel = host.querySelector<HTMLElement>(
+        `[id="${tab.getAttribute('aria-controls')}"]`,
+      )!;
+      expect(panel.getAttribute('aria-labelledby')).toBe(tab.id);
+    }
+    runtime.requestMoveChildItem(
+      {
+        kind: 'child-item',
+        collection: {
+          kind: 'child-collection',
+          parentCollectionPath: ['sections'],
+          parentItemId: 'b',
+          relativePath: ['fields'],
+        },
+        itemId: 'title',
+      },
+      { kind: 'after', itemId: 'other' },
+    );
+    runtime.requestMoveItem(
+      { collectionPath: ['sections'], itemId: 'b' },
+      { kind: 'before', itemId: 'a' },
+    );
+    expect(
+      item(item(host, 'b'), 'title').querySelectorAll('[role="tab"]')[1],
+    ).toBe(tabs[1]);
+    expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
+    verify();
+    otherRenderer.dispose();
+    renderer.dispose();
+    runtime.dispose();
+    host.remove();
+  });
+
+  it('retains the focused move button when its child reaches the list boundary', () => {
+    const { host, application } = mount('identified-sections');
+    let emitted = 0;
+    application.getRuntime()!.subscribeOperations(() => {
+      emitted++;
+    });
+    const beta = item(host, 'beta');
+    const title = item(beta, 'title');
+    const later = [...title.querySelectorAll<HTMLButtonElement>('button')].find(
+      (x) => x.textContent === 'Move item 1 later',
+    )!;
+    later.focus();
+    later.click();
+    expect(document.activeElement).toBe(later);
+    expect(later.getAttribute('aria-disabled')).toBe('true');
+    later.click();
+    expect(emitted).toBe(1);
+  });
+
+  it('resolves collection text with the concrete child instance', () => {
+    const application = new StandardReferenceApplication(
+      undefined,
+      'identified-sections',
+    );
+    const definition = application.getState().definition!;
+    const runtime = application.getRuntime()!;
+    const host = document.createElement('main');
+    const renderer = new StandardDomRenderer(host, definition, runtime, {
+      formId: 'localized',
+      resolveText: (source, context) =>
+        'contextKind' in context &&
+        context.contextKind === 'child-collection-node' &&
+        context.member === 'label'
+          ? `${source} ${context.instance.address.parentItemId}`
+          : source,
+    });
+    renderer.reconcile(runtime.getSnapshot());
+    expect(
+      item(host, 'alpha').querySelector('.collection-group > legend')
+        ?.textContent,
+    ).toBe('Fields alpha');
+    expect(
+      item(host, 'beta').querySelector('.collection-group > legend')
+        ?.textContent,
+    ).toBe('Fields beta');
+    renderer.dispose();
+    application.dispose();
+  });
+
+  it('uses disjoint child control IDs for different form IDs', () => {
+    const application = new StandardReferenceApplication(
+      undefined,
+      'identified-sections',
+    );
+    const unusual = 'p--child-item-😀-\ud800';
+    application.replaceValue({
+      sections: [
+        { id: 'alpha', fields: [{ id: 'title', label: 'A' }] },
+        {
+          id: unusual,
+          fields: [
+            { id: 'title', label: 'B' },
+            { id: 'note', label: 'N' },
+          ],
+        },
+      ],
+    });
+    const definition = application.getState().definition!;
+    const runtime = application.getRuntime()!;
+    const one = document.createElement('main');
+    const two = document.createElement('main');
+    document.body.append(one, two);
+    const first = new StandardDomRenderer(one, definition, runtime, {
+      formId: 'first',
+    });
+    const second = new StandardDomRenderer(two, definition, runtime, {
+      formId: 'second-😀--child-item',
+    });
+    first.reconcile(runtime.getSnapshot());
+    second.reconcile(runtime.getSnapshot());
+    const firstId = item(
+      item(one, 'alpha'),
+      'title',
+    ).querySelector<HTMLInputElement>('[data-field-name="label"] input')!.id;
+    const secondId = item(
+      item(two, 'alpha'),
+      'title',
+    ).querySelector<HTMLInputElement>('[data-field-name="label"] input')!.id;
+    expect(firstId).not.toBe(secondId);
+    expect(firstId).toMatch(/^se-[0-9a-f]+--[0-9a-f]+--control$/u);
+    const verify = () => {
+      const allIds = [...document.querySelectorAll<HTMLElement>('[id]')]
+        .map((element) => element.id)
+        .filter(Boolean);
+      expect(new Set(allIds).size).toBe(allIds.length);
+      for (const root of [one, two]) {
+        for (const label of root.querySelectorAll<HTMLLabelElement>(
+          'label[for]',
+        ))
+          expect(root.contains(label.control)).toBe(true);
+      }
+      const subtrees = [one, two].flatMap((root) => [
+        ...root.querySelectorAll<HTMLElement>(
+          '.collection-group .collection-group',
+        ),
+      ]);
+      const ids = subtrees.flatMap((root) =>
+        [root, ...root.querySelectorAll<HTMLElement>('[id]')]
+          .map((element) => element.id)
+          .filter(Boolean),
+      );
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const root of subtrees) {
+        const owned = new Set(
+          [root, ...root.querySelectorAll<HTMLElement>('[id]')].map(
+            (element) => element.id,
+          ),
+        );
+        for (const element of root.querySelectorAll(
+          '[aria-describedby], [aria-labelledby], [aria-controls], label[for]',
+        )) {
+          for (const attribute of [
+            'aria-describedby',
+            'aria-labelledby',
+            'aria-controls',
+            'for',
+          ]) {
+            for (const id of element.getAttribute(attribute)?.split(/\s+/u) ??
+              [])
+              expect(owned.has(id)).toBe(true);
+          }
+        }
+      }
+    };
+    verify();
+    runtime.requestMoveChildItem(
+      {
+        kind: 'child-item',
+        collection: {
+          kind: 'child-collection',
+          parentCollectionPath: ['sections'],
+          parentItemId: unusual,
+          relativePath: ['fields'],
+        },
+        itemId: 'title',
+      },
+      { kind: 'after', itemId: 'note' },
+    );
+    runtime.requestMoveItem(
+      { collectionPath: ['sections'], itemId: unusual },
+      { kind: 'before', itemId: 'alpha' },
+    );
+    first.reconcile(runtime.getSnapshot());
+    second.reconcile(runtime.getSnapshot());
+    verify();
+    first.dispose();
+    second.dispose();
+    application.dispose();
+  });
+
+  it('inserts and removes a child within its selected parent', () => {
+    const { host, application } = mount('identified-sections');
+    const beta = item(host, 'beta');
+    const childGroup = beta.querySelector<HTMLElement>('.collection-group')!;
+    const id = childGroup.querySelector<HTMLInputElement>(
+      'input[aria-label="New child id"]',
+    )!;
+    id.value = 'new-field';
+    clickButton(childGroup, 'Add child');
+    expect(item(beta, 'new-field')).toBeTruthy();
+    clickButton(item(beta, 'new-field'), 'Remove item 3');
+    expect(beta.querySelector('[data-item-id="new-field"]')).toBeNull();
+    expect(application.getState().value).toHaveProperty(
+      'sections.0.fields.0.id',
+      'title',
+    );
+  });
+
+  it('renders child collections independently and edits the selected lineage', () => {
+    const { host, application } = mount('identified-sections');
+    const alpha = item(host, 'alpha');
+    const beta = item(host, 'beta');
+    expect(alpha.querySelectorAll('[data-item-id="title"]')).toHaveLength(1);
+    expect(beta.querySelectorAll('[data-item-id="title"]')).toHaveLength(1);
+    const title = beta.querySelector<HTMLElement>('[data-item-id="title"]')!;
+    const label = fieldControl(title, 'label');
+    label.value = 'Changed';
+    label.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(application.getState().value).toHaveProperty(
+      'sections.0.fields.0.label',
+      'Title',
+    );
+    expect(application.getState().value).toHaveProperty(
+      'sections.1.fields.0.label',
+      'Changed',
+    );
+    expect(
+      new Set([...host.querySelectorAll('[id]')].map((element) => element.id))
+        .size,
+    ).toBe(host.querySelectorAll('[id]').length);
+  });
+
   it('offers null below a missing object and suppresses it below an incompatible object', () => {
     const schema = {
       type: 'object',
@@ -1497,6 +2865,7 @@ function mount(initialScenarioId?: string): {
   document.body.append(host);
   const renderer = new StandardDomRenderer(host, definition, runtime, {
     formId: `reference-standard-${application.getState().scenario.id}`,
+    createChildItem: (_address, id) => ({ id, label: id, help: '' }),
   });
   const unsubscribe = application.subscribeState((state) => {
     if (state.snapshot !== undefined) renderer.reconcile(state.snapshot);

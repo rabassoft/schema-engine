@@ -528,7 +528,17 @@ export function renderReferenceSkeleton(
           runtime,
           {
             embeddedCollectionControls:
-              state.scenario.id === 'recursive-local-presentation',
+              state.scenario.id === 'recursive-local-presentation' ||
+              state.scenario.id === 'identified-sections',
+            ...(state.scenario.id === 'identified-sections'
+              ? {
+                  createChildItem: (_address: unknown, itemId: string) => ({
+                    id: itemId,
+                    label: itemId,
+                    help: '',
+                  }),
+                }
+              : {}),
             formId: `reference-standard-${state.scenario.id}`,
             resolveText(text, context) {
               if (context.locale !== 'es' || !('wizard' in context))

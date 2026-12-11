@@ -18,6 +18,12 @@ import {
   type CollectionItemAddress,
   type CollectionNodeAddress,
   type CollectionPlacement,
+  type ChildCollectionAddress,
+  type ChildItemAddress,
+  type ChildNodeAddress,
+  type ChildArrayRuntimeSnapshot,
+  type ChildItemRuntimeSnapshot,
+  type LineageFormScope,
   type ControlledFormRuntimeOptions,
   type DataPath,
   type Diagnostic,
@@ -200,6 +206,109 @@ export class SchemaFormDirective<TData extends object> {
     address: CollectionNodeAddress,
   ): RuntimeTreeSnapshot | undefined {
     return this.runtime?.getCollectionNodeSnapshot(address);
+  }
+
+  getChildCollectionSnapshot(
+    address: ChildCollectionAddress,
+  ): ChildArrayRuntimeSnapshot | undefined {
+    return this.runtime?.getChildCollectionSnapshot(address);
+  }
+
+  getChildItemSnapshot(
+    address: ChildItemAddress,
+  ): ChildItemRuntimeSnapshot | undefined {
+    return this.runtime?.getChildItemSnapshot(address);
+  }
+
+  getChildNodeSnapshot(
+    address: ChildNodeAddress,
+  ): RuntimeTreeSnapshot | undefined {
+    return this.runtime?.getChildNodeSnapshot(address);
+  }
+
+  getLineageValidationSnapshot(
+    scope: LineageFormScope,
+  ): ValidationSnapshot | undefined {
+    const result = this.runtime?.getLineageValidationSnapshot(scope);
+    if (result !== undefined) this.reportDiagnostics(result.diagnostics);
+    return result;
+  }
+
+  requestSetChildItemValue(
+    target: ChildNodeAddress,
+    value: unknown,
+  ): RuntimeActionResult {
+    return this.runChildAction('requestSetChildItemValue', (runtime) =>
+      runtime.requestSetChildItemValue(target, value),
+    );
+  }
+
+  requestRemoveChildItemValue(target: ChildNodeAddress): RuntimeActionResult {
+    return this.runChildAction('requestRemoveChildItemValue', (runtime) =>
+      runtime.requestRemoveChildItemValue(target),
+    );
+  }
+
+  requestInsertChildItem(
+    collection: ChildCollectionAddress,
+    itemId: string,
+    item: unknown,
+    placement: CollectionPlacement,
+  ): RuntimeActionResult {
+    return this.runChildAction('requestInsertChildItem', (runtime) =>
+      runtime.requestInsertChildItem(collection, itemId, item, placement),
+    );
+  }
+
+  requestRemoveChildItem(target: ChildItemAddress): RuntimeActionResult {
+    return this.runChildAction('requestRemoveChildItem', (runtime) =>
+      runtime.requestRemoveChildItem(target),
+    );
+  }
+
+  requestMoveChildItem(
+    target: ChildItemAddress,
+    placement: CollectionPlacement,
+  ): RuntimeActionResult {
+    return this.runChildAction('requestMoveChildItem', (runtime) =>
+      runtime.requestMoveChildItem(target, placement),
+    );
+  }
+
+  focusChild(target: ChildNodeAddress): RuntimeActionResult {
+    return this.runChildAction('focusChild', (runtime) =>
+      runtime.focusChild(target),
+    );
+  }
+
+  blurChild(target: ChildNodeAddress): RuntimeActionResult {
+    return this.runChildAction('blurChild', (runtime) =>
+      runtime.blurChild(target),
+    );
+  }
+
+  showLineageValidationErrors(scope: LineageFormScope): RuntimeActionResult {
+    return this.runChildAction('showLineageValidationErrors', (runtime) =>
+      runtime.showLineageValidationErrors(scope),
+    );
+  }
+
+  resetLineageTouched(scope: LineageFormScope): RuntimeActionResult {
+    return this.runChildAction('resetLineageTouched', (runtime) =>
+      runtime.resetLineageTouched(scope),
+    );
+  }
+
+  private runChildAction(
+    action: string,
+    run: (runtime: FormRuntime<TData>) => RuntimeActionResult,
+  ): RuntimeActionResult {
+    const result =
+      this.runtime === undefined
+        ? unavailableResult(action)
+        : run(this.runtime);
+    this.reportDiagnostics(result.diagnostics);
+    return result;
   }
 
   requestSetItemValue(

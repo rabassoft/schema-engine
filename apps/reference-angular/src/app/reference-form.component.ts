@@ -298,6 +298,11 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                     <button type="button" (click)="commitBaseline()">
                       Commit baseline
                     </button>
+                    @if (selectedScenario().id === 'identified-sections') {
+                      <button type="button" (click)="rebuildIdentifiedEditor()">
+                        Rebuild identified editor
+                      </button>
+                    }
                     <button
                       type="button"
                       [attr.aria-pressed]="locale() === 'en'"
@@ -398,6 +403,25 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                         Remove last member
                       </button>
                     </div>
+                  </fieldset>
+                }
+
+                @if (selectedScenario().id === 'identified-sections') {
+                  <fieldset class="collection-controls">
+                    <legend>Identified section controls</legend>
+                    <button type="button" (click)="insertExampleSection()">
+                      Insert example section
+                    </button>
+                    @for (section of identifiedSections(); track section.id) {
+                      <button
+                        type="button"
+                        (click)="insertExampleField(section.id)"
+                      >
+                        Insert example field in {{ section.name }} ({{
+                          section.id
+                        }})
+                      </button>
+                    }
                   </fieldset>
                 }
 
@@ -1113,6 +1137,8 @@ export class ReferenceFormComponent {
   );
   private readonly collectionDraftIdState = signal('new-member');
   private readonly collectionDraftNameState = signal('New member');
+  private nextSectionId = 1;
+  private nextFieldId = 1;
   private readonly activeConfigurationState = signal<AppliedConfiguration>(
     initialActiveConfiguration,
   );
@@ -1208,6 +1234,9 @@ export class ReferenceFormComponent {
     }
   });
   readonly teamMembers = computed(() => readTeamMembers(this.value()));
+  readonly identifiedSections = computed(() =>
+    readIdentifiedSections(this.value()),
+  );
   readonly pendingEntries = computed(() =>
     Object.freeze(this.history().filter(({ status }) => status === 'pending')),
   );
@@ -1339,6 +1368,10 @@ export class ReferenceFormComponent {
 
   resetScenario(): void {
     this.resetApplicationState(this.selectedScenario());
+  }
+
+  rebuildIdentifiedEditor(): void {
+    this.runtimeEpochState.update((epoch) => epoch + 1);
   }
 
   commitBaseline(): void {
@@ -1664,6 +1697,43 @@ export class ReferenceFormComponent {
     );
   }
 
+  insertExampleSection(): void {
+    const existing = new Set(
+      this.identifiedSections().map((section) => section.id),
+    );
+    let id: string;
+    do {
+      id = `section-${this.nextSectionId++}`;
+    } while (existing.has(id));
+    this.formDirective?.requestInsertItem(
+      ['sections'],
+      id,
+      { id, name: `Section ${id.slice('section-'.length)}`, fields: [] },
+      { kind: 'end' },
+    );
+  }
+
+  insertExampleField(parentItemId: string): void {
+    const sections = this.identifiedSections();
+    if (!sections.some((section) => section.id === parentItemId)) return;
+    const existing = new Set(sections.flatMap((section) => section.fieldIds));
+    let id: string;
+    do {
+      id = `field-${this.nextFieldId++}`;
+    } while (existing.has(id));
+    this.formDirective?.requestInsertChildItem(
+      {
+        kind: 'child-collection',
+        parentCollectionPath: ['sections'],
+        parentItemId,
+        relativePath: ['fields'],
+      },
+      id,
+      { id, label: `Field ${id.slice('field-'.length)}`, help: '' },
+      { kind: 'end' },
+    );
+  }
+
   moveFirstTeamMemberLater(): void {
     const [first, second] = this.teamMembers();
     if (first === undefined || second === undefined) return;
@@ -1870,6 +1940,47 @@ function readTeamMembers(value: Readonly<object>): readonly TeamMember[] {
         typeof member.id === 'string',
     ),
   );
+}
+
+interface IdentifiedSection {
+  readonly id: string;
+  readonly name: string;
+  readonly fieldIds: readonly string[];
+}
+
+function readIdentifiedSections(
+  value: Readonly<object>,
+): readonly IdentifiedSection[] {
+  const sections = (value as { readonly sections?: unknown }).sections;
+  if (!isUnknownArray(sections)) return [];
+  return sections.flatMap((section) => {
+    if (
+      typeof section !== 'object' ||
+      section === null ||
+      !('id' in section) ||
+      typeof section.id !== 'string'
+    )
+      return [];
+    const name =
+      'name' in section &&
+      typeof section.name === 'string' &&
+      section.name.trim()
+        ? section.name
+        : section.id;
+    const fields =
+      'fields' in section && isUnknownArray(section.fields)
+        ? section.fields
+        : [];
+    const fieldIds = fields.flatMap((field) =>
+      typeof field === 'object' &&
+      field !== null &&
+      'id' in field &&
+      typeof field.id === 'string'
+        ? [field.id]
+        : [],
+    );
+    return [{ id: section.id, name, fieldIds }];
+  });
 }
 
 function isUnknownArray(value: unknown): value is readonly unknown[] {

@@ -1143,3 +1143,7 @@ plugins, persistencia, productos ni trabajo comercial.
 [PLAN-039](../plans/039-nullable-string-enums.md) y [SPEC-023](../specs/023-nullable-string-enums.md) cubren propiedades directas y campos de una plantilla de colección. La aplicación distingue ausencia, null, cadena vacía y cada string del catálogo. Los mapas, las variantes generales y la recursión quedan pendientes de un caso concreto.
 
 La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el workspace.
+
+### M38 — Dos niveles de colecciones identificadas — completado
+
+[PLAN-040](../plans/040-nested-identified-collections.md) entrega en el workspace dos niveles de colecciones de objetos identificados en un único runtime controlado, con proyecciones Angular, React y Standard. La aplicación aporta identidades y nuevos elementos. Las revisiones completas [361 ciclo 12](../reviews/361-plan-040-core-implementation-review.md) y [366 ciclo 4](../reviews/366-plan-040-integration-review.md) finalizaron con cero hallazgos. Niveles adicionales, mapas, variantes generales y recursión siguen diferidos; no se ha publicado una nueva versión.

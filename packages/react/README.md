@@ -23,6 +23,40 @@ Use only the package root. Deep imports are unsupported.
 
 The current source renders free string and finite-number lists as ordered fields and offers separate selection, Set null and Clear actions for nullable string enums. The shared **Controlled primitive lists** and **Nullable string choices** scenarios exercise these fields through the React reference host.
 
+## Two-level identified collections in current source
+
+The PLAN-040 source projects a child identified object collection in a parent
+item. Configure both policies as in the [core example](../core/README.md#two-levels-of-identified-collections-in-current-source).
+The host supplies stable, nonblank IDs and inserted values; a child ID is
+scoped to its parent collection instance. Through the `form` returned by
+`useSchemaForm`, it can request an insertion:
+
+```ts
+form.actions.requestInsertChildItem(
+  {
+    kind: 'child-collection',
+    parentCollectionPath: ['sections'],
+    parentItemId: 'billing',
+    relativePath: ['fields'],
+  },
+  'summary',
+  { id: 'summary', label: 'Summary' },
+  { kind: 'end' },
+);
+```
+
+Parent insertion uses `form.actions.requestInsertItem`. Child snapshot reads,
+set/remove/move and focus actions and lineage validation methods are also on
+`form.actions`; reads use React's existing read-result union. The host decides
+and applies `onOperation` against its latest value, then supplies that value
+back to the hook. It owns identity lifetime, baseline and persistence. Stale or
+ambiguous targets do not retarget a different child.
+
+The [shared identified sections scenario](../../apps/reference-scenarios/README.md)
+shows host-owned insertion and nested projection. The implementation is in
+progress under PLAN-040; the React package remains private and is not published.
+A third collection level and cross-parent moves are not supported.
+
 ## Controlled client example
 
 The application owns the immutable value and confirms every emitted operation:

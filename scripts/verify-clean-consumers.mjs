@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -13,7 +15,9 @@ import {
   packAngularCandidate,
   packCandidates,
   readWorkspacePackage,
+  readTarballText,
   runPnpm,
+  workspaceRoot,
 } from './release-candidate-utils.mjs';
 import { argumentValue } from './release-target.mjs';
 
@@ -57,18 +61,93 @@ function fileSpecifier(path) {
   return `file:${path}`;
 }
 
-function installConsumer(directory) {
+const installArgs = [
+  'install',
+  '--ignore-workspace',
+  '--strict-peer-dependencies',
+  '--config.auto-install-peers=false',
+  ...(OFFLINE ? ['--offline'] : []),
+];
+
+function installConsumer(directory, labArchive) {
+  if (labArchive) {
+    // Reuse the shipped framework/toolchain resolutions when adding the local pair.
+    const lock = readTarballText(
+      labArchive.slice('file:'.length),
+      'package/source-build/pnpm-lock.yaml',
+    );
+    writeFileSync(join(directory, 'pnpm-lock.yaml'), lock);
+  }
   runPnpm(
     [
-      'install',
-      '--ignore-workspace',
-      '--strict-peer-dependencies',
-      '--config.auto-install-peers=false',
-      '--reporter=silent',
-      ...(OFFLINE ? ['--offline'] : []),
+      ...installArgs,
+      ...(labArchive ? ['--no-frozen-lockfile'] : []),
+      '--reporter=append-only',
     ],
-    { cwd: directory, env: cleanEnvironment, stdio: 'inherit' },
+    {
+      cwd: directory,
+      env: cleanEnvironment,
+      stdio: 'inherit',
+    },
   );
+}
+
+function assertLockedTarballs(consumer, tarballs) {
+  const lockfile = readFileSync(
+    join(temporaryRoot, consumer, 'pnpm-lock.yaml'),
+    'utf8',
+  );
+  for (const tarball of tarballs) {
+    const integrity = createHash('sha512')
+      .update(readFileSync(tarball))
+      .digest('base64');
+    assert.ok(
+      lockfile.includes('integrity: sha512-' + integrity),
+      consumer +
+        ': lockfile did not resolve the exact bytes of ' +
+        basename(tarball),
+    );
+  }
+}
+
+function verifyIncompatibleCore(version, peerVersion) {
+  const directory = join(temporaryRoot, 'incompatible-core');
+  mkdirSync(directory);
+  const manifest = JSON.parse(
+    readFileSync(join(temporaryRoot, 'angular-lower/package.json'), 'utf8'),
+  );
+  manifest.dependencies['@rabassoft/schema-engine'] = version;
+  writeJson(join(directory, 'package.json'), manifest);
+  cpSync(
+    join(temporaryRoot, 'angular-lower/pnpm-lock.yaml'),
+    join(directory, 'pnpm-lock.yaml'),
+  );
+  assert.throws(
+    () =>
+      runPnpm(
+        [
+          ...installArgs,
+          '--lockfile-only',
+          '--no-frozen-lockfile',
+          '--reporter=append-only',
+        ],
+        {
+          cwd: directory,
+          env: { ...cleanEnvironment, FORCE_COLOR: '0' },
+        },
+      ),
+    (error) => {
+      const output = String(error.stdout) + '\n' + String(error.stderr);
+      assert.match(output, /ERR_PNPM_PEER_DEP_ISSUES/u);
+      assert.ok(
+        output.includes('@rabassoft/schema-engine@' + peerVersion) &&
+          output.includes('found ' + version),
+        output,
+      );
+      return true;
+    },
+  );
+  console.log('Verified strict peer rejection of public core ' + version + '.');
 }
 
 function executePnpm(directory, args) {
@@ -194,6 +273,7 @@ function createCoreConsumer(
   packageManager,
   typescriptVersion,
   expectedSchemaVersion,
+  currentCandidate,
 ) {
   const directory = join(temporaryRoot, 'core-only');
   mkdirSync(join(directory, 'src'), { recursive: true });
@@ -327,7 +407,7 @@ const conditionalDefinition = compiled.definition.fields.find(
   ({ name }) => name === 'conditional',
 );
 const normalizedCondition: FieldConditionDefinition | undefined =
-  conditionalDefinition?.kind === 'string-enum-array'
+  conditionalDefinition?.kind === 'string-enum-array'${currentCandidate ? " || conditionalDefinition?.kind === 'primitive-array'" : ''}
     ? undefined
     : conditionalDefinition?.visibleWhen;
 if (
@@ -377,6 +457,7 @@ function snapshotKind(snapshot: NodeRuntimeSnapshot): string {
     case 'object': return 'object';
     case 'discriminated-object': return snapshot.selection.kind;
     case 'array': return 'array';
+    ${currentCandidate ? "case 'child-array': return 'child-array';" : ''}
     case 'field': return 'field';
     default: return snapshot satisfies never;
   }
@@ -720,10 +801,68 @@ if (
   throw new Error('Stable collection operation failed');
 }
 created.runtime.dispose();
+${
+  currentCandidate
+    ? `
+const childSchema = {
+  type: 'object',
+  properties: { sections: { type: 'array', items: {
+    type: 'object', required: ['id'], properties: {
+      id: { type: 'string' }, fields: { type: 'array', items: {
+        type: 'object', required: ['id'], properties: {
+          id: { type: 'string' }, label: { type: 'string' },
+        },
+      } },
+    },
+  } } },
+};
+const childDefinition = compileFormDefinition({
+  schema: childSchema,
+  collectionPolicies: [
+    { path: ['sections'], itemIdentityProperty: 'id' },
+    { kind: 'child', parentCollectionPath: ['sections'], relativePath: ['fields'], itemIdentityProperty: 'id' },
+  ],
+});
+if (!childDefinition.success) throw new Error('Child compilation failed');
+const childValue = { sections: [{ id: 'p', fields: [{ id: 'f', label: 'old' }] }] };
+const childRuntime = createControlledFormRuntime({
+  formId: 'child-consumer', schema: childSchema, definition: childDefinition.definition,
+  value: childValue, baselineValue: childValue, locale: 'en',
+  validator: { validate: () => ({ valid: true, issues: [] }) },
+});
+if (!childRuntime.success) throw new Error('Child runtime failed');
+const childCollection = { kind: 'child-collection', parentCollectionPath: ['sections'], parentItemId: 'p', relativePath: ['fields'] } as const;
+const childItem = { kind: 'child-item', collection: childCollection, itemId: 'f' } as const;
+const childNode = { kind: 'child-node', item: childItem, relativePath: ['label'] } as const;
+const childOperations: FormOperation[] = [];
+childRuntime.runtime.subscribeOperations((operation) => childOperations.push(operation));
+if (!childRuntime.runtime.requestSetChildItemValue(childNode, 'new').success) throw new Error('Child intention failed');
+const childOperation = childOperations.at(-1);
+if (childOperation?.type !== 'set-child-item-value') throw new Error('Child operation missing');
+const childApplied = applyFormOperation(childDefinition.definition, childValue, childOperation);
+if (!childApplied.success || childApplied.value.sections[0]?.fields[0]?.label !== 'new') throw new Error('Child operation failed');
+childRuntime.runtime.dispose();
+`
+    : ''
+}
 `,
   );
 
-  installConsumer(directory);
+  if (currentCandidate) {
+    writeFileSync(
+      join(directory, 'src/current-contract.ts'),
+      readFileSync(
+        join(workspaceRoot, 'packages/core/test/package-consumer.typecheck.ts'),
+        'utf8',
+      ),
+    );
+  }
+  installConsumer(
+    directory,
+    currentCandidate && expectedSchemaVersion !== undefined
+      ? packageSource
+      : undefined,
+  );
   if (expectedSchemaVersion !== undefined) {
     assert.equal(
       installedSchemaVersion(directory, '@rabassoft/schema-engine'),
@@ -748,6 +887,7 @@ function createAngularConsumer(
   typescriptVersion,
   verifySignatures,
   expectedSchemaVersion,
+  currentCandidate,
 ) {
   const directory = join(temporaryRoot, `angular-${label}`);
   mkdirSync(join(directory, 'src'), { recursive: true });
@@ -920,7 +1060,7 @@ const streetDefinition = definition.fields.find(
   ({ path }) => path.join('.') === 'profile.address.street',
 );
 const streetCondition =
-  streetDefinition?.kind === 'string-enum-array'
+  streetDefinition?.kind === 'string-enum-array'${currentCandidate ? " || streetDefinition?.kind === 'primitive-array'" : ''}
     ? undefined
     : streetDefinition?.enabledWhen;
 if (
@@ -1095,7 +1235,24 @@ injector.destroy();
 `,
   );
 
-  installConsumer(directory);
+  if (currentCandidate) {
+    writeFileSync(
+      join(directory, 'src/current-contract.ts'),
+      readFileSync(
+        join(
+          workspaceRoot,
+          'packages/angular/test/package-consumer.typecheck.ts',
+        ),
+        'utf8',
+      ),
+    );
+  }
+  installConsumer(
+    directory,
+    currentCandidate && expectedSchemaVersion !== undefined
+      ? tarballs.angular
+      : undefined,
+  );
   if (expectedSchemaVersion !== undefined) {
     assert.equal(
       installedSchemaVersion(directory, '@rabassoft/schema-engine'),
@@ -1146,13 +1303,27 @@ try {
     true,
     '--live-specifier requires --live-core',
   );
-  const angularTarballArgument = process.argv
-    .find((argument) => argument.startsWith('--angular-tarball='))
-    ?.slice('--angular-tarball='.length);
+  const coreTarballArgument = argumentValue(process.argv, 'core-tarball');
+  const angularTarballArgument = argumentValue(process.argv, 'angular-tarball');
+  const candidateVersion = argumentValue(process.argv, 'candidate-version');
+  const rejectedCore = argumentValue(process.argv, 'reject-core-version');
+  assert.ok(
+    rejectedCore === undefined || candidateVersion !== undefined,
+    '--reject-core-version requires --candidate-version',
+  );
   assert.equal(
-    angularTarballArgument === undefined || useLiveCore,
-    true,
-    '--angular-tarball requires --live-core',
+    candidateVersion !== undefined,
+    coreTarballArgument !== undefined,
+    '--core-tarball and --candidate-version must be supplied together',
+  );
+  assert.ok(
+    coreTarballArgument === undefined ||
+      (angularTarballArgument !== undefined && !useLiveCore),
+    '--core-tarball requires --angular-tarball and local package mode',
+  );
+  assert.ok(
+    angularTarballArgument === undefined || useLiveCore || coreTarballArgument,
+    '--angular-tarball requires --live-core or --core-tarball',
   );
   assert.equal(
     !useLiveAngular || useLiveCore,
@@ -1173,7 +1344,12 @@ try {
             ? packAngularCandidate(temporaryRoot)
             : resolve(angularTarballArgument),
       }
-    : packCandidates(temporaryRoot);
+    : coreTarballArgument === undefined
+      ? packCandidates(temporaryRoot)
+      : {
+          core: resolve(coreTarballArgument),
+          angular: resolve(angularTarballArgument),
+        };
   const packageSources = {
     core: useLiveCore
       ? liveSpecifier === 'unqualified'
@@ -1192,7 +1368,8 @@ try {
     packageSources.core,
     packageManager,
     typescriptVersion,
-    useLiveCore ? liveVersion : undefined,
+    useLiveCore ? liveVersion : candidateVersion,
+    !useLiveCore,
   );
   createAngularConsumer(
     'lower',
@@ -1201,7 +1378,8 @@ try {
     packageManager,
     typescriptVersion,
     useLiveAngular,
-    useLiveAngular ? liveVersion : undefined,
+    useLiveAngular ? liveVersion : candidateVersion,
+    !useLiveCore && !useLiveAngular,
   );
   createAngularConsumer(
     'upper',
@@ -1210,8 +1388,18 @@ try {
     packageManager,
     typescriptVersion,
     false,
-    useLiveAngular ? liveVersion : undefined,
+    useLiveAngular ? liveVersion : candidateVersion,
+    !useLiveCore && !useLiveAngular,
   );
+
+  if (candidateVersion !== undefined) {
+    assertLockedTarballs('core-only', [packed.core]);
+    for (const consumer of ['angular-lower', 'angular-upper']) {
+      assertLockedTarballs(consumer, [packed.core, packed.angular]);
+    }
+  }
+  if (rejectedCore !== undefined)
+    verifyIncompatibleCore(rejectedCore, candidateVersion);
 
   console.log(
     JSON.stringify(

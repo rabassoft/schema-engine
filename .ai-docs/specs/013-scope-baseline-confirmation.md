@@ -601,3 +601,9 @@ Ricard's standing authorization to accept zero-finding documents that do not
 widen approved scope, SPEC-013 v0.1.1 was accepted on 2 August 2026. Acceptance
 authorizes PLAN-029 revision reconciliation and implementation only through a
 separately Approved plan.
+
+## 16. Accepted bounded PLAN-040 extension
+
+The accepted [scope and baseline delta](../plans/040-baseline-scope-delta.md) specifies separate lineage scope entry points and extends broad parent confirmation to selected child collections. It defines exact targets, identity matching, preflight, diagnostics, reconstruction and atomic failure while preserving pure M10 cases. Unchanged SPEC-013 v0.1.1 requirements remain authoritative outside that bounded replacement.
+
+The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.

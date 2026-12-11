@@ -336,3 +336,9 @@ Every correction requires another complete pass. Review 246 cycle 2 passed all
 twelve areas with zero findings. Ricard explicitly accepted revision 0 on 2
 August 2026; acceptance authorizes preparation and complete review of SPEC-013
 only, not implementation.
+
+## 8. Accepted bounded PLAN-040 extension
+
+The accepted [scope and baseline delta](../plans/040-baseline-scope-delta.md) defines separate lineage scope entry points and extends broad parent confirmation to selected child collections with atomic identity-based reconciliation. M10 target parsing and pure M10 behavior are preserved. Other ADR-030 revision 0 decisions remain authoritative.
+
+The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.

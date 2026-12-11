@@ -6,6 +6,47 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-11 — Prepare the M38 integration diff
+
+- Verified the proposed diff against `develop@74ac091` in an isolated copy of `519e413` with the neutral pilot documentation. The full integration-scope review checked the source baseline, document selection, private evidence boundary and patch applicability with zero findings. The separate validator-row changes stayed in their original worktree.
+- A frozen offline install passed. `pnpm test` built the workspace and passed 1,668 unit tests. Recursive type checking and package tests, the PLAN-040 artifact inventory and negative checks, and Chromium Angular 31, Standard 19 and React 9 passed. The Angular build retained the known bundle budget and Ajv warnings.
+- Rebuilt both `0.5.0-lab.0` archives and verified the selected SHA-256 values, frozen source rebuilds, isolated consumers, Angular AOT and strict peer rejection of public core `0.4.1`. Formatting, lint, documentation, reference boundaries, snippets and diff checks passed.
+
+## 2026-12-11 — Record the installed M38 consumer trial
+
+- The [synthetic consumer trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#comprobación-de-colecciones-con-el-candidato-local) used core and Angular `0.5.0-lab.0` with Angular `22.2.5`. Its two Chromium journeys passed. The collections journey confirmed a label edit and both moves through the editor output, preserved the complete configuration apart from the intended edits, and rebuilt the inspector and Material preview from the accepted document in memory.
+- The [study](./CONFIGURATION-EDITOR-STUDY.md#del-piloto-instalado-al-editor-habitual) proposes a development-only label edit in the ordinary editor as the first integration. The consumer owns draft lifetime, key validation, save and fresh reload, and layout policy for later moves. Distribution owns the delivery-channel decision.
+- The full documentation review checked the candidate and lockfile hashes, the scoped consumer tests and sources, the accepted contracts, the preserved validator-row edits and the public evidence boundary. The final pass had zero findings. Type checking, Angular compilation, nine session tests and both Chromium journeys passed again in a temporary copy. `pnpm docs:check`, the affected Markdown checks and `git diff --check` passed.
+
+## 2026-12-11 — Prepare the reviewed M38 candidate for local consumption
+
+- Independent pre-delivery review reproduced and corrected regressions in controlled operations, baseline confirmation, issue projection, ordinary form performance and visual ownership. The repeated functional review found zero outstanding findings. [Review 368](../reviews/368-m38-local-candidate-review.md) records the results.
+- Prepared private core and Angular tarballs at `0.5.0-lab.0` with an exact peer and versioned SHA-256 values. Tested the selected bytes in isolated consumers. The [candidate guide](../releases/0.5.0-lab.0.md) covers installation and regeneration.
+- The clean delivery tree passed 1,668 workspace tests and 59 Chromium journeys. The existing validator-row study stayed outside the candidate commit.
+
+## 2026-12-11 — Correct M38 checkpoint wording
+
+- Updated the blocker statement to match the verified M38 scope and completed PLAN-040. This is a documentation correction; no behavior or decision changed.
+
+## 2026-12-11 — PLAN-040 completed in workspace
+
+Implemented native two-level identified object collections in one controlled runtime, with stable lineage, strict operations, validation, scopes and baseline confirmation, and Angular, React and Standard projections. The application supplies stable identities and new items. The neutral fixture exercises editing, both reorders, stale rejection, host insertion and rebuilding, including the generic `help` leaf and an unchanged sibling. Existing validator-row study changes remain preserved.
+
+The contract and bounded reflection clarification passed reviews 360 and 365; complete implementation reviews [361 cycle 12](../reviews/361-plan-040-core-implementation-review.md) and [366 cycle 4](../reviews/366-plan-040-integration-review.md) passed with zero findings. Historical issues are separately recorded in [364](../reviews/364-preexisting-root-operation-proxy.md) and [367](../reviews/367-preexisting-react-package-license.md).
+
+Verification: `pnpm test` (1,674 tests and builds), `pnpm typecheck`, `pnpm format:check`, `pnpm lint`, `pnpm docs:check`, `pnpm reference:test:boundaries`, `git diff --check`, package smoke and type consumers, `pnpm test:artifacts:plan040`, isolated offline source and package consumers, and Chromium Angular 34 / Standard 19 / React 9 passed. The Angular clean-consumer matrix used 22.0.6 at both endpoints. Angular build warned that its initial bundle exceeded the 1.30 MB budget by 85.35 kB and that Ajv is CommonJS. No commit, push or publication.
+
+## 2026-12-10 — PLAN-040 initial contract review
+
+- Read the proposed two-level collection handoff and inspected the existing
+  worktree and accepted collection/baseline contracts. An independent first
+  review found open contract issues, recorded in [review 355](../reviews/355-plan-040-contract-initial-review.md).
+- No contract, plan or implementation was approved; M37 remains the accepted
+  baseline and the existing study and validator-row changes are preserved.
+- Started a non-authoritative [working contract draft](../plans/040-nested-collections-contract-draft.md) for identity, baseline and key decisions.
+- Next: formalize the bounded delta, including SPEC-013/ADR-030 and the
+  dialect and API inventories, then repeat the full applicable review.
+
 ## 2026-12-10 — Deliver nullable string enums for configuration fields
 
 - Delivered [M37 nullable string enums](../reviews/354-nullable-string-enums.md), including editable fields on identified collection items. The select uses indexed tokens, the existing explicit null action and property removal. Core keeps string-only choices and accepts the controlled value even when an external validator reports an unknown string.

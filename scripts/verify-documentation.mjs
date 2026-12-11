@@ -966,6 +966,7 @@ const ignoredDirectories = new Set([
   '.git',
   '.local-docs',
   '.pnpm-store',
+  '.release',
   'coverage',
   'dist',
   'node_modules',

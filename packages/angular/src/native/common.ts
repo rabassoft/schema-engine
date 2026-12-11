@@ -3,6 +3,7 @@
 
 import type {
   CollectionNodeAddress,
+  ChildNodeAddress,
   DataPath,
   FieldDefinition,
   FieldTemplate,
@@ -27,7 +28,9 @@ export interface FieldIds {
 /** @internal */
 export interface FieldInstanceContext {
   readonly snapshot: Signal<FieldRuntimeSnapshot>;
-  readonly address: Signal<CollectionNodeAddress | undefined>;
+  readonly address: Signal<
+    CollectionNodeAddress | ChildNodeAddress | undefined
+  >;
 }
 
 /** @internal */
@@ -50,20 +53,40 @@ export function itemNodeIdBase(
   )}`;
 }
 
+export function childItemNodeIdBase(
+  formId: string,
+  address: ChildNodeAddress,
+): string {
+  const collection = address.item.collection;
+  return `se-${encodeURIComponent(
+    JSON.stringify([
+      formId,
+      'child-item',
+      collection.parentCollectionPath,
+      collection.parentItemId,
+      collection.relativePath,
+      address.item.itemId,
+      address.relativePath,
+    ]),
+  )}`;
+}
+
 export function fieldIds(
   formId: string,
   field: FieldDefinition | FieldTemplate,
-  address?: CollectionNodeAddress,
+  address?: CollectionNodeAddress | ChildNodeAddress,
 ): FieldIds {
   const base =
     address === undefined
       ? nodeIdBase(formId, (field as FieldDefinition).path)
-      : itemNodeIdBase(
-          formId,
-          address.collectionPath,
-          address.itemId,
-          address.relativePath,
-        );
+      : 'kind' in address && address.kind === 'child-node'
+        ? childItemNodeIdBase(formId, address)
+        : itemNodeIdBase(
+            formId,
+            (address as CollectionNodeAddress).collectionPath,
+            (address as CollectionNodeAddress).itemId,
+            address.relativePath,
+          );
   return Object.freeze({
     control: base,
     label: `${base}-label`,

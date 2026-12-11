@@ -9,8 +9,12 @@ import {
 } from '@angular/core';
 import type {
   ArrayNodeDefinition,
+  ArrayNodeTemplate,
   AdvancedPresentationLabelDefinition,
   ArrayRuntimeSnapshot,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
+  ChildCollectionTextResolutionContext,
   CollectionTextMember,
   Diagnostic,
   FieldDefinition,
@@ -723,6 +727,146 @@ export class AngularTextProjector {
       diagnostics: Object.freeze(diagnostics),
     });
   }
+
+  /** @internal */
+  projectChildCollection(
+    collection: ArrayNodeTemplate,
+    instance: ChildArrayRuntimeSnapshot,
+    formId: string,
+    locale: string,
+  ): CollectionNodeTextProjectionResult {
+    const diagnostics: Diagnostic[] = [...this.parsed.diagnostics];
+    const common = {
+      contextKind: 'child-collection-node' as const,
+      formId,
+      locale,
+      node: collection,
+      instance,
+    };
+    const text = (
+      source: string,
+      member: Exclude<ObjectTextMember, 'issue'>,
+      rejectBlank = false,
+    ) =>
+      resolveText(
+        this.parsed.resolver,
+        source,
+        { ...common, member },
+        diagnostics,
+        instance.path,
+        rejectBlank,
+      );
+    const label = text(collection.label, 'label', true);
+    const description =
+      collection.description === undefined
+        ? undefined
+        : text(collection.description, 'description');
+    const hint =
+      collection.hint === undefined ? undefined : text(collection.hint, 'hint');
+    const tooltip =
+      collection.tooltip === undefined
+        ? undefined
+        : text(collection.tooltip, 'tooltip');
+    const identityError =
+      instance.identityState.kind === 'invalid'
+        ? resolveText(
+            this.parsed.resolver,
+            'Collection items have invalid identity.',
+            {
+              contextKind: 'child-collection',
+              formId,
+              locale,
+              collection,
+              instance,
+              member: 'identity-error',
+            },
+            diagnostics,
+            instance.path,
+            true,
+          )
+        : undefined;
+    const issueMessages = instance.issues.map((issue) =>
+      resolveText(
+        this.parsed.resolver,
+        issue.fallbackMessage ?? issue.code,
+        { ...common, member: 'issue', issue },
+        diagnostics,
+        instance.path,
+      ),
+    );
+    return Object.freeze({
+      texts: Object.freeze({
+        label,
+        ...(description === undefined ? {} : { description }),
+        ...(hint === undefined ? {} : { hint }),
+        ...(tooltip === undefined ? {} : { tooltip }),
+        ...(identityError === undefined ? {} : { identityError }),
+        issueMessages: Object.freeze(issueMessages),
+      }),
+      diagnostics: Object.freeze(diagnostics),
+    });
+  }
+
+  /** @internal */
+  projectChildItem(
+    collection: ArrayNodeTemplate,
+    instance: ChildArrayRuntimeSnapshot,
+    item: ChildItemRuntimeSnapshot,
+    formId: string,
+    locale: string,
+  ): {
+    readonly texts: AngularItemTextSnapshot;
+    readonly diagnostics: readonly Diagnostic[];
+  } {
+    const diagnostics: Diagnostic[] = [...this.parsed.diagnostics];
+    const common = {
+      contextKind: 'child-collection' as const,
+      formId,
+      locale,
+      collection,
+      instance,
+      item,
+    };
+    const text = (
+      source: string,
+      member: Exclude<CollectionTextMember, 'identity-error' | 'issue'>,
+    ) =>
+      resolveText(
+        this.parsed.resolver,
+        source,
+        { ...common, member },
+        diagnostics,
+        instance.path,
+        true,
+      );
+    const position = item.index + 1;
+    const label = text(`Item ${position}`, 'item-label');
+    const remove = text(`Remove item ${position}`, 'remove-item');
+    const moveEarlier = text(
+      `Move item ${position} earlier`,
+      'move-item-earlier',
+    );
+    const moveLater = text(`Move item ${position} later`, 'move-item-later');
+    const issueMessages = item.issues.map((issue) =>
+      resolveText(
+        this.parsed.resolver,
+        issue.fallbackMessage ?? issue.code,
+        { ...common, member: 'issue', issue },
+        diagnostics,
+        instance.path,
+      ),
+    );
+    return Object.freeze({
+      texts: Object.freeze({
+        label,
+        remove,
+        moveEarlier,
+        moveLater,
+        issueMessages: Object.freeze(issueMessages),
+      }),
+      diagnostics: Object.freeze(diagnostics),
+    });
+  }
 }
 
 function parseResolver(candidate: unknown): {
@@ -768,7 +912,8 @@ function resolveText(
     | FieldTextResolutionContext
     | PrimitiveArrayTextResolutionContext
     | ObjectTextResolutionContext
-    | CollectionTextResolutionContext,
+    | CollectionTextResolutionContext
+    | ChildCollectionTextResolutionContext,
   diagnostics: Diagnostic[],
   diagnosticPath?: readonly (string | number)[],
   rejectBlank = false,
@@ -800,10 +945,36 @@ function textDiagnostic(
     | FieldTextResolutionContext
     | PrimitiveArrayTextResolutionContext
     | ObjectTextResolutionContext
-    | CollectionTextResolutionContext,
+    | CollectionTextResolutionContext
+    | ChildCollectionTextResolutionContext,
   reason: string,
   diagnosticPath?: readonly (string | number)[],
 ): Diagnostic {
+  if (
+    'contextKind' in context &&
+    (context.contextKind === 'child-collection' ||
+      context.contextKind === 'child-collection-node')
+  ) {
+    const collection =
+      'collection' in context ? context.collection : context.node;
+    const item = 'item' in context ? context.item : undefined;
+    return adapterDiagnostic(
+      'TEXT_RESOLUTION_FAILED',
+      'warning',
+      {
+        node: collection.name,
+        nodeKind: 'array',
+        member: context.member,
+        ...(item === undefined ? {} : { itemId: item.address.itemId }),
+        ...(context.member === 'issue'
+          ? { issueCode: context.issue.code }
+          : {}),
+        reason,
+      },
+      `Text resolution failed for collection "${collection.name}".`,
+      context.instance.path,
+    );
+  }
   if ('collection' in context) {
     const itemId = context.item?.address.itemId;
     return adapterDiagnostic(
