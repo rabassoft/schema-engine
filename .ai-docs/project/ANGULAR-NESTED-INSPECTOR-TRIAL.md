@@ -112,3 +112,27 @@ El [recorrido de Chromium](../../apps/reference-angular/e2e/projected-label.spec
 Para probar dos nombres explícitos, elegir **Beta** y cambiar a `text` el segundo campo, cuya clave `access` se usa inicialmente solo para presentación. Ahora compite con el control `access` de **Alpha**. Ambos casos se pueden provocar con las identidades protegidas. Si el host carga una configuración válida más reciente mientras hay una edición pendiente, el inspector vuelve a calcular el conflicto y las dos rutas sobre esa versión. La confirmación comprueba la misma versión vigente.
 
 [Inspector del ejemplo](../../apps/reference-angular/src/app/flat-control-inspector.component.ts) · [Prueba del recorrido visual en Chromium](../../apps/reference-angular/e2e/field-key-inspector.spec.ts).
+
+## Comprobación de colecciones con el candidato local
+
+En un piloto privado de desarrollo se instalaron los archivos de core y del
+adaptador Angular `0.5.0-lab.0` con un lockfile propio y Angular `22.2.5` del
+consumidor. Las huellas coinciden con el [manifiesto del candidato](../../scripts/local-lab-candidate.json).
+Una repetición aislada del piloto pasó nueve pruebas de sesión y dos recorridos
+con Chromium, además de la comprobación de tipos y la compilación Angular.
+
+El recorrido de colecciones abrió primero la vista previa Material original.
+Desde el arnés se abrió un inspector para todo el documento. Se editó la
+etiqueta de un campo numérico, se movió una sección por delante de su hermana y
+se adelantó el campo dentro de su propia sección. Antes de confirmar, la
+configuración propietaria seguía igual. La confirmación emitió el documento
+completo por `valueChange` y el anfitrión lo devolvió al editor.
+
+La comparación del documento completo comprobó las claves, la etiqueta y los
+dos órdenes. También comprobó los metadatos de los hermanos y las dos reglas
+de mínimo, incluidos sus valores, mensajes y orden. Al reabrir el inspector y
+la vista previa Material se crearon controles nuevos y ambas vistas reflejaron
+la configuración aceptada. El recorrido usó datos sintéticos y llega al
+documento en memoria del editor. La entrada habitual, la persistencia y el
+ciclo de sustitución del borrador anidado quedan como
+[criterios de integración del consumidor](./CONFIGURATION-EDITOR-STUDY.md#del-piloto-instalado-al-editor-habitual).

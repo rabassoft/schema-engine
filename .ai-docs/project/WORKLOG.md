@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-11 — Prepare the M38 integration diff
+
+- Verified the proposed diff against `develop@74ac091` in an isolated copy of `519e413` with the neutral pilot documentation. The full integration-scope review checked the source baseline, document selection, private evidence boundary and patch applicability with zero findings. The separate validator-row changes stayed in their original worktree.
+- A frozen offline install passed. `pnpm test` built the workspace and passed 1,668 unit tests. Recursive type checking and package tests, the PLAN-040 artifact inventory and negative checks, and Chromium Angular 31, Standard 19 and React 9 passed. The Angular build retained the known bundle budget and Ajv warnings.
+- Rebuilt both `0.5.0-lab.0` archives and verified the selected SHA-256 values, frozen source rebuilds, isolated consumers, Angular AOT and strict peer rejection of public core `0.4.1`. Formatting, lint, documentation, reference boundaries, snippets and diff checks passed.
+
+## 2026-12-11 — Record the installed M38 consumer trial
+
+- The [synthetic consumer trial](./ANGULAR-NESTED-INSPECTOR-TRIAL.md#comprobación-de-colecciones-con-el-candidato-local) used core and Angular `0.5.0-lab.0` with Angular `22.2.5`. Its two Chromium journeys passed. The collections journey confirmed a label edit and both moves through the editor output, preserved the complete configuration apart from the intended edits, and rebuilt the inspector and Material preview from the accepted document in memory.
+- The [study](./CONFIGURATION-EDITOR-STUDY.md#del-piloto-instalado-al-editor-habitual) proposes a development-only label edit in the ordinary editor as the first integration. The consumer owns draft lifetime, key validation, save and fresh reload, and layout policy for later moves. Distribution owns the delivery-channel decision.
+- The full documentation review checked the candidate and lockfile hashes, the scoped consumer tests and sources, the accepted contracts, the preserved validator-row edits and the public evidence boundary. The final pass had zero findings. Type checking, Angular compilation, nine session tests and both Chromium journeys passed again in a temporary copy. `pnpm docs:check`, the affected Markdown checks and `git diff --check` passed.
+
 ## 2026-12-11 — Prepare the reviewed M38 candidate for local consumption
 
 - Independent pre-delivery review reproduced and corrected regressions in controlled operations, baseline confirmation, issue projection, ordinary form performance and visual ownership. The repeated functional review found zero outstanding findings. [Review 368](../reviews/368-m38-local-candidate-review.md) records the results.
