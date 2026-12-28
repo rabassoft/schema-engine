@@ -415,3 +415,36 @@ the current step. A focus change or unrelated edit preserves the current
 message. A locale, text callback or fallback change refreshes it. Provide a saved `wizardState.selectedStepId` when creating
 the form to request draft resumption. Read the actual selection from the
 wizard snapshot and keep confirming subsequent navigation.
+
+### Corrected wizard starts on develop
+
+The full form emits `schemaWizardSelectionCorrected` after installing each
+corrected initial snapshot. Read both IDs even if a service may later move
+the selection earlier. A valid start, ordinary edits and navigation produce
+no such event. Handle navigation through the existing intention channel.
+
+```html
+<form
+  [schemaForm]="config()"
+  (schemaWizardSelectionCorrected)="draftStep.set($event.effectiveStepId)"
+></form>
+```
+
+Keep the creation configuration stable when recording a draft. Use a separate
+signal for storage and create a fresh form when opening another draft.
+If replacement fails, the last accepted form stays visible. Its outstanding
+validation can no longer emit a correction for the requested draft. Handle
+the configuration error via `schemaDiagnostics`.
+The core guide covers initial and remote corrections and an application-owned
+debounce example.
+
+### Nested collection updates on develop
+
+Use immutable replacements for edited rows and retain their siblings by
+reference. Keep validators and local text callbacks stable. Unaffected child
+rows can keep the same model and resolved text across edits. A custom
+`TextResolver` can read other items in the instance and is still evaluated
+when that instance changes. A parent label can depend on the item's fields
+and signals read during resolution. Replacing the local text callback also
+refreshes existing list and row errors at the same locale. Avoid duplicating
+row state in wrappers.

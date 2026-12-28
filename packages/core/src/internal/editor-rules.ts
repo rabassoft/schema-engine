@@ -137,6 +137,8 @@ export function projectRules(
   value: object,
   byKey: Map<string, RuntimeTreeSnapshot>,
   byPath: Map<string, RuntimeTreeSnapshot>,
+  previousInputs: ReadonlyMap<string, RuntimeTreeSnapshot>,
+  previousOutputs: ReadonlyMap<string, RuntimeTreeSnapshot>,
 ) {
   const document = sourceDocuments.get(value) ?? value;
   function visit(node: RuntimeTreeSnapshot): RuntimeTreeSnapshot {
@@ -176,13 +178,31 @@ export function projectRules(
       children.every((child) => child.visible === false)
     )
       visible = false;
+    const items = 'items' in node ? node.items.map(visit) : undefined;
+    // Equal inputs alone are insufficient when a sibling controls visibility.
+    // Descendants are projected first, including their key and path indexes.
+    const prior =
+      previousInputs.get(node.key) === node
+        ? previousOutputs.get(node.key)
+        : undefined;
+    if (
+      prior &&
+      prior.visible === visible &&
+      prior.enabled === enabled &&
+      (!children ||
+        ('children' in prior &&
+          children.every((child, i) => child === prior.children[i]))) &&
+      (!items ||
+        ('items' in prior && items.every((item, i) => item === prior.items[i])))
+    ) {
+      byKey.set(node.key, prior);
+      return prior;
+    }
     const next: RuntimeTreeSnapshot = Object.freeze({
       ...node,
       visible,
       enabled,
-      ...('items' in node
-        ? { items: Object.freeze(node.items.map(visit)) }
-        : {}),
+      ...(items ? { items: Object.freeze(items) } : {}),
       ...(children ? { children } : {}),
       ...('fields' in node
         ? { fields: Object.freeze(node.fields.map((f) => byKey.get(f.key)!)) }

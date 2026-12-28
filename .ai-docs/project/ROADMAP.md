@@ -1187,3 +1187,7 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 ### M48 — Reanudación y composición del asistente — completado en el workspace
 
 [PLAN-050](../plans/050-wizard-resume.md), [SPEC-046](../specs/046-wizard-resume.md) y [ADR-060](../adrs/060-wizard-resume.md) permiten retomar un borrador hasta el primer paso pendiente, traducen las incidencias globales y tipan los cinco modelos de Angular. La [revisión 380](../reviews/380-wizard-resume.md) documenta la pareja privada .12 y los límites de la medición.
+
+### M49 — Proyección incremental y corrección del paso inicial — completado en el workspace
+
+[PLAN-051](../plans/051-incremental-projection.md), [SPEC-047](../specs/047-incremental-projection.md) y [ADR-061](../adrs/061-incremental-projection.md) conservan las filas ajenas a una edición, comunican el paso inicial corregido y verifican las plantillas estrictas. La [revisión 382](../reviews/382-incremental-projection.md) registra las mediciones de la pareja privada .14 y el objetivo de producción pendiente.

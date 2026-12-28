@@ -1289,6 +1289,11 @@ export interface WizardStepSnapshot {
   readonly validation: WizardStepValidationSnapshot;
 }
 export interface WizardRuntimeSnapshot {
+  /** Present after a corrected draft start until the first confirmed navigation. */
+  readonly initialSelectionCorrection?: {
+    readonly requestedStepId: string;
+    readonly effectiveStepId: string;
+  };
   readonly key: string;
   readonly selectedStepId: string;
   readonly steps: readonly WizardStepSnapshot[];

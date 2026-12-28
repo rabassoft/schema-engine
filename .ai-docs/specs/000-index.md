@@ -37,3 +37,4 @@
 31. [SPEC-044: Definition CLI and schema equivalence](./044-definition-cli.md) — **Accepted 0.1.0.**
 32. [SPEC-045: Application editors and step validation](./045-editor-scenarios.md) — **Accepted 0.1.1.**
 33. [SPEC-046: Wizard initialization and Angular wrapper models](./046-wizard-resume.md) — **Accepted 0.1.0.**
+34. [SPEC-047: Incremental projection and initial selection feedback](./047-incremental-projection.md) — **Accepted 0.1.0.**

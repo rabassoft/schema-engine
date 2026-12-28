@@ -226,6 +226,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
   >;
   private conditionState: ReadonlyMap<string, RuntimeFieldConditionState>;
   private itemInputs: ItemInputsBySnapshot = new WeakMap();
+  private unprojectedByKey = new Map<string, RuntimeTreeSnapshot>();
   private snapshotByKey = new Map<string, RuntimeTreeSnapshot>();
   private snapshotByPath = new Map<string, RuntimeTreeSnapshot>();
   private readonly asyncValidator: AsyncSchemaValidator | undefined;
@@ -235,6 +236,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
   private nextOperationId = 1;
   private readonly wizard: WizardDefinition | undefined;
   private wizardStepIndex = 0;
+  private initialSelectionCorrection: WizardRuntimeSnapshot['initialSelectionCorrection'];
   private resumingWizard = false;
   private readonly wizardVisited: boolean[];
   private readonly wizardAttempted: boolean[];
@@ -286,7 +288,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         ? (asyncValidator.value as AsyncSchemaValidator | undefined)
         : undefined;
     if (this.wizard) {
-      this.wizardStepIndex = this.resumeIndex(initialStep, this.syncIssues);
+      this.selectInitialStep(initialStep, this.syncIssues);
       this.wizardVisited[this.wizardStepIndex] = true;
       this.resumingWizard =
         !!this.asyncValidator &&
@@ -939,6 +941,8 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
           this.value,
         ),
       ]);
+    const inactive = inactiveRuntimeField(action, snapshot);
+    if (inactive) return actionFailure([inactive]);
     return this.interactWithKey(
       action === 'focusChild' ? 'focus' : 'blur',
       snapshot.key,
@@ -1155,6 +1159,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       if (pending?.kind === 'next')
         this.wizardPassed[this.wizardStepIndex] = true;
       this.clearWizardStepFocus(this.wizardStepIndex);
+      this.initialSelectionCorrection = undefined;
       this.wizardStepIndex = confirmedTargetIndex;
       const selected = this.wizard?.steps[confirmedTargetIndex];
       if (
@@ -1174,7 +1179,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         this.conditions,
         this.value,
       );
-      this.syncIssues = validation.issues;
+      this.syncIssues = reconcileIssues(this.syncIssues, validation.issues);
       this.asyncIssues = EMPTY;
       this.issues = this.syncIssues;
     }
@@ -2537,17 +2542,24 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       forcedScopes: this.forcedScopes,
       wizardForcedKeys: this.wizardForcedKeys,
       visibility: this.visibility,
-      ...(previous === undefined ? {} : { previous }),
+      previousByKey: this.unprojectedByKey,
       nodeByKey: this.nodeByKey,
       alternativeOwners: this.alternativeOwners,
     });
+    // Rules must always start from factual snapshots. A prior projection can
+    // contain a disabled field whose document condition has just become true.
+    const previousInputs = this.unprojectedByKey;
+    this.unprojectedByKey = built.byKey;
     const rules = this.options.definition.editorRules;
     if (rules?.length) {
+      built = { ...built, byKey: new Map() };
       const projection = projectRules(
         rules,
         this.value,
         built.byKey,
         built.byPath,
+        previousInputs,
+        this.snapshotByKey,
       );
       const nodes = Object.freeze(
         built.nodes.map((n) => projection.visit(n) as NodeRuntimeSnapshot),
@@ -2688,6 +2700,9 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     const candidate: WizardRuntimeSnapshot = Object.freeze({
       key: wizard.key,
       selectedStepId: wizard.steps[this.wizardStepIndex]?.id ?? '',
+      ...(this.initialSelectionCorrection && {
+        initialSelectionCorrection: this.initialSelectionCorrection,
+      }),
       steps: sharedSteps,
       ...(this.wizardPending === undefined
         ? {}
@@ -2736,6 +2751,22 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       this.asyncValidation.valid &&
       synchronousValid
     );
+  }
+
+  private selectInitialStep(
+    requested: number,
+    issues: readonly ValidationIssue[],
+  ): void {
+    const index = this.resumeIndex(requested, issues);
+    if (this.wizard && index !== requested) {
+      this.initialSelectionCorrection = Object.freeze({
+        requestedStepId:
+          this.initialSelectionCorrection?.requestedStepId ??
+          this.wizard.steps[requested]!.id,
+        effectiveStepId: this.wizard.steps[index]!.id,
+      });
+    }
+    this.wizardStepIndex = index;
   }
 
   private resumeIndex(requested: number, issues: readonly ValidationIssue[]) {
@@ -2863,17 +2894,16 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     this.asyncIssues = normalized.issues;
     if (this.resumingWizard) {
       this.resumingWizard = false;
-      const index = this.resumeIndex(this.wizardStepIndex, this.asyncIssues);
-      if (index !== this.wizardStepIndex) {
-        this.clearWizardStepFocus(this.wizardStepIndex);
+      const provisional = this.wizardStepIndex;
+      this.selectInitialStep(provisional, this.asyncIssues);
+      if (provisional !== this.wizardStepIndex) {
+        this.clearWizardStepFocus(provisional);
         // Before the first navigation, only the provisional selection or
         // an explicit attempt can have forced wizard visibility. Application
         // scopes and touched fields have separate owners.
-        if (!this.wizardAttempted[this.wizardStepIndex])
-          this.wizardForcedKeys.clear();
-        this.wizardVisited[this.wizardStepIndex] = false;
-        this.wizardStepIndex = index;
-        this.wizardVisited[index] = true;
+        if (!this.wizardAttempted[provisional]) this.wizardForcedKeys.clear();
+        this.wizardVisited[provisional] = false;
+        this.wizardVisited[this.wizardStepIndex] = true;
       }
     }
     const step = this.wizard?.steps[this.wizardStepIndex];
@@ -3385,6 +3415,42 @@ function normalizeAsyncIssue(
   };
 }
 
+// Compare only detached metadata. Nested synchronous parameter values are
+// opaque, so never traverse or serialize them. Match by path and issue order
+// to tolerate new errors on other fields without losing sibling identity.
+function reconcileIssues(
+  previous: readonly ValidationIssue[],
+  next: readonly ValidationIssue[],
+) {
+  if (!previous.length || !next.length) return next;
+  const byPath = new Map<string, ValidationIssue[]>();
+  for (let i = previous.length - 1; i >= 0; i--) {
+    const issue = previous[i]!;
+    const key = canonicalDataPathKey(issue.path);
+    const group = byPath.get(key);
+    if (group) group.push(issue);
+    else byPath.set(key, [issue]);
+  }
+  return Object.freeze(
+    next.map((issue) => {
+      const old = byPath.get(canonicalDataPathKey(issue.path))?.pop();
+      if (
+        !old ||
+        issue.code !== old.code ||
+        issue.keyword !== old.keyword ||
+        issue.fallbackMessage !== old.fallbackMessage ||
+        !issue.path.every((part, i) => Object.is(part, old.path[i]))
+      )
+        return issue;
+      const keys = Object.keys(issue.parameters);
+      return sameArray(keys, Object.keys(old.parameters)) &&
+        keys.every((k) => Object.is(issue.parameters[k], old.parameters[k]))
+        ? old
+        : issue;
+    }),
+  );
+}
+
 function normalizeIssue(
   value: unknown,
   issueIndex: number,
@@ -3707,6 +3773,8 @@ function inactiveRuntimeField(
     | 'requestRemoveValue'
     | 'requestSetItemValue'
     | 'requestRemoveItemValue'
+    | 'focusChild'
+    | 'blurChild'
     | 'focus'
     | 'blur',
   snapshot: FieldRuntimeSnapshot,
@@ -4632,7 +4700,7 @@ interface SnapshotBuildInput<TData extends object> {
   readonly forcedScopes: ReadonlyMap<string, ReadonlySet<string>>;
   readonly wizardForcedKeys: ReadonlySet<string>;
   readonly visibility: ValidationVisibility;
-  readonly previous?: FormRuntimeSnapshot<TData>;
+  readonly previousByKey: ReadonlyMap<string, RuntimeTreeSnapshot>;
   readonly nodeByKey: ReadonlyMap<string, FormNodeDefinition>;
   readonly alternativeOwners: ReadonlyMap<string, ObjectAlternativeOwner>;
 }
@@ -4654,7 +4722,7 @@ function buildNestedSnapshots<TData extends object>(
     input.alternativeOwners,
     input.value,
   );
-  const previousByKey = indexSnapshots(input.previous?.nodes ?? EMPTY);
+  const { previousByKey } = input;
   const nodes = new Array<NodeRuntimeSnapshot>(
     readOwnArrayLength(input.definitions) ?? 0,
   );
@@ -5058,33 +5126,6 @@ function collectForcedKeys(
   return result;
 }
 
-function indexSnapshots(
-  nodes: readonly NodeRuntimeSnapshot[],
-): ReadonlyMap<string, RuntimeTreeSnapshot> {
-  const result = new Map<string, RuntimeTreeSnapshot>();
-  const stack: RuntimeTreeSnapshot[] = [...nodes].reverse();
-  while (stack.length > 0) {
-    const node = stack.pop();
-    if (node === undefined) continue;
-    result.set(node.key, node);
-    if (
-      node.nodeKind === 'object' ||
-      node.nodeKind === 'discriminated-object' ||
-      node.nodeKind === 'item' ||
-      node.nodeKind === 'child-item'
-    ) {
-      for (let index = node.children.length - 1; index >= 0; index -= 1) {
-        stack.push(node.children[index] as NodeRuntimeSnapshot);
-      }
-    } else if (node.nodeKind === 'array' || node.nodeKind === 'child-array') {
-      for (let index = node.items.length - 1; index >= 0; index -= 1) {
-        stack.push(node.items[index] as RuntimeTreeSnapshot);
-      }
-    }
-  }
-  return result;
-}
-
 function indexRuntimeTree(
   root: RuntimeTreeSnapshot,
   byKey: Map<string, RuntimeTreeSnapshot>,
@@ -5424,6 +5465,7 @@ function sameWizardSnapshot(
   return (
     a.key === b.key &&
     a.selectedStepId === b.selectedStepId &&
+    a.initialSelectionCorrection === b.initialSelectionCorrection &&
     a.steps === b.steps &&
     a.pendingIntention === b.pendingIntention &&
     a.controls === b.controls &&

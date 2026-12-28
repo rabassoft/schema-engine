@@ -62,60 +62,62 @@ const built = compileFormDefinition({
 });
 if (!built.success) throw new Error(JSON.stringify(built.diagnostics));
 const { definition } = built;
-for (const api of [full, lite])
-  describe(api === full ? 'full' : 'application controls', () => {
-    const { provideSchemaControls, SCHEMA_CONTROL, SchemaItemDirective } = api;
-    @Component({
-      template: `<input
-        [value]="state.value() ?? ''"
-        (blur)="state.formField().value.set($any($event.target).value)"
-      />`,
-    })
-    class Frame {
-      protected readonly state = inject(SCHEMA_CONTROL);
-    }
-    @Component({
-      imports: [SchemaItemDirective],
-      template: `<form
+@Component({
+  template: `<input
+    [value]="state.value() ?? ''"
+    (blur)="state.formField().value.set($any($event.target).value)"
+  />`,
+})
+class Frame {
+  protected readonly state = inject(full.SCHEMA_CONTROL);
+}
+const template = `<form
         [schemaItem]="config()"
         (itemChange)="change($event)"
         (schemaDiagnostics)="diagnostics.push($event)"
-      ></form>`,
-    })
-    class Host {
-      readonly activeDefinition = signal(definition);
-      readonly id = signal('a');
-      readonly paths = signal<'document' | 'item'>('item');
-      readonly issues = signal<
-        { code: string; path: (string | number)[]; message: string }[]
-      >([]);
-      readonly value = signal<Table>({
-        columns: [
-          { field: 'a', label: 'A' },
-          { field: 'b', label: 'B' },
-        ],
-      });
-      readonly diagnostics: unknown[] = [];
-      protected config(): SchemaItemConfig<Table> {
-        return {
-          schema,
-          definition: this.activeDefinition(),
-          value: this.value(),
-          collection: ['columns'],
-          itemId: this.id(),
-          issues: this.issues(),
-          issuePaths: this.paths(),
-        };
-      }
-      protected change(item: unknown): void {
-        const column = item as Column;
-        this.value.update(({ columns }) => ({
-          columns: columns.map((old) =>
-            old.field === column.field ? column : old,
-          ),
-        }));
-      }
-    }
+      ></form>`;
+abstract class Host {
+  readonly activeDefinition = signal(definition);
+  readonly id = signal('a');
+  readonly paths = signal<'document' | 'item'>('item');
+  readonly issues = signal<
+    { code: string; path: (string | number)[]; message: string }[]
+  >([]);
+  readonly value = signal<Table>({
+    columns: [
+      { field: 'a', label: 'A' },
+      { field: 'b', label: 'B' },
+    ],
+  });
+  readonly diagnostics: unknown[] = [];
+  protected config(): SchemaItemConfig<Table> {
+    return {
+      schema,
+      definition: this.activeDefinition(),
+      value: this.value(),
+      collection: ['columns'],
+      itemId: this.id(),
+      issues: this.issues(),
+      issuePaths: this.paths(),
+    };
+  }
+  protected change(item: unknown): void {
+    const column = item as Column;
+    this.value.update(({ columns }) => ({
+      columns: columns.map((old) =>
+        old.field === column.field ? column : old,
+      ),
+    }));
+  }
+}
+
+@Component({ imports: [full.SchemaItemDirective], template })
+class FullHost extends Host {}
+@Component({ imports: [lite.SchemaItemDirective], template })
+class LiteHost extends Host {}
+for (const api of [full, lite])
+  describe(api === full ? 'full' : 'application controls', () => {
+    const { provideSchemaControls } = api;
     async function render(withControls = true) {
       TestBed.configureTestingModule({
         providers: [
@@ -127,7 +129,9 @@ for (const api of [full, lite])
           }),
         ],
       });
-      const fixture = TestBed.createComponent(Host);
+      const fixture = TestBed.createComponent(
+        api === full ? FullHost : LiteHost,
+      );
       const root = fixture.nativeElement as HTMLElement;
       document.body.append(root);
       fixture.detectChanges();

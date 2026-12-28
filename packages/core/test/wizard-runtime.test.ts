@@ -838,6 +838,40 @@ describe('resuming a controlled draft', () => {
     });
     expect(wizard(r).selectedStepId).toBe('two');
   });
+  it('keeps the original request through both corrections until confirmation', async () => {
+    const work = deferred<ValidationResult>();
+    const r = asyncRuntime(
+      { ...full, second: '' },
+      { validate: () => work.promise },
+      'three',
+    );
+    const sync = wizard(r).initialSelectionCorrection;
+    expect(sync).toEqual({ requestedStepId: 'three', effectiveStepId: 'two' });
+    expect(Object.isFrozen(sync)).toBe(true);
+    r.updateExternalState({ locale: 'fr' });
+    expect(wizard(r).initialSelectionCorrection).toBe(sync);
+    work.resolve({ valid: false, issues: [issue] });
+    await flushAsync();
+    expect(wizard(r).initialSelectionCorrection).toEqual({
+      requestedStepId: 'three',
+      effectiveStepId: 'one',
+    });
+    expect(wizard(r).pendingIntention).toBeUndefined();
+    r.dispose();
+
+    const local = runtime({ ...full, second: '' }, 'three');
+    local.requestWizardPrevious();
+    expect(wizard(local).initialSelectionCorrection?.effectiveStepId).toBe(
+      'two',
+    );
+    expect(
+      local.updateExternalState({
+        wizardSelection: { requestId: 1, selectedStepId: 'one' },
+      }).success,
+    ).toBe(true);
+    expect(wizard(local)).not.toHaveProperty('initialSelectionCorrection');
+    local.dispose();
+  });
   it('reveals only the first invalid predecessor', () => {
     const r = runtime({ ...full, second: '', third: '' }, 'three');
     expect(wizard(r).selectedStepId).toBe('two');
@@ -904,6 +938,7 @@ describe('resuming a controlled draft', () => {
     work.resolve({ valid: false, issues: [issue] });
     await flushAsync();
     expect(wizard(r).selectedStepId).toBe('three');
+    expect(wizard(r)).not.toHaveProperty('initialSelectionCorrection');
     expect(wizard(r).controls.complete).toBe(true);
   });
   it('preserves a pending manual navigation when a remote check settles', async () => {

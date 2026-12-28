@@ -646,3 +646,75 @@ document or manual navigation supersedes the initial correction. Read
 `getSnapshot().wizard?.selectedStepId` for the effective selection. Keep the
 existing intention and confirmation flow for later navigation. The application
 stores the draft and the selected ID.
+
+### Observing corrected starts on develop
+
+Read `runtime.getSnapshot().wizard?.initialSelectionCorrection` at creation,
+then observe snapshots with `runtime.subscribe`. The frozen pair records
+`requestedStepId` and `effectiveStepId`. For example, a request for C may
+produce C → B locally and C → A after the initial service check. The pair
+keeps its identity until another correction or the first confirmed navigation,
+which clears it. An exact match has no pair. Persist the effective
+`selectedStepId` in the application. Treat `wizardState` as a creation
+option only. Later updates use `wizardSelection` to confirm a matching
+pending request. Recreate the runtime to open a different draft.
+
+### Application validation recipe on develop
+
+For editors whose application validates the complete original schema and
+needs richer UI predicates, use the following options. External validation
+already enables structured values. Keep the existing options in previously
+generated artifact inputs when checking their exact correspondence.
+
+```ts
+const result = compileFormDefinition({
+  schema,
+  uiSchema,
+  collectionPolicies,
+  schemaPolicy: 'external',
+  extendedConditions: true,
+});
+```
+
+For remote checks, debounce the service call inside the application port.
+This example waits 250 ms, cancels the timer on replacement and aborts
+in-flight work. The supplied `check` must honor the signal and return
+normalized issues. Core ignores cancelled generations. Real service failures
+remain failures. Preserve immediate controlled edits and synchronous checks.
+
+```ts
+import type {
+  AsyncSchemaValidator,
+  ValidationResult,
+} from '@rabassoft/schema-engine';
+
+function debouncedValidator(
+  check: (value: unknown, signal: AbortSignal) => Promise<ValidationResult>,
+): AsyncSchemaValidator {
+  return {
+    async validate(_schema, value, { cancellation }) {
+      const controller = new AbortController();
+      const unsubscribe = cancellation.onCancel(() => controller.abort());
+      const { signal } = controller;
+      try {
+        await new Promise<void>((resolve, reject) => {
+          signal.throwIfAborted();
+          const timer = setTimeout(resolve, 250);
+          signal.addEventListener(
+            'abort',
+            () => {
+              clearTimeout(timer);
+              reject(signal.reason);
+            },
+            { once: true },
+          );
+        });
+        signal.throwIfAborted();
+        return await check(value, signal);
+      } finally {
+        unsubscribe();
+      }
+    },
+  };
+}
+```

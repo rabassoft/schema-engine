@@ -4,6 +4,8 @@
 import { computed, Directive, output } from '@angular/core';
 import type {
   FormRuntime,
+  FormRuntimeSnapshot,
+  WizardRuntimeSnapshot,
   RuntimeActionResult,
   CollectionPlacement,
   CollectionItemAddress,
@@ -21,6 +23,17 @@ export abstract class FullFormBinding<
   TData extends object,
 > extends FormBinding<TData> {
   readonly schemaWizardIntention = output<WizardIntention>();
+  readonly schemaWizardSelectionCorrected =
+    output<NonNullable<WizardRuntimeSnapshot['initialSelectionCorrection']>>();
+  private lastCorrection: WizardRuntimeSnapshot['initialSelectionCorrection'];
+  protected override onSnapshotInstalled(
+    snapshot: FormRuntimeSnapshot<TData>,
+  ): void {
+    const correction = snapshot.wizard?.initialSelectionCorrection;
+    if (correction === this.lastCorrection) return;
+    this.lastCorrection = correction;
+    if (correction) this.schemaWizardSelectionCorrected.emit(correction);
+  }
   protected override subscribeNavigation(runtime: FormRuntime<TData>) {
     return runtime.subscribeWizardIntentions((intention) =>
       this.schemaWizardIntention.emit(intention),

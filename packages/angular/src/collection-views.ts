@@ -16,6 +16,7 @@ import {
   input,
   inputBinding,
   signal,
+  untracked,
   viewChild,
   type ComponentRef,
 } from '@angular/core';
@@ -54,6 +55,30 @@ import {
   SchemaPresentationOutletComponent,
   sameIdentity,
 } from './node-outlet.js';
+function sameItemTexts(a: AngularItemTextSnapshot, b: AngularItemTextSnapshot) {
+  return (
+    a.label === b.label &&
+    a.remove === b.remove &&
+    a.moveEarlier === b.moveEarlier &&
+    a.moveLater === b.moveLater &&
+    sameIdentity(a.issueMessages, b.issueMessages)
+  );
+}
+
+function sameCollectionTexts(
+  a: AngularCollectionTextSnapshot,
+  b: AngularCollectionTextSnapshot,
+) {
+  return (
+    a.label === b.label &&
+    a.description === b.description &&
+    a.hint === b.hint &&
+    a.tooltip === b.tooltip &&
+    a.identityError === b.identityError &&
+    sameIdentity(a.issueMessages, b.issueMessages)
+  );
+}
+
 interface ProjectedItem {
   readonly snapshot: ItemRuntimeSnapshot;
   readonly previousItemId?: string;
@@ -165,26 +190,20 @@ class CollectionHostComponent {
   private readonly document = inject(DOCUMENT);
   private readonly nodeTextsState = signal<AngularCollectionTextSnapshot>(
     emptyCollectionTextSnapshot(),
+    { equal: sameCollectionTexts },
   );
   private readonly identityTextState = signal<string | undefined>(undefined);
   private readonly issueTextsState = signal<readonly string[]>(
     Object.freeze([]),
+    { equal: sameIdentity },
   );
-  private lastNodeTextIdentity: readonly unknown[] | undefined;
-  private lastIdentityTextIdentity: readonly unknown[] | undefined;
-  private lastIssueTextIdentity: readonly unknown[] | undefined;
+  private readonly locale = computed(() => this.form.snapshot()?.locale);
   private lastItems: readonly ItemRuntimeSnapshot[] | undefined;
 
   protected readonly texts = computed<AngularCollectionTextSnapshot>(() => {
-    const node = this.nodeTextsState();
     const identityError = this.identityTextState();
     return Object.freeze({
-      label: node.label,
-      ...(node.description === undefined
-        ? {}
-        : { description: node.description }),
-      ...(node.hint === undefined ? {} : { hint: node.hint }),
-      ...(node.tooltip === undefined ? {} : { tooltip: node.tooltip }),
+      ...this.nodeTextsState(),
       ...(identityError === undefined ? {} : { identityError }),
       issueMessages: this.issueTextsState(),
     });
@@ -241,16 +260,9 @@ class CollectionHostComponent {
     effect(() => {
       const definition = this.definition();
       const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
+      const locale = this.locale();
       if (context === undefined || locale === undefined) return;
-      const identity = [
-        definition,
-        context.formId,
-        locale,
-        this.projector.revision(),
-      ] as const;
-      if (sameIdentity(this.lastNodeTextIdentity, identity)) return;
-      this.lastNodeTextIdentity = identity;
+      this.projector.revision();
       const projection = this.projector.projectCollectionNode(
         definition,
         context.formId,
@@ -263,19 +275,9 @@ class CollectionHostComponent {
       const definition = this.definition();
       const snapshot = this.snapshot();
       const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
+      const locale = this.locale();
       if (context === undefined || locale === undefined) return;
-      const identityState = snapshot.identityState;
-      const identity = [
-        definition,
-        context.formId,
-        locale,
-        identityState.kind,
-        identityState.kind === 'invalid' ? identityState.reason : undefined,
-        identityState.kind === 'invalid' ? identityState.index : undefined,
-      ] as const;
-      if (sameIdentity(this.lastIdentityTextIdentity, identity)) return;
-      this.lastIdentityTextIdentity = identity;
+      this.projector.revision();
       const projection = this.projector.projectCollectionIdentity(
         definition,
         snapshot,
@@ -289,16 +291,9 @@ class CollectionHostComponent {
       const definition = this.definition();
       const snapshot = this.snapshot();
       const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
+      const locale = this.locale();
       if (context === undefined || locale === undefined) return;
-      const identity = [
-        definition,
-        context.formId,
-        locale,
-        snapshot.issues,
-      ] as const;
-      if (sameIdentity(this.lastIssueTextIdentity, identity)) return;
-      this.lastIssueTextIdentity = identity;
+      this.projector.revision();
       const projection = this.projector.projectCollectionIssues(
         definition,
         snapshot,
@@ -568,25 +563,11 @@ class ItemHostComponent {
 
   private readonly form = inject(FullFormBinding);
   private readonly projector = inject(AngularTextProjector);
-  private readonly actionTextsState = signal<AngularItemTextSnapshot>(
+  private readonly textState = signal<AngularItemTextSnapshot>(
     emptyItemTextSnapshot(),
+    { equal: sameItemTexts },
   );
-  private readonly issueTextsState = signal<readonly string[]>(
-    Object.freeze([]),
-  );
-  private lastActionTextIdentity: readonly unknown[] | undefined;
-  private lastIssueTextIdentity: readonly unknown[] | undefined;
-
-  protected readonly texts = computed<AngularItemTextSnapshot>(() => {
-    const actions = this.actionTextsState();
-    return Object.freeze({
-      label: actions.label,
-      remove: actions.remove,
-      moveEarlier: actions.moveEarlier,
-      moveLater: actions.moveLater,
-      issueMessages: this.issueTextsState(),
-    });
-  });
+  protected readonly texts = this.textState.asReadonly();
   protected readonly locale = computed(
     () => this.form.snapshot()?.locale ?? '',
   );
@@ -628,54 +609,29 @@ class ItemHostComponent {
       const collection = this.collection();
       const snapshot = this.snapshot();
       const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (context === undefined || locale === undefined) return;
-      const identity = [
-        collection,
-        context.formId,
-        locale,
-        snapshot.address.itemId,
-        snapshot.index,
-        this.projector.revision(),
-      ] as const;
-      if (sameIdentity(this.lastActionTextIdentity, identity)) return;
-      this.lastActionTextIdentity = identity;
-      const projection = this.projector.projectItemActions(
+      const locale = this.locale();
+      if (!context || !locale) return;
+      this.projector.revision();
+      const actions = this.projector.projectItemActions(
         collection,
         snapshot,
         context.formId,
         locale,
       );
-      this.actionTextsState.set({
-        ...projection.texts,
-        issueMessages: Object.freeze([]),
-      });
-      this.form.reportDiagnostics(projection.diagnostics);
-    });
-    effect(() => {
-      const collection = this.collection();
-      const snapshot = this.snapshot();
-      const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (context === undefined || locale === undefined) return;
-      const identity = [
-        collection,
-        context.formId,
-        locale,
-        snapshot.address.itemId,
-        snapshot.index,
-        snapshot.issues,
-      ] as const;
-      if (sameIdentity(this.lastIssueTextIdentity, identity)) return;
-      this.lastIssueTextIdentity = identity;
-      const projection = this.projector.projectItemIssues(
+      const issues = this.projector.projectItemIssues(
         collection,
         snapshot,
         context.formId,
         locale,
       );
-      this.issueTextsState.set(projection.messages);
-      this.form.reportDiagnostics(projection.diagnostics);
+      this.textState.set(
+        Object.freeze({
+          ...actions.texts,
+          issueMessages: issues.messages,
+        }),
+      );
+      this.form.reportDiagnostics(actions.diagnostics);
+      this.form.reportDiagnostics(issues.diagnostics);
     });
   }
 
@@ -916,7 +872,6 @@ export class ChildItemOutletComponent {
   constructor() {
     effect(() => {
       const collection = this.collection();
-      const instance = this.instance();
       const snapshot = this.snapshot();
       const context = readRuntimeContext(this.form);
       const container = this.container();
@@ -944,7 +899,7 @@ export class ChildItemOutletComponent {
             'error',
             { node: collection.name, itemId: snapshot.address.itemId },
             'Item host could not be instantiated.',
-            instance.path,
+            this.instance().path,
           ),
         ]);
       }
@@ -1059,8 +1014,8 @@ class ChildItemHostComponent {
   private readonly projector = inject(AngularTextProjector);
   private readonly textState = signal<AngularItemTextSnapshot>(
     emptyItemTextSnapshot(),
+    { equal: sameItemTexts },
   );
-  private lastIdentity: readonly unknown[] | undefined;
   protected readonly texts = this.textState.asReadonly();
   protected readonly locale = computed(
     () => this.form.snapshot()?.locale ?? '',
@@ -1104,21 +1059,14 @@ class ChildItemHostComponent {
   constructor() {
     effect(() => {
       const collection = this.collection();
-      const instance = this.instance();
       const item = this.snapshot();
       const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (!context || locale === undefined) return;
-      const identity = [
-        collection,
-        instance,
-        item,
-        context.formId,
-        locale,
-        this.projector.revision(),
-      ];
-      if (sameIdentity(this.lastIdentity, identity)) return;
-      this.lastIdentity = identity;
+      const locale = this.locale();
+      if (!context || !locale) return;
+      this.projector.revision();
+      const instance = this.projector.usesChildInstance
+        ? this.instance()
+        : untracked(this.instance);
       const result = this.projector.projectChildItem(
         collection,
         instance,

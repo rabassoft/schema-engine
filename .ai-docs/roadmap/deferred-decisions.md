@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M49
+
+[SPEC-047](../specs/047-incremental-projection.md) y [ADR-061](../adrs/061-incremental-projection.md) exponen las correcciones de la selección inicial. El guardado del borrador, los temporizadores y las peticiones remotas siguen a cargo de la aplicación.
+
 ### Alcance promovido en M48
 
 [SPEC-046](../specs/046-wizard-resume.md) y [ADR-060](../adrs/060-wizard-resume.md) permiten retomar el asistente al crearlo, traducir las incidencias globales y tipar los cinco modelos de Angular. La aplicación conserva el borrador y confirma la navegación posterior. No se habilitan saltos arbitrarios entre pasos.

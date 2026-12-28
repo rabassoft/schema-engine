@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "angularCompilerOptions": { "strictTemplates": true },
+  "include": [
+    "test/editor-scenarios.test.ts",
+    "test/selection-feedback.test.ts",
+    "test/wizard-projection.test.ts",
+    "test/incremental-rows.test.ts",
+    "test/wizard-correction.test.ts"
+  ]
+}

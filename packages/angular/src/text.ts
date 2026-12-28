@@ -913,6 +913,11 @@ export class AngularTextProjector {
     });
   }
 
+  /** @internal Only the full resolver receives the collection instance. */
+  get usesChildInstance(): boolean {
+    return !this.callback && this.candidate !== identityResolver;
+  }
+
   /** @internal */
   projectChildItem(
     collection: ArrayNodeTemplate,

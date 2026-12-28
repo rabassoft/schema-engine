@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-28 — M49 local checkpoint
+
+The owner authorized a local M49 commit on develop without push. Both tarball hashes and all 77 source files matched the verified .15 pair. The template reported passing tests, 14 ms per keystroke at 100 conditions versus 42 ms on .12, and 97 kB gzip for the integrated table editor. Licensing and compilation defaults remain unchanged.
+
+## 2026-12-28 — M49 pre-commit corrections and private .15
+
+Closed the rejected draft replacement, repeated error translation and dynamic parent label findings. Four regression cases reproduced on .14 and passed on .15. Verified stable child inputs, 1,820 workspace tests, 59 Chromium journeys, package rebuilds, four unchanged definitions, strict templates and 104 extracted delivery tests. [Review 383](../reviews/383-incremental-stabilization.md) records the zero-finding repeat review and isolated 85,515-byte subtotal. Left changes uncommitted at the owner's request.
+
+## 2026-12-28 — M49 incremental projection and private .14
+
+Prepared [SPEC-047](../specs/047-incremental-projection.md), [ADR-061](../adrs/061-incremental-projection.md) and [PLAN-051](../plans/051-incremental-projection.md) before implementation. Preserved unrelated child snapshots and Angular models, exposed initial wizard correction feedback, added strict Angular checks and documented external validation and cancellable debounce. Fixed inactive child focus and repeated issue churn during review. [Review 382](../reviews/382-incremental-projection.md) records the zero-finding repeat review and verified private delivery. A 100-row local edit now replaces one model. The isolated subtotal rose to 85,492 gzip bytes. No commit, push or publication.
+
 ## 2026-12-28 — M48 local commit
 
 The owner authorized a local commit on develop after [review 381](../reviews/381-wizard-stabilization.md). It includes the wizard changes, typed Angular models, five corrections and regression tests. The private .13 archives remain outside Git. No push or publication.

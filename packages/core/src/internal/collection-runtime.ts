@@ -349,7 +349,24 @@ type ItemInputs = {
   readonly item: object;
   readonly baseline: object | undefined;
 };
-export type ItemInputsBySnapshot = WeakMap<ItemRuntimeSnapshot, ItemInputs>;
+type ChildInputs = WeakMap<ChildItemRuntimeSnapshot, ItemInputs>;
+type ChildReuse = { previous: ChildInputs | undefined; next?: ChildInputs };
+export type ItemInputsBySnapshot = WeakMap<
+  ItemRuntimeSnapshot,
+  ItemInputs & { children?: ChildInputs }
+>;
+
+function unchangedInteraction(
+  row: ItemRuntimeSnapshot | ChildItemRuntimeSnapshot,
+  touched: ReadonlySet<string>,
+  focused: string | undefined,
+) {
+  return row.fields.every(
+    (field) =>
+      field.touched === touched.has(field.key) &&
+      field.focused === (field.key === focused),
+  );
+}
 
 export function buildCollectionSnapshotShell(
   definition: ArrayNodeDefinition,
@@ -400,16 +417,15 @@ export function buildCollectionSnapshotShell(
         prior.index === index &&
         old.item === item &&
         old.baseline === base &&
-        prior.fields.every(
-          (field) =>
-            field.touched === touched.has(field.key) &&
-            field.focused === (field.key === focused),
-        )
+        unchangedInteraction(prior, touched, focused)
       ) {
         items.push(prior);
         reuse.next.set(prior, old);
         continue;
       }
+      // Carry the child inputs with their parent when the entire parent is reused.
+      const children: ChildReuse | undefined =
+        reuse && !issues.length ? { previous: old?.children } : undefined;
       const candidate = buildItemSnapshot(
         definition,
         item,
@@ -422,8 +438,14 @@ export function buildCollectionSnapshotShell(
         showAll,
         forced,
         prior,
+        children,
       );
-      if (!issues.length) reuse?.next.set(candidate, { item, baseline: base });
+      if (!issues.length)
+        reuse?.next.set(candidate, {
+          item,
+          baseline: base,
+          ...(children?.next && { children: children.next }),
+        });
       items.push(candidate);
     }
   }
@@ -568,6 +590,7 @@ export function buildItemSnapshot(
   showAll = false,
   forced: ReadonlySet<string> = new Set(),
   previous?: ItemRuntimeSnapshot,
+  reuse?: ChildReuse,
 ): ItemRuntimeSnapshot {
   const ownFields = buildItemFieldSnapshots(
     collection,
@@ -597,6 +620,7 @@ export function buildItemSnapshot(
     touched,
     focused,
     previous,
+    reuse,
   );
   const dynamicFields: FieldRuntimeSnapshot[] = [];
   const pending = [...children].reverse();
@@ -1171,6 +1195,7 @@ function buildTemplateSnapshots(
   touched: ReadonlySet<string>,
   focused?: string,
   previous?: ItemRuntimeSnapshot,
+  reuse?: ChildReuse,
 ): readonly NodeRuntimeSnapshot[] {
   const copiedTemplates = copyOwnArray(templates);
   const roots = new Array<NodeRuntimeSnapshot>(copiedTemplates.length);
@@ -1233,6 +1258,7 @@ function buildTemplateSnapshots(
           showAll,
           forced,
           prior?.nodeKind === 'child-array' ? prior : undefined,
+          reuse,
         );
         continue;
       }
@@ -1408,6 +1434,7 @@ function buildChildCollectionSnapshot(
   showAll: boolean,
   forced: ReadonlySet<string>,
   previous?: ChildArrayRuntimeSnapshot,
+  reuse?: ChildReuse,
 ): ChildArrayRuntimeSnapshot {
   const prefix: DataPath = [
     ...copyOwnArray(address.parentCollectionPath),
@@ -1451,22 +1478,41 @@ function buildChildCollectionSnapshot(
       baselineById.set(id, baseline.identity.items[i] as object),
     );
   }
+  if (reuse) reuse.next ??= new WeakMap();
   const priorById = new Map(
     (previous?.items ?? []).map((item) => [item.address.itemId, item]),
   );
   const items = Object.freeze(
     currentValid
       ? current.identity.ids.map((id, index) => {
+          const prior = priorById.get(id);
+          const old = prior && reuse?.previous?.get(prior);
+          const item = current.identity.items[index] as object;
+          const base = baselineById.get(id);
+          if (
+            reuse &&
+            prior &&
+            old &&
+            old.item === item &&
+            old.baseline === base &&
+            prior.index === index &&
+            previous &&
+            samePath(previous.path, path) &&
+            unchangedInteraction(prior, touched, focused)
+          ) {
+            reuse.next!.set(prior, old);
+            return prior;
+          }
           const itemAddress: ChildItemAddress = Object.freeze({
             kind: 'child-item',
             collection: address,
             itemId: id,
           });
-          return buildChildItemSnapshot(
+          const candidate = buildChildItemSnapshot(
             definition,
             itemAddress,
-            current.identity.items[index] as object,
-            baselineById.get(id),
+            item,
+            base,
             path,
             index,
             issues,
@@ -1474,8 +1520,10 @@ function buildChildCollectionSnapshot(
             focused,
             showAll,
             forced,
-            priorById.get(id),
+            prior,
           );
+          reuse?.next?.set(candidate, { item, baseline: base });
+          return candidate;
         })
       : [],
   );

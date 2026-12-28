@@ -134,6 +134,8 @@ export abstract class FormBinding<TData extends object> {
     this.reportDiagnostics(result.diagnostics);
     return result;
   }
+  private replacementGeneration = 0;
+  protected onSnapshotInstalled?(snapshot: FormRuntimeSnapshot<TData>): void;
   protected subscribeNavigation?(
     runtime: FormRuntime<TData>,
   ): ReturnType<FormRuntime<TData>['subscribeWizardIntentions']>;
@@ -440,12 +442,17 @@ export abstract class FormBinding<TData extends object> {
     config: AngularControlledFormConfig<TData>,
     locale: string,
   ): void {
+    // A failed replacement retains the last valid view, but its outstanding
+    // initial feedback no longer belongs to the requested draft.
+    const generation = ++this.replacementGeneration;
     const creation = createControlledFormRuntime({ ...config, locale });
     this.reportDiagnostics(creation.diagnostics);
     if (!creation.success) return;
 
     const snapshotSubscription = creation.runtime.subscribe((snapshot) => {
       this.snapshotState.set(snapshot);
+      if (generation === this.replacementGeneration)
+        this.onSnapshotInstalled?.(snapshot);
     });
     const operationSubscription = creation.runtime.subscribeOperations(
       (operation) => {
@@ -485,6 +492,7 @@ export abstract class FormBinding<TData extends object> {
     this.acceptedDefinitionState.set(config.definition);
     this.snapshotState.set(creation.runtime.getSnapshot());
     this.runtimeContextState.set(Object.freeze({ formId: config.formId }));
+    this.onSnapshotInstalled?.(creation.runtime.getSnapshot());
   }
 
   private runAction(

@@ -41,31 +41,41 @@ class Frame {
   protected readonly state = inject(SCHEMA_CONTROL);
 }
 
+type WrapperModel =
+  | SchemaObjectModel
+  | SchemaCollectionModel
+  | SchemaItemModel
+  | SchemaWizardModel
+  | SchemaWizardStepModel;
 @Component({
   inputs: ['content', 'model'],
   imports: [NgTemplateOutlet],
   template: ` <section class="custom">
-    @if ('insert' in model) {
+    @let row = view;
+    @if ('insert' in row) {
       <button
         class="add"
         type="button"
-        (click)="model.insert?.('b', { id: 'b', kind: 'second' })"
+        (click)="row.insert('b', { id: 'b', kind: 'second' })"
       >
         Add
       </button>
     }
-    @if ('remove' in model) {
-      <span>{{ model.texts?.remove }}</span>
+    @if ('remove' in row) {
+      <span>{{ row.texts.remove }}</span>
     }
-    @if ('next' in model) {
+    @if ('next' in row) {
       <button type="button">Forward</button>
     }
     <ng-container *ngTemplateOutlet="content" />
   </section>`,
 })
-class Wrapper<T> {
+class Wrapper<T extends WrapperModel> {
   readonly content!: TemplateRef<unknown>;
   readonly model!: T;
+  protected get view(): WrapperModel {
+    return this.model;
+  }
 }
 @Component({
   inputs: ['presentation'],
