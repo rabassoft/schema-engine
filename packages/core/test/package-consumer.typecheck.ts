@@ -255,3 +255,19 @@ export type BaselineHelperParameters = Assert<
     ]
   >
 >;
+
+import {
+  createStructuredDraft,
+  type StructuredDraft,
+  type StructuredDraftNode,
+  type StructuredDraftAction,
+} from '@rabassoft/schema-engine';
+const draft: StructuredDraft | undefined = createStructuredDraft({
+  kind: 'map',
+  value: { kind: 'string' },
+});
+const add: StructuredDraftAction = { kind: 'add', key: 'label' };
+const label: StructuredDraftNode | undefined = draft
+  ?.edit([], add)
+  ?.node(['label']);
+void label;

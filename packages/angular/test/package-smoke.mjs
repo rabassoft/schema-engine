@@ -47,8 +47,11 @@ assert.equal(typeof SchemaBooleanRendererComponent, 'function');
 assert.equal(typeof SchemaFixedValueRendererComponent, 'function');
 assert.deepEqual(Object.keys(angularApi).sort(), [
   'AngularRendererResolver',
+  'SCHEMA_CONTROL',
+  'SCHEMA_CONTROLS',
   'SCHEMA_TEXT_RESOLVER',
   'SchemaBooleanRendererComponent',
+  'SchemaControlOutlet',
   'SchemaFieldOutletDirective',
   'SchemaFixedValueRendererComponent',
   'SchemaFormDirective',
@@ -59,11 +62,16 @@ assert.deepEqual(Object.keys(angularApi).sort(), [
   'SchemaStringEnumArrayRendererComponent',
   'SchemaStringEnumRendererComponent',
   'SchemaStringRendererComponent',
+  'SchemaStructuredValueRendererComponent',
+  'controlFor',
+  'controlName',
+  'provideSchemaControls',
   'provideSchemaEngineAngular',
   'provideSchemaEngineAngularNative',
   'provideSchemaPresentationContainer',
   'provideSchemaRenderer',
   'provideSchemaTextResolver',
+  'provideStructuredControls',
 ]);
 assert.equal('SCHEMA_RENDERER_REGISTRATIONS' in angularApi, false);
 assert.equal(
@@ -101,6 +109,7 @@ for (const method of [
   'requestWizardComplete',
   'rejectWizardIntention',
   'confirmWizardSelection',
+  'confirmOperation',
 ]) {
   assert.equal(typeof SchemaFormDirective.prototype[method], 'function');
 }

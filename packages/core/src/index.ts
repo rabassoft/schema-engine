@@ -10,6 +10,9 @@ export {
 } from './internal/scope-baseline.js';
 export { deriveSchemaDefaultCandidate } from './default-candidate.js';
 export type {
+  StructuredShape,
+  StructuredJsonValue,
+  StructuredValueFieldDefinition,
   ChildCollectionPolicy,
   ChildCollectionAddress,
   ChildItemAddress,
@@ -166,3 +169,10 @@ export type {
   WizardTextMember,
   WizardTextResolutionContext,
 } from './contracts.js';
+export { inspectStructuredValue } from './internal/structured-fields.js';
+export {
+  createStructuredDraft,
+  type StructuredDraft,
+  type StructuredDraftAction,
+  type StructuredDraftNode,
+} from './internal/structured-draft.js';

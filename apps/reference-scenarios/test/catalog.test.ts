@@ -380,7 +380,8 @@ describe('reference scenario catalog', () => {
       compiled.definition.fields.flatMap((field) => {
         if (
           field.kind === 'string-enum-array' ||
-          field.kind === 'primitive-array'
+          field.kind === 'primitive-array' ||
+          field.kind === 'structured-value'
         )
           return [];
         const { name, visibleWhen, enabledWhen } = field;

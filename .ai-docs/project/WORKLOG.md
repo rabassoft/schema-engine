@@ -6,6 +6,32 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-28 — Local integration of M39, M40 and M41
+
+- Grouped the three reviewed milestones in one local commit on `develop`. Verified core and Angular source parity with the private `0.5.0-rbtable.5` archives and checked both SHA-256 sums. The archives and consumer fixtures remain outside Git.
+
+## 2026-12-28 — M39 to M41 integration corrections
+
+- Reproduced stale structured writes on both ordinary and item fields, removal of an explicit empty option and validation-driven blur. Added seven regression cases and guarded confirmation and clearing against the current owner value.
+- Verified private pair `0.5.0-rbtable.5` with frozen builds, consumer checks, isolated Angular runs, the original configurations and both supplied scripts. [Review 372](../reviews/372-m39-m41-integration.md) closed the repeated full pass with zero outstanding findings. Changes remain local on develop.
+
+## 2026-12-28 — Second private item editor trial
+
+- Implemented [PLAN-043](../plans/043-item-editor.md) under [SPEC-039](../specs/039-item-editor.md) and [ADR-053](../adrs/053-item-editor.md). Added item-relative visibility, partial layouts, structured choice labels, reactive grid cells, optional list controls and the application control map.
+- Verified private pair `0.5.0-rbtable.4` with the supplied cases, earlier probe, two real configurations, isolated Angular template and package checks. The [repeated review](../reviews/371-item-editor.md) closed with zero findings. No publication or consumer repository changes.
+
+## 2026-12-28 — Visual editing of structured drafts on local develop
+
+- Implemented [PLAN-042](../plans/042-visual-structured-drafts.md) with [SPEC-038](../specs/038-visual-structured-drafts.md) and [ADR-052](../adrs/052-visual-structured-drafts.md). Adapted private map and path-copy helpers into core. Angular now generates nested controls with optional presentation and scalar overrides.
+- Reproduced a positional write before repaint and resolved it with draft-local row tokens. Repeated the full review with zero outstanding findings in [review 370](../reviews/370-visual-structured-drafts.md).
+- Selected private `0.5.0-rbtable.3` after superseding the intermediate candidate. Verified frozen sources, strict peers, both consumer documents and the enriched cases. No commit, push or publication.
+
+## 2026-12-28 — Controlled configuration editing on local develop
+
+- Reproduced three stale writes from five consecutive Angular input events before change detection. Added immediate synchronous owner acknowledgment and regression tests for rejection, conflict and return to baseline.
+- Implemented the opt-in finite schema extension in [PLAN-041](../plans/041-controlled-configuration-fields.md). Preserved identified operations and external validation. Kept private consumer examples out of the repository.
+- Selected the private `0.5.0-rbtable.1` pair for local installation. Verified package contents, frozen source rebuilds, isolated consumers, template compilation and both configurations. [Review 369](../reviews/369-controlled-configuration-fields.md) records the findings and repeated full pass. No commit, push or publication.
+
 ## 2026-12-11 — Prepare the M38 integration diff
 
 - Verified the proposed diff against `develop@74ac091` in an isolated copy of `519e413` with the neutral pilot documentation. The full integration-scope review checked the source baseline, document selection, private evidence boundary and patch applicability with zero findings. The separate validator-row changes stayed in their original worktree.

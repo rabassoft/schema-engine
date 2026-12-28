@@ -16,6 +16,7 @@ export function projectPresentationContainer(
   locale: string,
   projector: AngularTextProjector,
   owner: PresentationProjectionOwner = { kind: 'root' },
+  visibility: readonly boolean[] = [],
 ): {
   readonly model: AngularPresentationContainerRenderModel;
   readonly diagnostics: readonly Diagnostic[];
@@ -130,6 +131,7 @@ export function projectPresentationContainer(
         definition.items.map((item, index) =>
           Object.freeze({
             definition: item,
+            visible: visibility[index] ?? true,
             cellId: `${gridItemIdBase(
               formId,
               definition.id,

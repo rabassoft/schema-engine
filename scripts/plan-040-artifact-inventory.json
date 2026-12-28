@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "scope": "PLAN-040 workspace candidates, not historical M23 publication candidates",
+  "scope": "Workspace candidates through PLAN-043, not historical M23 publication candidates",
   "packages": {
     "core": {
       "name": "@rabassoft/schema-engine",
@@ -28,6 +28,9 @@
         "internal/schema-reference.ts",
         "internal/scope-baseline.ts",
         "internal/string-enum-array.ts",
+        "internal/structured-draft.ts",
+        "internal/structured-fields.ts",
+        "internal/structured-value-json.ts",
         "internal/value.ts",
         "operations.ts",
         "runtime.ts"
@@ -40,7 +43,9 @@
           "commitScopeToBaseline",
           "compileFormDefinition",
           "createControlledFormRuntime",
-          "deriveSchemaDefaultCandidate"
+          "createStructuredDraft",
+          "deriveSchemaDefaultCandidate",
+          "inspectStructuredValue"
         ],
         "types": [
           "AdvancedPresentationLabelDefinition",
@@ -161,6 +166,12 @@
           "StringEnumArrayFieldDefinition",
           "StringFieldDefinition",
           "StringSemanticFormat",
+          "StructuredDraft",
+          "StructuredDraftAction",
+          "StructuredDraftNode",
+          "StructuredJsonValue",
+          "StructuredShape",
+          "StructuredValueFieldDefinition",
           "SubscribeResult",
           "TemplatePresentationEntryDefinition",
           "TextResolutionContext",
@@ -207,6 +218,10 @@
       "version": "0.4.1",
       "private": false,
       "sourceFiles": [
+        "controls/config.ts",
+        "controls/field.ts",
+        "controls/native.ts",
+        "controls/provide.ts",
         "field-outlet.directive.ts",
         "form.directive.ts",
         "index.ts",
@@ -221,6 +236,9 @@
         "native/string-enum-array-renderer.ts",
         "native/string-enum-renderer.ts",
         "native/string-renderer.ts",
+        "native/structured-controls.ts",
+        "native/structured-node.ts",
+        "native/structured-value-renderer.ts",
         "node-outlet.ts",
         "presentation-container.ts",
         "presentation-context.ts",
@@ -236,8 +254,11 @@
       "rootExports": {
         "values": [
           "AngularRendererResolver",
+          "SCHEMA_CONTROL",
+          "SCHEMA_CONTROLS",
           "SCHEMA_TEXT_RESOLVER",
           "SchemaBooleanRendererComponent",
+          "SchemaControlOutlet",
           "SchemaFieldOutletDirective",
           "SchemaFixedValueRendererComponent",
           "SchemaFormDirective",
@@ -248,11 +269,16 @@
           "SchemaStringEnumArrayRendererComponent",
           "SchemaStringEnumRendererComponent",
           "SchemaStringRendererComponent",
+          "SchemaStructuredValueRendererComponent",
+          "controlFor",
+          "controlName",
+          "provideSchemaControls",
           "provideSchemaEngineAngular",
           "provideSchemaEngineAngularNative",
           "provideSchemaPresentationContainer",
           "provideSchemaRenderer",
-          "provideSchemaTextResolver"
+          "provideSchemaTextResolver",
+          "provideStructuredControls"
         ],
         "types": [
           "AngularControlledFormConfig",
@@ -267,7 +293,16 @@
           "AngularRendererRegistration",
           "AngularRendererType",
           "RendererResolutionResult",
-          "RendererTester"
+          "RendererTester",
+          "SchemaControl",
+          "SchemaControlState",
+          "SchemaControls",
+          "SchemaFieldDefinition",
+          "SchemaInputs",
+          "SchemaOption",
+          "StructuredControlContext",
+          "StructuredControlPresentation",
+          "StructuredScalarControl"
         ]
       },
       "sourceBuildExtra": ["prepare-core.mjs"]

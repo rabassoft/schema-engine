@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: AGPL-3.0-only
+import { captureStructured } from './internal/structured-fields.js';
 
 import type {
   AsyncSchemaValidator,
@@ -1190,7 +1191,14 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
           interactionChanged = true;
         }
       }
-      if (this.focused !== undefined && !this.snapshotByKey.has(this.focused)) {
+      const active =
+        this.focused === undefined
+          ? undefined
+          : this.snapshotByKey.get(this.focused);
+      if (
+        this.focused !== undefined &&
+        (!active || (active.nodeKind === 'field' && !active.visible))
+      ) {
         this.focused = undefined;
         interactionChanged = true;
       }
@@ -1895,6 +1903,18 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
           ]);
         }
         operationValue = detached.value;
+      } else if (field.kind === 'structured-value') {
+        const captured = captureStructured(field.shape, nextValue);
+        if (!captured)
+          return actionFailure([
+            runtimeDiagnostic(
+              'INCOMPATIBLE_OPERATION_VALUE',
+              { field: field.name, fieldType: field.kind },
+              'Invalid structured value.',
+              field.path,
+            ),
+          ]);
+        operationValue = captured.value;
       } else if (!compatible(field, nextValue)) {
         return actionFailure([
           runtimeDiagnostic(
@@ -1952,7 +1972,8 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     if (
       (type === 'set-value' &&
         present &&
-        (Object.is(actual, operationValue) ||
+        ((field.kind === 'structured-value' && Object.is(actual, nextValue)) ||
+          Object.is(actual, operationValue) ||
           (field.kind === 'string-enum-array' &&
             orderedDenseStringArraysEqual(actual, operationValue)) ||
           (field.kind === 'primitive-array' &&
@@ -2043,7 +2064,17 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         ),
       ]);
     }
-    if (type === 'set-item-value' && !compatible(field, nextValue)) {
+    const inactive = inactiveRuntimeField(action, snapshot);
+    if (inactive) return actionFailure([inactive]);
+    const captured =
+      type === 'set-item-value' && field.kind === 'structured-value'
+        ? captureStructured(field.shape, nextValue)
+        : undefined;
+    if (
+      type === 'set-item-value' &&
+      !captured &&
+      !compatible(field, nextValue)
+    ) {
       return actionFailure([
         runtimeDiagnostic(
           'INCOMPATIBLE_COLLECTION_OPERATION_VALUE',
@@ -2082,7 +2113,9 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       expected: present
         ? Object.freeze({ kind: 'value' as const, value: actual })
         : Object.freeze({ kind: 'missing' as const }),
-      ...(type === 'set-item-value' ? { value: nextValue } : {}),
+      ...(type === 'set-item-value'
+        ? { value: captured ? captured.value : nextValue }
+        : {}),
       source: 'user' as const,
     }) as FormOperation;
     this.nextOperationId += 1;
@@ -2300,6 +2333,8 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       if (snapshot?.nodeKind !== 'field') {
         return actionFailure([this.unaddressable(action, collection)]);
       }
+      const inactive = inactiveRuntimeField(action, snapshot);
+      if (inactive) return actionFailure([inactive]);
       return this.interactWithKey(action, snapshot.key, snapshot);
     }
     const path = target;
@@ -3485,7 +3520,13 @@ function runtimeFieldIsActive(
 }
 
 function inactiveRuntimeField(
-  action: 'requestSetValue' | 'requestRemoveValue' | 'focus' | 'blur',
+  action:
+    | 'requestSetValue'
+    | 'requestRemoveValue'
+    | 'requestSetItemValue'
+    | 'requestRemoveItemValue'
+    | 'focus'
+    | 'blur',
   snapshot: FieldRuntimeSnapshot,
 ): Diagnostic | undefined {
   const reason = !snapshot.visible
@@ -4946,7 +4987,14 @@ function assignedIssueKey(
     const collectionPath = path.slice(0, firstNumeric);
     const key = canonicalDataPathKey(collectionPath);
     const node = nodes.get(key);
-    return node?.kind === 'array' ||
+    if (!node) {
+      for (let length = collectionPath.length - 1; length > 0; length--) {
+        const owner = canonicalDataPathKey(collectionPath.slice(0, length));
+        if (nodes.get(owner)?.kind === 'structured-value') return owner;
+      }
+    }
+    return node?.kind === 'structured-value' ||
+      node?.kind === 'array' ||
       node?.kind === 'string-enum-array' ||
       node?.kind === 'primitive-array'
       ? key
@@ -4961,6 +5009,7 @@ function assignedIssueKey(
     const node = nodes.get(key);
     if (
       node?.kind === 'object' ||
+      node?.kind === 'structured-value' ||
       node?.kind === 'discriminated-object' ||
       node?.kind === 'array'
     )
@@ -5011,7 +5060,8 @@ function fieldType(
   | 'integer'
   | 'boolean'
   | 'string-enum-array'
-  | 'primitive-array' {
+  | 'primitive-array'
+  | 'structured-value' {
   return field.kind === 'number' ? field.numericType : field.kind;
 }
 function compatible(

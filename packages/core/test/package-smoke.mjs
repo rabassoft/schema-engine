@@ -24,7 +24,9 @@ assert.deepEqual(Object.keys(packageRoot).sort(), [
   'commitScopeToBaseline',
   'compileFormDefinition',
   'createControlledFormRuntime',
+  'createStructuredDraft',
   'deriveSchemaDefaultCandidate',
+  'inspectStructuredValue',
 ]);
 
 const defaultSchema = {

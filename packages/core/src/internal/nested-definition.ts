@@ -1,5 +1,9 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  readStructuredShape,
+  structuredChoiceValues,
+} from './structured-fields.js';
 
 import type { FieldDefinition } from '../contracts.js';
 import { canonicalTemplateKey } from './collection-address.js';
@@ -189,6 +193,8 @@ interface DefinitionFieldConditionTarget {
 }
 
 interface DefinitionTemplateConditionTarget {
+  readonly siblings?: readonly object[];
+  readonly field: object;
   readonly templateIndexPath: readonly number[];
   readonly relativePath: readonly string[];
   readonly visibleWhen: CapturedDefinitionCondition | undefined;
@@ -401,6 +407,7 @@ function collectFormDefinitionDefects(
         leaves.push(node as FieldDefinition);
         if (
           readValue(node, 'kind') !== 'string-enum-array' &&
+          readValue(node, 'kind') !== 'structured-value' &&
           readValue(node, 'kind') !== 'primitive-array' &&
           frame.insideDiscriminatedObject !== true
         ) {
@@ -1322,7 +1329,11 @@ function collectUnscopedPresentationDefects(
       stack.push({ phase: 'exit', value: entry });
       pushEntries(children.value, frame.path);
     }
-    if (options?.requireComplete !== false && seen.size !== expected.size)
+    if (
+      options?.requireComplete !== false &&
+      readValue(definition, 'unlisted') !== 'omit' &&
+      seen.size !== expected.size
+    )
       return [makeDefect('missing-presented-node')];
     return [];
   } catch {
@@ -1914,6 +1925,7 @@ function inspectDiscriminatedObjectNode(
     if (
       kind === 'array' ||
       kind === 'string-enum-array' ||
+      kind === 'structured-value' ||
       kind === 'primitive-array' ||
       kind === 'discriminated-object'
     ) {
@@ -2014,6 +2026,7 @@ function inspectNode(
       'boolean',
       'string-enum-array',
       'primitive-array',
+      'structured-value',
     ].includes(kind) ||
     typeof name !== 'string' ||
     typeof key !== 'string' ||
@@ -2081,6 +2094,10 @@ function inspectNode(
     };
   }
 
+  if (kind === 'structured-value')
+    return validStructuredField(node)
+      ? { success: true, kind: 'field', key, path }
+      : { success: false, reason: 'invalid-node', path };
   if (kind === 'primitive-array') {
     for (const memberName of [
       'nullable',
@@ -2368,6 +2385,8 @@ function collectTemplateDefects(
           conditions.enabledWhen !== undefined
         ) {
           conditionTargets.push({
+            field: template,
+            ...(childCollectionPath === undefined ? { siblings: leaves } : {}),
             templateIndexPath: frame.indexPath,
             relativePath: inspected.relativePath,
             ...conditions,
@@ -2491,7 +2510,14 @@ function inspectTemplateNode(
   }
   if (
     typeof kind !== 'string' ||
-    !['object', 'array', 'string', 'number', 'boolean'].includes(kind) ||
+    ![
+      'object',
+      'array',
+      'string',
+      'number',
+      'boolean',
+      'structured-value',
+    ].includes(kind) ||
     typeof name !== 'string' ||
     typeof key !== 'string' ||
     relativePath === undefined ||
@@ -2560,6 +2586,10 @@ function inspectTemplateNode(
       children: nestedChildren,
     };
   }
+  if (kind === 'structured-value')
+    return childCollectionPath === undefined && validStructuredField(node)
+      ? { success: true, kind: 'field', key, relativePath }
+      : { success: false, reason: 'invalid-item-template', relativePath };
   if (!validOptionalText(node, 'placeholder')) {
     return {
       success: false,
@@ -2653,7 +2683,43 @@ function collectDefinitionConditionShapeDefects(
   }
   for (const target of templates) {
     for (const member of ['visibleWhen', 'enabledWhen'] as const) {
-      if (target[member] === undefined) continue;
+      const captured = target[member];
+      if (!captured) continue;
+      if (
+        member === 'visibleWhen' &&
+        target.siblings &&
+        captured.kind === 'value' &&
+        isOrdinaryObject(captured.value) &&
+        readValue(captured.value, 'sourceScope') === 'item' &&
+        readValue(target.field, 'kind') !== 'structured-value'
+      ) {
+        const predicate = captured.value;
+        const path = copyStringDataPath(readValue(predicate, 'sourcePath'));
+        const equals = readValue(predicate, 'equals');
+        const source =
+          path &&
+          target.siblings.find((f) =>
+            sameDataPath(
+              copyStringDataPath(readValue(f, 'relativePath')) ?? [],
+              path,
+            ),
+          );
+        if (
+          source &&
+          path &&
+          readValue(source, 'kind') !== 'structured-value' &&
+          Object.keys(predicate).length === 3 &&
+          (equals === null ||
+            typeof equals === 'string' ||
+            typeof equals === 'boolean' ||
+            (typeof equals === 'number' && Number.isFinite(equals))) &&
+          definitionConditionLiteralCompatible(
+            captureFieldConditionTarget(source, [], path),
+            equals,
+          )
+        )
+          continue;
+      }
       defects.push(
         makeDefect('unsupported-field-condition-location', {
           templateIndexPath: target.templateIndexPath,
@@ -3582,4 +3648,45 @@ function makeDefect(
   locators: Omit<NestedDefinitionDefect, 'reason'> = {},
 ): NestedDefinitionDefect {
   return Object.freeze({ reason, ...locators });
+}
+
+function validStructuredField(node: object) {
+  const shape = readStructuredShape(node);
+  if (!shape) return false;
+  const choices = readOwnDataMember(node, 'choices');
+  if (choices.kind !== 'missing') {
+    const expected = structuredChoiceValues(shape);
+    if (
+      !expected ||
+      choices.kind !== 'value' ||
+      !Array.isArray(choices.value) ||
+      readOwnArrayLength(choices.value) !== expected.length
+    )
+      return false;
+    const entries = choices.value;
+    for (const [index, value] of expected.entries()) {
+      const choice = readOwnDataMember(entries, String(index));
+      if (
+        choice.kind !== 'value' ||
+        !isOrdinaryObject(choice.value) ||
+        readValue(choice.value, 'value') !== value ||
+        typeof readValue(choice.value, 'label') !== 'string'
+      )
+        return false;
+    }
+  }
+  return (
+    readValue(node, 'nullable') === false &&
+    [
+      'fixedValue',
+      'placeholder',
+      'visibleWhen',
+      'enabledWhen',
+
+      'constraints',
+      'itemType',
+      'numericType',
+      'format',
+    ].every((key) => !Object.hasOwn(node, key))
+  );
 }

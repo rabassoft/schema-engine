@@ -1147,3 +1147,15 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 ### M38 — Dos niveles de colecciones identificadas — completado
 
 [PLAN-040](../plans/040-nested-identified-collections.md) entrega en el workspace dos niveles de colecciones de objetos identificados en un único runtime controlado, con proyecciones Angular, React y Standard. La aplicación aporta identidades y nuevos elementos. Las revisiones completas [361 ciclo 12](../reviews/361-plan-040-core-implementation-review.md) y [366 ciclo 4](../reviews/366-plan-040-integration-review.md) finalizaron con cero hallazgos. Niveles adicionales, mapas, variantes generales y recursión siguen diferidos; no se ha publicado una nueva versión.
+
+### M39 — Edición de configuraciones y confirmación síncrona — completado en el workspace
+
+[PLAN-041](../plans/041-controlled-configuration-fields.md) y [SPEC-037](../specs/037-controlled-configuration-fields.md) añaden valores estructurados opcionales y confirmación inmediata de operaciones aceptadas por el propietario Angular. Las listas identificadas conservan sus políticas. La generalización de variantes y recursión sigue diferida.
+
+### M40 — Edición visual de valores estructurados — completado en el workspace
+
+[PLAN-042](../plans/042-visual-structured-drafts.md), [SPEC-038](../specs/038-visual-structured-drafts.md) y [ADR-052](../adrs/052-visual-structured-drafts.md) incorporan borradores inmutables y controles visuales para mapas, listas, registros, alternativas y valores libres. Angular permite personalizar controles escalares a cualquier profundidad. La [revisión 370](../reviews/370-visual-structured-drafts.md) verifica la sustitución atómica y los eventos consecutivos durante la reordenación.
+
+### M41 — Integración del editor de columnas — completado en el workspace
+
+[PLAN-043](../plans/043-item-editor.md), [SPEC-039](../specs/039-item-editor.md) y [ADR-053](../adrs/053-item-editor.md) incorporan condiciones dentro de un elemento, disposiciones parciales, etiquetas para opciones estructuradas, visibilidad de celdas, supresión de controles de colección y registro de controles de aplicación en Angular. La comparación de costes corresponde al consumidor.

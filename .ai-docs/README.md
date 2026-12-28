@@ -20,6 +20,12 @@
 
 [SPEC-022 v0.1.0](./specs/022-controlled-primitive-array-field.md) defines ordered, homogeneous free string and number lists in the workspace. Each edit replaces the whole list with a strict expectation on the previous value. [SPEC-023 v0.1.0](./specs/023-nullable-string-enums.md) allows a string enum with explicit null at editable fields, including collection item fields. The empty string is a selectable value, Set null writes null, and Clear removes the property.
 
+[SPEC-037 v0.1.0](./specs/037-controlled-configuration-fields.md), [ADR-051](./adrs/051-controlled-configuration-fields.md) and [PLAN-041](./plans/041-controlled-configuration-fields.md) cover opt-in structured fields and immediate Angular acknowledgment. See the [local consumer guide](./releases/controlled-configuration.md).
+
+[SPEC-038 v0.1.0](./specs/038-visual-structured-drafts.md), [ADR-052](./adrs/052-visual-structured-drafts.md) and [PLAN-042](./plans/042-visual-structured-drafts.md) define visual drafts, typed local commands and nested Angular controls.
+
+[SPEC-039 v0.1.0](./specs/039-item-editor.md), [ADR-053](./adrs/053-item-editor.md) and [PLAN-043](./plans/043-item-editor.md) cover item visibility, partial layouts, structured choice labels and Angular presentation and control registration.
+
 ## Project state
 
 - [Current status](./project/STATUS.md) — canonical present-tense checkpoint.

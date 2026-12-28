@@ -3071,6 +3071,8 @@ function createControl(
   definition:
     Exclude<FieldDefinition, { kind: 'primitive-array' }> | FieldTemplate,
 ): HTMLInputElement | HTMLSelectElement {
+  if (definition.kind === 'structured-value')
+    throw new Error('Structured value renderer is not registered.');
   if (definition.kind === 'string-enum-array') {
     throw new Error('String-enum array renderer is not registered.');
   }

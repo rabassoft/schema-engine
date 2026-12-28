@@ -36,3 +36,25 @@ export type {
   AngularPresentationContainerRenderModel,
   AngularPresentationContainerTester,
 } from './presentation-container.js';
+export { SchemaStructuredValueRendererComponent } from './native/structured-value-renderer.js';
+export {
+  provideStructuredControls,
+  type StructuredControlContext,
+  type StructuredControlPresentation,
+  type StructuredScalarControl,
+} from './native/structured-controls.js';
+
+export { provideSchemaControls } from './controls/provide.js';
+export { SchemaControlOutlet } from './controls/field.js';
+export {
+  SCHEMA_CONTROL,
+  SCHEMA_CONTROLS,
+  controlName,
+  controlFor,
+  type SchemaFieldDefinition,
+  type SchemaControlState,
+  type SchemaOption,
+  type SchemaInputs,
+  type SchemaControl,
+  type SchemaControls,
+} from './controls/config.js';

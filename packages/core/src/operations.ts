@@ -1,5 +1,10 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: AGPL-3.0-only
+import {
+  captureStructured,
+  readStructuredShape,
+} from './internal/structured-fields.js';
+import type { StructuredShape } from './contracts.js';
 
 import type {
   ApplyOperationResult,
@@ -57,7 +62,9 @@ interface ManagedField {
     | 'integer'
     | 'boolean'
     | 'string-enum-array'
-    | 'primitive-array';
+    | 'primitive-array'
+    | 'structured-value';
+  readonly shape?: StructuredShape | undefined;
   readonly itemType?: 'string' | 'number' | undefined;
   readonly nullable: boolean;
 }
@@ -187,7 +194,8 @@ function apply<TData extends object>(
     if (
       parsedOperation.type === 'set-value' &&
       managed.type !== 'string-enum-array' &&
-      managed.type !== 'primitive-array'
+      managed.type !== 'primitive-array' &&
+      managed.type !== 'structured-value'
     ) {
       const compatibility = validateCompatibleValue(
         managed,
@@ -217,6 +225,22 @@ function apply<TData extends object>(
   }
 
   if (parsedOperation.type === 'set-value') {
+    let replacement = parsedOperation.value;
+    if (managedField?.type === 'structured-value') {
+      const captured =
+        managedField.shape &&
+        captureStructured(managedField.shape, replacement);
+      if (!captured)
+        return failure(currentValue, [
+          runtimeDiagnostic(
+            'INCOMPATIBLE_OPERATION_VALUE',
+            { field: managedField.name, fieldType: managedField.type },
+            'Invalid structured value.',
+            parsedOperation.path,
+          ),
+        ]);
+      replacement = captured.value;
+    }
     if (
       managedField?.type === 'string-enum-array' ||
       managedField?.type === 'primitive-array'
@@ -248,7 +272,7 @@ function apply<TData extends object>(
       rebuildOperationPath(
         traversal.parents,
         parsedOperation.path,
-        parsedOperation.value,
+        replacement,
         false,
       ) as Readonly<TData>,
       true,
@@ -626,7 +650,9 @@ function validateDefinition(
     const kind = member(field.value, 'kind');
     if (
       kind.kind === 'value' &&
-      (kind.value === 'string-enum-array' || kind.value === 'primitive-array')
+      (kind.value === 'string-enum-array' ||
+        kind.value === 'primitive-array' ||
+        kind.value === 'structured-value')
     ) {
       containsStringEnumArray = true;
       break;
@@ -675,7 +701,8 @@ function validateDefinition(
         kind.value !== 'number' &&
         kind.value !== 'boolean' &&
         kind.value !== 'string-enum-array' &&
-        kind.value !== 'primitive-array')
+        kind.value !== 'primitive-array' &&
+        kind.value !== 'structured-value')
     ) {
       diagnostics.push(
         formDiagnostic('unsupported-field-kind', dataPath, index),
@@ -700,6 +727,9 @@ function validateDefinition(
     fields.set(key, {
       name: path.at(-1) as string,
       type: fieldType,
+      ...(kind.value === 'structured-value'
+        ? { shape: readStructuredShape(fieldMember.value) }
+        : {}),
       ...(kind.value === 'primitive-array'
         ? {
             itemType:

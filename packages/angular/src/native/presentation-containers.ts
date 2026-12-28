@@ -236,6 +236,7 @@ export class NativePresentationAccordionComponent implements AngularPresentation
           <div
             data-schema-presentation-grid-cell
             [id]="item.cellId"
+            [hidden]="!item.visible"
             [style.--schema-grid-span]="item.definition.span"
           >
             <schema-presentation-entry-outlet [entry]="item.definition.child" />

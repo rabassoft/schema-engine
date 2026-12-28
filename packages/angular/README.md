@@ -229,3 +229,73 @@ Public `0.4.1` carries verified npm provenance bound to
 commit `028a98c`. Existing `0.4.0` has no retroactive repository/provenance
 claim. Issues may be used for non-code feedback; external code contributions
 are not currently accepted.
+
+## Visual structured controls in the development build
+
+The local M40 pair includes an editor through
+`provideSchemaEngineAngularNative()` when core compiles a field as
+`structured-value`. Use `structuredValues: true` at compilation. Public
+0.4.1 predates this feature. Nested records, maps, list items and type
+choices are generated from the normalized definition. Confirm proposes
+one controlled change. Cancel discards local inputs. External replacement
+blocks confirmation until the editor is reopened.
+
+Use `provideStructuredControls` alongside the native provider to customize
+scalar leaves and labels within drafts. The resolver can inspect the owner
+field, relative segment path, selected shape, label and locale.
+
+```ts
+provideStructuredControls(({ field, path, shape }) => {
+  if (field.name !== 'commands') return undefined;
+  if (!path.length) return { labelProperty: 'caption' };
+  if (path.at(-1) === 'icon' && shape.kind === 'string') {
+    return { label: 'Icon', component: IconPicker };
+  }
+  return undefined;
+});
+```
+
+Implement `StructuredScalarControl` with Angular inputs `context` and
+`value` and an output `valueChange` carrying a string, number or boolean.
+Use `context.label` for the accessible name. The editor checks each
+emission against the current scalar type. Use `keyLabel` to customize
+map key captions. Existing `provideSchemaRenderer` registrations select
+top-level fields and can still replace the whole structured renderer.
+
+## Application controls in the development build
+
+Import `provideSchemaControls`, `SchemaControlOutlet` and `SCHEMA_CONTROL`
+from the Angular package root. The provider includes native fallback renderers.
+
+```ts
+provideSchemaControls({
+  frame: FieldFrame,
+  controls: {
+    text: { use: 'input' },
+    number: NumberInput,
+    select: {
+      use: SelectInput,
+      inputs: (state) => ({ items: state.options() }),
+    },
+    boolean: Toggle,
+    union: SizeInput,
+    map: ColorMapInput,
+  },
+});
+```
+
+The frame injects `SCHEMA_CONTROL` and imports `SchemaControlOutlet` to
+place `<ng-container schemaControl />`. Use the same token for label, help,
+errors and accessible IDs. The control connects through Angular FormField.
+A frame may bind its own control to `state.formField` instead. A per-control
+`frame`, extra `directives`, custom `inputs` and a provider-level `choose`
+are optional. Selecting a declared empty string choice writes that value.
+Use null or undefined to clear a selection. Empty free text requests removal.
+Showing validation errors leaves focus and interaction state unchanged.
+Nullable fields keep the native renderer unless `emptyNull: true` is set.
+Fixed and conditionally enabled fields retain their existing renderers.
+
+Grid cells expose `item.visible`. Bind `[hidden]="!item.visible"` on the cell
+and keep its entry outlet mounted. On the outer identified collection UI,
+set any of `showLabel`, `showItemLabel`, `showRemove` and `showMove` to
+false to suppress the corresponding native legends and buttons.

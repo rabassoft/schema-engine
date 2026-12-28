@@ -10,6 +10,18 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M41
+
+[SPEC-039](../specs/039-item-editor.md) y [ADR-053](../adrs/053-item-editor.md) acotan D-011 y D-018 a la presentación parcial local, las etiquetas y la igualdad explícita dentro del elemento. En D-023 y D-024 se admite el registro de controles Angular con marco de aplicación. Continúan aplazados los motores de expresiones generales y los puentes de validación.
+
+### Alcance promovido en M40
+
+[SPEC-038](../specs/038-visual-structured-drafts.md) y [ADR-052](../adrs/052-visual-structured-drafts.md) autorizan la composición visual de los valores estructurados de M39 y la personalización de controles escalares de borrador en Angular dentro de D-023. Se mantienen los límites de D-002, D-006 a D-009, D-011, D-016, D-019, D-021 y los puentes de D-024.
+
+### Alcance promovido en M39
+
+[PLAN-041](../plans/041-controlled-configuration-fields.md) y [SPEC-037](../specs/037-controlled-configuration-fields.md) promueven únicamente los mapas tipados, listas atómicas, alternativas disjuntas y enums anulables indicados en esa especificación para D-006 a D-009. D-002 sigue aplazado. La confirmación síncrona exige la aceptación explícita de la aplicación.
+
 ## 2. Estados
 
 - **Deferred:** deliberadamente aplazada.

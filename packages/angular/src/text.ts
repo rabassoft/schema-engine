@@ -1036,7 +1036,12 @@ function textDiagnostic(
 function ownChoices(
   field: FieldDefinition | FieldTemplate,
 ): readonly StringChoiceDefinition[] {
-  if (field.kind !== 'string' && field.kind !== 'string-enum-array') return [];
+  if (
+    field.kind !== 'string' &&
+    field.kind !== 'string-enum-array' &&
+    field.kind !== 'structured-value'
+  )
+    return [];
   const descriptor = Object.getOwnPropertyDescriptor(field, 'choices');
   return descriptor !== undefined &&
     'value' in descriptor &&

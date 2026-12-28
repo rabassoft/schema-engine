@@ -407,7 +407,7 @@ const conditionalDefinition = compiled.definition.fields.find(
   ({ name }) => name === 'conditional',
 );
 const normalizedCondition: FieldConditionDefinition | undefined =
-  conditionalDefinition?.kind === 'string-enum-array'${currentCandidate ? " || conditionalDefinition?.kind === 'primitive-array'" : ''}
+  conditionalDefinition?.kind === 'string-enum-array'${currentCandidate ? " || conditionalDefinition?.kind === 'primitive-array' || conditionalDefinition?.kind === 'structured-value'" : ''}
     ? undefined
     : conditionalDefinition?.visibleWhen;
 if (
@@ -1060,7 +1060,7 @@ const streetDefinition = definition.fields.find(
   ({ path }) => path.join('.') === 'profile.address.street',
 );
 const streetCondition =
-  streetDefinition?.kind === 'string-enum-array'${currentCandidate ? " || streetDefinition?.kind === 'primitive-array'" : ''}
+  streetDefinition?.kind === 'string-enum-array'${currentCandidate ? " || streetDefinition?.kind === 'primitive-array' || streetDefinition?.kind === 'structured-value'" : ''}
     ? undefined
     : streetDefinition?.enabledWhen;
 if (

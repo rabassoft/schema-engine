@@ -138,7 +138,24 @@ class PresentationContainerAdapterHostComponent {
     const locale = this.locale();
     const context = readRuntimeContext(this.form);
     const formId = context?.formId ?? '';
-    const projectionIdentity = [presentation, owner, formId, locale] as const;
+    const snapshot = presentation.kind === 'grid' ? this.snapshot() : undefined;
+    const visibility =
+      presentation.kind === 'grid' && snapshot
+        ? presentation.items.map(({ child }) => {
+            if (child.kind !== 'form-node') return true;
+            const nodes =
+              'nodes' in snapshot ? snapshot.nodes : snapshot.children;
+            const node = nodes.find((n) => n.path.at(-1) === child.node.name);
+            return node?.nodeKind !== 'field' || node.visible;
+          })
+        : [];
+    const projectionIdentity = [
+      presentation,
+      owner,
+      formId,
+      locale,
+      ...visibility,
+    ] as const;
     if (!sameIdentity(this.lastProjectionIdentity, projectionIdentity)) {
       this.lastProjectionIdentity = projectionIdentity;
       this.projector.projectPresentationSubtree(presentation, formId, locale);
@@ -148,6 +165,7 @@ class PresentationContainerAdapterHostComponent {
         locale,
         this.projector,
         owner,
+        visibility,
       );
       this.modelState.set(projected.model);
       this.form.reportDiagnostics(projected.diagnostics);

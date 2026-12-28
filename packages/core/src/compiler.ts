@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type {
+  StructuredShape,
   ArrayNodeDefinition,
   ArrayNodeTemplate,
   BooleanFieldDefinition,
@@ -38,6 +39,10 @@ import type {
   WizardStepDefinition,
 } from './contracts.js';
 import { diagnostic, hasErrors } from './internal/diagnostics.js';
+import {
+  normalizeStructured,
+  structuredChoiceValues,
+} from './internal/structured-fields.js';
 import { deepFreeze } from './internal/immutable.js';
 import { createDefaultPresentation } from './internal/presentation-definition.js';
 import {
@@ -74,7 +79,8 @@ import {
 } from './internal/value.js';
 
 type FieldType = 'string' | 'number' | 'integer' | 'boolean';
-type CandidateFieldType = FieldType | 'string-enum-array' | 'primitive-array';
+type CandidateFieldType =
+  FieldType | 'structured-value' | 'string-enum-array' | 'primitive-array';
 
 interface RequiredEntry {
   readonly name: string;
@@ -124,6 +130,7 @@ type FixedValueState =
   | { readonly kind: 'schema-blocked' };
 
 interface FieldCandidate {
+  readonly shape?: StructuredShape;
   readonly name: string;
   readonly type: CandidateFieldType;
   readonly itemType?: 'string' | 'number';
@@ -216,6 +223,8 @@ export type DefaultCandidateSchemaResult =
     };
 
 interface ParsedFieldUi {
+  itemVisibility?: NonNullable<FieldTemplate['visibleWhen']>;
+
   readonly label?: string;
   readonly description?: string;
   readonly hint?: string;
@@ -247,6 +256,7 @@ interface NormalizedFieldConditions {
 }
 
 interface ParsedUiSchema {
+  unlisted?: 'omit';
   readonly order: readonly string[];
   readonly fields: ReadonlyMap<string, ParsedNodeUi>;
   presentation?: readonly ParsedPresentationEntry[];
@@ -306,12 +316,14 @@ interface ParsedGridItem {
 }
 
 interface ParsedObjectUi extends ParsedFieldUi {
+  unlisted?: 'omit';
   readonly order: readonly string[];
   readonly fields: ReadonlyMap<string, ParsedNodeUi>;
   presentation?: readonly ParsedPresentationEntry[];
 }
 
 interface ParsedArrayUi extends ParsedFieldUi {
+  listOptions?: Partial<Record<(typeof listOptions)[number], boolean>>;
   item: ParsedUiSchema;
 }
 
@@ -332,6 +344,7 @@ interface ParsedCollectionPolicies {
 }
 
 interface ReferenceContext {
+  readonly structuredValues?: boolean;
   readonly rootSchema: Record<string, unknown>;
   readonly registryAvailable: boolean;
   readonly activeTargets: Map<string, readonly (string | number)[]>;
@@ -381,7 +394,28 @@ const ARRAY_FIELD_KEYWORDS = new Set([
 ]);
 const ITEM_ROOT_KEYWORDS = new Set(['type', 'properties', 'required']);
 
-const UI_ROOT_KEYS = new Set(['order', 'fields', 'presentation']);
+const UI_ROOT_KEYS = new Set(['order', 'fields', 'presentation', 'unlisted']);
+const listOptions = [
+  'showLabel',
+  'showItemLabel',
+  'showMove',
+  'showRemove',
+] as const;
+function omitUnlisted(
+  ui: object,
+  path: readonly (string | number)[],
+  diagnostics: Diagnostic[],
+) {
+  const option = ownDataValue(ui, 'unlisted');
+  if (!option.present) return false;
+  if (!option.accessor && option.value === 'omit') return true;
+  diagnostics.push(
+    invalidUiPresentation('invalid-unlisted', [...path, 'unlisted'], {
+      expected: 'omit',
+    }),
+  );
+  return false;
+}
 const UI_FIELD_KEYS = new Set([
   'label',
   'description',
@@ -421,6 +455,27 @@ export function compileFormDefinition(
     return failedResult(diagnostics);
   }
 
+  const structuredOption = Object.getOwnPropertyDescriptor(
+    rawInput,
+    'structuredValues',
+  );
+  if (
+    structuredOption &&
+    (!structuredOption.enumerable ||
+      !('value' in structuredOption) ||
+      typeof structuredOption.value !== 'boolean')
+  ) {
+    return failedResult([
+      diagnostic({
+        code: 'INVALID_COMPILER_INPUT',
+        severity: 'error',
+        source: 'schema',
+        documentPath: ['structuredValues'],
+        parameters: { member: 'structuredValues', expected: 'boolean' },
+        fallbackMessage: 'structuredValues must be a boolean.',
+      }),
+    ]);
+  }
   const rawSchema = rawInput.schema;
   const rawUiSchema = rawInput.uiSchema;
   const policyDiagnostics: Diagnostic[] = [];
@@ -474,6 +529,7 @@ export function compileFormDefinition(
         inspectBranches: false,
       });
       const referenceContext: ReferenceContext = {
+        structuredValues: structuredOption?.value === true,
         rootSchema: rawSchema,
         registryAvailable: registry.kind !== 'invalid-exterior',
         activeTargets: new Map(),
@@ -499,7 +555,11 @@ export function compileFormDefinition(
           : undefined;
       const root =
         rootComposition.kind === 'absent'
-          ? inspectRootSchema(rawSchema, diagnostics)
+          ? inspectRootSchema(
+              rawSchema,
+              diagnostics,
+              referenceContext.structuredValues,
+            )
           : reducedRoot === undefined
             ? {
                 canInspectFields: false,
@@ -2078,9 +2138,77 @@ function isCompositionContribution(schema: Record<string, unknown>): boolean {
   );
 }
 
+function configurationCandidate(
+  schema: Record<string, unknown>,
+  name: string,
+  required: boolean,
+  dataPath: readonly string[],
+  documentPath: readonly (string | number)[],
+  diagnostics: Diagnostic[],
+  output: NodeCandidate[],
+  templatePath?: readonly string[],
+): boolean {
+  const type: unknown = Object.getOwnPropertyDescriptor(schema, 'type')?.value;
+  const items: unknown = Object.getOwnPropertyDescriptor(
+    schema,
+    'items',
+  )?.value;
+  const map =
+    type === 'object' &&
+    isOrdinaryRecord(
+      Object.getOwnPropertyDescriptor(schema, 'additionalProperties')?.value,
+    );
+  const list =
+    type === 'array' &&
+    isOrdinaryRecord(items) &&
+    (Object.keys(items).length === 0 ||
+      Object.getOwnPropertyDescriptor(items, 'type')?.value === 'object');
+  if (!map && !list && !Object.hasOwn(schema, 'anyOf')) return false;
+  const result = normalizeStructured(schema);
+  if ('problem' in result) {
+    diagnostics.push(
+      diagnostic({
+        code: 'UNSUPPORTED_STRUCTURED_SCHEMA',
+        severity: 'error',
+        source: 'schema',
+        dataPath,
+        documentPath: [...documentPath, ...result.problem],
+        parameters: { field: name },
+        fallbackMessage: 'Invalid or unsupported structured field schema.',
+      }),
+    );
+    return true;
+  }
+  const shape = result.shape;
+  const nullable = shape.kind === 'nullable';
+  const choices = nullable ? undefined : structuredChoiceValues(shape);
+  output.push({
+    name,
+    required,
+    dataPath,
+    documentPath,
+    ...(templatePath ? { templatePath } : {}),
+    type: nullable ? 'string' : 'structured-value',
+    nullable,
+    stringConstraints: {},
+    numberConstraints: {},
+    fixedValue: { kind: 'absent' },
+    ...(shape.kind === 'nullable'
+      ? { stringEnum: { kind: 'valid' as const, values: shape.values } }
+      : {
+          stringEnum: choices
+            ? { kind: 'valid' as const, values: choices }
+            : { kind: 'absent' as const },
+          shape,
+        }),
+  });
+  return true;
+}
+
 function inspectRootSchema(
   schema: Record<string, unknown>,
   diagnostics: Diagnostic[],
+  structuredValues = false,
 ): {
   readonly canInspectFields: boolean;
   readonly properties?: Record<string, unknown>;
@@ -2103,6 +2231,12 @@ function inspectRootSchema(
       descriptor !== undefined && 'value' in descriptor
         ? descriptor.value
         : ACCESSOR_VALUE;
+    if (
+      structuredValues &&
+      keyword === 'additionalProperties' &&
+      typeof value === 'boolean'
+    )
+      continue;
     inspectRootKeyword(keyword, value, diagnostics);
 
     if (keyword === 'type') {
@@ -2523,6 +2657,28 @@ function inspectNodes(
     }
     const field = resolved.schema;
     const resolvedFieldPath = resolved.documentPath;
+    if (
+      referenceContext.structuredValues &&
+      !insideDiscriminatedObject &&
+      !collectionPolicies.byPath.has(JSON.stringify(dataPath)) &&
+      configurationCandidate(
+        field,
+        name,
+        required,
+        dataPath,
+        resolvedFieldPath,
+        diagnostics,
+        output,
+      )
+    ) {
+      releaseReferenceTargets(referenceContext, resolved.activatedTargets);
+      addReferenceChainToRange(
+        diagnostics,
+        diagnosticStart,
+        resolved.referenceChain,
+      );
+      continue;
+    }
 
     const composition = inspectCompositionFoundation(field, {
       useSite: 'property',
@@ -2930,6 +3086,7 @@ function inspectNodes(
       dataPath,
       resolvedFieldPath,
       diagnostics,
+      referenceContext.structuredValues,
     );
     if (object === undefined) {
       releaseReferenceTargets(referenceContext, resolved.activatedTargets);
@@ -5186,6 +5343,13 @@ function inspectItemRoot(
   }
 
   for (const keyword of Object.keys(schema)) {
+    if (
+      referenceContext.structuredValues &&
+      keyword === 'additionalProperties' &&
+      typeof Object.getOwnPropertyDescriptor(schema, keyword)?.value ===
+        'boolean'
+    )
+      continue;
     if (ITEM_ROOT_KEYWORDS.has(keyword)) continue;
     const keywordPath = [...documentPath, keyword];
     let itemDiagnostic: Diagnostic;
@@ -5370,6 +5534,29 @@ function inspectItemTemplateChildren(
     }
     const schema = resolved.schema;
     const resolvedDocumentPath = resolved.documentPath;
+    if (
+      referenceContext.structuredValues &&
+      !childCollectionPath &&
+      frame.templatePath[0] !== identityProperty &&
+      !collectionPolicies?.byChild.has(
+        JSON.stringify([arrayPath, frame.templatePath]),
+      ) &&
+      configurationCandidate(
+        schema,
+        frame.name,
+        frame.required,
+        arrayPath,
+        resolvedDocumentPath,
+        diagnostics,
+        frame.output,
+        frame.templatePath,
+      )
+    ) {
+      addTemplatePathToRange(diagnostics, start, frame.templatePath);
+      addReferenceChainToRange(diagnostics, start, resolved.referenceChain);
+      releaseReferenceTargets(referenceContext, resolved.activatedTargets);
+      continue;
+    }
     const typeMember = ownDataValue(schema, 'type');
     const rawType = !typeMember.present
       ? ACCESSOR_VALUE
@@ -5704,6 +5891,7 @@ function inspectItemTemplateChildren(
       arrayPath,
       resolvedDocumentPath,
       diagnostics,
+      referenceContext.structuredValues,
     );
     addTemplatePathToRange(diagnostics, start, frame.templatePath);
     if (object === undefined) {
@@ -5931,6 +6119,7 @@ function inspectObjectCandidate(
   dataPath: readonly string[],
   documentPath: readonly (string | number)[],
   diagnostics: Diagnostic[],
+  structuredValues = false,
 ):
   | {
       readonly candidate: ObjectCandidate;
@@ -5951,6 +6140,12 @@ function inspectObjectCandidate(
       descriptor !== undefined && 'value' in descriptor
         ? descriptor.value
         : ACCESSOR_VALUE;
+    if (
+      structuredValues &&
+      keyword === 'additionalProperties' &&
+      typeof value === 'boolean'
+    )
+      continue;
     if (!OBJECT_FIELD_KEYWORDS.has(keyword)) {
       if (KNOWN_IGNORABLE_KEYWORDS.has(keyword)) {
         diagnostics.push(
@@ -6873,7 +7068,7 @@ function inspectUiSchema(
       continue;
     }
 
-    if (key === 'presentation') {
+    if (key === 'presentation' || key === 'unlisted') {
       continue;
     } else if (key === 'order') {
       inspectUiOrder(rawUiSchema.order, knownFields, order, diagnostics);
@@ -6897,12 +7092,20 @@ function inspectUiSchema(
     if (wizardInspection.wizard !== undefined)
       result.wizard = wizardInspection.wizard;
   } else {
+    const omit = omitUnlisted(rawUiSchema, [], diagnostics);
     const presentation = inspectRootPresentation(
       rawUiSchema,
       propertyNames ?? [],
       diagnostics,
+      [],
+      undefined,
+      undefined,
+      { requireComplete: !omit },
     );
-    if (presentation !== undefined) result.presentation = presentation;
+    if (presentation !== undefined) {
+      result.presentation = presentation;
+      if (omit) result.unlisted = 'omit';
+    }
   }
   return result;
 }
@@ -8804,6 +9007,7 @@ function inspectFieldUi(
         if (
           fieldType === 'boolean' ||
           fieldType === 'string-enum-array' ||
+          fieldType === 'structured-value' ||
           fieldType === 'primitive-array'
         ) {
           diagnostics.push(
@@ -9243,7 +9447,7 @@ function inspectNestedUiSchema(
     if (frame.ui !== undefined) {
       if (frame.dataPath.length === 0) {
         for (const key of Object.keys(frame.ui)) {
-          if (key !== 'order' && key !== 'fields' && key !== 'presentation') {
+          if (!UI_ROOT_KEYS.has(key)) {
             if (
               templateArrayPath !== undefined &&
               (key === 'visibleWhen' || key === 'enabledWhen')
@@ -9292,6 +9496,9 @@ function inspectNestedUiSchema(
           rootWizardInspection.wizard !== undefined
         )
           (frame.target as ParsedUiSchema).wizard = rootWizardInspection.wizard;
+        const omit =
+          !rootWizardInspection.handled &&
+          omitUnlisted(frame.ui, frame.documentPath, diagnostics);
         presentation = rootWizardInspection.handled
           ? undefined
           : inspectRootPresentation(
@@ -9305,7 +9512,10 @@ function inspectNestedUiSchema(
                   : frame.dataPath
                 : templateArrayPath,
               templateArrayPath === undefined ? undefined : frame.dataPath,
+              { requireComplete: !omit },
             );
+        if (omit && presentation !== undefined && !frame.dynamicChildren)
+          frame.target.unlisted = 'omit';
       } catch {
         diagnostics.push(
           invalidUiPresentation(
@@ -9640,6 +9850,7 @@ function inspectNestedNodeUi(
     enabledWhenCapture?: CapturedConditionMember;
     order?: string[];
     fields?: Map<string, ParsedNodeUi>;
+    listOptions?: Partial<Record<(typeof listOptions)[number], boolean>>;
     item?: ParsedUiSchema;
     presentation?: readonly ParsedPresentationEntry[];
   } = {};
@@ -9696,7 +9907,13 @@ function inspectNestedNodeUi(
           'enabledWhen',
         ]
       : candidate.type === 'array'
-        ? [...UI_FIELD_KEYS, 'order', 'fields', 'item']
+        ? [
+            ...UI_FIELD_KEYS,
+            ...(candidate.templatePath ? [] : listOptions),
+            'order',
+            'fields',
+            'item',
+          ]
         : [...UI_FIELD_KEYS, 'order', 'fields', 'item'],
   );
   for (const key of Object.keys(value)) {
@@ -9738,6 +9955,23 @@ function inspectNestedNodeUi(
       parsed[key] = member.value;
     }
   }
+  if (candidate.type === 'array' && !candidate.templatePath) {
+    for (const option of listOptions) {
+      const entry = ownDataValue(value, option);
+      if (!entry.present) continue;
+      if (entry.accessor || typeof entry.value !== 'boolean') {
+        diagnostics.push(
+          invalidUiValue(
+            option,
+            entry.accessor ? undefined : entry.value,
+            'boolean',
+            [...documentPath, option],
+            dataPath,
+          ),
+        );
+      } else (parsed.listOptions ??= {})[option] = entry.value;
+    }
+  }
   const placeholder = ownDataValue(value, 'placeholder');
   if (placeholder.present) {
     if (placeholder.accessor || typeof placeholder.value !== 'string') {
@@ -9763,6 +9997,7 @@ function inspectNestedNodeUi(
       candidate.type === 'array' ||
       candidate.type === 'boolean' ||
       candidate.type === 'string-enum-array' ||
+      candidate.type === 'structured-value' ||
       candidate.type === 'primitive-array'
     ) {
       diagnostics.push(
@@ -10086,6 +10321,9 @@ function inspectNestedOptions(
 }
 
 interface ConditionTarget {
+  readonly owner?: ArrayCandidate;
+  readonly itemUi?: ParsedFieldUi;
+
   readonly candidate?: NodeCandidate;
   readonly field: string;
   readonly dataPath?: readonly string[];
@@ -10144,6 +10382,49 @@ function inspectConditionPhase(
     const parsed = inspectConditionShape(target, diagnostics);
     const candidate = target.candidate;
     const targetKind = target.targetKind;
+    if (
+      target.member === 'visibleWhen' &&
+      targetKind === 'template-field' &&
+      target.owner &&
+      !target.owner.templatePath &&
+      target.itemUi &&
+      candidate &&
+      isPrimitiveSource(candidate) &&
+      parsed?.kind === 'predicate' &&
+      target.capture.kind === 'value' &&
+      isRecord(target.capture.value) &&
+      enumerableConditionDescriptor(target.capture.value, 'scope')?.value ===
+        'item'
+    ) {
+      let children: readonly NodeCandidate[] = target.owner.children;
+      let source: NodeCandidate | undefined;
+      for (const name of parsed.sourcePath) {
+        source = children.find((c) => c.name === name);
+        children = source?.type === 'object' ? source.children : [];
+      }
+      if (!source || !isPrimitiveSource(source)) {
+        diagnostics.push(
+          conditionDiagnostic(target, 'source-not-ordinary-field', {
+            sourcePath: parsed.sourcePath,
+            sourceReason: 'unmanaged',
+          }),
+        );
+      } else if (!conditionLiteralCompatible(source, parsed.equals)) {
+        diagnostics.push(
+          conditionDiagnostic(target, 'literal-incompatible', {
+            sourcePath: parsed.sourcePath,
+            expected: conditionLiteralExpected(source),
+            actualType: actualType(parsed.equals),
+          }),
+        );
+      } else
+        target.itemUi.itemVisibility = {
+          sourceScope: 'item',
+          sourcePath: parsed.sourcePath,
+          equals: parsed.equals,
+        };
+      continue;
+    }
     if (targetKind !== undefined) {
       diagnostics.push(
         conditionDiagnostic(target, 'unsupported-target-location', {
@@ -10248,6 +10529,7 @@ function collectConditionTargets(
   ui: ParsedUiSchema | ParsedObjectUi,
   output: ConditionTarget[],
   insideDiscriminatedObject = false,
+  owner?: ArrayCandidate,
 ): void {
   const byName = new Map(
     candidates.map((candidate) => [candidate.name, candidate] as const),
@@ -10269,6 +10551,7 @@ function collectConditionTargets(
       'templatePath' in candidate ? candidate.templatePath : undefined;
     if (parsed?.visibleWhenCapture !== undefined) {
       output.push({
+        ...(owner ? { owner, itemUi: parsed } : {}),
         candidate,
         field: candidate.name,
         dataPath: candidate.dataPath,
@@ -10298,6 +10581,7 @@ function collectConditionTargets(
         },
         output,
         insideDiscriminatedObject || candidate.type === 'discriminated-object',
+        owner,
       );
     } else if (candidate.type === 'array') {
       collectConditionTargets(
@@ -10308,6 +10592,7 @@ function collectConditionTargets(
         },
         output,
         insideDiscriminatedObject,
+        candidate,
       );
     }
   }
@@ -10574,6 +10859,7 @@ function indexOrdinaryConditionSources(
       collectionPaths.push([...candidate.dataPath]);
     } else if (
       candidate.type === 'string-enum-array' ||
+      candidate.type === 'structured-value' ||
       candidate.type === 'primitive-array'
     ) {
       arrays.add(key);
@@ -10612,7 +10898,7 @@ type ConditionShapeFamily = 'predicate' | 'group' | 'mixed';
 
 function enumerableConditionDescriptor(
   condition: Record<string, unknown>,
-  member: 'path' | 'equals' | 'operator' | 'conditions',
+  member: 'path' | 'equals' | 'operator' | 'conditions' | 'scope',
 ): PropertyDescriptor | undefined {
   const descriptor = Object.getOwnPropertyDescriptor(condition, member);
   return descriptor?.enumerable === true ? descriptor : undefined;
@@ -10907,7 +11193,12 @@ function inspectConditionPredicateShape(
   appendConditionUnknownWarnings(
     target,
     condition,
-    new Set(['path', 'equals']),
+    new Set(
+      target.owner &&
+        enumerableConditionDescriptor(condition, 'scope')?.value === 'item'
+        ? ['path', 'equals', 'scope']
+        : ['path', 'equals'],
+    ),
     diagnostics,
     suffixPrefix,
   );
@@ -11209,6 +11500,7 @@ function conditionTargetKind(
   if (
     candidate.type === 'array' ||
     candidate.type === 'string-enum-array' ||
+    candidate.type === 'structured-value' ||
     candidate.type === 'primitive-array'
   )
     return 'array';
@@ -11240,6 +11532,17 @@ function conditionDiagnostic(
     },
     fallbackMessage: 'Field condition is invalid.',
   });
+}
+
+function isPrimitiveSource(
+  candidate: NodeCandidate,
+): candidate is FieldCandidate {
+  return (
+    candidate.type === 'number' ||
+    candidate.type === 'integer' ||
+    candidate.type === 'string' ||
+    candidate.type === 'boolean'
+  );
 }
 
 function conditionLiteralCompatible(
@@ -11304,6 +11607,7 @@ function buildNestedDefinition(
         arrayUi?.item ?? { order: [], fields: new Map() },
       );
       const node: ArrayNodeDefinition = {
+        ...arrayUi?.listOptions,
         key: JSON.stringify(candidate.dataPath),
         name: candidate.name,
         path: candidate.dataPath,
@@ -11384,6 +11688,7 @@ function buildNestedDefinition(
         candidate.schemaTitle ??
         accessibleName(candidate.name);
       const node: ObjectFieldDefinition = {
+        ...(objectUi?.unlisted ? { unlisted: objectUi.unlisted } : {}),
         key: JSON.stringify(candidate.dataPath),
         name: candidate.name,
         path: candidate.dataPath,
@@ -11437,6 +11742,7 @@ function buildNestedDefinition(
   return {
     nodes,
     fields,
+    ...(uiSchema.unlisted ? { unlisted: uiSchema.unlisted } : {}),
     presentation: createRootPresentationDefinition(uiSchema, nodes),
   };
 }
@@ -11513,6 +11819,7 @@ function buildItemTemplate(
       const nestedPresentation: PresentationEntryDefinition<FormNodeTemplate>[] =
         [];
       const node: ObjectNodeTemplate = {
+        ...(objectUi?.unlisted ? { unlisted: objectUi.unlisted } : {}),
         kind: 'object',
         key: JSON.stringify([
           ...(collection.templatePath === undefined
@@ -11586,7 +11893,13 @@ function buildItemTemplate(
       collection.dataPath,
     ]),
   );
-  return { kind: 'item-template', children, fields, presentation };
+  return {
+    kind: 'item-template',
+    children,
+    fields,
+    presentation,
+    ...(ui.unlisted ? { unlisted: ui.unlisted } : {}),
+  };
 }
 
 function pushTemplateBuildFrames(
@@ -11620,6 +11933,19 @@ function pushTemplateBuildFrames(
   }
 }
 
+function structuredChoices(
+  candidate: FieldCandidate,
+  ui: ParsedFieldUi | undefined,
+) {
+  if (candidate.stringEnum.kind !== 'valid') return {};
+  return {
+    choices: candidate.stringEnum.values.map((value) => ({
+      value,
+      label: ui?.enumLabels?.get(value) ?? accessibleName(value),
+    })),
+  };
+}
+
 function buildFieldTemplate(
   collectionPath: readonly string[],
   candidate: FieldCandidate,
@@ -11642,6 +11968,7 @@ function buildFieldTemplate(
     ),
     name: candidate.name,
     relativePath: candidate.templatePath,
+    ...(ui?.itemVisibility ? { visibleWhen: ui.itemVisibility } : {}),
     required: candidate.required,
     nullable: candidate.nullable,
     label: ui?.label ?? candidate.schemaTitle ?? accessibleName(candidate.name),
@@ -11657,6 +11984,14 @@ function buildFieldTemplate(
       ? { fixedValue: candidate.fixedValue.value }
       : {}),
   };
+  if (candidate.type === 'structured-value')
+    return {
+      ...base,
+      kind: 'structured-value',
+      nullable: false,
+      shape: candidate.shape!,
+      ...structuredChoices(candidate, ui),
+    };
   if (candidate.type === 'string') {
     return {
       ...base,
@@ -11755,6 +12090,7 @@ function buildDefinition(
   return {
     nodes: fields,
     fields,
+    ...(uiSchema.unlisted ? { unlisted: uiSchema.unlisted } : {}),
     presentation: createRootPresentationDefinition(uiSchema, fields),
   };
 }
@@ -11989,7 +12325,10 @@ function buildFieldDefinition(
   ui: ParsedFieldUi | undefined,
   conditions?: NormalizedFieldConditions,
 ): FieldDefinition {
-  if (candidate.type === 'primitive-array') {
+  if (
+    candidate.type === 'primitive-array' ||
+    candidate.type === 'structured-value'
+  ) {
     return {
       key: JSON.stringify(candidate.dataPath),
       name: candidate.name,
@@ -12004,8 +12343,13 @@ function buildFieldDefinition(
           : { description: candidate.schemaDescription }),
       ...(ui?.hint === undefined ? {} : { hint: ui.hint }),
       ...(ui?.tooltip === undefined ? {} : { tooltip: ui.tooltip }),
-      kind: 'primitive-array',
-      itemType: candidate.itemType!,
+      ...(candidate.type === 'structured-value'
+        ? {
+            kind: 'structured-value' as const,
+            shape: candidate.shape!,
+            ...structuredChoices(candidate, ui),
+          }
+        : { kind: 'primitive-array' as const, itemType: candidate.itemType! }),
     };
   }
   if (candidate.type === 'string-enum-array') {

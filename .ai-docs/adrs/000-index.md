@@ -73,6 +73,12 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 
 40. [ADR 040: Nullable String Enums](./040-nullable-string-enums.md) — **Accepted revision 0.**
 
+41. [ADR 051: Controlled configuration fields and immediate confirmation](./051-controlled-configuration-fields.md) — **Accepted revision 0.**
+
+42. [ADR 052: Visual editing within a single controlled field](./052-visual-structured-drafts.md) — **Accepted revision 0.**
+
+43. [ADR 053: Item editor integration](./053-item-editor.md) — **Accepted revision 0.**
+
 ## 4. ADRs específicos de Angular
 
 1. [Angular ADR 001: Proveedores Funcionales y Registro Reactivo Zoneless](./angular/001-angular-proveedores-funcionales-signals.md) — **Requiere revisión**; contiene afirmaciones pre-SPEC sobre Signals, RxJS, Zone.js y zoneless.

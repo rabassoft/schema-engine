@@ -6,6 +6,7 @@ export type DataPath = readonly PathSegment[];
 export type DocumentPath = readonly (string | number)[];
 
 export interface UiSchema {
+  readonly unlisted?: 'omit';
   readonly order?: readonly string[];
   readonly fields?: Readonly<Record<string, UiNodeSchema>>;
   readonly presentation?: readonly UiRootPresentationEntry[];
@@ -74,6 +75,7 @@ export interface UiGridItemSchema {
 export type UiNodeSchema = ObjectUiSchema | ArrayUiSchema | FieldUiSchema;
 
 export interface ObjectUiSchema {
+  readonly unlisted?: 'omit';
   readonly label?: string;
   readonly description?: string;
   readonly hint?: string;
@@ -84,6 +86,11 @@ export interface ObjectUiSchema {
 }
 
 export interface ArrayUiSchema {
+  readonly showLabel?: boolean;
+  readonly showItemLabel?: boolean;
+  readonly showMove?: boolean;
+  readonly showRemove?: boolean;
+
   readonly label?: string;
   readonly description?: string;
   readonly hint?: string;
@@ -92,6 +99,7 @@ export interface ArrayUiSchema {
 }
 
 export interface ItemUiSchema {
+  readonly unlisted?: 'omit';
   readonly order?: readonly string[];
   readonly fields?: Readonly<Record<string, UiNodeSchema>>;
   readonly presentation?: readonly UiPresentationEntry[];
@@ -113,6 +121,7 @@ export interface FieldUiSchema {
 }
 
 export interface UiFieldValueConditionSchema {
+  readonly scope?: 'item';
   readonly path: readonly string[];
   readonly equals: string | number | boolean | null;
 }
@@ -126,6 +135,7 @@ export type UiFieldConditionSchema =
   UiFieldValueConditionSchema | UiFieldValueConditionGroupSchema;
 
 export interface FormDefinition {
+  readonly unlisted?: 'omit';
   readonly nodes: readonly FormNodeDefinition[];
   readonly fields: readonly FieldDefinition[];
   readonly presentation: readonly RootPresentationEntryDefinition[];
@@ -243,6 +253,7 @@ export interface BaseNodeDefinition {
 }
 
 export interface ObjectFieldDefinition extends BaseNodeDefinition {
+  readonly unlisted?: 'omit';
   readonly kind: 'object';
   readonly children: readonly FormNodeDefinition[];
   readonly presentation: readonly PresentationEntryDefinition[];
@@ -343,7 +354,42 @@ export type PrimitiveArrayFieldDefinition = Omit<
   readonly itemType: 'string' | 'number';
 };
 
+export type StructuredJsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly StructuredJsonValue[]
+  | { readonly [key: string]: StructuredJsonValue };
+export type StructuredShape =
+  | { readonly kind: 'json' | 'number' | 'boolean' }
+  | { readonly kind: 'string'; readonly choices?: readonly string[] }
+  | { readonly kind: 'list'; readonly item: StructuredShape }
+  | { readonly kind: 'map'; readonly value: StructuredShape }
+  | {
+      readonly kind: 'record';
+      readonly children: readonly {
+        readonly name: string;
+        readonly required: boolean;
+        readonly shape: StructuredShape;
+      }[];
+      readonly open: boolean;
+    }
+  | {
+      readonly kind: 'union';
+      readonly branches: readonly [StructuredShape, StructuredShape];
+    };
+export type StructuredValueFieldDefinition = Omit<
+  BaseFieldDefinition,
+  'nullable' | 'placeholder' | 'fixedValue' | 'visibleWhen' | 'enabledWhen'
+> & {
+  readonly kind: 'structured-value';
+  readonly choices?: readonly StringChoiceDefinition[];
+  readonly nullable: false;
+  readonly shape: StructuredShape;
+};
 export type FieldDefinition =
+  | StructuredValueFieldDefinition
   | StringFieldDefinition
   | NumberFieldDefinition
   | BooleanFieldDefinition
@@ -366,12 +412,21 @@ export interface BaseNodeTemplate {
 }
 
 export interface ObjectNodeTemplate extends BaseNodeTemplate {
+  readonly unlisted?: 'omit';
   readonly kind: 'object';
   readonly children: readonly FormNodeTemplate[];
   readonly presentation: readonly TemplatePresentationEntryDefinition[];
 }
 
-export type FieldTemplate =
+export type FieldTemplate = {
+  readonly visibleWhen?: {
+    readonly sourceScope: 'item';
+    readonly sourcePath: readonly string[];
+    readonly equals: string | number | boolean | null;
+  };
+} & (
+  | (Omit<StructuredValueFieldDefinition, keyof BaseNodeDefinition> &
+      BaseNodeTemplate)
   | (Omit<
       StringFieldDefinition,
       keyof BaseNodeDefinition | 'visibleWhen' | 'enabledWhen'
@@ -386,7 +441,8 @@ export type FieldTemplate =
       BooleanFieldDefinition,
       keyof BaseNodeDefinition | 'visibleWhen' | 'enabledWhen'
     > &
-      BaseNodeTemplate);
+      BaseNodeTemplate)
+);
 
 export interface ArrayNodeTemplate extends BaseNodeTemplate {
   readonly kind: 'array';
@@ -398,6 +454,7 @@ export type FormNodeTemplate =
   ObjectNodeTemplate | ArrayNodeTemplate | FieldTemplate;
 
 export interface ObjectItemTemplateDefinition {
+  readonly unlisted?: 'omit';
   readonly kind: 'item-template';
   readonly children: readonly FormNodeTemplate[];
   readonly fields: readonly FieldTemplate[];
@@ -405,6 +462,11 @@ export interface ObjectItemTemplateDefinition {
 }
 
 export interface ArrayNodeDefinition extends BaseNodeDefinition {
+  readonly showLabel?: boolean;
+  readonly showItemLabel?: boolean;
+  readonly showMove?: boolean;
+  readonly showRemove?: boolean;
+
   readonly kind: 'array';
   readonly identity: ItemIdentityDefinition;
   readonly item: ObjectItemTemplateDefinition;
@@ -432,6 +494,8 @@ export type CompileFormResult =
     };
 
 export interface CompileFormDefinitionInput {
+  /** Enable typed atomic values and explicit object openness. */
+  readonly structuredValues?: boolean;
   readonly schema: unknown;
   readonly uiSchema?: unknown;
   readonly collectionPolicies?: readonly (

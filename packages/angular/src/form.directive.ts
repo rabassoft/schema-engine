@@ -107,6 +107,31 @@ export function readRuntimeContext(form: object): RuntimeContext | undefined {
 export class SchemaFormDirective<TData extends object> {
   readonly schemaForm = input.required<AngularControlledFormConfig<TData>>();
   readonly schemaOperation = output<FormOperation>();
+  private pendingOperation: FormOperation | undefined;
+
+  /** Acknowledge the exact output from the synchronous owner, before the next binding pass. */
+  confirmOperation(
+    operation: FormOperation,
+    value: Readonly<TData>,
+  ): RuntimeActionResult {
+    const runtime = this.runtime;
+    if (
+      !runtime ||
+      !this.pendingOperation ||
+      this.pendingOperation !== operation
+    ) {
+      const result = unavailableResult(
+        'confirmOperation',
+        'STALE_CONFIRMATION',
+      );
+      this.reportDiagnostics(result.diagnostics);
+      return result;
+    }
+    this.pendingOperation = undefined;
+    const result = runtime.updateExternalState({ value });
+    this.reportDiagnostics(result.diagnostics);
+    return result;
+  }
   readonly schemaWizardIntention = output<WizardIntention>();
   readonly schemaDiagnostics = output<readonly Diagnostic[]>();
 
@@ -438,6 +463,8 @@ export class SchemaFormDirective<TData extends object> {
       return;
     }
 
+    if (this.runtime.getSnapshot().value !== config.value)
+      this.pendingOperation = undefined;
     const update = this.runtime.updateExternalState({
       value: config.value,
       baselineValue: config.baselineValue,
@@ -467,7 +494,15 @@ export class SchemaFormDirective<TData extends object> {
       this.snapshotState.set(snapshot);
     });
     const operationSubscription = creation.runtime.subscribeOperations(
-      (operation) => this.schemaOperation.emit(operation),
+      (operation) => {
+        if (this.runtime !== creation.runtime) return;
+        this.pendingOperation = operation;
+        try {
+          this.schemaOperation.emit(operation);
+        } finally {
+          this.pendingOperation = undefined;
+        }
+      },
     );
     const wizardSubscription = creation.runtime.subscribeWizardIntentions(
       (intention) => this.schemaWizardIntention.emit(intention),
@@ -603,6 +638,7 @@ export class SchemaFormDirective<TData extends object> {
     this.unsubscribeSnapshot = undefined;
     this.unsubscribeOperations = undefined;
     this.unsubscribeWizardIntentions = undefined;
+    this.pendingOperation = undefined;
     this.runtime = undefined;
     this.lastConfig = undefined;
     this.acceptedDefinitionState.set(undefined);
@@ -626,13 +662,19 @@ export class SchemaFormDirective<TData extends object> {
   }
 }
 
-function unavailableResult(action: string): RuntimeActionResult {
+function unavailableResult(
+  action: string,
+  code = 'RUNTIME_UNAVAILABLE',
+): RuntimeActionResult {
   const diagnostic: Diagnostic = Object.freeze({
-    code: 'RUNTIME_UNAVAILABLE',
+    code,
     severity: 'error',
     source: 'runtime',
     parameters: Object.freeze({ action }),
-    fallbackMessage: 'Angular form runtime is not available.',
+    fallbackMessage:
+      code === 'STALE_CONFIRMATION'
+        ? 'Operation is not awaiting synchronous confirmation.'
+        : 'Angular form runtime is not available.',
   });
   return Object.freeze({
     success: false,

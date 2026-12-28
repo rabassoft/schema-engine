@@ -1,5 +1,8 @@
 import type { FormRuntime, ValidationSnapshot } from '@rabassoft/schema-engine';
-import type { SchemaFormDirective } from '@rabassoft/schema-engine-angular';
+import type {
+  SchemaFormDirective,
+  SchemaControls,
+} from '@rabassoft/schema-engine-angular';
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
@@ -41,3 +44,25 @@ export type OptionalLineageRead = Assert<
     ValidationSnapshot | undefined
   >
 >;
+
+import {
+  provideStructuredControls,
+  type StructuredControlContext,
+  type StructuredControlPresentation,
+  type StructuredScalarControl,
+} from '@rabassoft/schema-engine-angular';
+const hint = (
+  context: StructuredControlContext,
+): StructuredControlPresentation => ({ label: context.label });
+provideStructuredControls(hint);
+export type ScalarValueChange = StructuredScalarControl['valueChange'];
+
+export const bridgeConfig: SchemaControls = {
+  frame: class {},
+  controls: {
+    text: {
+      use: 'input',
+      inputs: (state) => ({ id: state.id, options: state.options() }),
+    },
+  },
+};

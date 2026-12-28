@@ -172,7 +172,7 @@ validation and visibility; `commitLineageScopeToBaseline` returns a candidate
 for the host to accept after its own persistence decision. Existing
 `FormScope` methods remain available for broad parent selections.
 
-This source capability is in progress under PLAN-040 and is not included in
+This source capability was implemented under PLAN-040 and is not included in
 published `0.4.1`. It does not add a third collection level, primitive arrays
 inside item templates, generated identities, cross-parent moves or persistence.
 See the [shared scenario](../../apps/reference-scenarios/README.md) for a
@@ -452,3 +452,41 @@ Public `0.4.1` carries verified npm provenance bound to
 commit `028a98c`. Existing `0.4.0` has no retroactive repository/provenance
 claim. Issues may be used for non-code feedback; external code contributions
 are not currently accepted.
+
+## Structured drafts in the development build
+
+The local M40 pair adds visual drafts for dictionaries, unkeyed lists and
+disjoint alternatives compiled with `structuredValues: true`. The registry
+version 0.4.1 predates this API. Use the root export `createStructuredDraft`
+with `field.shape` and the existing JSON value, omitting the value for a
+missing field. Each successful edit returns a new immutable draft. Invalid
+targets and actions return undefined.
+
+```ts
+const before = createStructuredDraft(
+  { kind: 'map', value: { kind: 'string' } },
+  { pending: 'amber' },
+);
+const after = before?.edit([], { kind: 'rename', from: 'pending', to: 'open' });
+const edited = after?.edit(['open'], { kind: 'set', value: 'blue' });
+```
+
+Check `edited.changed` and `edited.conflictsWith(currentPresence)` before
+requesting a single replacement with `edited.value` on the owning field.
+These local actions do not publish runtime events. Use an external validator
+on the entire document to enforce schema assertions and business rules.
+
+## Item editors in the development build
+
+Set `unlisted: 'omit'` beside a local `presentation` to render only listed
+nodes at that owner. Repeat it inside objects and items as needed. The default
+still checks completeness. Omitted nodes keep their data and validation.
+
+On a primitive field inside an identified item, use
+`visibleWhen: { scope: 'item', path: ['active'], equals: true }`.
+Paths start at the item even for a nested target. A hidden field retains its
+value and rejects edits. The identity key is outside the editable template.
+
+With `structuredValues: true`, use `enumLabels` for the string choices in
+a number/string union or a map of string choices. Read the ordered
+`field.choices` for display and `field.shape` for the underlying values.

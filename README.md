@@ -59,7 +59,13 @@ exact implemented boundary.
 
 [PLAN-040](./.ai-docs/plans/040-nested-identified-collections.md) adds two levels of identified object collections in the workspace: one controlled runtime addresses children by parent and child identity. The application supplies stable IDs, new items, value and baseline. Deeper collection nesting remains deferred.
 
-The workspace contains the completed M1–M38 controlled-form ecosystem,
+[SPEC-037 v0.1.0](./.ai-docs/specs/037-controlled-configuration-fields.md) adds opt-in typed maps, atomic lists and disjoint alternatives. The Angular owner can confirm an accepted operation before the next change detection pass. See the [development integration guide](./.ai-docs/releases/controlled-configuration.md).
+
+[SPEC-038 v0.1.0](./.ai-docs/specs/038-visual-structured-drafts.md) adds a framework-neutral editor for typed drafts. Angular builds nested record, list, map and scalar controls automatically. Applications can supply custom scalar controls with `provideStructuredControls` and accept one atomic update per confirmation.
+
+[SPEC-039 v0.1.0](./.ai-docs/specs/039-item-editor.md) adds item-relative visibility, partial layouts, structured choice labels, grid and collection presentation controls and an Angular control map. See the [integration notes](./.ai-docs/releases/controlled-configuration.md).
+
+The workspace contains the completed M1–M41 controlled-form ecosystem,
 verified public Experimental packages and the sanitized public history,
 governance and protected controls completed by PLAN-024. Its G0 review passed;
 SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003 v0.1.2, SPEC-004 v0.1.1, SPEC-005

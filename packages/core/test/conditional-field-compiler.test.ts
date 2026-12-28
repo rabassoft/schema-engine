@@ -22,10 +22,10 @@ describe('M30 conditional field compiler contract', () => {
     type TemplateExposesEnabled = 'enabledWhen' extends keyof FieldTemplate
       ? true
       : false;
-    const templateExposesVisible: TemplateExposesVisible = false;
+    const templateExposesVisible: TemplateExposesVisible = true;
     const templateExposesEnabled: TemplateExposesEnabled = false;
     expect([templateExposesVisible, templateExposesEnabled]).toEqual([
-      false,
+      true,
       false,
     ]);
 

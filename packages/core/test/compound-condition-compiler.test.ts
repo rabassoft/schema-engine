@@ -52,7 +52,7 @@ describe('M32 flat compound condition compiler contract', () => {
     type TemplateHasVisible = 'visibleWhen' extends keyof FieldTemplate
       ? true
       : false;
-    const templateHasVisible: TemplateHasVisible = false;
+    const templateHasVisible: TemplateHasVisible = true;
 
     expect(
       rawBranches.map((branch) =>
@@ -64,7 +64,7 @@ describe('M32 flat compound condition compiler contract', () => {
         'operator' in branch ? 'group' : 'predicate',
       ),
     ).toEqual(['predicate', 'group']);
-    expect(templateHasVisible).toBe(false);
+    expect(templateHasVisible).toBe(true);
   });
 
   it('normalizes direct and nested all/any groups with detached frozen ordered duplicates', () => {

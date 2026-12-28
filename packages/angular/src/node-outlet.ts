@@ -744,8 +744,16 @@ export class CollectionHostFactory {
   imports: [forwardRef(() => ItemOutletComponent)],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <fieldset [attr.aria-describedby]="describedBy()">
-      <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
+    @let hideLabel = definition().showLabel === false;
+    <fieldset
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-label]="hideLabel ? texts().label : null"
+      [attr.id]="hideLabel ? ids().legend : null"
+      [attr.tabindex]="hideLabel ? -1 : null"
+    >
+      @if (!hideLabel) {
+        <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
+      }
       @if (texts().description; as description) {
         <p [id]="ids().description">{{ description }}</p>
       }
@@ -1084,36 +1092,52 @@ class ItemOutletComponent {
   imports: [SchemaPresentationOutletComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <fieldset [attr.data-schema-item-key]="snapshot().key">
-      <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
-      <div>
-        <button
-          type="button"
-          [id]="ids().remove"
-          [attr.aria-label]="texts().remove"
-          (click)="remove()"
-        >
-          {{ texts().remove }}
-        </button>
-        <button
-          type="button"
-          [id]="ids().moveEarlier"
-          [attr.aria-label]="texts().moveEarlier"
-          [disabled]="previousItemId() === undefined"
-          (click)="moveEarlier()"
-        >
-          {{ texts().moveEarlier }}
-        </button>
-        <button
-          type="button"
-          [id]="ids().moveLater"
-          [attr.aria-label]="texts().moveLater"
-          [disabled]="nextItemId() === undefined"
-          (click)="moveLater()"
-        >
-          {{ texts().moveLater }}
-        </button>
-      </div>
+    @let hideLabel = collection().showItemLabel === false;
+    <fieldset
+      [attr.data-schema-item-key]="snapshot().key"
+      [attr.aria-label]="hideLabel ? texts().label : null"
+      [attr.id]="hideLabel ? ids().legend : null"
+      [attr.tabindex]="hideLabel ? -1 : null"
+    >
+      @if (!hideLabel) {
+        <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
+      }
+      @if (
+        collection().showMove !== false || collection().showRemove !== false
+      ) {
+        <div>
+          @if (collection().showRemove !== false) {
+            <button
+              type="button"
+              [id]="ids().remove"
+              [attr.aria-label]="texts().remove"
+              (click)="remove()"
+            >
+              {{ texts().remove }}
+            </button>
+          }
+          @if (collection().showMove !== false) {
+            <button
+              type="button"
+              [id]="ids().moveEarlier"
+              [attr.aria-label]="texts().moveEarlier"
+              [disabled]="previousItemId() === undefined"
+              (click)="moveEarlier()"
+            >
+              {{ texts().moveEarlier }}
+            </button>
+            <button
+              type="button"
+              [id]="ids().moveLater"
+              [attr.aria-label]="texts().moveLater"
+              [disabled]="nextItemId() === undefined"
+              (click)="moveLater()"
+            >
+              {{ texts().moveLater }}
+            </button>
+          }
+        </div>
+      }
       @if (snapshot().showIssues && texts().issueMessages.length > 0) {
         <ul [id]="ids().issues" aria-live="polite">
           @for (message of texts().issueMessages; track $index) {

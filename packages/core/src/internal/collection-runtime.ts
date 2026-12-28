@@ -485,6 +485,17 @@ export function buildItemFieldSnapshots(
             key,
         ),
       );
+      const rule = field.visibleWhen;
+      const source =
+        rule &&
+        resolveTemplateFieldPresence(
+          item,
+          { relativePath: rule.sourcePath },
+          positionalPrefix,
+        );
+      const visible =
+        !rule ||
+        (source?.kind === 'value' && Object.is(source.value, rule.equals));
       const isTouched = touched.has(key);
       const candidate: FieldRuntimeSnapshot = Object.freeze({
         nodeKind: 'field',
@@ -497,7 +508,7 @@ export function buildItemFieldSnapshots(
             : fieldPresenceDirty(presence, baselinePresence),
         touched: isTouched,
         focused: focused === key,
-        visible: true,
+        visible,
         enabled: true,
         valid: ownIssues.length === 0,
         issues: ownIssues,
@@ -879,7 +890,7 @@ function sameArrayPresence(left: ArrayPresence, right: ArrayPresence): boolean {
 
 function resolveTemplateFieldPresence(
   item: object,
-  field: FieldTemplate,
+  field: Pick<FieldTemplate, 'relativePath'>,
   positionalPrefix: DataPath,
 ): FieldPresence {
   let current = item;

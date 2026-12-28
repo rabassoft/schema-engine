@@ -9,6 +9,7 @@ import type {
   FieldTemplate,
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
+import type { SchemaFormDirective } from '../form.directive.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 
 export interface FieldIds {
@@ -37,6 +38,29 @@ export interface FieldInstanceContext {
 export const FIELD_INSTANCE_CONTEXT = new InjectionToken<FieldInstanceContext>(
   'FIELD_INSTANCE_CONTEXT',
 );
+
+// The owner can confirm a write before Angular refreshes the leaf inputs.
+// Track the form signal even for item lookups and never fall back to a
+// rendered item once its identity has disappeared from the runtime.
+export function currentFieldSnapshot(
+  form: SchemaFormDirective<object> | null,
+  context: FieldInstanceContext | null,
+  rendered: FieldRuntimeSnapshot,
+): FieldRuntimeSnapshot | undefined {
+  if (!form) return rendered;
+  const snapshot = form.snapshot();
+  if (!snapshot) return;
+  const address = context?.address();
+  if (!address)
+    return snapshot.fields.find((field) => field.key === rendered.key);
+  const node =
+    'kind' in address
+      ? form.getChildNodeSnapshot(address)
+      : form.getCollectionNodeSnapshot(address);
+  return node?.nodeKind === 'field' && node.key === rendered.key
+    ? node
+    : undefined;
+}
 
 export function nodeIdBase(formId: string, path: DataPath): string {
   return `se-${encodeURIComponent(JSON.stringify([formId, path]))}`;

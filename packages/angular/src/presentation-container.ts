@@ -84,6 +84,7 @@ export type AngularPresentationContainerRenderModel =
           FormNodeDefinition | FormNodeTemplate
         >;
         readonly cellId: string;
+        readonly visible: boolean;
       }[];
     };
 

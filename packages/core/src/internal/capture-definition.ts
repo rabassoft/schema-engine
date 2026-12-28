@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readStructuredShape } from './structured-fields.js';
 import type { FormDefinition } from '../contracts.js';
 import { readOwnArrayLength } from './path.js';
 
@@ -152,6 +153,7 @@ export function captureDefinition(
       if (role === 'definition') {
         add(['nodes', 'fields'], 'node-array');
         add(['presentation'], 'presentation-array');
+        add(['unlisted']);
       } else if (role === 'node' || role === 'template-node') {
         add([
           'kind',
@@ -165,6 +167,7 @@ export function captureDefinition(
         ]);
         add([role === 'node' ? 'path' : 'relativePath'], 'plain-array');
         if (kind === 'array') {
+          add(['showLabel', 'showItemLabel', 'showRemove', 'showMove']);
           add(['identity'], 'identity');
           add(['item'], 'item');
         } else if (kind === 'object' || kind === 'discriminated-object') {
@@ -172,8 +175,10 @@ export function captureDefinition(
             ['children'],
             role === 'node' ? 'node-array' : 'template-node-array',
           );
-          if (kind === 'object') add(['presentation'], 'presentation-array');
-          else {
+          if (kind === 'object') {
+            add(['presentation'], 'presentation-array');
+            add(['unlisted']);
+          } else {
             add(['discriminator']);
             add(['alternatives'], 'alternative-array');
           }
@@ -190,6 +195,10 @@ export function captureDefinition(
             add(['constraints']);
             add(['ui']);
           }
+          if (kind === 'structured-value') {
+            add(['shape']);
+            add(['choices'], 'choice-array');
+          }
           if (kind === 'primitive-array') add(['itemType']);
           add(['visibleWhen', 'enabledWhen'], 'condition');
         }
@@ -197,6 +206,7 @@ export function captureDefinition(
         add(['kind']);
         add(['children', 'fields'], 'template-node-array');
         add(['presentation'], 'presentation-array');
+        add(['unlisted']);
       } else if (role === 'identity') add(['property']);
       else if (role === 'presentation') {
         add(['kind']);
@@ -230,7 +240,7 @@ export function captureDefinition(
           add(['conditions'], 'condition-array');
         } else {
           add(['sourcePath'], 'plain-array');
-          add(['equals']);
+          add(['sourceScope', 'equals']);
         }
         for (const key of conditionKeys)
           if (!Object.hasOwn(props, key)) props[key] = undefined;
@@ -253,9 +263,11 @@ export function captureDefinition(
           continue;
         if ('value' in descriptor) {
           const capturedValue: unknown =
-            childRole === undefined
-              ? descriptor.value
-              : capture(descriptor.value, childRole);
+            key === 'shape' && kind === 'structured-value'
+              ? readStructuredShape(src)
+              : childRole === undefined
+                ? descriptor.value
+                : capture(descriptor.value, childRole);
           Object.defineProperty(target, key, {
             value: capturedValue,
             enumerable: descriptor.enumerable === true,

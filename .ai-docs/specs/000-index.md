@@ -23,3 +23,9 @@
 21. [SPEC-021: First Client-Rendered React Adapter](./021-first-react-adapter.md) — **Accepted 0.1.0 after review 340 cycle 2 passed all eighteen areas and 36 rows with zero findings; it authorizes PLAN-037 preparation/review only.** The [bounded PLAN-040 extension](../plans/040-nested-identified-collections.md) was implemented in M38 and passed [integration review 366](../reviews/366-plan-040-integration-review.md).
 22. [SPEC-022: Controlled Free Primitive Array Field](./022-controlled-primitive-array-field.md) — **Accepted 0.1.0.**
 23. [SPEC-023: Nullable String Enums](./023-nullable-string-enums.md) — **Accepted 0.1.0.**
+
+24. [SPEC-037: Controlled configuration fields](./037-controlled-configuration-fields.md) — **Accepted 0.1.0.**
+
+25. [SPEC-038: Visual structured drafts](./038-visual-structured-drafts.md) — **Accepted 0.1.0.**
+
+26. [SPEC-039: Item editor integration](./039-item-editor.md) — **Accepted 0.1.0.**

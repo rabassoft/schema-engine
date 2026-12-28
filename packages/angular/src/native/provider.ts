@@ -13,8 +13,16 @@ import { SchemaStringEnumArrayRendererComponent } from './string-enum-array-rend
 import { SchemaPrimitiveArrayRendererComponent } from './primitive-array-renderer.js';
 import { SchemaStringRendererComponent } from './string-renderer.js';
 
+import { SchemaStructuredValueRendererComponent } from './structured-value-renderer.js';
 const nativeRegistrations: readonly AngularRendererRegistration[] =
   Object.freeze([
+    Object.freeze({
+      id: 'native-structured-value',
+      renderer: SchemaStructuredValueRendererComponent,
+      tester: (field: FieldDefinition | FieldTemplate) =>
+        field.kind === 'structured-value' ? 30 : null,
+      priority: 0,
+    }),
     Object.freeze({
       id: 'native-fixed',
       renderer: SchemaFixedValueRendererComponent,
