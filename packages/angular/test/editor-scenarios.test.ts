@@ -20,6 +20,11 @@ import {
   SCHEMA_CONTROL,
   provideSchemaControls,
   type AngularPresentationContainerRenderModel,
+  type SchemaObjectModel,
+  type SchemaCollectionModel,
+  type SchemaItemModel,
+  type SchemaWizardModel,
+  type SchemaWizardStepModel,
 } from '../dist/index.js';
 
 @Component({
@@ -40,7 +45,7 @@ class Frame {
   inputs: ['content', 'model'],
   imports: [NgTemplateOutlet],
   template: ` <section class="custom">
-    @if (model.insert) {
+    @if ('insert' in model) {
       <button
         class="add"
         type="button"
@@ -49,23 +54,18 @@ class Frame {
         Add
       </button>
     }
-    @if (model.remove) {
+    @if ('remove' in model) {
       <span>{{ model.texts?.remove }}</span>
     }
-    @if (model.next) {
+    @if ('next' in model) {
       <button type="button">Forward</button>
     }
     <ng-container *ngTemplateOutlet="content" />
   </section>`,
 })
-class Wrapper {
+class Wrapper<T> {
   readonly content!: TemplateRef<unknown>;
-  readonly model!: {
-    insert?: (id: string, item: object) => void;
-    remove?: () => void;
-    texts?: { remove?: string };
-    next?: () => void;
-  };
+  readonly model!: T;
 }
 @Component({
   inputs: ['presentation'],
@@ -163,11 +163,11 @@ async function render(presentation: unknown[]) {
           field.shape.opaqueSchema
             ? 'mixed'
             : undefined,
-        collection: Wrapper,
-        item: Wrapper,
-        wizard: Wrapper,
-        wizardStep: Wrapper,
-        object: Wrapper,
+        collection: Wrapper<SchemaCollectionModel>,
+        item: Wrapper<SchemaItemModel>,
+        wizard: Wrapper<SchemaWizardModel>,
+        wizardStep: Wrapper<SchemaWizardStepModel>,
+        object: Wrapper<SchemaObjectModel>,
         tabs: Panels,
         accordion: Panels,
       }),

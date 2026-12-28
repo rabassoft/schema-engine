@@ -175,6 +175,7 @@ export function createControlledFormRuntime<TData extends object>(
     checked.options,
     checked.conditions,
     validation,
+    checked.initialStep,
   );
   return Object.freeze({
     success: true,
@@ -234,6 +235,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
   private nextOperationId = 1;
   private readonly wizard: WizardDefinition | undefined;
   private wizardStepIndex = 0;
+  private resumingWizard = false;
   private readonly wizardVisited: boolean[];
   private readonly wizardAttempted: boolean[];
   private readonly wizardPassed: boolean[];
@@ -249,6 +251,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     private readonly options: ControlledFormRuntimeOptions<TData>,
     conditions: ReadonlyMap<string, DetachedRuntimeFieldConditions>,
     validation: ValidValidation,
+    initialStep: number,
   ) {
     const rootPresentation = copyOwnArray(options.definition.presentation)[0];
     this.wizard =
@@ -256,8 +259,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       rootPresentation?.kind === 'wizard'
         ? { ...rootPresentation, steps: copyOwnArray(rootPresentation.steps) }
         : undefined;
-    this.wizardVisited =
-      this.wizard?.steps.map((_, index) => index === 0) ?? [];
+    this.wizardVisited = this.wizard?.steps.map(() => false) ?? [];
     this.wizardAttempted = this.wizard?.steps.map(() => false) ?? [];
     this.wizardPassed = this.wizard?.steps.map(() => false) ?? [];
     const indexes = definitionIndexes(options.definition);
@@ -283,6 +285,14 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       asyncValidator.kind === 'value'
         ? (asyncValidator.value as AsyncSchemaValidator | undefined)
         : undefined;
+    if (this.wizard) {
+      this.wizardStepIndex = this.resumeIndex(initialStep, this.syncIssues);
+      this.wizardVisited[this.wizardStepIndex] = true;
+      this.resumingWizard =
+        !!this.asyncValidator &&
+        this.wizardStepIndex > 0 &&
+        !this.syncIssues.some((i) => !i.path.length);
+    }
     const initialAsync =
       this.asyncValidator === undefined
         ? undefined
@@ -293,6 +303,11 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       this.asyncValidation = blockedAsyncValidation();
     }
     this.snapshot = this.buildSnapshot();
+    // Collection instances are available only after the initial tree is built.
+    if (this.wizard && this.wizardStepIndex < initialStep) {
+      this.forceWizardScope(this.wizard.steps[this.wizardStepIndex]!.scope);
+      this.snapshot = this.buildSnapshot(this.snapshot);
+    }
     if (initialAsync !== undefined) this.invokeAsync(initialAsync);
   }
 
@@ -1130,6 +1145,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       if (!result.success) return actionFailure(result.diagnostics);
       validation = result;
     }
+    if (valueChanged) this.resumingWizard = false;
     this.value = nextValue as Readonly<TData>;
     this.baseline = nextBaseline as Readonly<TData>;
     this.locale = nextLocale;
@@ -1737,12 +1753,11 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       const gateValid =
         synchronousValid &&
         (this.asyncValidation === undefined ||
+          this.asyncValidation.status === 'blocked' ||
           (this.asyncValidation.status === 'settled' && composed.valid));
       if (!gateValid) {
         this.wizardAttempted[this.wizardStepIndex] = true;
         this.forceWizardScope(from.scope);
-        if (this.syncIssues.some((issue) => issue.path.length === 0))
-          this.wizardShowGlobalIssues = true;
         const previous = this.snapshot;
         this.snapshot = this.buildSnapshot(previous);
         const changed = this.snapshot !== previous;
@@ -1764,6 +1779,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       toStepId: to.id,
     });
     this.nextWizardRequestId += 1;
+    this.resumingWizard = false;
     this.wizardPending = intention;
     this.snapshot = this.buildSnapshot(this.snapshot);
     return wizardActionSuccess(true, true, [
@@ -2646,8 +2662,11 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       this.asyncValidation?.status === 'failed';
     const rejected =
       this.asyncValidation?.status === 'settled' &&
-      steps[this.wizardStepIndex]?.validation.state === 'invalid' &&
-      steps[this.wizardStepIndex]?.validation.synchronousValid;
+      this.asyncIssues.length > 0 &&
+      this.scopedIssues(
+        wizard.steps[this.wizardStepIndex]!.scope,
+        this.asyncIssues,
+      ).length > 0;
     const candidateControls = Object.freeze({
       previous: this.wizardPending === undefined && this.wizardStepIndex > 0,
       next:
@@ -2719,7 +2738,18 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     );
   }
 
+  private resumeIndex(requested: number, issues: readonly ValidationIssue[]) {
+    if (this.wizard && issues.length) {
+      for (let i = 0; i < requested; i++) {
+        if (this.scopedIssues(this.wizard.steps[i]!.scope, issues).length)
+          return i;
+      }
+    }
+    return requested;
+  }
+
   private asyncEligible() {
+    if (this.resumingWizard) return true;
     if (this.validationValid) return true;
     const step = this.wizard?.steps[this.wizardStepIndex];
     return (
@@ -2831,6 +2861,21 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     }
     if (!this.finishAsync(record)) return;
     this.asyncIssues = normalized.issues;
+    if (this.resumingWizard) {
+      this.resumingWizard = false;
+      const index = this.resumeIndex(this.wizardStepIndex, this.asyncIssues);
+      if (index !== this.wizardStepIndex) {
+        this.clearWizardStepFocus(this.wizardStepIndex);
+        // Before the first navigation, only the provisional selection or
+        // an explicit attempt can have forced wizard visibility. Application
+        // scopes and touched fields have separate owners.
+        if (!this.wizardAttempted[this.wizardStepIndex])
+          this.wizardForcedKeys.clear();
+        this.wizardVisited[this.wizardStepIndex] = false;
+        this.wizardStepIndex = index;
+        this.wizardVisited[index] = true;
+      }
+    }
     const step = this.wizard?.steps[this.wizardStepIndex];
     if (step && this.scopedIssues(step.scope, this.asyncIssues).length) {
       this.forceWizardScope(step.scope);
@@ -2950,6 +2995,7 @@ function collectionStateDiagnostics(
 }
 
 interface ValidOptions<TData extends object> {
+  readonly initialStep: number;
   readonly success: true;
   readonly options: ControlledFormRuntimeOptions<TData>;
   readonly conditions: ReadonlyMap<string, DetachedRuntimeFieldConditions>;
@@ -3081,6 +3127,7 @@ function validateOptions<TData extends object>(
     rootPresentation?.kind === 'wizard'
       ? rootPresentation
       : undefined;
+  let initialStep = 0;
   const wizardState = read(value, 'wizardState');
   if (wizard === undefined && wizardState.kind !== 'missing')
     return invalidWizardState('wizardState', 'not-applicable');
@@ -3100,7 +3147,10 @@ function validateOptions<TData extends object>(
       return invalidWizardState('selectedStepId', 'invalid-value');
     if (!hasExactOwnMembers(wizardState.value, ['selectedStepId']))
       return invalidWizardState('wizardState', 'invalid-value');
-    if (selected.value !== copyOwnArray(wizard.steps)[0]?.id)
+    initialStep = copyOwnArray(wizard.steps).findIndex(
+      (step) => step.id === selected.value,
+    );
+    if (initialStep < 0)
       return invalidWizardState('selectedStepId', 'unexpected-initial-step');
   }
   const conditions = detachRuntimeFieldConditions(
@@ -3206,7 +3256,7 @@ function validateOptions<TData extends object>(
         ]),
       };
   }
-  return { success: true, options, conditions };
+  return { success: true, options, conditions, initialStep };
 }
 
 function runValidator(

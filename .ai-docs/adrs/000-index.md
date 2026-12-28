@@ -86,6 +86,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 47. [ADR 057: Runtime imports and producer metadata](./057-artifact-freshness.md) — **Accepted revision 0.**
 48. [ADR 058: Packaged Node command and separate metadata comparisons](./058-definition-cli.md) — **Accepted revision 0.**
 49. [ADR 059: Application-owned validation and visual composition](./059-editor-scenarios.md) — **Accepted revision 0.**
+50. [ADR 060: Resume by validation and type the application wrappers](./060-wizard-resume.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

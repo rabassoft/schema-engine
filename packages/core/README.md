@@ -623,3 +623,26 @@ when the edit was proposed in the options, for example
 Never substitute the latest document for the original. A missing source or
 conflict returns `STALE_OPERATION` and leaves the current document intact.
 Changes to unrelated keys do not block the switch.
+
+### Resuming a wizard on develop
+
+At creation, set `wizardState: { selectedStepId: 'review' }` to reopen a saved
+draft. Supply a declared ID. The runtime validates the document and opens
+the first invalid step before the request, or the requested step itself.
+An unknown ID still produces `INVALID_WIZARD_STATE`. Global errors are
+shown on completion. A synchronous global error may defer the remote check.
+A locally valid step still allows Next in that state. Completion requires
+the entire document to pass validation. Earlier steps gain no artificial
+interaction history.
+
+When configured and eligible, the initial asynchronous check can move the
+selection back to an earlier failing step. Pending or failed validation
+blocks advance. A remote error on the current step disables its forward
+action even with local errors. If the service redirects to an earlier step,
+temporary error visibility follows the selection. Explicit attempts, touched
+fields and application scopes retain their own visibility.
+Use `retryAsyncValidation()` after a service failure. A new
+document or manual navigation supersedes the initial correction. Read
+`getSnapshot().wizard?.selectedStepId` for the effective selection. Keep the
+existing intention and confirmation flow for later navigation. The application
+stores the draft and the selected ID.

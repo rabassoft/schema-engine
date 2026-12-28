@@ -36,6 +36,8 @@
 
 [SPEC-044 v0.1.0](./specs/044-definition-cli.md), [ADR-058](./adrs/058-definition-cli.md) and [PLAN-048](./plans/048-definition-cli.md) cover the packaged generation command and order-independent schema checks.
 
+[SPEC-046 v0.1.0](./specs/046-wizard-resume.md), [ADR-060](./adrs/060-wizard-resume.md) and [PLAN-050](./plans/050-wizard-resume.md) cover draft resumption, translated global errors and Angular model contracts.
+
 [SPEC-045 v0.1.1](./specs/045-editor-scenarios.md), [ADR-059](./adrs/059-editor-scenarios.md) and [PLAN-049](./plans/049-editor-scenarios.md) cover external validation, wizard eligibility, editor conditions, alternative cleanup and application-owned Angular rendering. [Review 379](./reviews/379-integration-stabilization.md) covers the .11 corrections and producer 3 migration.
 
 ## Project state
@@ -163,6 +165,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 ## Current and latest completed implementation plans
 
 - [PLAN-049: Application editor scenarios](./plans/049-editor-scenarios.md) — Completed after [review 378](./reviews/378-editor-scenarios.md).
+- [PLAN-050: Eighth pilot feedback](./plans/050-wizard-resume.md) — [M48 review](./reviews/380-wizard-resume.md) and [pre-commit corrections](./reviews/381-wizard-stabilization.md).
 - [PLAN-048: Definition CLI and schema equivalence](./plans/048-definition-cli.md) — Completed after [review 377](./reviews/377-definition-cli.md).
 - [PLAN-047: Shared chunks and portable definition freshness](./plans/047-artifact-freshness.md) — Completed after [review 376](./reviews/376-artifact-freshness.md).
 - [PLAN-039: Nullable String Enums](./plans/039-nullable-string-enums.md) — Completed after [review 354](./reviews/354-nullable-string-enums.md).

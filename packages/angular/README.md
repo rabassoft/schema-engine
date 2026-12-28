@@ -373,3 +373,45 @@ or `.move-item-later` with one-based `{index}`. Primitive lists use the path
 plus `.list-add`, `.list-remove`, `.list-move-earlier`, `.list-move-later`,
 `.list-item`, `.list-empty`, `.list-initialize` or `.list-unavailable`.
 Issue keys use `issue.<code>`. Return the fallback for unknown keys.
+
+### Typed wrappers and global wizard messages on develop
+
+Import the following types from `@rabassoft/schema-engine-angular` and replace
+local declarations of the corresponding `model` input. Both Angular entry
+points export these types. Use the full entry to render a wizard.
+
+| Registration | Required model type     |
+| ------------ | ----------------------- |
+| `object`     | `SchemaObjectModel`     |
+| `collection` | `SchemaCollectionModel` |
+| `item`       | `SchemaItemModel`       |
+| `wizard`     | `SchemaWizardModel`     |
+| `wizardStep` | `SchemaWizardStepModel` |
+
+For example, declare `readonly model = input.required<SchemaWizardModel>()`
+or a public `@Input({required: true}) model!: SchemaWizardModel`. Components
+with missing or incompatible models now fail type checking at registration.
+A collection or row wrapper must accept both levels. Pass the object directly
+to `provideSchemaControls` or use `const config = { ... } satisfies SchemaControls`.
+An explicit `: SchemaControls` annotation can erase the concrete input type
+before the provider checks it. Keep the `content` input and project it once. Registered wizards now own the global
+summary. Include this fragment in their template when using a signal input.
+
+```html
+@if (model().globalIssues.length) {
+<div role="alert">
+  @for (issue of model().globalIssues; track $index) {
+  <p>{{ issue.message }}</p>
+  }
+</div>
+}
+```
+
+The list is empty until completion exposes global issues. Each entry keeps
+the validation issue and adds a message resolved by the local
+`text('issue.' + code, fallback)` callback. The fallback is the supplied
+`fallbackMessage` or the code. The built-in wizard places this summary after
+the current step. A focus change or unrelated edit preserves the current
+message. A locale, text callback or fallback change refreshes it. Provide a saved `wizardState.selectedStepId` when creating
+the form to request draft resumption. Read the actual selection from the
+wizard snapshot and keep confirming subsequent navigation.

@@ -19,7 +19,11 @@ import {
   viewChild,
   type ComponentRef,
 } from '@angular/core';
-import { SCHEMA_CONTROLS } from './controls/config.js';
+import {
+  SCHEMA_CONTROLS,
+  type SchemaCollectionModel,
+  type SchemaItemModel,
+} from './controls/config.js';
 import { DOCUMENT, NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import type {
   ArrayNodeDefinition,
@@ -143,7 +147,7 @@ export class CollectionHostFactory {
 class CollectionHostComponent {
   protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })
     ?.collection;
-  protected readonly model = computed(() => ({
+  protected readonly model = computed<SchemaCollectionModel>(() => ({
     snapshot: this.snapshot(),
     texts: this.texts(),
     definition: this.definition(),
@@ -547,7 +551,7 @@ class ItemOutletComponent {
 })
 class ItemHostComponent {
   protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })?.item;
-  protected readonly model = computed(() => ({
+  protected readonly model = computed<SchemaItemModel>(() => ({
     snapshot: this.snapshot(),
     texts: this.texts(),
     definition: this.collection(),
@@ -759,7 +763,7 @@ class ItemHostComponent {
 export class ChildCollectionHostComponent {
   protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })
     ?.collection;
-  protected readonly model = computed(() => ({
+  protected readonly model = computed<SchemaCollectionModel>(() => ({
     snapshot: this.snapshot(),
     texts: this.texts(),
     definition: this.definition(),
@@ -1036,7 +1040,7 @@ export class ChildItemOutletComponent {
 })
 class ChildItemHostComponent {
   protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })?.item;
-  protected readonly model = computed(() => ({
+  protected readonly model = computed<SchemaItemModel>(() => ({
     snapshot: this.snapshot(),
     texts: this.texts(),
     definition: this.collection(),

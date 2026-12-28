@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
-import { SCHEMA_CONTROLS } from './controls/config.js';
+import { SCHEMA_CONTROLS, type SchemaObjectModel } from './controls/config.js';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -521,7 +521,7 @@ class LeafOutletHostComponent {
 class ObjectHostComponent {
   protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })
     ?.object;
-  protected readonly model = computed(() => ({
+  protected readonly model = computed<SchemaObjectModel>(() => ({
     definition: this.definition(),
     snapshot: this.snapshot(),
     texts: this.texts(),

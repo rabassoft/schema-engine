@@ -1183,3 +1183,7 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 ### M47 — Editores de aplicación y validación por paso — completado en el workspace
 
 [PLAN-049](../plans/049-editor-scenarios.md), [SPEC-045](../specs/045-editor-scenarios.md) y [ADR-059](../adrs/059-editor-scenarios.md) añaden validación externa opcional, condiciones de editor, validación asíncrona del paso actual, textos locales, contenedores Angular, lectura de propiedades vecinas y borrado explícito al cambiar de alternativa. La comparación de producción corresponde al template.
+
+### M48 — Reanudación y composición del asistente — completado en el workspace
+
+[PLAN-050](../plans/050-wizard-resume.md), [SPEC-046](../specs/046-wizard-resume.md) y [ADR-060](../adrs/060-wizard-resume.md) permiten retomar un borrador hasta el primer paso pendiente, traducen las incidencias globales y tipan los cinco modelos de Angular. La [revisión 380](../reviews/380-wizard-resume.md) documenta la pareja privada .12 y los límites de la medición.

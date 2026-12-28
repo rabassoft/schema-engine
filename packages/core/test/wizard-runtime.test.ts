@@ -53,7 +53,10 @@ if (!ordinaryCompiled.success)
   throw new Error('Ordinary fixture must compile.');
 const ordinaryDefinition = ordinaryCompiled.definition;
 
-function runtime(value = { first: '', second: '', third: '' }) {
+function runtime(
+  value = { first: '', second: '', third: '' },
+  selectedStepId = 'one',
+) {
   const created = createControlledFormRuntime({
     formId: 'wizard',
     definition,
@@ -61,7 +64,7 @@ function runtime(value = { first: '', second: '', third: '' }) {
     value,
     baselineValue: value,
     locale: 'en',
-    wizardState: { selectedStepId: 'one' },
+    wizardState: { selectedStepId },
     validator: {
       validate: (_schema: unknown, current: unknown) => {
         const record = current as Record<string, unknown>;
@@ -107,6 +110,7 @@ async function flushAsync(): Promise<void> {
 function asyncRuntime(
   value: Record<string, string>,
   asyncValidator: AsyncSchemaValidator,
+  selectedStepId = 'one',
 ) {
   const created = createControlledFormRuntime({
     formId: 'wizard-async',
@@ -115,7 +119,7 @@ function asyncRuntime(
     value,
     baselineValue: value,
     locale: 'en',
-    wizardState: { selectedStepId: 'one' },
+    wizardState: { selectedStepId },
     validator: {
       validate: (_schema: unknown, current: unknown) => {
         const record = current as Record<string, unknown>;
@@ -809,4 +813,252 @@ it('rejects stale step responses while a later required step is incomplete', asy
   expect(value.getFieldSnapshot(['first'])?.showIssues).toBe(true);
   expect(value.requestWizardNext().effects.intentionEmitted).toBe(false);
   expect(value.getSnapshot().valid).toBe(false);
+});
+
+describe('resuming a controlled draft', () => {
+  const full = { first: 'A', second: 'B', third: 'C' };
+  const issue = { code: 'taken', path: ['first'], parameters: {} };
+  it('accepts a known initial step without inventing interaction or navigation history', () => {
+    const r = runtime({ ...full, second: '', third: '' }, 'two');
+    expect(wizard(r)).toMatchObject({
+      selectedStepId: 'two',
+      controls: { previous: true, next: true, complete: false },
+      steps: [
+        { visited: false, attempted: false, passed: false },
+        { current: true, visited: true, attempted: false },
+        { visited: false, passed: false },
+      ],
+    });
+    expect(r.getSnapshot().dirty).toBe(false);
+    expect(r.requestWizardPrevious().effects.intentionEmitted).toBe(true);
+    expect(wizard(r).pendingIntention).toMatchObject({
+      requestId: 1,
+      fromStepId: 'two',
+      toStepId: 'one',
+    });
+    expect(wizard(r).selectedStepId).toBe('two');
+  });
+  it('reveals only the first invalid predecessor', () => {
+    const r = runtime({ ...full, second: '', third: '' }, 'three');
+    expect(wizard(r).selectedStepId).toBe('two');
+    expect(r.getFieldSnapshot(['second'])).toMatchObject({
+      showIssues: true,
+      touched: false,
+    });
+    expect(r.getFieldSnapshot(['third'])?.showIssues).toBe(false);
+    expect(
+      wizard(runtime({ first: '', second: '', third: '' }, 'three'))
+        .selectedStepId,
+    ).toBe('one');
+  });
+  it('rejects unknown IDs before validation', () => {
+    const validate = vi.fn(() => ({ valid: true, issues: [] }));
+    const result = createControlledFormRuntime({
+      definition,
+      schema,
+      value: full,
+      baselineValue: full,
+      formId: 'unknown',
+      locale: 'en',
+      wizardState: { selectedStepId: 'gone' },
+      validator: { validate },
+    });
+    expect(result).toMatchObject({
+      success: false,
+      diagnostics: [
+        {
+          code: 'INVALID_WIZARD_STATE',
+          parameters: { reason: 'unexpected-initial-step' },
+        },
+      ],
+    });
+    expect(validate).not.toHaveBeenCalled();
+  });
+  it('validates predecessors asynchronously even if the requested draft step is incomplete', async () => {
+    const work = deferred<ValidationResult>();
+    const r = asyncRuntime(
+      { ...full, third: '' },
+      { validate: () => work.promise },
+      'three',
+    );
+    expect(wizard(r).controls.complete).toBe(false);
+    work.resolve({ valid: false, issues: [issue] });
+    await flushAsync();
+    expect(wizard(r).selectedStepId).toBe('one');
+    expect(r.getFieldSnapshot(['first'])?.showIssues).toBe(true);
+    expect(wizard(r).controls.next).toBe(false);
+  });
+  it('ignores a stale remote correction after changing the document', async () => {
+    const work = deferred<ValidationResult>();
+    const r = asyncRuntime(
+      full,
+      {
+        validate: vi
+          .fn()
+          .mockReturnValueOnce(work.promise)
+          .mockResolvedValue({ valid: true, issues: [] }),
+      },
+      'three',
+    );
+    r.updateExternalState({ value: { ...full, first: 'new' } });
+    work.resolve({ valid: false, issues: [issue] });
+    await flushAsync();
+    expect(wizard(r).selectedStepId).toBe('three');
+    expect(wizard(r).controls.complete).toBe(true);
+  });
+  it('preserves a pending manual navigation when a remote check settles', async () => {
+    const work = deferred<ValidationResult>();
+    const r = asyncRuntime(full, { validate: () => work.promise }, 'three');
+    r.requestWizardPrevious();
+    work.resolve({ valid: false, issues: [issue] });
+    await flushAsync();
+    expect(wizard(r)).toMatchObject({
+      selectedStepId: 'three',
+      pendingIntention: { toStepId: 'two' },
+    });
+  });
+});
+
+describe('wizard validation boundaries during draft restoration', () => {
+  const full = { first: 'A', second: 'B', third: 'C' };
+  const error = (path: string[]): ValidationIssue => ({
+    path,
+    code: 'taken',
+    parameters: {},
+  });
+
+  it.each([
+    ['two', 'second', 'next'],
+    ['three', 'third', 'complete'],
+  ] as const)(
+    'disables %s forward action on concurrent local and remote errors',
+    async (step, key, action) => {
+      const r = asyncRuntime(
+        { ...full, [key]: '' },
+        {
+          validate: () =>
+            Promise.resolve({ valid: false, issues: [error([key])] }),
+        },
+        step,
+      );
+      await flushAsync();
+      expect(r.getFieldSnapshot([key])?.issues.map((i) => i.code)).toEqual([
+        'required',
+        'taken',
+      ]);
+      expect(wizard(r).controls[action]).toBe(false);
+      expect(
+        (action === 'next' ? r.requestWizardNext() : r.requestWizardComplete())
+          .effects.intentionEmitted,
+      ).toBe(false);
+    },
+  );
+
+  it('keeps a local-only error actionable after checking earlier steps', async () => {
+    const r = asyncRuntime(
+      { ...full, second: '' },
+      {
+        validate: () =>
+          Promise.resolve({ valid: false, issues: [error(['third'])] }),
+      },
+      'two',
+    );
+    await flushAsync();
+    expect(wizard(r).controls.next).toBe(true);
+    expect(r.requestWizardNext().effects.intentionEmitted).toBe(false);
+    expect(r.getFieldSnapshot(['second'])?.showIssues).toBe(true);
+  });
+
+  it.each(['untouched', 'attempted', 'application'] as const)(
+    'removes only provisional visibility on remote redirection (%s)',
+    async (caseName) => {
+      const job = deferred<ValidationResult>();
+      const r = asyncRuntime(
+        { ...full, second: '' },
+        {
+          validate: (_schema, data) =>
+            (data as typeof full).first === 'A'
+              ? job.promise
+              : Promise.resolve({ valid: true, issues: [] }),
+        },
+        'three',
+      );
+      expect(wizard(r).selectedStepId).toBe('two');
+      expect(r.getFieldSnapshot(['second'])?.showIssues).toBe(true);
+      if (caseName === 'attempted') r.requestWizardNext();
+      if (caseName === 'application')
+        r.showValidationErrors({ id: 'explicit', paths: [['second']] });
+      job.resolve({ valid: false, issues: [error(['first'])] });
+      await flushAsync();
+      expect(wizard(r).selectedStepId).toBe('one');
+      expect(r.getFieldSnapshot(['first'])?.showIssues).toBe(true);
+      r.updateExternalState({
+        value: { ...full, first: 'corrected', second: '' },
+      });
+      await flushAsync();
+      expect(r.requestWizardNext().effects.intentionEmitted).toBe(true);
+      r.updateExternalState({
+        wizardSelection: { requestId: 1, selectedStepId: 'two' },
+      });
+      expect(wizard(r).selectedStepId).toBe('two');
+      expect(r.getFieldSnapshot(['second'])).toMatchObject({
+        touched: false,
+        showIssues: caseName !== 'untouched',
+      });
+      if (caseName === 'application') {
+        r.hideValidationErrors('explicit');
+        expect(r.getFieldSnapshot(['second'])?.showIssues).toBe(false);
+      }
+    },
+  );
+
+  it.each([true, false])(
+    'keeps global errors for completion with a remote validator %s',
+    (remote) => {
+      const created = createControlledFormRuntime({
+        schema,
+        definition,
+        formId: 'global',
+        locale: 'en',
+        wizardState: { selectedStepId: 'one' },
+        value: { ...full, first: '' },
+        baselineValue: full,
+        validator: {
+          validate: (_schema, data) => ({
+            valid: false,
+            issues: (data as typeof full).first
+              ? [error([])]
+              : [error([]), error(['first'])],
+          }),
+        },
+        ...(remote
+          ? {
+              asyncValidator: {
+                validate: () => Promise.resolve({ valid: true, issues: [] }),
+              },
+            }
+          : {}),
+      });
+      if (!created.success) throw Error('Wizard creation failed');
+      const r = created.runtime;
+      expect(r.requestWizardNext().effects.intentionEmitted).toBe(false);
+      expect(wizard(r).showGlobalIssues).toBe(false);
+      expect(r.getFieldSnapshot(['first'])?.showIssues).toBe(true);
+      r.updateExternalState({ value: full });
+      if (remote)
+        expect(r.getSnapshot().asyncValidation?.status).toBe('blocked');
+      for (const [requestId, selectedStepId] of [
+        [1, 'two'],
+        [2, 'three'],
+      ] as const) {
+        expect(r.requestWizardNext().effects.intentionEmitted).toBe(true);
+        r.updateExternalState({
+          wizardSelection: { requestId, selectedStepId },
+        });
+        expect(wizard(r).showGlobalIssues).toBe(false);
+      }
+      expect(r.requestWizardComplete().effects.intentionEmitted).toBe(false);
+      expect(wizard(r).showGlobalIssues).toBe(true);
+    },
+  );
 });

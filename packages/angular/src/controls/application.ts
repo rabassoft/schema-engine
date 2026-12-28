@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { provideSchemaEngineAngular } from '../provider.js';
-import type { SchemaControls } from './config.js';
+import type { CheckedControls, Wrappers } from './config.js';
 import { registerControls } from './registration.js';
-export function provideSchemaControls(config: SchemaControls) {
+export function provideSchemaControls<C extends Wrappers>(
+  config: CheckedControls<C>,
+) {
   return registerControls(config, provideSchemaEngineAngular);
 }

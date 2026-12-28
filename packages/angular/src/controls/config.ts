@@ -9,7 +9,31 @@ import {
   type Type,
 } from '@angular/core';
 import type { FieldTree } from '@angular/forms/signals';
-import type { FieldDefinition, FieldTemplate } from '@rabassoft/schema-engine';
+import type {
+  AngularCollectionTextSnapshot,
+  AngularObjectTextSnapshot,
+  AngularItemTextSnapshot,
+} from '../text.js';
+import type {
+  FieldDefinition,
+  FieldTemplate,
+  ArrayNodeDefinition,
+  ArrayNodeTemplate,
+  ArrayRuntimeSnapshot,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
+  ItemRuntimeSnapshot,
+  DiscriminatedObjectRuntimeSnapshot,
+  ObjectNodeDefinition,
+  ObjectNodeTemplate,
+  ObjectRuntimeSnapshot,
+  WizardDefinition,
+  WizardRuntimeSnapshot,
+  WizardStepDefinition,
+  WizardStepSnapshot,
+  RuntimeActionResult,
+  ValidationIssue,
+} from '@rabassoft/schema-engine';
 
 export type SchemaFieldDefinition = FieldDefinition | FieldTemplate;
 
@@ -59,14 +83,91 @@ export interface SchemaControl {
   readonly frame?: Type<unknown>;
 }
 
-export interface SchemaControls {
+export interface SchemaObjectModel {
+  readonly definition: ObjectNodeDefinition | ObjectNodeTemplate;
+  readonly snapshot: ObjectRuntimeSnapshot | DiscriminatedObjectRuntimeSnapshot;
+  readonly texts: AngularObjectTextSnapshot;
+  readonly disabled: boolean;
+}
+export interface SchemaCollectionModel {
+  readonly definition: ArrayNodeDefinition | ArrayNodeTemplate;
+  readonly snapshot: ArrayRuntimeSnapshot | ChildArrayRuntimeSnapshot;
+  readonly texts: AngularCollectionTextSnapshot;
+  readonly insert: (id: string, item: unknown) => RuntimeActionResult;
+}
+export interface SchemaItemModel {
+  readonly definition: ArrayNodeDefinition | ArrayNodeTemplate;
+  readonly snapshot: ItemRuntimeSnapshot | ChildItemRuntimeSnapshot;
+  readonly texts: AngularItemTextSnapshot;
+  readonly previousItemId: string | undefined;
+  readonly nextItemId: string | undefined;
+  readonly remove: () => void;
+  readonly moveEarlier: () => void;
+  readonly moveLater: () => void;
+}
+export interface SchemaWizardModel {
+  readonly definition: WizardDefinition;
+  readonly snapshot: WizardRuntimeSnapshot;
+  readonly label: string;
+  readonly globalIssues: readonly (ValidationIssue & {
+    readonly message: string;
+  })[];
+  readonly steps: readonly {
+    readonly state: WizardStepSnapshot;
+    readonly label: string;
+    readonly statusId: string;
+    readonly position: string;
+    readonly progress: string;
+    readonly validation: string | undefined;
+  }[];
+  readonly texts: {
+    readonly previous: string;
+    readonly next: string;
+    readonly complete: string;
+  };
+  readonly previous: () => void;
+  readonly next: () => void;
+  readonly complete: () => void;
+}
+export interface SchemaWizardStepModel {
+  readonly definition: WizardStepDefinition;
+  readonly snapshot: WizardStepSnapshot;
+  readonly label: string;
+  readonly headingId: string;
+}
+type ModelComponent<T> = Type<{ readonly model: T | InputSignal<T> }>;
+
+interface WrapperModels {
+  collection: SchemaCollectionModel;
+  item: SchemaItemModel;
+  wizard: SchemaWizardModel;
+  wizardStep: SchemaWizardStepModel;
+  object: SchemaObjectModel;
+}
+
+export type Wrappers = {
+  readonly [K in keyof WrapperModels]?: ModelComponent<WrapperModels[K]>;
+};
+
+// Structural assignment alone admits narrower inputs. Check the other
+// direction as well: every value projected by this slot must be accepted.
+type AcceptsModel<C, M> =
+  C extends Type<{ readonly model: infer Input }>
+    ? M extends Input
+      ? C
+      : InputSignal<M> extends Input
+        ? C
+        : never
+    : never;
+
+export type CheckedControls<C extends Wrappers> = SchemaControls & {
+  readonly [K in keyof C & keyof WrapperModels]?: C[K] &
+    AcceptsModel<C[K], WrapperModels[K]>;
+};
+
+export interface SchemaControls extends Wrappers {
   readonly tabs?: Type<unknown>;
   readonly accordion?: Type<unknown>;
-  readonly collection?: Type<unknown>;
-  readonly item?: Type<unknown>;
-  readonly wizard?: Type<unknown>;
-  readonly wizardStep?: Type<unknown>;
-  readonly object?: Type<unknown>;
   readonly section?: Type<{
     readonly section: InputSignal<SchemaSectionModel> | SchemaSectionModel;
   }>;

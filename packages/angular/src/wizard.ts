@@ -1,7 +1,11 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { SCHEMA_CONTROLS } from './controls/config.js';
+import {
+  SCHEMA_CONTROLS,
+  type SchemaWizardModel,
+  type SchemaWizardStepModel,
+} from './controls/config.js';
 import { DOCUMENT, NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
@@ -20,6 +24,7 @@ import {
   signal,
   viewChild,
   type ComponentRef,
+  type Signal,
 } from '@angular/core';
 import type {
   FormDefinition,
@@ -254,7 +259,7 @@ export class SchemaWizardStepOutletComponent {
 export class SchemaWizardStepHostComponent {
   protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })
     ?.wizardStep;
-  protected readonly model = computed(() => ({
+  protected readonly model = computed<SchemaWizardStepModel>(() => ({
     label: this.stepLabel(),
     headingId: this.stepBase() + '--heading',
     definition: this.step(),
@@ -322,14 +327,6 @@ export class SchemaWizardStepHostComponent {
             />
           }
         }
-
-        @if (snapshot().wizard?.showGlobalIssues) {
-          <div class="schema-wizard-global-issues" role="alert" tabindex="-1">
-            @for (issue of snapshot().globalIssues; track $index) {
-              <p>{{ issue.code }}</p>
-            }
-          </div>
-        }
       </ng-template>
       @if (custom) {
         <ng-container
@@ -366,6 +363,13 @@ export class SchemaWizardStepHostComponent {
           </ol>
 
           <ng-container *ngTemplateOutlet="content" />
+          @if (globalIssues().length) {
+            <div class="schema-wizard-global-issues" role="alert" tabindex="-1">
+              @for (issue of globalIssues(); track $index) {
+                <p>{{ issue.message }}</p>
+              }
+            </div>
+          }
           <div class="schema-wizard-controls">
             <button
               type="button"
@@ -400,9 +404,40 @@ export class SchemaWizardStepHostComponent {
 export class SchemaWizardHostComponent {
   protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })
     ?.wizard;
-  protected readonly model = computed(() => ({
+  // Keep only active translations. A new validator result may contain fresh
+  // parameters for the same message, so never cache the issue itself.
+  private activeMessages = new Map<string, Signal<string>>();
+  protected readonly globalIssues = computed(() => {
+    const snapshot = this.snapshot();
+    const issues = snapshot.wizard?.showGlobalIssues
+      ? snapshot.globalIssues
+      : [];
+    const active = new Map<string, Signal<string>>();
+    const projected = issues.map((issue) => {
+      const { code, fallbackMessage } = issue;
+      const key = JSON.stringify([snapshot.locale, code, fallbackMessage]);
+      const message =
+        active.get(key) ??
+        this.activeMessages.get(key) ??
+        computed(() => {
+          const result = this.textProjector.projectGlobalIssue(
+            code,
+            fallbackMessage,
+          );
+          if (result.diagnostics.length)
+            this.form.reportDiagnostics(result.diagnostics);
+          return result.text;
+        });
+      active.set(key, message);
+      return Object.freeze({ ...issue, message: message() });
+    });
+    this.activeMessages = active;
+    return Object.freeze(projected);
+  });
+  protected readonly model = computed<SchemaWizardModel>(() => ({
     definition: this.wizard(),
-    snapshot: this.snapshot().wizard,
+    snapshot: this.snapshot().wizard!,
+    globalIssues: this.globalIssues(),
     label: this.wizardText('label'),
     steps: this.wizard().steps.map((step, i) => {
       const state = this.stepSnapshot(i)!;

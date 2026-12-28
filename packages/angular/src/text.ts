@@ -242,6 +242,37 @@ export class AngularTextProjector {
   >();
 
   /** @internal */
+  projectGlobalIssue(
+    code: string,
+    fallbackMessage: string | undefined,
+  ): SectionTextProjectionResult {
+    this.revision();
+    const source = fallbackMessage?.trim() ? fallbackMessage : code;
+    try {
+      const localized = this.callback?.('issue.' + code, source);
+      return {
+        text:
+          typeof localized === 'string' && localized.trim()
+            ? localized
+            : source,
+        diagnostics: [],
+      };
+    } catch {
+      return {
+        text: source,
+        diagnostics: [
+          adapterDiagnostic(
+            'TEXT_RESOLUTION_FAILED',
+            'warning',
+            { member: 'issue', issueCode: code, reason: 'exception' },
+            'Wizard issue resolution failed.',
+          ),
+        ],
+      };
+    }
+  }
+
+  /** @internal */
   projectWizard(
     source: string,
     context: WizardTextResolutionContext,

@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M48
+
+[SPEC-046](../specs/046-wizard-resume.md) y [ADR-060](../adrs/060-wizard-resume.md) permiten retomar el asistente al crearlo, traducir las incidencias globales y tipar los cinco modelos de Angular. La aplicación conserva el borrador y confirma la navegación posterior. No se habilitan saltos arbitrarios entre pasos.
+
 ### Alcance promovido en M47
 
 [SPEC-045](../specs/045-editor-scenarios.md) y [ADR-059](../adrs/059-editor-scenarios.md) habilitan la proyección externa de propiedades opacas, la validación del paso actual, condiciones ampliadas y composición de controles de aplicación. Se conserva la validación externa del documento. Siguen fuera la compilación recursiva, el tercer nivel de colecciones identificadas, las expresiones ejecutables y el borrado implícito.

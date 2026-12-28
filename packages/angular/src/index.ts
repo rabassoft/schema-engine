@@ -63,4 +63,9 @@ export {
   type SchemaInputs,
   type SchemaControl,
   type SchemaControls,
+  type SchemaObjectModel,
+  type SchemaCollectionModel,
+  type SchemaItemModel,
+  type SchemaWizardModel,
+  type SchemaWizardStepModel,
 } from './controls/config.js';

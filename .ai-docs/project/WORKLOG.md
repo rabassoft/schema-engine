@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-28 — M48 local commit
+
+The owner authorized a local commit on develop after [review 381](../reviews/381-wizard-stabilization.md). It includes the wizard changes, typed Angular models, five corrections and regression tests. The private .13 archives remain outside Git. No push or publication.
+
+## 2026-12-28 — M48 repeat review and private .13
+
+Corrected the five findings from the .12 review. Added regression cases for narrow wrapper inputs, mixed validation, provisional visibility, translation diagnostics and deferred global errors. [Review 381](../reviews/381-wizard-stabilization.md) records the zero-finding repeat review, installed package evidence and measurement boundaries. Kept .12 intact. No commit, push or publication.
+
+## 2026-12-28 — M48 wizard resumption and private .12
+
+Implemented [PLAN-050](../plans/050-wizard-resume.md) after reproducing the remaining .11 findings. Core resolves a saved step against earlier validation and ignores superseded asynchronous corrections. Angular translates global errors, delegates their placement to the registered wizard and checks five public wrapper models. [Review 380](../reviews/380-wizard-resume.md) records the clean repeat pass, tests, size and private package evidence. The owner requested no publication or commit.
+
 ## 2026-12-28 — M42–M47 integration review and private .11
 
 Corrected the seven reproduced defects with regression tests. The strict cleanup guard covers concurrent edits to outgoing keys. Extended conditions preserve literal names and owner-local fallback. External validation retains nested opaque metadata and rejects hidden reference cycles. Selected summaries and nested headings now follow visible content. [SPEC-045 v0.1.1](../specs/045-editor-scenarios.md) records the correction and producer 3 migration.

@@ -1,12 +1,14 @@
 {
   "schemaVersion": 1,
-  "scope": "Workspace candidates through PLAN-049, not historical M23 publication candidates",
+  "scope": "Workspace candidates through PLAN-050, not historical M23 publication candidates",
   "packages": {
     "core": {
       "name": "@rabassoft/schema-engine",
       "version": "0.4.1",
       "private": false,
-      "bin": { "schema-engine": "bin/schema-engine.mjs" },
+      "bin": {
+        "schema-engine": "bin/schema-engine.mjs"
+      },
       "sourceFiles": [
         "compiler-entry.ts",
         "compiler.ts",
@@ -367,15 +369,20 @@
           "AngularRendererType",
           "RendererResolutionResult",
           "RendererTester",
+          "SchemaCollectionModel",
           "SchemaControl",
           "SchemaControlState",
           "SchemaControls",
           "SchemaFieldDefinition",
           "SchemaInputs",
           "SchemaItemConfig",
+          "SchemaItemModel",
+          "SchemaObjectModel",
           "SchemaOption",
           "SchemaSectionModel",
           "SchemaText",
+          "SchemaWizardModel",
+          "SchemaWizardStepModel",
           "StructuredControlContext",
           "StructuredControlPresentation",
           "StructuredScalarControl"
@@ -398,15 +405,20 @@
               "provideSchemaControls"
             ],
             "types": [
+              "SchemaCollectionModel",
               "SchemaControl",
               "SchemaControlState",
               "SchemaControls",
               "SchemaFieldDefinition",
               "SchemaInputs",
               "SchemaItemConfig",
+              "SchemaItemModel",
+              "SchemaObjectModel",
               "SchemaOption",
               "SchemaSectionModel",
-              "SchemaText"
+              "SchemaText",
+              "SchemaWizardModel",
+              "SchemaWizardStepModel"
             ]
           }
         }
