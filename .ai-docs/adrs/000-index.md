@@ -88,6 +88,8 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 49. [ADR 059: Application-owned validation and visual composition](./059-editor-scenarios.md) — **Accepted revision 0.**
 50. [ADR 060: Resume by validation and type the application wrappers](./060-wizard-resume.md) — **Accepted revision 0.**
 51. [ADR 061: Preserve unrelated projections and report corrected wizard starts](./061-incremental-projection.md) — **Accepted revision 0.**
+52. [ADR 062: MIT source and effective editor defaults](./062-release-candidate.md) — **Accepted revision 0.**
+53. [ADR 063: Separate validation-only conjunction from static composition](./063-editor-stabilization.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

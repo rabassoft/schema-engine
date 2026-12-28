@@ -19,6 +19,7 @@ const contribution = (
 describe('static object allOf contribution reduction', () => {
   it('flattens root contributions depth-first and unions cross-branch requiredness', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [
@@ -49,6 +50,7 @@ describe('static object allOf contribution reduction', () => {
 
   it('reduces nested object text while UI Schema retains precedence', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -83,6 +85,7 @@ describe('static object allOf contribution reduction', () => {
 
   it('reports later duplicate and annotation sources with first provenance', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [
@@ -125,6 +128,7 @@ describe('static object allOf contribution reduction', () => {
 
   it('retains canonical and reference provenance for pure local-ref branches', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         $defs: {
@@ -153,6 +157,7 @@ describe('static object allOf contribution reduction', () => {
 
   it('composes collection item roots and preserves item template provenance', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -180,6 +185,7 @@ describe('static object allOf contribution reduction', () => {
 
   it('delays unmanaged required warnings until all contributions are known', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [
@@ -202,6 +208,7 @@ describe('static object allOf contribution reduction', () => {
 
   it('anchors an unsupported referenced target at its canonical path', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         $defs: { primitive: { type: 'string' } },
@@ -226,6 +233,7 @@ describe('static object allOf contribution reduction', () => {
 
   it('does not traverse a later duplicate property subtree', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [
@@ -244,6 +252,7 @@ describe('static object allOf contribution reduction', () => {
     const raw: Record<string, unknown> = { allOf: [] };
     raw.allOf = [raw];
     const rawResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: { $schema: dialect, ...raw },
     });
     expect(rawResult.diagnostics).toContainEqual(
@@ -255,6 +264,7 @@ describe('static object allOf contribution reduction', () => {
     );
 
     const referenceResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         $defs: {
@@ -273,6 +283,7 @@ describe('static object allOf contribution reduction', () => {
       allOf: [contribution({ value: { type: 'string' } }, ['value'])],
     };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -296,6 +307,7 @@ describe('static object allOf contribution reduction', () => {
       current = { allOf: [current] };
     }
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: { $schema: dialect, ...current },
     });
 
@@ -314,6 +326,7 @@ describe('static object allOf contribution reduction', () => {
       },
     );
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [{ type: 'object', properties }],
@@ -331,6 +344,7 @@ describe('static object allOf contribution reduction', () => {
 
   it('freezes copied conflict provenance without retaining mutable paths', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         $defs: {
@@ -356,6 +370,7 @@ describe('static object allOf contribution reduction', () => {
 
   it('retains absolute item data and relative template paths on conflicts', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -411,6 +426,7 @@ describe('static object allOf contribution reduction', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',

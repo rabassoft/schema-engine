@@ -13,7 +13,7 @@ describe('nullable string enum', () => {
         type: 'object',
         properties: { value: { type, enum: ['', null, 'x'] } },
       };
-      const result = compileFormDefinition({ schema });
+      const result = compileFormDefinition({ schemaPolicy: 'strict', schema });
       expect(result.success).toBe(true);
       if (!result.success) return;
       expect(result.definition.fields[0]).toMatchObject({
@@ -43,6 +43,7 @@ function compileEnum(
   extra: Record<string, unknown> = {},
 ) {
   return compileFormDefinition({
+    schemaPolicy: 'strict',
     schema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -132,6 +133,7 @@ it('compiles nested, referenced and collection-item descendants', () => {
     },
   };
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
   });
@@ -175,6 +177,7 @@ it('retains strict direct and collection item null intentions and stale checks',
     },
   };
   const compiled = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
   });
@@ -264,6 +267,7 @@ it('does not inspect blocked enum labels or invoke schema accessors', () => {
     },
   });
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -305,6 +309,7 @@ it('retains reference and item-template provenance on enum errors', () => {
     },
   };
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
   });
@@ -324,7 +329,7 @@ it('distinguishes missing, null, empty string and out-of-catalog values without 
     type: 'object',
     properties: { value: { type: ['string', 'null'], enum: ['', 'x', null] } },
   };
-  const compiled = compileFormDefinition({ schema });
+  const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
   if (!compiled.success) throw new Error('compile failed');
   const validatorInputs: unknown[] = [];
   const runtime = createControlledFormRuntime<Record<string, unknown>>({
@@ -364,7 +369,7 @@ it.each(['value', 'accessor'])(
       type: 'object',
       properties: { value: { type: ['string', 'null'], enum: ['', null] } },
     };
-    const compiled = compileFormDefinition({ schema });
+    const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
     if (!compiled.success) throw new Error('compile failed');
     const field = { ...compiled.definition.fields[0] };
     let accessed = false;

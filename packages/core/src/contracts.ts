@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 export type PathSegment = string | number;
 export type DataPath = readonly PathSegment[];
@@ -525,10 +525,12 @@ export type CompileFormResult =
     };
 
 export interface CompileFormDefinitionInput {
-  readonly extendedConditions?: boolean;
-  readonly schemaPolicy?: 'external';
-  /** Enable typed atomic values and explicit object openness. */
-  readonly structuredValues?: boolean;
+  /** Use editor rules. Defaults to true for external and false for strict. */
+  readonly extendedConditions?: boolean | undefined;
+  /** Defaults to external. The application validates the full schema in both profiles. */
+  readonly schemaPolicy?: 'external' | 'strict' | undefined;
+  /** Required in external mode (default true). Optional in strict mode (default false). */
+  readonly structuredValues?: boolean | undefined;
   readonly schema: unknown;
   readonly uiSchema?: unknown;
   readonly collectionPolicies?: readonly (

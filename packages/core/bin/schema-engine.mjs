@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import { Buffer } from 'node:buffer';
 import process from 'node:process';

@@ -283,7 +283,10 @@ describe('reference scenario catalog', () => {
       ({ id }) => id === 'string-enum-array',
     );
     if (scenario === undefined) throw new Error('M31 scenario missing.');
-    const compiled = compileFormDefinition(scenario.compileInput);
+    const compiled = compileFormDefinition({
+      ...scenario.compileInput,
+      schemaPolicy: 'strict',
+    });
     expect(compiled.success).toBe(true);
     if (!compiled.success) return;
 
@@ -368,7 +371,10 @@ describe('reference scenario catalog', () => {
     );
     if (scenario === undefined)
       throw new Error('Conditional scenario missing.');
-    const compiled = compileFormDefinition(scenario.compileInput);
+    const compiled = compileFormDefinition({
+      ...scenario.compileInput,
+      schemaPolicy: 'strict',
+    });
     expect(compiled.success).toBe(true);
     if (!compiled.success) return;
 
@@ -609,9 +615,25 @@ describe('reference scenario catalog', () => {
   });
 
   it.each(referenceScenarios)(
-    'compiles $id through the Public compiler without diagnostics',
+    'compiles $id by default and preserves strict diagnostics',
     (scenario) => {
-      const compiled = compileFormDefinition(scenario.compileInput);
+      const current = compileFormDefinition(scenario.compileInput);
+      expect(current.success).toBe(true);
+      expect(current.diagnostics).toEqual(
+        scenario.id === 'controlled-primitives'
+          ? [
+              expect.objectContaining({
+                severity: 'warning',
+                code: 'EXTERNAL_SCHEMA_VALIDATION',
+                documentPath: ['properties', 'score', 'multipleOf'],
+              }),
+            ]
+          : [],
+      );
+      const compiled = compileFormDefinition({
+        ...scenario.compileInput,
+        schemaPolicy: 'strict',
+      });
 
       expect(compiled.diagnostics).toEqual([]);
       expect(compiled.success).toBe(true);

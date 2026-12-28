@@ -1,0 +1,22 @@
+# Review 384 — M50 local release candidate
+
+Scope covers [SPEC-048](../specs/048-release-candidate.md), [ADR-062](../adrs/062-release-candidate.md), [PLAN-052](../plans/052-release-candidate.md) and the [upgrade guide](../releases/0.5.0-rc.1.md).
+
+## Corrections
+
+The initial tests exposed old implicit compiler assumptions. The strict compiler suites, conformance fixtures, legacy conditional snapshots, package smoke and editor mismatch cases now select their intended profiles explicitly. The application catalog also tests default compilation, including the delegated multipleOf warning. CLI and portable tests compare effective options and reject all three earlier producers. Retrying external compilation now carries the already resolved options. A clean frozen install identified a missing importer entry for the newly declared Angular common peer. Regeneration added only that entry. Separate reference runs avoid Vite reloading the application during package rebuilds.
+
+The table's default external profile adds seven delegated paths and projects trueValues and falseValues as opaque JSON. The migration fixture uses strict plus structured values to preserve the existing lists. A separate probe covers default and explicit external equivalence. The other three inputs use the new defaults. Retained the original pilot assets outside the archive.
+
+## Complete repeat review
+
+The full repeat pass found zero outstanding findings or change requests within M50.
+
+- Compared effective options in root, compiler, CLI, checked loading and recovery. Audited inherited properties, own undefined policy, getters, invalid booleans, metadata ordering, conditions, producer checks, v1 compatibility, inactive data, identity and strict conflicts. The 45-case reports agree line for line with the matching .15 profiles. Default passes 43, strict passes 6, strict with structured values passes 10. Recursion and three identified list levels remain unsupported.
+- Checked source history and attribution, all five licenses and notices, manifests, peer rewriting, headers, CLI, generated imports, source maps, inventory and public exports. Review 367's React license pointer is resolved. No unaccounted external author appeared in the local history. This does not establish provenance of unmarked material. Retained the upstream ajv-formats MIT text in the private validator package. Historical checks and published archives are outside the switch.
+- Two local packs produced identical bytes. Core contains 184 files and Angular 219. All 77 shipped source files match the workspace. Neither tarball contains a legacy license or commercial offer. Core imports no runtime dependencies. Angular uses the matching core, common, core and forms peers and declares tslib. Registry delivery remains separately gated. Use `pnpm pack:rc <directory>` for this pair.
+- Verified frozen workspace installation, build, types, lint, formatting, 1,825 tests, 8 CLI and inventory tests, five package checks, clean consumers, rejection of core 0.4.1, isolated source builds for core, Angular and private React, reference boundaries, snippets, 59 Chromium journeys, documentation and diffs. The installed README example bootstraps and accepts consecutive input. Both selected entry points and three wizard variants passed browser probes. The frozen Angular consumer used 22.0.6. No current upper registry version was queried.
+- Extracted the delivery into a separate project and installed both local archives offline with strict peers and the locked toolchain. Angular strict template checks and 104 tests across 11 specs passed. Both table fixtures and all three other editor probes passed. Each original .15 artifact failed before regeneration with producer-mismatch. All four regenerated files passed --check and retained identical records.
+- The selected route alongside the full page measured 78,351 gzip bytes with esbuild 0.28.2, plus 7,286 for the table definition. The 85,637 subtotal exceeds the 85,000 target before integration. Reference Angular still warns about the initial budget (+155.35 kB) and Ajv CommonJS. Standard retains a chunk warning. The integrated production measurement and consumer acceptance tests remain external.
+
+Core SHA-256 `a698e39e46f43d92200c3be80f1d2200f5ec4c626b5e507e5c1cc318fbe00612`. Angular SHA-256 `dd863cdc169f792c59d4f25ffa4f3e9e0b3423a38ea4857014e04875924adef2`. Local only, with no commit, push or publication.

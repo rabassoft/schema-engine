@@ -1,7 +1,10 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
-import { rememberMetadata } from './internal/artifact-metadata.js';
+import {
+  compilerOptions,
+  rememberMetadata,
+} from './internal/artifact-metadata.js';
 import { registerCompiledDefinition } from './internal/definition-view.js';
 import type {
   StructuredShape,
@@ -40,8 +43,10 @@ import type {
   WizardDefinition,
   WizardStepDefinition,
 } from './contracts.js';
-import { compileEditorRules } from './internal/compile-editor-rules.js';
-import { knownRules } from './internal/editor-rules.js';
+import {
+  compileEditorRules,
+  InvalidEditorCondition,
+} from './internal/compile-editor-rules.js';
 import {
   recoverExternalProperties,
   projectExternalSchema,
@@ -459,7 +464,9 @@ export function compileFormDefinition(
 
 function compileAttempt(
   input: CompileFormDefinitionInput,
-  retry?: ReturnType<typeof recoverExternalProperties>,
+  retry?: NonNullable<ReturnType<typeof recoverExternalProperties>> & {
+    options: Exclude<ReturnType<typeof compilerOptions>, string>;
+  },
 ): CompileFormResult {
   const diagnostics: Diagnostic[] = retry?.warnings ?? [];
   const rawInput: unknown = input;
@@ -477,64 +484,50 @@ function compileAttempt(
     return failedResult(diagnostics);
   }
 
-  const structuredOption = Object.getOwnPropertyDescriptor(
-    rawInput,
-    'structuredValues',
-  );
-  if (
-    structuredOption &&
-    (!structuredOption.enumerable ||
-      !('value' in structuredOption) ||
-      typeof structuredOption.value !== 'boolean')
-  ) {
+  const options = retry?.options ?? compilerOptions(rawInput);
+  if (typeof options === 'string')
     return failedResult([
       diagnostic({
         code: 'INVALID_COMPILER_INPUT',
         severity: 'error',
         source: 'schema',
-        documentPath: ['structuredValues'],
-        parameters: { member: 'structuredValues', expected: 'boolean' },
-        fallbackMessage: 'structuredValues must be a boolean.',
+        documentPath: [options],
+        parameters: {
+          member: options,
+          ...(options !== 'schemaPolicy' && { expected: 'boolean' }),
+        },
+        fallbackMessage:
+          options === 'structuredValues'
+            ? "structuredValues must be boolean. Set schemaPolicy to 'strict' to use false."
+            : options === 'extendedConditions'
+              ? 'extendedConditions must be boolean.'
+              : "Expected 'strict' or 'external' schema policy.",
       }),
     ]);
-  }
-  const policy = Object.getOwnPropertyDescriptor(rawInput, 'schemaPolicy');
-  if (policy && (!policy.enumerable || policy.value !== 'external'))
-    return failedResult([
-      diagnostic({
-        code: 'INVALID_COMPILER_INPUT',
-        source: 'schema',
-        severity: 'error',
-        documentPath: ['schemaPolicy'],
-        parameters: { member: 'schemaPolicy' },
-        fallbackMessage: 'Expected external schema policy.',
-      }),
-    ]);
-  const rawSchema = retry
-    ? retry.schema
-    : policy
-      ? projectExternalSchema(rawInput.schema, diagnostics)
-      : rawInput.schema;
-  if (policy && hasErrors(diagnostics)) return failedResult(diagnostics);
-  let rawUiSchema = rawInput.uiSchema;
-  let editorRules: FormDefinition['editorRules'];
-  const extended = Object.getOwnPropertyDescriptor(
-    rawInput,
-    'extendedConditions',
-  );
-  const invalidRules = () =>
+  const invalidRules = (error: unknown) =>
     failedResult([
       ...diagnostics,
       diagnostic({
         code: 'INVALID_UI_FIELD_CONDITION',
         source: 'ui-schema',
         severity: 'error',
+        ...(error instanceof InvalidEditorCondition && {
+          documentPath: error.documentPath,
+        }),
         parameters: { reason: 'invalid-editor-rule' },
         fallbackMessage: 'Invalid editor condition or path.',
       }),
     ]);
-  if (extended && (!extended.enumerable || typeof extended.value !== 'boolean'))
-    return invalidRules();
+  const external = options.schemaPolicy === 'external';
+  const rawSchema = retry
+    ? retry.schema
+    : external
+      ? projectExternalSchema(rawInput.schema, diagnostics)
+      : rawInput.schema;
+  if (external && hasErrors(diagnostics)) return failedResult(diagnostics);
+  const projectionCount = diagnostics.length;
+  let rawUiSchema = rawInput.uiSchema;
+  let editorRules: FormDefinition['editorRules'];
   const policyDiagnostics: Diagnostic[] = [];
   const collectionPolicies = inspectCollectionPolicies(
     rawInput,
@@ -586,7 +579,7 @@ function compileAttempt(
         inspectBranches: false,
       });
       const referenceContext: ReferenceContext = {
-        structuredValues: !!policy || structuredOption?.value === true,
+        structuredValues: options.structuredValues,
         rootSchema: rawSchema,
         registryAvailable: registry.kind !== 'invalid-exterior',
         activeTargets: new Map(),
@@ -691,9 +684,33 @@ function compileAttempt(
     }
   }
 
-  if (policy && !retry && hasErrors(diagnostics)) {
-    const recovered = recoverExternalProperties(rawSchema, diagnostics);
-    if (recovered) return compileAttempt(input, recovered);
+  if (external && !retry && hasErrors(diagnostics)) {
+    const recovered = recoverExternalProperties(
+      rawSchema,
+      diagnostics,
+      projectionCount,
+    );
+    if (recovered) return compileAttempt(input, { ...recovered, options });
+  }
+  // An editable reference can share a target with a delegated predicate.
+  // Keep the dialect's per-use data paths instead of an extra generic warning.
+  if (external && projectionCount) {
+    const contextual = new Set(
+      diagnostics
+        .slice(projectionCount)
+        .filter((d) => d.code === 'UNKNOWN_SCHEMA_KEYWORD')
+        .map((d) => JSON.stringify(d.documentPath)),
+    );
+    if (contextual.size) {
+      for (let i = projectionCount - 1; i >= 0; i--) {
+        const warning = diagnostics[i]!;
+        if (
+          warning.code === 'UNKNOWN_SCHEMA_KEYWORD' &&
+          contextual.has(JSON.stringify(warning.documentPath))
+        )
+          diagnostics.splice(i, 1);
+      }
+    }
   }
   const completeOrdinaryFieldIndex = !hasErrors(diagnostics);
 
@@ -706,11 +723,12 @@ function compileAttempt(
   );
   let finalizeRules:
     ReturnType<typeof compileEditorRules>['finalize'] | undefined;
-  if (extended?.value === true && rawUiSchema !== undefined) {
+  if (options.extendedConditions && rawUiSchema !== undefined) {
     try {
       const parsed = compileEditorRules(
         rawUiSchema,
         candidates,
+        unknownUiKey,
         (nodes, name) => {
           if (nodes.some((n) => n.name === name)) return [name];
           const found = descendantField(nodes, name);
@@ -721,8 +739,8 @@ function compileAttempt(
       );
       rawUiSchema = parsed.schema;
       finalizeRules = parsed.finalize;
-    } catch {
-      return invalidRules();
+    } catch (error) {
+      return invalidRules(error);
     }
   }
   const parsedUi = nested
@@ -759,12 +777,11 @@ function compileAttempt(
     ? buildNestedDefinition(candidates, parsedUi, conditions)
     : buildDefinition(candidates as FieldCandidate[], parsedUi, conditions);
   try {
-    editorRules = finalizeRules?.(diagnostics);
-  } catch {
-    return invalidRules();
+    editorRules = finalizeRules?.(diagnostics, baseDefinition.nodes);
+  } catch (error) {
+    return invalidRules(error);
   }
-  if (editorRules && !knownRules(baseDefinition.nodes, editorRules))
-    return invalidRules();
+  if (hasErrors(diagnostics)) return failedResult(diagnostics);
   const definition = editorRules?.length
     ? { ...baseDefinition, editorRules }
     : baseDefinition;
@@ -781,7 +798,7 @@ function compileAttempt(
       (issue) => issue.parameters['reason'] === 'inspection-failed',
     )
   )
-    rememberMetadata(definition, input);
+    rememberMetadata(definition, input, options);
   return result;
 }
 

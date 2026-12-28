@@ -262,6 +262,7 @@ const conditionalSchema = {
   },
 };
 const conditionalResult = compileFormDefinition({
+  schemaPolicy: 'strict',
   schema: conditionalSchema,
   uiSchema: {
     fields: {

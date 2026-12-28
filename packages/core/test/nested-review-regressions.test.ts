@@ -111,6 +111,7 @@ function compile(wizard = false) {
       }
     : undefined;
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     collectionPolicies: policies,
     ...(uiSchema ? { uiSchema } : {}),
@@ -472,6 +473,7 @@ it('reports throwing policy path reflection in the compiler', () => {
     },
   });
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     collectionPolicies: [{ path, itemIdentityProperty: 'id' }],
   });
@@ -499,6 +501,7 @@ it('falls back atomically when raw wizard presentation reflection throws', () =>
     },
   });
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     collectionPolicies: policies,
     uiSchema: { presentation },
@@ -895,6 +898,7 @@ it('stops at a throwing legacy policy path without reading its ignored kind', ()
     },
   );
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     collectionPolicies: [policy],
   });
@@ -928,6 +932,7 @@ it('does not revisit a throwing wizard step container during fallback', () => {
     },
   );
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     collectionPolicies: policies,
     uiSchema: {
@@ -970,6 +975,7 @@ it('closes the child policy and outer policy-list inspection envelopes', () => {
     },
   });
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     collectionPolicies: [
       policies[0]!,
@@ -991,7 +997,11 @@ it('closes the child policy and outer policy-list inspection envelopes', () => {
       return Reflect.getOwnPropertyDescriptor(t, key);
     },
   });
-  const second = compileFormDefinition({ schema, collectionPolicies: list });
+  const second = compileFormDefinition({
+    schemaPolicy: 'strict',
+    schema,
+    collectionPolicies: list,
+  });
   expect(second.diagnostics[0]).toMatchObject({
     code: 'INVALID_COLLECTION_POLICY',
     parameters: {
@@ -1761,6 +1771,7 @@ it('attributes throwing child policy member descriptors to the member', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: [policies[0]!, policy],
     });
@@ -2149,6 +2160,7 @@ it('does not inspect numeric child constraints or UI internals', () => {
     },
   };
   const compiled = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema: numericSchema,
     collectionPolicies: policies,
   });
@@ -3007,6 +3019,7 @@ it('uses one safe definition view for every M10 form operation with child templa
     },
   };
   const compiled = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema: extended,
     collectionPolicies: policies,
   });

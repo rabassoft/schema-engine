@@ -387,6 +387,7 @@ const rawCondition: UiFieldValueConditionSchema = {
   equals: true,
 };
 const compiled = compileFormDefinition({
+  ${currentCandidate ? 'extendedConditions: false,' : ''}
   schema,
   collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
   uiSchema: {
@@ -1036,6 +1037,7 @@ const schema = {
   },
 };
 const compiled = compileFormDefinition({
+  ${currentCandidate ? 'extendedConditions: false,' : ''}
   schema,
   collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
   uiSchema: {

@@ -10,6 +10,14 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M51
+
+[SPEC-049](../specs/049-editor-stabilization.md) y [ADR-063](../adrs/063-editor-stabilization.md) amplían solo la delegación de restricciones de validación de D-007 en el perfil externo. La evaluación general y la publicación siguen pendientes.
+
+### Alcance promovido en M50
+
+[SPEC-048](../specs/048-release-candidate.md) y [ADR-062](../adrs/062-release-candidate.md) seleccionan MIT para el código actual y activan por defecto el perfil externo existente. La validación completa sigue en la aplicación. D-040 requiere una decisión independiente para publicar.
+
 ### Alcance promovido en M49
 
 [SPEC-047](../specs/047-incremental-projection.md) y [ADR-061](../adrs/061-incremental-projection.md) exponen las correcciones de la selección inicial. El guardado del borrador, los temporizadores y las peticiones remotas siguen a cargo de la aplicación.
@@ -185,7 +193,7 @@ Cada decisión debe registrar:
 
 ## D-007: Composición y condicionales de JSON Schema
 
-- **Estado:** Promoted and completed only for bounded M28 static object-`allOf`;
+- **Estado:** Promoted for bounded M28 static object-`allOf` and M51 validation-only delegation under SPEC-049;
   every unlisted composition, conditional and resource capability remains
   Deferred
 - **Incluye:** `$ref`, `allOf`, `anyOf`, `oneOf`, `if/then/else`, `dependentSchemas` y vocabularios.
@@ -712,6 +720,8 @@ Cada decisión debe registrar:
 
 ## D-034: Modelo comercial y licenciamiento
 
+- [ADR-062](../adrs/062-release-candidate.md) sustituye la licencia de ADR-018 por MIT para las fuentes actuales en M50. El historial siguiente describe distribuciones anteriores.
+
 - **Estado:** Promoted
 - **Opciones:** MIT, open core, plugins comerciales, soporte, SaaS o licencias enterprise.
 - **Motivo:** Debe validarse primero el valor técnico y la demanda.
@@ -844,6 +854,8 @@ Cada decisión debe registrar:
   Deferred.
 
 ## D-040: Publicación real de paquetes
+
+- M50 prepara solo los archivos locales de core y Angular 0.5.0-rc.2. La publicación y las etiquetas quedan pendientes de autorización.
 
 - **Estado:** Promoted
 - **Pregunta:** ¿Dónde, con qué visibilidad, licencia, access, provenance,

@@ -18,6 +18,7 @@ function createRuntime(
   }),
 ): FormRuntime<Record<string, unknown>> {
   const compiled = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema: {
       $schema: DIALECT,
       type: 'object',
@@ -84,6 +85,7 @@ describe('M32 compound-condition runtime contract', () => {
 
   it('matches assertion-invalid but basically compatible primitive values', () => {
     const compiled = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -138,6 +140,7 @@ describe('M32 compound-condition runtime contract', () => {
       },
     );
     const compiled = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',

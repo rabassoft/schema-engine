@@ -9,6 +9,7 @@ function compileField(
   uiField?: Record<string, unknown>,
 ) {
   return compileFormDefinition({
+    schemaPolicy: 'strict',
     schema: {
       $schema: DIALECT,
       type: 'object',
@@ -280,6 +281,7 @@ describe('nullable primitive compiler', () => {
 
   it('propagates nullable through nested, template and reference paths', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -328,6 +330,7 @@ describe('nullable primitive compiler', () => {
 
   it('adds template and reference provenance to malformed arrays', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -370,6 +373,7 @@ describe('nullable primitive compiler', () => {
 
   it('keeps nullable identity arrays owned by collection policy validation', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -398,6 +402,7 @@ describe('nullable primitive compiler', () => {
 
   it('keeps nullable root, object, array and item-root attempts under their existing blockers', () => {
     const root = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: ['object', 'null'],
@@ -420,6 +425,7 @@ describe('nullable primitive compiler', () => {
       ['rows', ['null', 'array'], 'items', { type: 'object', properties: {} }],
     ] as const) {
       const result = compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: {
           $schema: DIALECT,
           type: 'object',
@@ -441,6 +447,7 @@ describe('nullable primitive compiler', () => {
     }
 
     const itemRoot = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',

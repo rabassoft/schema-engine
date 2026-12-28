@@ -8,7 +8,7 @@ import {
 import { serializeFormDefinition } from '../src/compiler-entry.js';
 import { loadFormDefinition } from '../src/runtime-entry.js';
 
-it('delegates only by request and retains a detached schema with checked correspondence', () => {
+it('delegates outside strict mode and retains a detached schema with checked correspondence', () => {
   const mixed = {
     showLabel: 'metadata',
     anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }],
@@ -28,15 +28,21 @@ it('delegates only by request and retains a detached schema with checked corresp
     schemaPolicy: 'external' as const,
   };
   expect(
-    compileFormDefinition({ schema, structuredValues: true }).success,
+    compileFormDefinition({
+      schema,
+      schemaPolicy: 'strict',
+      structuredValues: true,
+    }).success,
   ).toBe(false);
   const built = compileFormDefinition(input);
   if (!built.success) throw Error(JSON.stringify(built.diagnostics));
-  expect(built.diagnostics.map((d) => d.severity)).toEqual([
-    'warning',
-    'warning',
-    'warning',
-  ]);
+  expect(built.diagnostics.every((d) => d.severity === 'warning')).toBe(true);
+  expect(
+    built.diagnostics.filter((d) => d.code === 'EXTERNAL_SCHEMA_VALIDATION'),
+  ).toHaveLength(3);
+  expect(
+    built.diagnostics.filter((d) => d.code === 'UNKNOWN_SCHEMA_KEYWORD'),
+  ).toMatchObject([{ documentPath: ['properties', 'mixed', 'showLabel'] }]);
   expect(built.definition.fields[0]).toMatchObject({
     shape: { kind: 'json', opaqueSchema: mixed },
   });
@@ -45,8 +51,9 @@ it('delegates only by request and retains a detached schema with checked corresp
   );
   expect(loadFormDefinition(artifact, { input }).success).toBe(true);
   expect(
-    loadFormDefinition(artifact, { input: { schema, structuredValues: true } })
-      .success,
+    loadFormDefinition(artifact, {
+      input: { schema, schemaPolicy: 'strict', structuredValues: true },
+    }).success,
   ).toBe(false);
   mixed.anyOf.pop();
   expect(built.definition.fields[0]).toMatchObject({

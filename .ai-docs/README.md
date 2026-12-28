@@ -1,5 +1,11 @@
 # Architecture Documentation
 
+## Local release candidate
+
+[SPEC-049 v0.1.1](./specs/049-editor-stabilization.md), [ADR-063](./adrs/063-editor-stabilization.md) and [PLAN-053](./plans/053-editor-stabilization.md) cover M51. [Review 387](./reviews/387-m51-corrections.md) records the corrected pair. The [RC.4 migration guide](./releases/0.5.0-rc.4.md) explains producer 7 and the external validation boundary.
+
+[SPEC-048 v0.1.1](./specs/048-release-candidate.md), [ADR-062](./adrs/062-release-candidate.md) and [PLAN-052](./plans/052-release-candidate.md) govern M50. [Migration from 0.4.1](./releases/0.5.0-rc.2.md) covers MIT, default external validation, strict opt-in and producer 5. [Review 385](./reviews/385-release-candidate-2.md) covers the seven corrections and verified RC.2 pair. Earlier milestone descriptions below retain their original scope.
+
 ## Project identity
 
 - [What Schema Engine is and why it exists](./project/PROJECT-PHILOSOPHY.md) —
@@ -167,6 +173,8 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 ## Current and latest completed implementation plans
 
 - [PLAN-049: Application editor scenarios](./plans/049-editor-scenarios.md) — Completed after [review 378](./reviews/378-editor-scenarios.md).
+- [PLAN-053: M51 editor stabilization](./plans/053-editor-stabilization.md).
+- [PLAN-052: Local 0.5 release candidate](./plans/052-release-candidate.md) — [M50 review](./reviews/384-release-candidate.md).
 - [PLAN-051: Incremental projection](./plans/051-incremental-projection.md) — [M49 review](./reviews/382-incremental-projection.md) and [Angular corrections](./reviews/383-incremental-stabilization.md).
 - [PLAN-050: Eighth pilot feedback](./plans/050-wizard-resume.md) — [M48 review](./reviews/380-wizard-resume.md) and [pre-commit corrections](./reviews/381-wizard-stabilization.md).
 - [PLAN-048: Definition CLI and schema equivalence](./plans/048-definition-cli.md) — Completed after [review 377](./reviews/377-definition-cli.md).

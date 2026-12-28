@@ -42,6 +42,7 @@ const schema = {
 };
 const compile = (item: ItemUiSchema) =>
   compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     structuredValues: true,
     collectionPolicies: [{ path: ['columns'], itemIdentityProperty: 'field' }],
@@ -162,7 +163,7 @@ it('keeps omitted sources and validation active, resolves nested targets by item
   expect(runtime.getSnapshot().value.columns[1]?.config).toEqual(a.config);
   runtime.dispose();
 });
-it('keeps presentation strict by default and rejects duplicate entries and invalid condition sources', () => {
+it('keeps presentation strict in strict mode and rejects duplicate entries and invalid condition sources', () => {
   expect(
     compile({ presentation: ['position'] }).diagnostics[0]?.parameters,
   ).toMatchObject({ reason: 'missing-node' });

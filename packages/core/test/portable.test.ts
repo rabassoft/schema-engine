@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -44,6 +44,7 @@ const schema = {
   },
 };
 const request = {
+  schemaPolicy: 'strict' as const,
   schema,
   structuredValues: true,
   collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
@@ -271,7 +272,8 @@ describe('artifact freshness', () => {
     expect(
       loadFormDefinition(emitted, {
         input: {
-          structuredValues: false,
+          structuredValues: true,
+          extendedConditions: true,
           uiSchema: {},
           schema: originalSchema,
           collectionPolicies: [],
@@ -345,10 +347,10 @@ describe('artifact freshness', () => {
       diagnostics: [{ parameters: { reason: 'schema-mismatch' } }],
     });
   });
-  it.each([1, 2])(
+  it.each([1, 2, 3, 4, 5, 6])(
     'requires regeneration of producer %i even without an expectation',
     (producerVersion) => {
-      expect(artifact).toMatchObject({ version: 2, producerVersion: 3 });
+      expect(artifact).toMatchObject({ version: 2, producerVersion: 7 });
       for (const expected of [undefined, { schema }, { input: request }]) {
         expect(
           loadFormDefinition({ ...artifact, producerVersion }, expected),
@@ -454,7 +456,7 @@ it('keeps uninspectable optional metadata on the unchecked legacy path', () => {
     'ignored',
     { value: undefined, enumerable: false },
   );
-  const result = compileFormDefinition({ schema: bad });
+  const result = compileFormDefinition({ schemaPolicy: 'strict', schema: bad });
   if (!result.success) throw Error('compile');
   const artifact = serializeFormDefinition(result.definition);
   expect(artifact.version).toBe(1);

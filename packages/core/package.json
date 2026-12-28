@@ -1,9 +1,9 @@
 {
   "name": "@rabassoft/schema-engine",
-  "version": "0.4.1",
+  "version": "0.5.0-rc.4",
   "type": "module",
   "sideEffects": false,
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "author": {
     "name": "Ricardo Rabassó Rodríguez, operating as Rabassoft",
     "email": "ricard@rabassoft.com"

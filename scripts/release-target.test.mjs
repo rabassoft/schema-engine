@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { URL } from 'node:url';
 import { assertCandidateFile, assertJsonNoDrift } from './release-evidence.mjs';
 import { readWorkspacePackage } from './release-candidate-utils.mjs';
 import {
@@ -122,12 +123,28 @@ test('accepts the exact M23 stage, approval and latest orders', () => {
   assert.equal('sourceCommit' in descriptor.trustedPublishing, false);
 });
 
-test('accepts current package manifests only for the active M23 source line', () => {
+test('keeps current MIT candidates outside historical publication targets', () => {
+  const manifest = (name) =>
+    JSON.parse(
+      readFileSync(
+        new URL('../packages/' + name + '/package.json', import.meta.url),
+        'utf8',
+      ),
+    );
+  const core = manifest('core'),
+    angular = manifest('angular');
+  assert.match(core.version, /^0\.5\.0-rc\.[1-9]\d*$/u);
+  assert.equal(angular.version, core.version);
+  assert.equal(angular.peerDependencies[core.name], 'workspace:*');
+  for (const entry of [core, angular]) assert.equal(entry.license, 'MIT');
   assert.equal(
-    loadCoordinatedReleaseTarget(['--release=m23']).descriptor,
+    loadReleaseDescriptor(['--release=m23']),
     M23_RELEASE_DESCRIPTOR,
   );
-  assert.throws(() => loadCoordinatedReleaseTarget(['--release=m21']));
+  for (const id of ['m19', 'm21', 'm23'])
+    assert.throws(() => loadCoordinatedReleaseTarget(['--release=' + id]), {
+      code: 'ERR_ASSERTION',
+    });
 });
 
 test('keeps local candidate aliases on M23 and historical live aliases on M21', () => {

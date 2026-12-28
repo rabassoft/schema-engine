@@ -38,3 +38,5 @@
 32. [SPEC-045: Application editors and step validation](./045-editor-scenarios.md) — **Accepted 0.1.1.**
 33. [SPEC-046: Wizard initialization and Angular wrapper models](./046-wizard-resume.md) — **Accepted 0.1.0.**
 34. [SPEC-047: Incremental projection and initial selection feedback](./047-incremental-projection.md) — **Accepted 0.1.0.**
+35. [SPEC-048: Compilation policy and 0.5 candidate](./048-release-candidate.md) — **Accepted 0.1.1.**
+36. [SPEC-049: Editor stabilization for RC.4](./049-editor-stabilization.md) — **Accepted 0.1.1.**

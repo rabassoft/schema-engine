@@ -71,7 +71,7 @@ const publicTypes = Object.freeze([
 ]);
 const sourceHeader =
   '// Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft\n' +
-  '// SPDX-License-Identifier: AGPL-3.0-only\n';
+  '// SPDX-License-Identifier: MIT\n';
 
 function expectedFiles() {
   return new Set([
@@ -149,14 +149,14 @@ try {
   assert.deepEqual(manifest.peerDependencies, {
     react: '>=19.2.0 <20.0.0',
     'react-dom': '>=19.2.0 <20.0.0',
-    '@rabassoft/schema-engine': '0.4.1',
+    '@rabassoft/schema-engine': '0.5.0-rc.4',
   });
   assert.deepEqual(manifest.devDependencies, {
     '@types/react': '19.2.17',
     '@types/react-dom': '19.2.3',
     react: '19.2.8',
     'react-dom': '19.2.8',
-    '@rabassoft/schema-engine': '0.4.1',
+    '@rabassoft/schema-engine': '0.5.0-rc.4',
   });
   assert.equal(JSON.stringify(manifest).includes('workspace:'), false);
 
@@ -232,7 +232,7 @@ try {
         '--ignore-workspace',
         '--ignore-scripts',
         '--store-dir',
-        join(workspaceRoot, '.pnpm-store'),
+        process.env.npm_config_store_dir ?? join(workspaceRoot, '.pnpm-store'),
         ...(offline ? ['--offline'] : []),
       ],
       { cwd: join(root, 'source-build'), stdio: 'inherit' },
@@ -264,7 +264,7 @@ try {
   assert.match(readme, /client-rendered/u);
   assert.match(readme, /private: true/u);
   assert.match(source, /isolated source reconstruction/u);
-  assert.match(notice, /ricard@rabassoft\.com/u);
+  assert.match(notice, /MIT License/u);
 
   console.log(
     'Verified private React packed inventory, peer rewriting, externalized graph and isolated source reconstruction.',

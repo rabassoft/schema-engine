@@ -1191,3 +1191,11 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 ### M49 — Proyección incremental y corrección del paso inicial — completado en el workspace
 
 [PLAN-051](../plans/051-incremental-projection.md), [SPEC-047](../specs/047-incremental-projection.md) y [ADR-061](../adrs/061-incremental-projection.md) conservan las filas ajenas a una edición, comunican el paso inicial corregido y verifican las plantillas estrictas. La [revisión 382](../reviews/382-incremental-projection.md) registra las mediciones de la pareja privada .14 y el objetivo de producción pendiente.
+
+### M50 — Candidata MIT y perfiles del compilador — completado en el workspace
+
+[PLAN-052](../plans/052-release-candidate.md), [SPEC-048](../specs/048-release-candidate.md) y [ADR-062](../adrs/062-release-candidate.md) preparan core y Angular 0.5.0-rc.2. El perfil externo pasa a ser el predeterminado. El modo estricto queda disponible de forma explícita. Las definiciones v2 requieren regeneración con el productor 5. La [revisión 385](../reviews/385-release-candidate-2.md) cubre los dos paquetes locales. Sigue pendiente cualquier decisión de publicación.
+
+### M51 — Estabilización de editores y RC.4 — completado en el workspace
+
+[PLAN-053](../plans/053-editor-stabilization.md), [SPEC-049](../specs/049-editor-stabilization.md) y [ADR-063](../adrs/063-editor-stabilization.md) permiten delegar restricciones de `allOf` junto a propiedades declaradas, identifican las condiciones erróneas y unifican las opciones omitidas. La [revisión 387](../reviews/387-m51-corrections.md) cubre las correcciones de propiedades anidadas, referencias y destinos de condiciones con el productor 7 y la candidata local 0.5.0-rc.4. El template confirmó la integración de la RC.4. Sigue pendiente la decisión de publicación.

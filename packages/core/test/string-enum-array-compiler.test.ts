@@ -42,6 +42,7 @@ describe('M31 string-enum array compiler', () => {
       uniqueItems: true,
     };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: authored }, ['roles']),
       uiSchema: {
         fields: {
@@ -95,6 +96,7 @@ describe('M31 string-enum array compiler', () => {
 
   it('compiles nested, local-reference, and disjoint composition use sites as ordinary leaves', () => {
     const nested = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         profile: {
           type: 'object',
@@ -113,6 +115,7 @@ describe('M31 string-enum array compiler', () => {
     }
 
     const referenced = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         ...schema({ roles: { $ref: '#/$defs/roles' } }),
         $defs: { roles: field() },
@@ -127,6 +130,7 @@ describe('M31 string-enum array compiler', () => {
     }
 
     const composed = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [
@@ -146,6 +150,7 @@ describe('M31 string-enum array compiler', () => {
 
   it('preserves reference provenance on exact item-enum diagnostics', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         ...schema({ roles: { $ref: '#/$defs/roles' } }),
         $defs: {
@@ -175,6 +180,7 @@ describe('M31 string-enum array compiler', () => {
 
   it('blocks root and collection-template arrays before M31 descendants', () => {
     const root = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: { $schema: dialect, ...field() },
     });
     expect(root.success).toBe(false);
@@ -191,6 +197,7 @@ describe('M31 string-enum array compiler', () => {
       },
     });
     const collection = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         rows: {
           type: 'array',
@@ -224,6 +231,7 @@ describe('M31 string-enum array compiler', () => {
 
   it('preserves M10 malformed-items expectations and collection policy behavior', () => {
     const malformed = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ rows: { type: 'array', items: null } }),
     });
     expect(malformed.diagnostics).toMatchObject([
@@ -235,6 +243,7 @@ describe('M31 string-enum array compiler', () => {
     ]);
 
     const collection = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         rows: {
           type: 'array',
@@ -254,6 +263,7 @@ describe('M31 string-enum array compiler', () => {
     }
 
     const atomicWithPolicy = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: field() }),
       collectionPolicies: [{ path: ['roles'], itemIdentityProperty: 'id' }],
     });
@@ -276,6 +286,7 @@ describe('M31 string-enum array compiler', () => {
     items['cyclicExtension'] = items;
     const authored = field({ items, outerExtension: shared });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: authored }),
     });
 
@@ -295,6 +306,7 @@ describe('M31 string-enum array compiler', () => {
 
   it('classifies malformed items without inference and validates exact uniqueItems descriptors', () => {
     const malformedM31 = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         roles: { type: 'array', items: null, uniqueItems: true },
       }),
@@ -323,6 +335,7 @@ describe('M31 string-enum array compiler', () => {
       },
     );
     const accessorItemsResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: accessorItems }),
     });
     expect(accessorItemsResult.diagnostics[0]).toMatchObject({
@@ -370,6 +383,7 @@ describe('M31 string-enum array compiler', () => {
     ] as const;
     for (const [candidate, expectedType, expectedValue] of cases) {
       const result = compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: schema({ roles: candidate }),
       });
       expect(result.success).toBe(false);
@@ -392,6 +406,7 @@ describe('M31 string-enum array compiler', () => {
     expect(getterCalls).toBe(0);
 
     const unsupportedItemType = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         roles: {
           type: 'array',
@@ -437,6 +452,7 @@ describe('M31 string-enum array compiler', () => {
     ] as const;
     for (const [items, [expected, actualType]] of cases) {
       const result = compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: schema({
           roles: { type: 'array', items, uniqueItems: true },
         }),
@@ -449,6 +465,7 @@ describe('M31 string-enum array compiler', () => {
     }
 
     const indexed = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         roles: {
           type: 'array',
@@ -473,6 +490,7 @@ describe('M31 string-enum array compiler', () => {
 
   it('keeps outer and item keyword catalogs distinct and deterministically ordered', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         roles: field({
           minLength: 1,
@@ -555,6 +573,7 @@ describe('M31 string-enum array compiler', () => {
 
   it('normalizes partial labels, reports unknown labels, and isolates blocked schema labels', () => {
     const partial = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: field() }),
       uiSchema: {
         fields: {
@@ -582,6 +601,7 @@ describe('M31 string-enum array compiler', () => {
     }
 
     const invalidLabel = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: field() }),
       uiSchema: { fields: { roles: { enumLabels: { editor: '   ' } } } },
     });
@@ -601,6 +621,7 @@ describe('M31 string-enum array compiler', () => {
       },
     });
     const blocked = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: field({ items: { type: 'string', enum: [] } }) }),
       uiSchema: { fields: { roles: { enumLabels: hostileLabels } } },
     });
@@ -610,6 +631,7 @@ describe('M31 string-enum array compiler', () => {
     ]);
 
     const malformedExterior = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: field({ items: { type: 'string', enum: [] } }) }),
       uiSchema: { fields: { roles: { enumLabels: [] } } },
     });
@@ -621,6 +643,7 @@ describe('M31 string-enum array compiler', () => {
 
   it('rejects field-incompatible UI and both condition members with the ADR-033 reason', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: field() }),
       uiSchema: {
         fields: {
@@ -703,6 +726,7 @@ describe('M31 string-enum array compiler', () => {
     ]);
 
     const sourceResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ roles: field(), target: { type: 'string' } }),
       uiSchema: {
         fields: {

@@ -12,6 +12,7 @@ describe('free primitive array fields', () => {
     'compiles a free %s array as one field',
     (itemType) => {
       const result = compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: {
           type: 'object',
           properties: { values: { type: 'array', items: { type: itemType } } },
@@ -35,7 +36,7 @@ it('keeps duplicates and ordered values in detached controlled requests', async 
     type: 'object',
     properties: { values: { type: 'array', items: { type: 'string' } } },
   };
-  const compiled = compileFormDefinition({ schema });
+  const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
   expect(compiled.success).toBe(true);
   if (!compiled.success) return;
   const created = createControlledFormRuntime<Record<string, unknown>>({
@@ -63,6 +64,7 @@ it('keeps duplicates and ordered values in detached controlled requests', async 
 it('applies whole numeric arrays with ordered no-op and stale protection', async () => {
   const { applyFormOperation } = await import('../src/index.js');
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema: {
       type: 'object',
       properties: { values: { type: 'array', items: { type: 'number' } } },
@@ -98,7 +100,7 @@ it('copies a request by own indices without invoking a custom iterator', async (
     type: 'object',
     properties: { values: { type: 'array', items: { type: 'string' } } },
   };
-  const compiled = compileFormDefinition({ schema });
+  const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
   if (!compiled.success) throw new Error('compile failed');
   const created = createControlledFormRuntime<Record<string, unknown>>({
     formId: 'test',
@@ -125,7 +127,7 @@ it('rejects unsafe item accessors before calling the validator', async () => {
     type: 'object',
     properties: { values: { type: 'array', items: { type: 'number' } } },
   };
-  const compiled = compileFormDefinition({ schema });
+  const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
   if (!compiled.success) throw new Error('compile failed');
   const input = [1];
   Object.defineProperty(input, '0', {
@@ -161,7 +163,7 @@ it('confirms the whole list scope without iterating its values', async () => {
       values: { type: 'array', items: { type: 'string' }, default: ['unused'] },
     },
   };
-  const compiled = compileFormDefinition({ schema });
+  const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
   if (!compiled.success) throw new Error('compile failed');
   const list = ['a'];
   list[Symbol.iterator] = () => {
@@ -183,6 +185,7 @@ it('confirms the whole list scope without iterating its values', async () => {
 it('rejects array assertions, item constraints and list conditions', () => {
   const compile = (field: object, uiSchema?: object) =>
     compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: { type: 'object', properties: { values: field } },
       ...(uiSchema ? { uiSchema } : {}),
     });
@@ -208,7 +211,7 @@ it('rejects malformed manual fields, including own choices', async () => {
     type: 'object',
     properties: { values: { type: 'array', items: { type: 'string' } } },
   };
-  const compiled = compileFormDefinition({ schema });
+  const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
   if (!compiled.success) throw new Error('compile failed');
   const field = { ...compiled.definition.fields[0], choices: undefined };
   const definition = {
@@ -252,7 +255,7 @@ it('preserves numeric order, dirty, strict expectations and invalid controlled d
     type: 'object',
     properties: { values: { type: 'array', items: { type: 'number' } } },
   };
-  const compiled = compileFormDefinition({ schema });
+  const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
   if (!compiled.success) throw new Error('compile failed');
   const current = [0, -0, 2, 2];
   const created = createControlledFormRuntime<Record<string, unknown>>({
@@ -307,7 +310,7 @@ it('copies the same descriptor value that it validates', async () => {
     type: 'object',
     properties: { values: { type: 'array', items: { type: 'string' } } },
   };
-  const compiled = compileFormDefinition({ schema });
+  const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
   if (!compiled.success) throw new Error('compile failed');
   const created = createControlledFormRuntime<Record<string, unknown>>({
     formId: 'test',
@@ -346,7 +349,7 @@ it('assigns item and out-of-range validation issues to the whole field', async (
     type: 'object',
     properties: { values: { type: 'array', items: { type: 'string' } } },
   };
-  const compiled = compileFormDefinition({ schema });
+  const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
   if (!compiled.success) throw new Error('compile failed');
   const issues = [
     { code: 'item', path: ['values', 0], parameters: {} },

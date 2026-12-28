@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   mkdirSync,
+  copyFileSync,
+  constants,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -11,7 +13,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   assertArtifactFiles,
   assertManifest,
@@ -73,11 +75,11 @@ const temporaryRoot = mkdtempSync(
   join(tmpdir(), 'schema-engine-plan-040-artifacts-'),
 );
 const sourceHeader =
-  '// Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft\n// SPDX-License-Identifier: AGPL-3.0-only\n';
+  '// Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft\n// SPDX-License-Identifier: MIT\n';
 const licenseSha256 = {
-  core: '0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0',
-  angular: '0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0',
-  react: '680421305a150e6dc6ab34f742a4a44bbbce881a1020943e2165581372d63a5a',
+  core: 'c81f8b2c243435edde683c4281f7ce4d7a957d62b21438e7643c3616fd0265b3',
+  angular: 'c81f8b2c243435edde683c4281f7ce4d7a957d62b21438e7643c3616fd0265b3',
+  react: 'c81f8b2c243435edde683c4281f7ce4d7a957d62b21438e7643c3616fd0265b3',
 };
 try {
   const tarballs = {
@@ -95,6 +97,14 @@ try {
     assertArtifactFiles(members, target);
     const manifest = readTarballJson(tarball, 'package/package.json');
     assertManifest(manifest, target);
+    assert.equal(manifest.license, 'MIT');
+    if (role === 'angular')
+      assert.deepEqual(manifest.peerDependencies, {
+        '@angular/common': '>=22.0.6 <23.0.0',
+        '@angular/core': '>=22.0.6 <23.0.0',
+        '@angular/forms': '>=22.0.6 <23.0.0',
+        '@rabassoft/schema-engine': '0.5.0-rc.4',
+      });
     assertRootDeclarations(
       readTarballText(tarball, 'package/dist/index.d.ts'),
       target,
@@ -128,6 +138,18 @@ try {
     const extraction = join(temporaryRoot, `unpacked-${role}`);
     mkdirSync(extraction);
     execFileSync('tar', ['-xzf', tarball, '-C', extraction]);
+    if (role !== 'react') {
+      assert.equal(manifest.private, undefined);
+      assert.doesNotMatch(JSON.stringify(manifest), /workspace:/);
+      for (const member of members) {
+        if (!member.endsWith('/'))
+          assert.doesNotMatch(
+            readFileSync(join(extraction, member), 'utf8'),
+            /AGPL|Affero|commercial licen[cs]e/i,
+            member,
+          );
+      }
+    }
     if (role === 'core') {
       const command = join(
         extraction,
@@ -190,6 +212,16 @@ try {
         `${target.name}/${subpath}: deep import must be rejected`,
       );
     }
+  }
+  const destination = process.argv[2];
+  if (destination) {
+    mkdirSync(destination, { recursive: true });
+    for (const file of [tarballs.core, tarballs.angular])
+      copyFileSync(
+        file,
+        join(destination, basename(file)),
+        constants.COPYFILE_EXCL,
+      );
   }
   console.log(
     'Verified exact PLAN-040 packed inventories, named root and subpath exports and deep-import rejection for core, Angular and React.',

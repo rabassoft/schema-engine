@@ -242,9 +242,11 @@ describe('static object allOf composition foundation', () => {
 
   it('integrates root and managed-property failures without ordinary shape cascades', () => {
     const root = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: { $schema: dialect, allOf: [] },
     });
     const property = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -252,6 +254,7 @@ describe('static object allOf composition foundation', () => {
       },
     });
     const malformedType = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -291,6 +294,7 @@ describe('static object allOf composition foundation', () => {
 
   it('classifies allOf wrappers before competing direct references', () => {
     const property = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         $defs: { target: contribution() },
@@ -304,6 +308,7 @@ describe('static object allOf composition foundation', () => {
       },
     });
     const item = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         $defs: { row: contribution('id') },
@@ -345,6 +350,7 @@ describe('static object allOf composition foundation', () => {
     });
 
     const target = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         $defs: {
@@ -381,6 +387,7 @@ describe('static object allOf composition foundation', () => {
         },
       });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -423,6 +430,7 @@ describe('static object allOf composition foundation', () => {
 
   it('retains referenced-source and item-template envelopes', () => {
     const referenced = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         $defs: { profile: { allOf: [] } },
@@ -431,6 +439,7 @@ describe('static object allOf composition foundation', () => {
       },
     });
     const item = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -441,6 +450,7 @@ describe('static object allOf composition foundation', () => {
       collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
     });
     const nestedItem = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -515,6 +525,7 @@ describe('static object allOf composition foundation', () => {
 
     const compile = () =>
       compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: {
           $schema: dialect,
           type: 'object',
@@ -544,6 +555,7 @@ describe('static object allOf composition foundation', () => {
 
   it('continues independent UI inspection and never returns a partial definition', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',

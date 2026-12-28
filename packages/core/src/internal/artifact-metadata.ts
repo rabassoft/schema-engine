@@ -1,11 +1,11 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import type { FormDefinition } from '../contracts.js';
 import { isOrdinaryObject, readOwnArrayLength } from './path.js';
 
 // Bump on incompatible normalization or fingerprint changes, independently of wire versions.
-export const producerVersion = 3;
+export const producerVersion = 7;
 export interface ArtifactMetadata {
   readonly producerVersion: number;
   readonly schemaFingerprint: string;
@@ -148,20 +148,63 @@ export function schemaFingerprint(value: unknown): string {
   return checksum(digests(value, true).canonical);
 }
 
-export function metadataFor(input: unknown): ArtifactMetadata {
+interface EffectiveOptions {
+  readonly schemaPolicy: 'strict' | 'external';
+  readonly structuredValues: boolean;
+  readonly extendedConditions: boolean;
+}
+
+// Shared by the compiler and checked loading. Do not invoke accessors or
+// distinguish equivalent spellings in an artifact fingerprint.
+export function compilerOptions(
+  input: object,
+):
+  | EffectiveOptions
+  | 'schemaPolicy'
+  | 'extendedConditions'
+  | 'structuredValues' {
+  const policy = Object.getOwnPropertyDescriptor(input, 'schemaPolicy');
+  if (
+    policy &&
+    (!policy.enumerable ||
+      !('value' in policy) ||
+      (policy.value !== undefined &&
+        policy.value !== 'strict' &&
+        policy.value !== 'external'))
+  )
+    return 'schemaPolicy';
+  const external = policy?.value !== 'strict';
+  function flag(key: 'structuredValues' | 'extendedConditions') {
+    const descriptor = Object.getOwnPropertyDescriptor(input, key);
+    if (!descriptor) return external;
+    if (!descriptor.enumerable || !('value' in descriptor)) return key;
+    const value: unknown = descriptor.value;
+    if (value === undefined) return external;
+    return typeof value === 'boolean' ? value : key;
+  }
+  const structuredValues = flag('structuredValues');
+  if (typeof structuredValues !== 'boolean' || (external && !structuredValues))
+    return 'structuredValues';
+  const extendedConditions = flag('extendedConditions');
+  if (typeof extendedConditions !== 'boolean') return 'extendedConditions';
+  return {
+    schemaPolicy: external ? 'external' : 'strict',
+    structuredValues,
+    extendedConditions,
+  };
+}
+
+export function metadataFor(
+  input: unknown,
+  resolved?: EffectiveOptions,
+): ArtifactMetadata {
   if (!isOrdinaryObject(input)) throw new TypeError('Expected compiler input.');
   const schema = digests(member(input, 'schema'), true);
   const ui = member(input, 'uiSchema', true);
   const policies = member(input, 'collectionPolicies', true);
-  const extended = member(input, 'extendedConditions', true);
-  if (extended !== undefined && typeof extended !== 'boolean')
-    throw new TypeError('Invalid conditions option.');
-  const policy = member(input, 'schemaPolicy', true);
-  if (policy !== undefined && policy !== 'external')
-    throw new TypeError('Invalid schema policy.');
-  const structured = member(input, 'structuredValues', true);
+  const options = resolved ?? compilerOptions(input);
   if (
-    (structured !== undefined && typeof structured !== 'boolean') ||
+    typeof options === 'string' ||
     (policies !== undefined && !Array.isArray(policies))
   )
     throw new TypeError('Invalid compiler options.');
@@ -171,9 +214,9 @@ export function metadataFor(input: unknown): ArtifactMetadata {
         checksum(schema.ordered),
         ui === undefined ? {} : ui,
         policies === undefined ? [] : policies,
-        structured ?? false,
-        ...(policy === undefined ? [] : [policy]),
-        ...(extended ? [true] : []),
+        options.schemaPolicy,
+        options.structuredValues,
+        options.extendedConditions,
       ],
       false,
     ).ordered,
@@ -188,9 +231,10 @@ export function metadataFor(input: unknown): ArtifactMetadata {
 export function rememberMetadata(
   definition: FormDefinition,
   input: unknown,
+  options: EffectiveOptions,
 ): void {
   try {
-    provenance.set(definition, metadataFor(input));
+    provenance.set(definition, metadataFor(input, options));
   } catch {
     // Existing dynamic compilation can accept ignored non-JSON members.
     // Such definitions remain v1 and cannot pass an explicit freshness check.

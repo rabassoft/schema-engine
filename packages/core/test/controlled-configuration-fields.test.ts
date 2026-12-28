@@ -70,6 +70,7 @@ const schema = {
 };
 const compile = () =>
   compileFormDefinition({
+    schemaPolicy: 'strict',
     schema,
     structuredValues: true,
     collectionPolicies: policy,
@@ -112,10 +113,14 @@ const target = (...relativePath: string[]) => ({
   relativePath,
 });
 
-it('keeps strict defaults and compiles declared children and protected identities on opt-in', () => {
+it('keeps strict mode and compiles declared children and protected identities on opt-in', () => {
   const original = structuredClone(schema);
   expect(
-    compileFormDefinition({ schema, collectionPolicies: policy }).success,
+    compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema,
+      collectionPolicies: policy,
+    }).success,
   ).toBe(false);
   const { definition, runtime } = make();
   expect(schema).toEqual(original);
@@ -291,6 +296,7 @@ it.each([
   { type: 'array', items: option, minItems: 1 },
 ])('rejects unsupported branches without a partial definition %#', (field) => {
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     structuredValues: true,
     schema: { ...schema, properties: { field } },
   });
@@ -325,6 +331,7 @@ it('rejects invalid activation and preserves exact failure paths in templates', 
     },
   );
   const result = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema: bad,
     structuredValues: true,
     collectionPolicies: policy,

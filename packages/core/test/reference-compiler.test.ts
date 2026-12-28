@@ -21,6 +21,7 @@ function schemaWith(
 describe('compileFormDefinition local references', () => {
   it('normalizes one target independently at distinct managed use sites', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         ...schemaWith(
           { text: { type: 'string', minLength: 2 } },
@@ -67,7 +68,7 @@ describe('compileFormDefinition local references', () => {
       type: 'string',
       properties: {},
     };
-    const result = compileFormDefinition({ schema });
+    const result = compileFormDefinition({ schemaPolicy: 'strict', schema });
 
     expect(result.success).toBe(false);
     expect(result.diagnostics.map(({ code }) => code)).toEqual([
@@ -95,6 +96,7 @@ describe('compileFormDefinition local references', () => {
 
   it('collects invalid reference shape and source-ordered siblings but blocks its target', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         { target: { type: 'string', minLength: -1 } },
         {
@@ -124,6 +126,7 @@ describe('compileFormDefinition local references', () => {
 
   it('keeps target document paths, use-site data paths and nested provenance', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         {
           outer: { $ref: '#/$defs/inner' },
@@ -161,6 +164,7 @@ describe('compileFormDefinition local references', () => {
 
   it('separates reference-path cycles from raw containment cycles', () => {
     const referenceCycle = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         {
           a: { type: 'object', properties: { next: { $ref: '#/$defs/a' } } },
@@ -187,6 +191,7 @@ describe('compileFormDefinition local references', () => {
     const cyclic: Record<string, unknown> = { type: 'object' };
     cyclic.properties = { next: cyclic };
     const rawCycle = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith({}, { value: cyclic }),
     });
     expect(rawCycle.diagnostics.map(({ code }) => code)).toContain(
@@ -199,6 +204,7 @@ describe('compileFormDefinition local references', () => {
 
   it('resolves referenced arrays, item roots and item descendants at use-site policy paths', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         {
           id: { type: 'string' },
@@ -231,6 +237,7 @@ describe('compileFormDefinition local references', () => {
 
   it('does not attach schema provenance to independent UI or unused-policy diagnostics', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         { text: { type: 'string' } },
         { value: { $ref: '#/$defs/text' } },
@@ -255,6 +262,7 @@ describe('compileFormDefinition local references', () => {
 
   it('does not attach an item reference chain to an array-level missing policy', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         {
           item: {
@@ -279,6 +287,7 @@ describe('compileFormDefinition local references', () => {
 
   it('attaches only the applicable reference chain to semantic policy diagnostics', () => {
     const itemDependent = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         {
           item: {
@@ -300,6 +309,7 @@ describe('compileFormDefinition local references', () => {
     ]);
 
     const arrayDependent = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         {
           list: {
@@ -332,6 +342,7 @@ describe('compileFormDefinition local references', () => {
     ['outside-definitions', '#/properties/value'],
   ] as const)('emits exact invalid reason %s', (reason, reference) => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         { text: { type: 'string' } },
         { value: { $ref: reference } },
@@ -356,6 +367,7 @@ describe('compileFormDefinition local references', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         {},
         {
@@ -373,6 +385,7 @@ describe('compileFormDefinition local references', () => {
 
   it('reports non-canonical array tokens during compiler traversal', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         { container: { targets: [{ type: 'string' }] } },
         { value: { $ref: '#/$defs/container/targets/01' } },
@@ -402,6 +415,7 @@ describe('compileFormDefinition local references', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         { container },
         { value: { $ref: `#/$defs/container/${member}` } },
@@ -431,6 +445,7 @@ describe('compileFormDefinition local references', () => {
       value: { text: { type: 'string' } },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       uiSchema: { fields: { missing: {} } },
     });
@@ -446,6 +461,7 @@ describe('compileFormDefinition local references', () => {
 
   it('continues ordered registry entry checks and reports every use of an invalid entry', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         { first: 1, valid: { type: 'string' }, last: null },
         {
@@ -471,6 +487,7 @@ describe('compileFormDefinition local references', () => {
 
   it('keeps unused definition contents lazy', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         { unused: { type: 'unsupported', minLength: -1 } },
         { value: { type: 'string' } },
@@ -488,6 +505,7 @@ describe('compileFormDefinition local references', () => {
     });
     definitions['a/b~c 💡'] = { type: 'string', title: 'Encoded' };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(definitions, {
         hostile: { $ref: '#/$defs/__proto__' },
         encoded: { $ref: '#/$defs/a~1b~0c%20%F0%9F%92%A1' },
@@ -503,6 +521,7 @@ describe('compileFormDefinition local references', () => {
 
   it('detects an indirect direct-chain cycle and permits repeated acyclic targets', () => {
     const cycle = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         {
           a: { $ref: '#/$defs/b' },
@@ -528,6 +547,7 @@ describe('compileFormDefinition local references', () => {
 
     const shared = { type: 'string' };
     const reused = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(
         { first: shared, second: shared },
         {
@@ -549,6 +569,7 @@ describe('compileFormDefinition local references', () => {
           : { $ref: `#/$defs/d${index + 1}` };
     }
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schemaWith(definitions, {
         value: { $ref: '#/$defs/d0' },
       }),
@@ -561,7 +582,7 @@ describe('compileFormDefinition local references', () => {
       { text: { type: 'string' } },
       { value: { $ref: '#/$defs/text' } },
     );
-    const compiled = compileFormDefinition({ schema });
+    const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
     expect(compiled.success).toBe(true);
     if (!compiled.success) return;
     let receivedSchema: unknown;

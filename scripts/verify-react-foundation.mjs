@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -40,7 +40,7 @@ assert.equal(adapter.version, '0.0.0');
 assert.equal(adapter.private, true);
 assert.equal(adapter.type, 'module');
 assert.equal(adapter.sideEffects, false);
-assert.equal(adapter.license, 'AGPL-3.0-only');
+assert.equal(adapter.license, 'MIT');
 assert.equal(Object.hasOwn(adapter, 'publishConfig'), false);
 assert.deepEqual(adapter.exports, {
   '.': {
@@ -87,8 +87,8 @@ assert.deepEqual(shell.devDependencies, {
 assert.equal(shell.scripts?.dev.includes('4213'), true);
 assert.equal(shell.scripts?.['dev:e2e'].includes('4214'), true);
 
-assert.equal(readJson('packages/core/package.json').version, '0.4.1');
-assert.equal(readJson('packages/angular/package.json').version, '0.4.1');
+assert.equal(readJson('packages/core/package.json').version, '0.5.0-rc.4');
+assert.equal(readJson('packages/angular/package.json').version, '0.5.0-rc.4');
 assert.equal(readJson('packages/angular-aria/package.json').version, '0.2.1');
 
 const lockfile = readFileSync(resolve(root, 'pnpm-lock.yaml'), 'utf8');
@@ -121,5 +121,5 @@ assert.equal(
 );
 
 console.log(
-  'Verified PLAN-037 checkpoint-1 React foundation: exact private projects, manifests, commands, ports, resolved graph and unchanged published source versions.',
+  'Verified PLAN-037 checkpoint-1 React foundation: exact private projects, manifests, commands, ports, resolved graph and current candidate source versions.',
 );

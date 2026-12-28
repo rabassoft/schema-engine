@@ -110,7 +110,7 @@ schema-engine compile input.json --out definition.json
 schema-engine compile input.json --check definition.json
 ```
 
-Regenerate v2 output from producers 1 and 2 (.8 through .10) with producer 3 (.11). The old revision reports `producer-mismatch` even with no expectation. Serve the matching runtime and definition together.
+Regenerate v2 output from producers 1–6 with producer 7 under [SPEC-049](../specs/049-editor-stabilization.md). The old revision reports `producer-mismatch` even with no expectation. Serve the matching runtime and definition together.
 
 Use the same selected config and section model. Import frame, field and section helpers from the same Angular entry. Register every control used on screen. Missing controls emit `NO_RENDERER_MATCH`. Structural collection views emit `COLLECTION_VIEW_UNAVAILABLE`. Maps and lists represented by structured leaf controls still work. For native field fallback or full form navigation use the package root. The lightweight editor shares core runtime semantics including strict operations. A separate producer keeps compiler code out of the application bundle. Dynamic configurations can still be compiled locally through the compiler entry.
 
@@ -128,7 +128,7 @@ Both [schemaForm] and [schemaItem] accept a text function on their config. Retur
 | Collection accessible name          | `rows`                                 |
 | Item accessible name                | `rows.item`, for example `Row {index}` |
 
-See [application composition](../../packages/angular/README.md#application-composition-on-develop) for action labels, one-based positions and wizard keys. With [extended conditions](../../packages/core/README.md#application-validation-and-editor-rules-on-develop), a selected row reads root predicates against the application document and item predicates against the current identity. The projected document still contains only the selection. Controls can read a same-parent value with `state.sibling('type')`. Register the `opaque` control when opting into externally validated properties.
+See [application composition](../../packages/angular/README.md#application-composition-on-develop) for action labels, one-based positions and wizard keys. With [extended conditions](../../packages/core/README.md#application-validation-and-editor-rules-on-develop), a selected row reads root predicates against the application document and item predicates against the current identity. The projected document still contains only the selection. Controls can read a same-parent value with `state.sibling('type')`. Register the `opaque` control for delegated JSON fields under the default external profile.
 
 ## Compact sections
 

@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -47,7 +47,20 @@ test('packaged CLI writes only verified definitions and detects drift without mo
   const text = readFileSync(file, 'utf8');
   assert.equal(run().stdout, text);
   assert.equal(run('--check', file).status, 0);
+  save({
+    schema: {
+      ...input.schema,
+      properties: { quantity: { type: 'integer', enum: [1, 2], minimun: 2 } },
+    },
+  });
+  const opaque = run('--out', file);
+  assert.notEqual(opaque.status, 0);
+  assert.match(opaque.stderr, /UNKNOWN_SCHEMA_KEYWORD/);
+  assert.equal(opaque.stdout, '');
+  assert.equal(readFileSync(file, 'utf8'), text);
   save({ ...input, structuredValues: true });
+  assert.equal(run('--check', file).status, 0);
+  save({ ...input, extendedConditions: false });
   const stale = run('--check', file);
   assert.notEqual(stale.status, 0);
   assert.match(stale.stderr, /STALE_DEFINITION_ARTIFACT/);
@@ -96,8 +109,21 @@ test('resolves external sources relative to input, preserves them and checks imp
   assert.equal(compiled.status, 0, compiled.stderr);
   assert.equal(compiled.stdout, '');
   const before = readFileSync(file, 'utf8');
-  assert.equal(JSON.parse(before).producerVersion, 3);
+  assert.equal(JSON.parse(before).producerVersion, 7);
   assert.equal(run('compile', input, '--check', file).status, 0);
+  write({
+    ...spec,
+    schemaPolicy: 'external',
+    structuredValues: true,
+    extendedConditions: true,
+  });
+  assert.equal(run('compile', input, '--check', file).status, 0);
+  write({ ...spec, schemaPolicy: 'strict' });
+  assert.match(run('compile', input, '--check', file).stderr, /input-mismatch/);
+  write({ ...spec, structuredValues: false });
+  assert.notEqual(run('compile', input, '--out', file).status, 0);
+  assert.equal(readFileSync(file, 'utf8'), before);
+  write(spec);
   symlinkSync(input, join(folder, 'alias'));
   linkSync(ui, join(folder, 'link'));
   for (const name of [
@@ -161,8 +187,6 @@ test('round-trips detached external schemas and editor rules with explicit warni
   writeFileSync(
     source,
     JSON.stringify({
-      schemaPolicy: 'external',
-      extendedConditions: true,
       schema: {
         $schema: 'https://json-schema.org/draft/2020-12/schema',
         type: 'object',
@@ -185,4 +209,64 @@ test('round-trips detached external schemas and editor rules with explicit warni
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stderr, /EXTERNAL_SCHEMA_VALIDATION/);
   }
+});
+
+test('CLI checks external allOf without losing diagnostics or overwriting good output', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'editor-rc3-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, 'artifact.json');
+  const source = join(folder, 'input.json');
+  const schema = {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: { title: { type: 'string' } },
+    allOf: [
+      {
+        if: { properties: { title: { const: 'a' } } },
+        then: { required: ['title'] },
+      },
+    ],
+  };
+  const run = (request, mode = '--out') => {
+    writeFileSync(source, JSON.stringify(request));
+    return spawnSync(process.execPath, [cli, 'compile', source, mode, file], {
+      cwd: folder,
+      encoding: 'utf8',
+    });
+  };
+  const fresh = run({ schema });
+  assert.equal(fresh.status, 0, fresh.stderr);
+  assert.match(fresh.stderr, /EXTERNAL_SCHEMA_VALIDATION/);
+  assert.equal(run({ schema }, '--check').status, 0);
+  const before = readFileSync(file, 'utf8');
+  const missing = run({
+    schema,
+    uiSchema: {
+      fields: { title: { visibleWhen: { path: ['deleted'], equals: true } } },
+    },
+  });
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /unknown-source/);
+  assert.match(missing.stderr, /visibleWhen/);
+  assert.notEqual(run({ schema, schemaPolicy: 'strict' }).status, 0);
+  schema.allOf[0].if.properties.title.minLenght = 2;
+  const typo = run({ schema });
+  assert.notEqual(typo.status, 0);
+  assert.match(typo.stderr, /UNKNOWN_SCHEMA_KEYWORD/);
+  const referenced = run({
+    schema: {
+      ...schema,
+      $defs: {
+        predicate: {
+          type: 'object',
+          properties: { title: { type: 'string', minLenght: 2 } },
+        },
+      },
+      allOf: [{ ...schema.allOf[0], if: { $ref: '#/$defs/predicate' } }],
+    },
+  });
+  assert.notEqual(referenced.status, 0);
+  assert.match(referenced.stderr, /UNKNOWN_SCHEMA_KEYWORD/);
+  assert.match(referenced.stderr, /predicate.*properties.*title.*minLenght/);
+  assert.equal(readFileSync(file, 'utf8'), before);
 });

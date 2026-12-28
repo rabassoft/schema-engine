@@ -6,6 +6,26 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-28 — Local M50 and M51 checkpoint on develop
+
+Recorded the owner-authorized joint checkpoint after the template reported passing RC.4 integration and 97,336 gzip bytes for rbTable. Verified the five original RC.3 artifacts against both CLIs and compared all 1,260 regenerated records. Reproduced the five follow-up cases separately. The packaged core and Angular sources match [Review 387](../reviews/387-m51-corrections.md). No follow-up compiler change, push or publication.
+
+## 2026-12-28 — M51 pre-commit corrections and local RC.4
+
+Corrected the three reviewed M51 defects under [PLAN-053 revision 1](../plans/053-editor-stabilization.md). Added eight regression cases and strengthened the CLI check. Regenerated the pair with producer 7. Verified unchanged records in the four pilot editors and stock, reproducible packaging and an offline installation of the extracted ZIP. [Review 387](../reviews/387-m51-corrections.md) records the full final pass and pending template measurement. Left M50 and M51 on develop without commit, push, template edits or publication.
+
+## 2026-12-28 — M51 editor stabilization and local RC.3
+
+Prepared [SPEC-049](../specs/049-editor-stabilization.md), [ADR-063](../adrs/063-editor-stabilization.md) and [PLAN-053](../plans/053-editor-stabilization.md) before implementation. Added bounded external allOf delegation, authored condition diagnostics and consistent undefined options. Advanced the v2 producer to 6 because nested objects can regain individual controls. Verified four migrations plus the stock editor, two reproducible packs and the extracted ZIP. [Review 386](../reviews/386-editor-stabilization.md) records the zero-finding final pass and pending integration. No commit, push, template change or publication.
+
+## 2026-12-28 — M50 pre-commit corrections and local RC.2
+
+Reproduced and corrected seven findings in release tooling, extended conditions and external projection. Added compiler and CLI regressions. Producer 5 preserves supported formats on properties named `items` and invalidates earlier v2 output. Regenerated the four definitions and compared their records with .15 and RC.1. Verified the extracted 0.5.0-rc.2 pair with strict peers and 111 installed tests. [Review 385](../reviews/385-release-candidate-2.md) records the zero-finding repeat review, checksums and limits. No commit, push, publication or template change.
+
+## 2026-12-28 — M50 local release candidate
+
+Prepared [SPEC-048](../specs/048-release-candidate.md), [ADR-062](../adrs/062-release-candidate.md) and [PLAN-052](../plans/052-release-candidate.md) before implementation. Audited attribution, switched current source to MIT, declared Angular common, prepared the exact core and Angular 0.5.0-rc.1 pair and changed the default editor profile. Producer 4 fingerprints effective options. Strict mode retains prior behavior. The four regenerated files preserve .15 records with the documented options. [Review 384](../reviews/384-release-candidate.md) records corrections, clean repeat review and test evidence. Verified the extracted ZIP and example. No commit, push, publication or template change.
+
 ## 2026-12-28 — M49 local checkpoint
 
 The owner authorized a local M49 commit on develop without push. Both tarball hashes and all 77 source files matched the verified .15 pair. The template reported passing tests, 14 ms per keystroke at 100 conditions versus 42 ms on .12, and 97 kB gzip for the integrated table editor. Licensing and compilation defaults remain unchanged.

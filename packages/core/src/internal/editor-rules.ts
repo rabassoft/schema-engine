@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import type {
   FormDefinition,
@@ -9,6 +9,8 @@ import type {
   UiFieldValueConditionSchema,
   FormNodeDefinition,
   FormNodeTemplate,
+  PrimitiveFixedValue,
+  StructuredShape,
 } from '../contracts.js';
 import { inspectStructuredValueJson } from './structured-value-json.js';
 
@@ -21,7 +23,7 @@ const literal = (v: unknown) =>
   typeof v === 'string' ||
   typeof v === 'number' ||
   typeof v === 'boolean';
-function validTest(test: unknown, item: boolean) {
+export function validTest(test: unknown, item: boolean) {
   if (
     !record(test) ||
     !Array.isArray(test.path) ||
@@ -69,42 +71,105 @@ export function readRules(value: unknown) {
   }
   return copy.value as unknown as readonly EditorRule[];
 }
+type RuleNode = FormNodeDefinition | FormNodeTemplate;
+const identity = { kind: 'string', nullable: false } as const;
+
+function resolvePath(
+  nodes: FormDefinition['nodes'],
+  path: Path,
+  source = false,
+) {
+  let children: readonly RuleNode[] = nodes;
+  for (let i = 0; i < path.length; i++) {
+    const node: RuleNode | undefined = children.find((n) => n.name === path[i]);
+    if (!node) return;
+    if (i === path.length - 1) return node;
+    if (node.kind === 'array' && path[++i] === null) {
+      if (
+        source &&
+        i === path.length - 2 &&
+        node.identity.property === path[i + 1]
+      )
+        return identity;
+      children = node.item.children;
+    } else if (node.kind === 'object' || node.kind === 'discriminated-object')
+      children = node.children;
+    else return;
+  }
+  return undefined;
+}
+
+// Opaque JSON has no statically knowable scalar type. Enum membership
+// and other validation constraints remain the application's responsibility.
+function acceptsLiteral(
+  source: RuleNode | typeof identity | StructuredShape,
+  value: PrimitiveFixedValue,
+): boolean {
+  switch (source.kind) {
+    case 'structured-value':
+      return acceptsLiteral(source.shape, value);
+    case 'union':
+      return source.branches.some((branch) => acceptsLiteral(branch, value));
+    case 'json':
+      return true;
+
+    case 'string':
+    case 'boolean':
+    case 'number':
+      if (
+        value !== null &&
+        'numericType' in source &&
+        source.numericType === 'integer'
+      )
+        return Number.isInteger(value);
+      return value === null
+        ? 'nullable' in source && source.nullable
+        : typeof value === source.kind;
+    default:
+      return false;
+  }
+}
+
 export function knownRules(
   nodes: FormDefinition['nodes'],
   rules: readonly EditorRule[],
+  onInvalid?: (
+    index: number,
+    predicate: number,
+    reason:
+      'unknown-source' | 'literal-incompatible' | 'unsupported-target-location',
+  ) => void,
 ) {
-  function exists(path: Path, source = false) {
-    let children: readonly (FormNodeDefinition | FormNodeTemplate)[] = nodes;
-    for (let i = 0; i < path.length; i++) {
-      const node = children.find((n) => n.name === path[i]);
-      if (!node) return false;
-      if (i === path.length - 1) return true;
-      if (node.kind === 'array' && path[++i] === null) {
-        if (
-          source &&
-          i === path.length - 2 &&
-          node.identity.property === path[i + 1]
-        )
-          return true;
-        children = node.item.children;
-      } else if (node.kind === 'object' || node.kind === 'discriminated-object')
-        children = node.children;
-      else return false;
+  return rules.every((rule, index) => {
+    if (!resolvePath(nodes, rule.target)) {
+      onInvalid?.(index, 0, 'unsupported-target-location');
+      return false;
     }
-    return false;
-  }
-  return rules.every(
-    (r) =>
-      exists(r.target) &&
-      r.conditions.every((c) =>
-        exists(
-          c.scope === 'item'
-            ? [...r.target.slice(0, r.target.lastIndexOf(null) + 1), ...c.path]
-            : c.path,
-          true,
-        ),
-      ),
-  );
+    return rule.conditions.every((test, predicate) => {
+      const path =
+        test.scope === 'item'
+          ? [
+              ...rule.target.slice(0, rule.target.lastIndexOf(null) + 1),
+              ...test.path,
+            ]
+          : test.path;
+      const source = resolvePath(nodes, path, true);
+      if (!source) {
+        onInvalid?.(index, predicate, 'unknown-source');
+        return false;
+      }
+      if ('filled' in test) return true;
+      const matches =
+        'oneOf' in test
+          ? test.oneOf.every((value) => acceptsLiteral(source, value))
+          : acceptsLiteral(
+              source,
+              'equals' in test ? test.equals : test.notEquals,
+            );
+      if (!matches) onInvalid?.(index, predicate, 'literal-incompatible');
+      return matches;
+    });
+  });
 }
 
 function lookup(value: unknown, path: DataPath) {

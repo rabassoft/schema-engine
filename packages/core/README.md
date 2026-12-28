@@ -1,42 +1,68 @@
 # @rabassoft/schema-engine
 
-Framework-neutral compiler, immutable operations, and controlled form runtime
-for the Schema Engine prototype.
+Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies. Install only the first archive for standalone use.
 
-## Release status
-
-- Public verified Experimental `0.4.1` is available exactly and under `next`,
-  `latest` and unqualified resolution from protected commit `028a98c`, with
-  repository-backed npm provenance.
-- API classification: Public + Experimental + Active.
-- Installing or versioning this package does not promote any API to Stable.
-- Recommended channel: an explicit version, `next` or `latest`. The observed
-  aliases remain Experimental routing and do not imply stability.
-- Experimental incompatible changes require at least a MINOR release and an
-  approved contract; no support SLA is provided.
-
-The following command installs verified public Experimental core `0.4.1`:
+**0.5.0-rc.4** is an unpublished Experimental candidate under the MIT License.
+Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install @rabassoft/schema-engine@next
+npm install ./rabassoft-schema-engine-0.5.0-rc.4.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.4.tgz
 ```
-
-## Supported import
-
-For the published version import from the package root.
 
 ```ts
-import {
-  applyFormOperation,
-  commitScopeToBaseline,
-  compileFormDefinition,
-  createControlledFormRuntime,
-  deriveSchemaDefaultCandidate,
-} from '@rabassoft/schema-engine';
+import { compileFormDefinition } from '@rabassoft/schema-engine';
+
+const schema = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  properties: { label: { type: 'string' } },
+};
+const result = compileFormDefinition({ schema });
+if (!result.success) throw Error(JSON.stringify(result.diagnostics));
+console.log(result.definition.fields, result.diagnostics);
 ```
 
-Deep imports into `dist`, `src`, or other physical package paths are not
-supported.
+## Migrating from 0.4.1
+
+- Rebuild adapters against the matching core. Review exhaustive switches for structured fields, collection addresses, operations and visible/enabled state. Preserve stable item identities and handle rejected operations. The application owns the current and saved values.
+- Compilation now defaults to `schemaPolicy: 'external'`, `structuredValues: true` and `extendedConditions: true`. Conditions can move from field predicates to `definition.editorRules`. Render runtime flags. To retain the earlier strict profile choose `schemaPolicy: 'strict'`. Both flags then default to false and can be enabled separately. Only strict accepts `structuredValues: false`.
+- Validate the **complete original schema** in the application, including omitted fields. Compilation determines what can be edited. Review each `EXTERNAL_SCHEMA_VALIDATION` warning and its path. A constraint such as `multipleOf` may be delegated. Use a matching validator such as Ajv 2020 for general schemas. Check the original document before saving.
+- Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
+- Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
+- For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
+- Regenerate v2 artifacts from original inputs with producer 7. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+
+## Validation-only allOf
+
+With the default external profile, an object may declare its editable fields directly and put additional validation in `allOf`. For example, the application validator can require a province for Spanish addresses.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" },
+    "province": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["country"],
+        "properties": { "country": { "const": "ES" } }
+      },
+      "then": { "required": ["province"] }
+    }
+  ]
+}
+```
+
+The editor keeps both fields. The compiler reports delegation at `allOf[0].if` and `allOf[0].then`. Give the application validator the original schema. Add UI conditions separately to change visibility or enablement. Delegated requiredness cannot establish a collection identity.
+
+Use explicit `type: "object"` and direct `properties`. Every branch of the nonempty array must contain only `required` for declared names or an `if` with `then` and/or `else`, optionally alongside `required`. A consequence can be a boolean or constrain declared names with `required` or `properties`. The same rules apply to nested and item objects. The compiler never partially filters mixed arrays. Combining direct properties with structural contributions can still fail or yield an explicitly delegated opaque property. Strict mode retains static object composition, where fields belong in disjoint object branches and the wrapper cannot declare sibling properties.
+
+Nested restrictions are checked against the declared children and array items, including local references. For example, requiring a new `address.zip` when only `address.street` exists is a structural change. Add the field to the editable catalog first. A misspelled keyword in a referenced predicate is reported at its original definition.
+
+For extended conditions, a missing source reports `INVALID_UI_FIELD_CONDITION` with reason `unknown-source`, the authored `documentPath` and `parameters.sourcePath`. A grouped predicate includes its index in the path. An unsupported target such as a condition on the item wrapper reports `unsupported-target-location` at the member. Conditions inside an ignored `fields` or `item` subtree leave the original warning intact. The CLI rejects warnings other than delegated validation.
 
 ## Deriving explicit schema defaults
 
@@ -172,13 +198,7 @@ validation and visibility; `commitLineageScopeToBaseline` returns a candidate
 for the host to accept after its own persistence decision. Existing
 `FormScope` methods remain available for broad parent selections.
 
-This source capability was implemented under PLAN-040 and is not included in
-published `0.4.1`. It does not add a third collection level, primitive arrays
-inside item templates, generated identities, cross-parent moves or persistence.
-See the [shared scenario](../../apps/reference-scenarios/README.md) for a
-working host example.
-
-## Conditional primitive fields in current source
+## Conditional primitive fields with extendedConditions disabled
 
 Ordinary primitive UI fields may declare either one strict equality predicate
 or one flat non-empty `all`/`any` group for visibility and enabled state. Group
@@ -188,6 +208,7 @@ exact string, finite-number, boolean or null literals.
 ```ts
 const result = compileFormDefinition({
   schema,
+  extendedConditions: false,
   uiSchema: {
     fields: {
       details: {
@@ -214,13 +235,6 @@ data, baseline, validation, issues or layout. Direct actions against an
 inactive field fail with `INACTIVE_RUNTIME_FIELD`; targets must also present
 the flags accessibly.
 
-This bounded current-source capability does not include collection templates,
-recursive expressions, other operators, a dependency graph, dynamic required/readonly/defaults
-or conditional validation. Because the required snapshot flags and widened
-definition contracts are an Experimental source migration, delivery requires
-a separately approved coordinated MINOR release; published `0.4.1` does not
-contain these unreleased changes.
-
 ## Atomic string-enum arrays in current source
 
 Current source recognizes an exact direct or nested JSON Schema array whose
@@ -234,11 +248,6 @@ empty and ordered non-empty arrays remain distinct. `requestSetValue()` emits
 one copied frozen ordered array, `requestRemoveValue()` removes the whole
 property, and the replaceable validator remains authoritative for enum,
 uniqueness and required assertions. Closed enum arrays support whole-field operations on ordinary properties.
-
-`StringEnumArrayFieldDefinition`, the widened `FieldDefinition`, and the
-`missing-selection` / `empty-selection` text members are Public Experimental
-current-source contracts. Their delivery requires a separately approved
-coordinated MINOR; published `0.4.1` does not contain these unreleased changes.
 
 ## Ordered primitive lists and nullable string enums in current source
 
@@ -276,11 +285,6 @@ must likewise handle `nodeKind: 'discriminated-object'` and narrow its
 children/fields projection and exact alternative ownership catalog described
 by those declarations. Schema-compiled consumers receive that normalized
 shape automatically.
-
-These declaration and exhaustive-reader changes require a separately approved
-coordinated future MINOR release. Published `0.4.1`, its entry point and its
-six runtime exports remain unchanged; current source does not imply a release
-or version selection.
 
 ## Controlled linear wizard in current source
 
@@ -358,104 +362,9 @@ function selectedStep<TData extends object>(
 object, collection and presentation handling; the wizard branch must be added
 before passing the narrowed context to it.
 
-This source migration requires the same separately approved coordinated future
-MINOR. Published `0.4.1`, the six runtime exports, package entry point,
-dependencies and release tags remain unchanged.
+## Structured drafts
 
-## Prototype boundary
-
-> Exact core `0.4.1`, `next`, `latest` and unqualified clean-consumer evidence
-> pass; routing never changes the Experimental contract.
-
-The current runtime supports a root object whose properties may recursively
-contain objects, primitive `string`, `number`, `integer`, and `boolean` leaves,
-atomic string-enum arrays, ordered free string or number lists, and homogeneous arrays of object items. The compiler resolves the accepted
-SPEC-004 static same-document fragment-only `$ref` subset through root `$defs`
-at supported non-root positions. Collections require an
-application-owned stable string identity property supplied through
-`collectionPolicies`. It provides normalized immutable definitions and
-snapshots, stable item addresses, positional read paths, synchronous external
-validation, controlled application-owned state, and strict incremental deep or
-collection operations. Object/item nesting is processed iteratively without an
-arbitrary depth limit; the application remains the only source of truth for
-values and identity.
-
-Primitive leaves accept only scalar primitive types or the exact closed
-two-member primitive-plus-null type array. Normalized primitive definitions and
-templates always require `nullable: boolean`; manually authored definitions
-must add `nullable: false` for scalar leaves and may use `true` only for the
-accepted nullable capability. Definition-aware direct/deep and item-relative
-operations accept explicit null only when that capability is true.
-
-Current source additionally normalizes `email`, `date` and `date-time` as
-optional semantic annotations on string definitions and templates. Core does
-not validate, parse, trim or canonicalize those values; assertion remains the
-responsibility of a replaceable validator.
-
-Current source also declares the optional Public Experimental asynchronous
-validation port and immutable state shapes accepted for M26. Leaving
-`asyncValidator` absent preserves the exact synchronous snapshot shape. The
-generation, cancellation, trigger, stale-result lifecycle, safe result
-normalization, issue composition and root/node/scope projection are implemented
-by completed PLAN-028. Angular forwards the same core-owned lifecycle, while
-the Angular and Standard reference applications own independent deterministic
-effects and transport remains consumer policy.
-
-Primitive schema leaves may also declare JSON Schema `const`. Core copies an
-exact compatible scalar value to the normalized definition as the optional
-`fixedValue: string | number | boolean | null` presentation capability,
-including empty string, false, zero and negative zero. It does not infer a
-field type, insert the value into application state, enforce it in operations,
-or replace validator assertion. For scalar strings, a valid fixed value must
-belong to a simultaneously declared valid `enum`.
-
-Current source supports one deliberately bounded Draft 2020-12 `allOf` subset
-for static object composition. A document root, object property or homogeneous
-object-item root may combine ordered, disjoint object-property contributions,
-including pure same-document `#/$defs/...` reference branches. Required names
-are unioned after the complete catalog is known, and distinct duplicate
-properties or object titles/descriptions are rejected instead of merged or
-overridden. UI Schema still belongs to the single composed use site.
-
-This is normalized-definition derivation, not general JSON Schema evaluation.
-Core passes the exact original schema to the replaceable validator and never
-flattens, clones, bundles or dereferences it for validation. Primitive/array
-conjunction, repeated-property merging, alternatives, conditions, external or
-dynamic resources and semantic `$ref` siblings remain unsupported.
-
-External/dynamic references, anchors, other arrays of primitives, primitive arrays and
-third-level collections inside item templates, tuples, general composition beyond the bounded
-static-object subset, generated/editable identity, async transport/Ajv,
-persistence, workflow, compound conditional expressions, dynamic conditional
-semantics and custom collection renderers remain outside the current boundary.
-The current source adds static sections, tabs, accordions and a bounded logical
-grid at the root and on direct nested-object and collection-item template owners
-as presentation-neutral definitions; core owns no target DOM, interaction state
-or CSS. Published core `0.4.0` includes these local forests and is available by
-exact version, `next` or `latest`; published `0.3.x` remains the earlier
-root-only historical contract. Exact M19 core `0.3.0` remains publicly
-available for pinned historical consumers.
-
-## License and source
-
-This package is licensed under GNU AGPL v3 only (`AGPL-3.0-only`), including
-commercial use under its conditions. A separate paid commercial license may be
-available; contact `ricard@rabassoft.com`. No final commercial agreement or
-support SLA is represented by this package.
-
-The sanitized development repository is public at
-`https://github.com/rabassoft/schema-engine`. Preferred TypeScript source and a
-frozen package-local build harness are included; see `SOURCE.md`.
-
-Public `0.4.1` carries verified npm provenance bound to
-`rabassoft/schema-engine`, `.github/workflows/npm-publish.yml` and protected
-commit `028a98c`. Existing `0.4.0` has no retroactive repository/provenance
-claim. Issues may be used for non-code feedback; external code contributions
-are not currently accepted.
-
-## Structured drafts in the development build
-
-The local M40 pair adds visual drafts for dictionaries, unkeyed lists and
+Core supports visual drafts for dictionaries, unkeyed lists and
 disjoint alternatives compiled with `structuredValues: true`. The registry
 version 0.4.1 predates this API. Use the root export `createStructuredDraft`
 with `field.shape` and the existing JSON value, omitting the value for a
@@ -491,7 +400,7 @@ With `structuredValues: true`, use `enumLabels` for the string choices in
 a number/string union or a map of string choices. Read the ordered
 `field.choices` for display and `field.shape` for the underlying values.
 
-## Portable definitions on develop
+## Portable definitions
 
 The experimental `@rabassoft/schema-engine/compiler` entry exports
 `compileFormDefinition` and `serializeFormDefinition`. Serialize a successful
@@ -512,9 +421,7 @@ const checked = loadFormDefinition(artifact, { input }); // Full compilation req
 const selected = loadFormDefinition(artifact, { schema }); // Schema alone
 ```
 
-A full check covers schema, uiSchema, collectionPolicies and structuredValues.
-Omitted UI, policies and structured values default to an empty object, an empty
-array and false. Schema-only checks ignore JSON object key order at any
+A full check covers schema, uiSchema, collectionPolicies and the three effective options. Omitted UI and policies default to an empty object and an empty array. Schema-only checks ignore JSON object key order at any
 depth. They retain the compiled layout even if the store reorders properties.
 Full input checks preserve original metadata order because field order can
 determine implicit presentation. Both checks preserve array order and signed zero.
@@ -558,15 +465,14 @@ external validation warnings. These go to stderr. In CI run `--check`
 before regeneration. It verifies the complete request and exact bytes without
 writing. Regenerate deliberately with `--out` when the sources change.
 
-**Migration from producers 1 and 2.** Regenerate v2 definitions from source with
-producer 3 and deploy them together with the matching runtime. Old v2 output
+**Migration from producers 1–6.** Regenerate v2 definitions from source with
+producer 7 and deploy them together with the matching runtime. Old v2 output
 fails with `producer-mismatch` even without an expectation. Leave the producer
 revision to the compiler. The previous v1 compatibility rules still apply.
 
 ## Application validation and editor rules on develop
 
-The default compiler remains strict. For externally validated JSON use
-`schemaPolicy: 'external'` on `compileFormDefinition` or the command input.
+The default is `schemaPolicy: 'external'` for both the compiler and CLI.
 This enables structured fields. Keep the original schema in the application
 validator. Inspect every `EXTERNAL_SCHEMA_VALIDATION` warning and its
 `documentPath`. Constraints such as exclusive bounds, item counts, item
@@ -578,7 +484,7 @@ boundary checks JSON compatibility. It cannot certify the external schema.
 Invalid identities, layouts, recursive references and excessive identified
 collection depth remain errors. This is a bounded projection of JSON Schema.
 
-Enable `extendedConditions: true` independently on the same input. Use
+Extended conditions are enabled by default in external mode. Use
 `visibleWhen` or `enabledWhen` on fields, objects, lists and sections.
 A test has a nonempty string-array `path`, optional `scope` (default
 `'root'`, or `'item'` for the nearest row) and exactly one of `equals`,
@@ -624,7 +530,7 @@ Never substitute the latest document for the original. A missing source or
 conflict returns `STALE_OPERATION` and leaves the current document intact.
 Changes to unrelated keys do not block the switch.
 
-### Resuming a wizard on develop
+### Resuming a wizard
 
 At creation, set `wizardState: { selectedStepId: 'review' }` to reopen a saved
 draft. Supply a declared ID. The runtime validates the document and opens
@@ -647,7 +553,7 @@ document or manual navigation supersedes the initial correction. Read
 existing intention and confirmation flow for later navigation. The application
 stores the draft and the selected ID.
 
-### Observing corrected starts on develop
+### Observing corrected starts
 
 Read `runtime.getSnapshot().wizard?.initialSelectionCorrection` at creation,
 then observe snapshots with `runtime.subscribe`. The frozen pair records
@@ -659,7 +565,7 @@ which clears it. An exact match has no pair. Persist the effective
 option only. Later updates use `wizardSelection` to confirm a matching
 pending request. Recreate the runtime to open a different draft.
 
-### Application validation recipe on develop
+### Application validation recipe
 
 For editors whose application validates the complete original schema and
 needs richer UI predicates, use the following options. External validation
@@ -718,3 +624,7 @@ function debouncedValidator(
   };
 }
 ```
+
+## License and source
+
+See `LICENSE`, `NOTICE.md` and `SOURCE.md` for rights and reproducible build instructions.

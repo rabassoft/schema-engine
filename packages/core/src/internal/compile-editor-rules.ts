@@ -1,53 +1,59 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
-import type { Diagnostic } from '../contracts.js';
-import { readRules } from './editor-rules.js';
+import type { Diagnostic, DocumentPath, FormDefinition } from '../contracts.js';
+import { knownRules, readRules, validTest } from './editor-rules.js';
+import { diagnostic } from './diagnostics.js';
 import { inspectStructuredValueJson } from './structured-value-json.js';
 type Path = readonly (string | null)[];
 type Obj = Record<string, unknown>;
 const record = (v: unknown): v is Obj =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 
+export class InvalidEditorCondition extends Error {
+  constructor(readonly documentPath: DocumentPath) {
+    super('Invalid editor condition.');
+  }
+}
+
 export function compileEditorRules<T extends { name: string }>(
   ui: unknown,
   roots: readonly T[],
+  unknownUiKey: (
+    key: string,
+    path: DocumentPath,
+    dataPath?: DocumentPath,
+  ) => Diagnostic,
   resolve: (nodes: readonly T[], name: string) => readonly string[] | undefined,
 ) {
   const copy = inspectStructuredValueJson(ui, 96);
-  if (!copy.success) throw Error('Expected JSON UI.');
-  type Candidate = { node: Obj; targets: Path[]; layout?: readonly string[] };
+  if (!copy.success) throw new InvalidEditorCondition(copy.defect.path);
+  type Candidate = {
+    node: Obj;
+    targets: Path[];
+    uiPath: DocumentPath;
+    layout?: DocumentPath;
+  };
   const declarations = new Map<string, Candidate & { depth: number }>();
   const sections: Candidate[] = [];
   function extract(
     node: Obj,
     targets: Path[],
-    layout?: readonly string[],
-    depth = 0,
+    uiPath: DocumentPath,
+    layout?: DocumentPath,
   ) {
     const rest = { ...node };
     delete rest.visibleWhen;
     delete rest.enabledWhen;
-    if (layout) sections.push({ node, targets, layout });
+    if (layout) sections.push({ node, targets, layout, uiPath });
     else {
       // A nested declaration wins over shorthand, independent of input order.
       const key = JSON.stringify(targets[0]);
+      const depth = uiPath.length;
       if ((declarations.get(key)?.depth ?? 0) <= depth)
-        declarations.set(key, { node, targets, depth });
+        declarations.set(key, { node, targets, depth, uiPath });
     }
     return rest;
-  }
-  function collect({ node, targets }: Candidate, rules: unknown[]) {
-    for (const member of ['visibleWhen', 'enabledWhen']) {
-      if (!(member in node)) continue;
-
-      const c = node[member];
-      if (!record(c)) throw Error('Invalid condition.');
-      if ('operator' in c && Object.keys(c).length !== 2)
-        throw Error('Invalid condition group.');
-      const group = 'operator' in c ? c : { operator: 'all', conditions: [c] };
-      for (const target of targets) rules.push({ ...group, target, member });
-    }
   }
   function owner(
     node: Obj,
@@ -55,9 +61,7 @@ export function compileEditorRules<T extends { name: string }>(
     nodes: readonly T[],
     uiPath: string[],
   ): Obj {
-    const out = path.length
-      ? extract(node, [path], undefined, uiPath.length)
-      : { ...node };
+    const out = path.length ? extract(node, [path], uiPath) : { ...node };
     const named = (name: string) => [
       ...path,
       ...(resolve(nodes, name) ?? [name]),
@@ -68,7 +72,11 @@ export function compileEditorRules<T extends { name: string }>(
         ? (child.children as readonly T[])
         : [];
     };
-    function layout(entry: unknown, targets: Path[]): unknown {
+    function layout(
+      entry: unknown,
+      targets: Path[],
+      at: DocumentPath,
+    ): unknown {
       if (typeof entry === 'string') {
         targets.push(named(entry));
         return entry;
@@ -78,15 +86,20 @@ export function compileEditorRules<T extends { name: string }>(
       const result = { ...entry };
       for (const k of ['panels', 'steps', 'children', 'items'])
         if (Array.isArray(entry[k]))
-          result[k] = entry[k].map((e: unknown) => layout(e, children));
-      if ('child' in entry) result.child = layout(entry.child, children);
+          result[k] = entry[k].map((e: unknown, i: number) =>
+            layout(e, children, [...at, k, i]),
+          );
+      if ('child' in entry)
+        result.child = layout(entry.child, children, [...at, 'child']);
       targets.push(...children);
       return entry.kind === 'section'
-        ? extract(result, children, [...uiPath, 'presentation'])
+        ? extract(result, children, at, [...uiPath, 'presentation'])
         : result;
     }
     if (Array.isArray(node.presentation))
-      out.presentation = node.presentation.map((e: unknown) => layout(e, []));
+      out.presentation = node.presentation.map((e: unknown, i: number) =>
+        layout(e, [], [...uiPath, 'presentation', i]),
+      );
     if (record(node.fields))
       out.fields = Object.fromEntries(
         Object.entries(node.fields).map(([k, v]) => [
@@ -105,21 +118,126 @@ export function compileEditorRules<T extends { name: string }>(
     : copy.value;
   return {
     schema,
-    finalize(this: void, diagnostics: readonly Diagnostic[]) {
+    finalize(
+      this: void,
+      diagnostics: Diagnostic[],
+      nodes: FormDefinition['nodes'],
+    ) {
       const rules: unknown[] = [];
-      for (const entry of declarations.values()) collect(entry, rules);
-      // Fallback discards all layout metadata for that owner, including its conditions.
+      const origins: { path: DocumentPath; grouped: boolean }[] = [];
+      const ignored = diagnostics.filter(
+        (d) =>
+          d.code === 'UNKNOWN_UI_FIELD' ||
+          d.code === 'UNKNOWN_UI_SCHEMA_KEY' ||
+          d.parameters['reason'] === 'identity-property' ||
+          (d.code === 'INCOMPATIBLE_UI_OPTION' &&
+            (d.parameters['option'] === 'fields' ||
+              d.parameters['option'] === 'item')),
+      );
+      const isPrefix = (prefix: DocumentPath, path: DocumentPath) =>
+        prefix.every((k, i) => path[i] === k);
+      function collect({ node, targets, uiPath }: Candidate) {
+        if (
+          ignored.some(
+            (d) => d.documentPath && isPrefix(d.documentPath, uiPath),
+          )
+        )
+          return;
+        const dataPath = targets[0]?.filter((k): k is string => k !== null);
+        function clean(value: unknown, at: DocumentPath) {
+          if (!record(value)) throw new InvalidEditorCondition(at);
+          const clean = { ...value };
+          for (const key of Object.keys(value)) {
+            if (
+              [
+                'scope',
+                'path',
+                'equals',
+                'notEquals',
+                'oneOf',
+                'filled',
+                'operator',
+                'conditions',
+              ].includes(key)
+            )
+              continue;
+            diagnostics.push(unknownUiKey(key, [...at, key], dataPath));
+            delete clean[key];
+          }
+          return clean;
+        }
+        for (const member of ['visibleWhen', 'enabledWhen']) {
+          if (!(member in node)) continue;
+          const path = [...uiPath, member];
+          const raw = clean(node[member], path);
+          const grouped = 'operator' in raw || 'conditions' in raw;
+          if (
+            grouped &&
+            (Object.keys(raw).length !== 2 ||
+              (raw.operator !== 'all' && raw.operator !== 'any') ||
+              !Array.isArray(raw.conditions) ||
+              !raw.conditions.length)
+          )
+            throw new InvalidEditorCondition(path);
+          const group =
+            grouped && Array.isArray(raw.conditions)
+              ? {
+                  operator: raw.operator,
+                  conditions: raw.conditions.map((c: unknown, i: number) =>
+                    clean(c, [...path, 'conditions', i]),
+                  ),
+                }
+              : { operator: 'all', conditions: [raw] };
+          for (const target of targets) {
+            for (const [index, test] of group.conditions.entries()) {
+              if (!validTest(test, target.includes(null)))
+                throw new InvalidEditorCondition(
+                  grouped ? [...path, 'conditions', index] : path,
+                );
+            }
+            origins.push({ path, grouped });
+            rules.push({ ...group, target, member });
+          }
+        }
+      }
+      for (const entry of declarations.values()) collect(entry);
       for (const entry of sections) {
         if (
           !diagnostics.some(
             (d) =>
               d.code === 'INVALID_UI_PRESENTATION' &&
-              entry.layout!.every((k, i) => d.documentPath?.[i] === k),
+              d.documentPath &&
+              isPrefix(entry.layout!, d.documentPath),
           )
         )
-          collect(entry, rules);
+          collect(entry);
       }
-      return readRules(rules);
+      const result = readRules(rules);
+      knownRules(nodes, result, (index, predicate, reason) => {
+        const { path, grouped } = origins[index]!;
+        const target = reason === 'unsupported-target-location';
+        diagnostics.push(
+          diagnostic({
+            code: 'INVALID_UI_FIELD_CONDITION',
+            source: 'ui-schema',
+            severity: 'error',
+            documentPath:
+              grouped && !target ? [...path, 'conditions', predicate] : path,
+            parameters: {
+              reason,
+              ...(!target && {
+                sourcePath: result[index]!.conditions[predicate]!.path,
+              }),
+            },
+            fallbackMessage: target
+              ? 'The condition target is not supported.'
+              : reason === 'unknown-source'
+                ? 'The condition source does not exist.'
+                : 'The condition literal is incompatible with its source field.',
+          }),
+        );
+      });
+      return result;
     },
   };
 }
