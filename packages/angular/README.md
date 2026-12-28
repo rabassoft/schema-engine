@@ -1,10 +1,10 @@
 # @rabassoft/schema-engine-angular
 
-**0.5.0-rc.4** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.6** is an unpublished Experimental candidate under the MIT License.
 Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.4.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.4.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.6.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.6.tgz
 ```
 
 Use a standalone Angular application with matching versions of Angular core, common, forms and platform-browser (>=22.0.6 <23). Keep `<app-root></app-root>` in index.html and use this as src/main.ts. Type two characters in the input to see the accepted value below it.
@@ -105,7 +105,7 @@ This small validator implements the example schema only. Keep the validator stab
 - Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
 - Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
 - For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
-- Regenerate v2 artifacts from original inputs with producer 7. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+- Regenerate v2 artifacts from original inputs with producer 9. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
 ## Two-level identified collections in current source
 
@@ -232,8 +232,8 @@ the package roots for native rendering and dynamic compilation. Use
 
 Generate prepared definitions with the matching core package's
 `schema-engine compile input.json --out definition.json` command.
-Use `--check` in CI. Regenerate producer 1–6 definitions before using
-producer 7. Schema-only checks allow reordered object keys and preserve
+Use `--check` in CI. Regenerate producer 1–8 definitions before using
+producer 9. Schema-only checks allow reordered object keys and preserve
 the compiled presentation. Full input checks also verify source order.
 
 ## Application composition on develop

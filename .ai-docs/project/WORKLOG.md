@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Local M52 checkpoint on develop
+
+Recorded the owner-authorized M52 checkpoint after [Review 389](../reviews/389-m52-corrections.md). Verified the RC.6 archive hashes and all 77 packaged source files against the working tree. Repeated the 50 M52 and portable definition tests and ten CLI and inventory checks. Template integration remains pending. No push or publication.
+
+## 2026-12-29 — M52 pre-commit corrections and local RC.6
+
+Resolved the five review findings under [PLAN-054 revision 1](../plans/054-external-constraints.md). Added eleven regressions and checked each shared composition use separately. Restored discriminated fields and scalar constraints on boolean declarations, separated predicate-only definitions and ignored inactive consequences. Verified producer 9, unchanged pilot records, reproducible packages and an isolated installation from the extracted ZIP. [Review 389](../reviews/389-m52-corrections.md) records the final pass and pending template measurement. No publication, commit, push or template edits.
+
+## 2026-12-29 — M52 external constraints and local RC.5
+
+Prepared [SPEC-050](../specs/050-external-constraints.md), [ADR-064](../adrs/064-external-constraints.md) and [PLAN-054](../plans/054-external-constraints.md) before implementation. Reproduced the five RC.4 findings, corrected them and added 19 core regressions and a CLI test. Rechecked delegated boolean targets and predicate-only definitions after review. Verified producer 8, unchanged pilot records, reproducible packaging and an offline installation of the extracted ZIP. [Review 388](../reviews/388-external-constraints.md) records evidence and the pending integration measurement. No publication, commit, push or template edits.
+
 ## 2026-12-28 — Local M50 and M51 checkpoint on develop
 
 Recorded the owner-authorized joint checkpoint after the template reported passing RC.4 integration and 97,336 gzip bytes for rbTable. Verified the five original RC.3 artifacts against both CLIs and compared all 1,260 regenerated records. Reproduced the five follow-up cases separately. The packaged core and Angular sources match [Review 387](../reviews/387-m51-corrections.md). No follow-up compiler change, push or publication.

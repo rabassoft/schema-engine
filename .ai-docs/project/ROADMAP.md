@@ -1199,3 +1199,7 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 ### M51 — Estabilización de editores y RC.4 — completado en el workspace
 
 [PLAN-053](../plans/053-editor-stabilization.md), [SPEC-049](../specs/049-editor-stabilization.md) y [ADR-063](../adrs/063-editor-stabilization.md) permiten delegar restricciones de `allOf` junto a propiedades declaradas, identifican las condiciones erróneas y unifican las opciones omitidas. La [revisión 387](../reviews/387-m51-corrections.md) cubre las correcciones de propiedades anidadas, referencias y destinos de condiciones con el productor 7 y la candidata local 0.5.0-rc.4. El template confirmó la integración de la RC.4. Sigue pendiente la decisión de publicación.
+
+### M52 — Restricciones externas y RC.5 — completado en el workspace
+
+[PLAN-054](../plans/054-external-constraints.md), [SPEC-050](../specs/050-external-constraints.md) y [ADR-064](../adrs/064-external-constraints.md) unifican la comprobación de propiedades en condiciones y dependencias, incluyen objetos de `const` y `enum`, localizan referencias y propiedades ausentes y admiten anotaciones en las ramas. La [revisión 389](../reviews/389-m52-corrections.md) cubre las condiciones sobre campos compuestos y variantes, los esquemas booleanos, los predicados anidados y las consecuencias inactivas con el productor 9 y la candidata local 0.5.0-rc.6. Falta validar la integración en el template.

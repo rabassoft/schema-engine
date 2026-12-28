@@ -109,7 +109,7 @@ test('resolves external sources relative to input, preserves them and checks imp
   assert.equal(compiled.status, 0, compiled.stderr);
   assert.equal(compiled.stdout, '');
   const before = readFileSync(file, 'utf8');
-  assert.equal(JSON.parse(before).producerVersion, 7);
+  assert.equal(JSON.parse(before).producerVersion, 9);
   assert.equal(run('compile', input, '--check', file).status, 0);
   write({
     ...spec,
@@ -269,4 +269,52 @@ test('CLI checks external allOf without losing diagnostics or overwriting good o
   assert.match(referenced.stderr, /UNKNOWN_SCHEMA_KEYWORD/);
   assert.match(referenced.stderr, /predicate.*properties.*title.*minLenght/);
   assert.equal(readFileSync(file, 'utf8'), before);
+});
+
+test('CLI reports external paths and preserves output on broken local references and undeclared members', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'editor-rc5-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'definition.json'),
+    input = join(dir, 'input.json');
+  const run = (branch, mode = '--out') => {
+    writeFileSync(
+      input,
+      JSON.stringify({
+        schema: {
+          $schema: 'https://json-schema.org/draft/2020-12/schema',
+          type: 'object',
+          properties: { country: { type: 'string' } },
+          allOf: [branch],
+        },
+      }),
+    );
+    return spawnSync(process.execPath, [cli, 'compile', input, mode, file], {
+      encoding: 'utf8',
+    });
+  };
+  const valid = {
+    description: 'country',
+    if: true,
+    then: { required: ['country'] },
+  };
+  assert.equal(run(valid).status, 0);
+  assert.equal(run(valid, '--check').status, 0);
+  const original = readFileSync(file, 'utf8');
+  for (const mode of ['--out', '--check']) {
+    for (const [branch, pattern] of [
+      [
+        { ...valid, if: { $ref: '#/$defs/No' } },
+        /UNRESOLVED_SCHEMA_REFERENCE.*allOf.*if.*\$ref/,
+      ],
+      [
+        { ...valid, then: { required: ['zip'] } },
+        /INCOMPATIBLE_SCHEMA_COMPOSITION.*allOf.*then.*zip/,
+      ],
+    ]) {
+      const result = run(branch, mode);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, pattern);
+      assert.equal(readFileSync(file, 'utf8'), original);
+    }
+  }
 });

@@ -45,14 +45,14 @@ exact implemented boundary.
 
 ## Start here
 
-**0.5.0-rc.4** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.6** is an unpublished Experimental candidate under the MIT License.
 Use the local archives together. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.4.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.4.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.6.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.6.tgz
 ```
 
-Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0-rc.4.md) cover the upgrade. To produce both verified local archives from a frozen install use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0-rc.6.md) cover the upgrade. To produce both verified local archives from a frozen install use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
 ## Migrating from 0.4.1
 
@@ -62,13 +62,13 @@ Start with the [runnable Angular example](packages/angular/README.md) or the [fr
 - Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
 - Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
 - For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
-- Regenerate v2 artifacts from original inputs with producer 7. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+- Regenerate v2 artifacts from original inputs with producer 9. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
 See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages. No publication or tag change is part of this candidate.
 
 ## Selected editor transfer size
 
-Run `pnpm size:item` after building. In the 0.5.0-rc.4 packages, esbuild 0.28.2 with minified ES2022 and gzip level 9 measured 136,696 bytes for the root entry with compilation, 113,333 for the item entry with compilation and 75,912 for the item entry with a loaded definition. The selected route alongside a separate full editor measured 78,593 bytes with no compiler in that route. The pilot definition added 7,286 bytes. The subtotal of 85,879 excludes Angular, RxJS, tslib and application controls. Measure the integrated application independently.
+Run `pnpm size:item` after building. In the 0.5.0-rc.6 packages, esbuild 0.28.2 with minified ES2022 and gzip level 9 measured 137,746 bytes for the root entry with compilation, 114,486 for the item entry with compilation and 75,912 for the item entry with a loaded definition. The selected route alongside a separate full editor measured 78,592 bytes with no compiler in that route. The pilot definition added 7,286 bytes. The subtotal of 85,878 excludes Angular, RxJS, tslib and application controls. Measure the integrated application independently.
 
 ## Private reference platform
 
@@ -143,7 +143,7 @@ v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
 v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
 v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
 v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1 and SPEC-049 v0.1.1.
+SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1 and SPEC-050 v0.1.1.
 
 ## Branch workflow
 

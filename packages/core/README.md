@@ -2,11 +2,11 @@
 
 Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies. Install only the first archive for standalone use.
 
-**0.5.0-rc.4** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.6** is an unpublished Experimental candidate under the MIT License.
 Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.4.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.4.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.6.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.6.tgz
 ```
 
 ```ts
@@ -30,7 +30,7 @@ console.log(result.definition.fields, result.diagnostics);
 - Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
 - Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
 - For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
-- Regenerate v2 artifacts from original inputs with producer 7. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+- Regenerate v2 artifacts from original inputs with producer 9. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
 ## Validation-only allOf
 
@@ -58,9 +58,15 @@ With the default external profile, an object may declare its editable fields dir
 
 The editor keeps both fields. The compiler reports delegation at `allOf[0].if` and `allOf[0].then`. Give the application validator the original schema. Add UI conditions separately to change visibility or enablement. Delegated requiredness cannot establish a collection identity.
 
-Use explicit `type: "object"` and direct `properties`. Every branch of the nonempty array must contain only `required` for declared names or an `if` with `then` and/or `else`, optionally alongside `required`. A consequence can be a boolean or constrain declared names with `required` or `properties`. The same rules apply to nested and item objects. The compiler never partially filters mixed arrays. Combining direct properties with structural contributions can still fail or yield an explicitly delegated opaque property. Strict mode retains static object composition, where fields belong in disjoint object branches and the wrapper cannot declare sibling properties.
+Use explicit `type: "object"` and direct `properties`. Every branch of the nonempty array must contain only `required` for declared names or an `if` with `then` and/or `else`, optionally alongside `required`. A consequence can be a boolean or constrain declared names with `required` or `properties`. A branch may also include string `$comment` and `description` annotations. They cannot replace an assertion. The same rules apply to nested and item objects. The compiler never partially filters mixed arrays. Combining direct properties with structural contributions can still fail or yield an explicitly delegated opaque property. Strict mode retains static object composition, where fields belong in disjoint object branches and the wrapper cannot declare sibling properties.
 
-Nested restrictions are checked against the declared children and array items, including local references. For example, requiring a new `address.zip` when only `address.street` exists is a structural change. Add the field to the editable catalog first. A misspelled keyword in a referenced predicate is reported at its original definition.
+The same declared-property check covers direct `then` and `else` with `if`, `dependentSchemas` and the validation-only branches above. It follows existing children, local pointers and array items. Object keys inside `const` and every `enum` alternative are checked as data. The application still evaluates the predicates and validates the whole document.
+
+For example, declaring only `address.street` and requiring `address.zip` in a consequence yields `INCOMPATIBLE_SCHEMA_COMPOSITION` at the offending key or required index with `parameters.property` set to `zip`. Declare the missing field before using it. A recoverable nested owner becomes an atomic opaque value. Its `EXTERNAL_SCHEMA_VALIDATION` warning includes the location and `parameters.ownerPath`. Supply a control for the entire property.
+
+Conditions can restrict properties contributed by static `allOf` siblings or declared by a discriminated `oneOf` variant. Each use of a shared branch is checked against its own enclosing object. A condition can constrain a boolean schema such as `true` without changing the opaque editor. A `then` or `else` without a sibling `if` does not contribute properties. Predicates alone never declare editable fields, even when they reference nested definitions.
+
+An unresolved local pointer in a delegated predicate reports `UNRESOLVED_SCHEMA_REFERENCE` at its `$ref`. Check the pointer and original definition. Misspelled keywords in referenced predicates are reported at their original locations. The compiler does not retrieve remote resources.
 
 For extended conditions, a missing source reports `INVALID_UI_FIELD_CONDITION` with reason `unknown-source`, the authored `documentPath` and `parameters.sourcePath`. A grouped predicate includes its index in the path. An unsupported target such as a condition on the item wrapper reports `unsupported-target-location` at the member. Conditions inside an ignored `fields` or `item` subtree leave the original warning intact. The CLI rejects warnings other than delegated validation.
 
@@ -465,8 +471,8 @@ external validation warnings. These go to stderr. In CI run `--check`
 before regeneration. It verifies the complete request and exact bytes without
 writing. Regenerate deliberately with `--out` when the sources change.
 
-**Migration from producers 1–6.** Regenerate v2 definitions from source with
-producer 7 and deploy them together with the matching runtime. Old v2 output
+**Migration from producers 1–8.** Regenerate v2 definitions from source with
+producer 9 and deploy them together with the matching runtime. Old v2 output
 fails with `producer-mismatch` even without an expectation. Leave the producer
 revision to the compiler. The previous v1 compatibility rules still apply.
 

@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M52
+
+[SPEC-050](../specs/050-external-constraints.md) y [ADR-064](../adrs/064-external-constraints.md) acotan D-007 en el perfil externo. Se comprueban las propiedades de las consecuencias, los literales estructurados y los punteros locales accesibles. Se permiten dos anotaciones de rama. Siguen fuera la composición general, la resolución de recursos externos y la derivación de controles a partir de predicados.
+
 ### Alcance promovido en M51
 
 [SPEC-049](../specs/049-editor-stabilization.md) y [ADR-063](../adrs/063-editor-stabilization.md) amplían solo la delegación de restricciones de validación de D-007 en el perfil externo. La evaluación general y la publicación siguen pendientes.
@@ -193,8 +197,8 @@ Cada decisión debe registrar:
 
 ## D-007: Composición y condicionales de JSON Schema
 
-- **Estado:** Promoted for bounded M28 static object-`allOf` and M51 validation-only delegation under SPEC-049;
-  every unlisted composition, conditional and resource capability remains
+- **Estado:** Promoted for bounded M28 static object-`allOf`, M51 validation-only delegation under SPEC-049 and M52 external constraint checks under SPEC-050.
+  Every unlisted composition, conditional and resource capability remains
   Deferred
 - **Incluye:** `$ref`, `allOf`, `anyOf`, `oneOf`, `if/then/else`, `dependentSchemas` y vocabularios.
 - **Motivo:** Exige resolver semántica de evaluación antes de derivar UI.

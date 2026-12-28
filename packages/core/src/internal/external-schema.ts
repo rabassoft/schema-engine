@@ -4,6 +4,7 @@
 import type { Diagnostic, StructuredJsonValue } from '../contracts.js';
 import {
   decodeSchemaReference,
+  referenceDiagnosticParameters,
   resolveSchemaReference,
 } from './schema-reference.js';
 import { KNOWN_DRAFT_2020_12_KEYWORDS } from './keywords.js';
@@ -79,145 +80,374 @@ function visitChildren(
     add(value, at);
 }
 
-function localTarget(root: Schema, value: unknown) {
-  if (typeof value !== 'string') return;
-  const decoded = decodeSchemaReference(value, 'document');
-  const resolved =
-    decoded.kind === 'decoded'
+// A boolean schema has no declared children. Keep a resolved boolean
+// distinct from an unresolved pointer during structural checks.
+const noChildren: Schema = Object.freeze({});
+
+function localTarget(
+  root: Schema,
+  value: unknown,
+  report?: (issue: Diagnostic) => void,
+  at: Path = [],
+) {
+  if (value === '#' || value === '') return { schema: root, documentPath: [] };
+  // Only local pointers belong to this resolver. Never retrieve a resource.
+  if (typeof value === 'string' && !value.startsWith('#')) return;
+  const decoded =
+    typeof value === 'string'
+      ? decodeSchemaReference(value, 'document')
+      : undefined;
+  const result =
+    decoded?.kind === 'decoded'
       ? resolveSchemaReference(root, decoded.tokens, [])
-      : undefined;
-  return value === '#' || value === ''
-    ? { schema: root, documentPath: [] }
-    : resolved?.kind === 'resolved'
-      ? resolved.cursor
-      : undefined;
+      : decoded;
+  if (result?.kind === 'resolved') return result.cursor;
+  const unresolved = result?.kind === 'unresolved';
+  // The editable dialect requires an object, but a delegated pointer may
+  // terminate at a boolean schema. Do not accept a missing suffix after it.
+  if (
+    unresolved &&
+    result.reason === 'non-schema-target' &&
+    decoded?.kind === 'decoded' &&
+    result.targetDocumentPath.length === decoded.tokens.length
+  ) {
+    let target: unknown = root;
+    for (const key of result.targetDocumentPath)
+      target = Object.getOwnPropertyDescriptor(target, key)?.value;
+    if (typeof target === 'boolean')
+      return { schema: noChildren, documentPath: result.targetDocumentPath };
+  }
+  report?.(
+    diagnostic({
+      code: unresolved
+        ? 'UNRESOLVED_SCHEMA_REFERENCE'
+        : 'INVALID_SCHEMA_REFERENCE',
+      severity: 'error',
+      source: 'schema',
+      documentPath: at,
+      parameters: referenceDiagnosticParameters(
+        {
+          reason: result?.reason ?? 'non-string-reference',
+          ...(typeof value === 'string' && { reference: value }),
+        },
+        {
+          referenceChain: [at],
+          ...(unresolved && { targetDocumentPath: result.targetDocumentPath }),
+        },
+      ),
+      fallbackMessage: unresolved
+        ? 'Schema reference target could not be resolved.'
+        : 'Invalid local schema reference.',
+    }),
+  );
+  return;
 }
 
 const isSchema = (value: unknown) =>
   record(value) || typeof value === 'boolean';
-function requiredNames(fields: unknown, value: unknown) {
-  return (
-    record(fields) &&
-    Array.isArray(value) &&
-    value.every(
-      (name: unknown) =>
-        typeof name === 'string' && Object.hasOwn(fields, name),
-    ) &&
-    new Set(value).size === value.length
-  );
+const annotation = (key: string) => key === '$comment' || key === 'description';
+
+type Mismatch = { path: Path; property?: string };
+function requiredIssue(
+  fields: unknown,
+  names: unknown,
+  at: Path,
+): Mismatch | undefined {
+  if (!Array.isArray(names) || new Set(names).size !== names.length)
+    return { path: at };
+  for (const [index, name] of names.entries()) {
+    if (typeof name !== 'string') return { path: [...at, index] };
+    if (!record(fields) || !Object.hasOwn(fields, name))
+      return { path: [...at, index], property: name };
+  }
+  return;
 }
 
 // A restriction on an existing field can itself introduce children. Check
 // pairs, since one referenced rule may be reused against different catalogs.
-function restrictsExisting(root: Schema, owner: Schema, consequence: unknown) {
-  if (typeof consequence === 'boolean') return true;
-  if (
-    !record(consequence) ||
-    Object.keys(consequence).some((k) => k !== 'properties' && k !== 'required')
-  )
-    return false;
-  const pending: [unknown, unknown][] = [[owner, consequence]];
+function catalogIssue(
+  catalogs: EditorCatalogs,
+  owner: Schema,
+  rule: unknown,
+  path: Path,
+): Mismatch | undefined {
+  const { root, fieldsByOwner } = catalogs;
+  type Task = { base: unknown; rule: unknown; path: Path; literal?: boolean };
+  const pending: Task[] = [{ base: owner, rule, path }];
   const checked = new Map<Schema, Set<Schema>>();
   while (pending.length) {
-    const [declared, rule] = pending.pop()!;
-    let base = declared;
-    if (typeof rule === 'boolean') continue;
-    if (!record(rule)) return false;
+    const task = pending.pop()!;
+    const { rule, path, literal } = task;
+    if (
+      literal
+        ? !record(rule) && !Array.isArray(rule)
+        : typeof rule === 'boolean'
+    )
+      continue;
+    let base = task.base;
     const chain = new Set<Schema>();
     while (record(base) && '$ref' in base) {
-      if (chain.has(base)) return false;
+      if (chain.has(base)) return { path };
       chain.add(base);
       base = localTarget(root, base.$ref)?.schema;
     }
-    if (!record(base)) return false;
+    if (typeof base === 'boolean') base = noChildren;
+    if (!record(base)) return { path };
+    const fields = fieldsByOwner.get(base) ?? base.properties;
+    // Literal keys, even "$ref" and "properties", are application data.
+    if (literal) {
+      if (Array.isArray(rule)) {
+        if (!('items' in base)) return { path };
+        rule.forEach((item: unknown, index: number) =>
+          pending.push({
+            base: base.items,
+            rule: item,
+            path: [...path, index],
+            literal: true,
+          }),
+        );
+      } else if (record(rule)) {
+        for (const [name, value] of Object.entries(rule)) {
+          const at = [...path, name];
+          if (!record(fields) || !Object.hasOwn(fields, name))
+            return { path: at, property: name };
+          pending.push({
+            base: fields[name],
+            rule: value,
+            path: at,
+            literal: true,
+          });
+        }
+      }
+      continue;
+    }
+    if (!record(rule)) return { path };
     const seen = checked.get(base) ?? new Set<Schema>();
     if (seen.has(rule)) continue;
     seen.add(rule);
     checked.set(base, seen);
-    const fields = base.properties;
     for (const [key, value] of Object.entries(rule)) {
+      const at = [...path, key];
       switch (key) {
-        case 'required':
-          if (!requiredNames(fields, value)) return false;
+        case 'const':
+          pending.push({ base, rule: value, path: at, literal: true });
+          break;
+        case 'enum':
+          if (!Array.isArray(value)) return { path: at };
+          value.forEach((item: unknown, index: number) =>
+            pending.push({
+              base,
+              rule: item,
+              path: [...at, index],
+              literal: true,
+            }),
+          );
           break;
         case 'properties':
         case 'dependentRequired':
         case 'dependentSchemas':
-          if (!record(fields) || !record(value)) return false;
+          if (!record(value)) return { path: at };
           for (const [name, child] of Object.entries(value)) {
-            if (!Object.hasOwn(fields, name)) return false;
+            const location = [...at, name];
+            if (!record(fields) || !Object.hasOwn(fields, name))
+              return { path: location, property: name };
             if (key === 'dependentRequired') {
-              if (!requiredNames(fields, child)) return false;
+              const issue = requiredIssue(fields, child, location);
+              if (issue) return issue;
             } else
-              pending.push([key === 'properties' ? fields[name] : base, child]);
+              pending.push({
+                base: key === 'properties' ? fields[name] : base,
+                rule: child,
+                path: location,
+              });
           }
           break;
         case 'items':
         case 'contains':
-          if (!('items' in base)) return false;
-          pending.push([base.items, value]);
+          if (!('items' in base)) return { path: at };
+          pending.push({ base: base.items, rule: value, path: at });
           break;
         case 'allOf':
         case 'anyOf':
         case 'oneOf':
-          if (!Array.isArray(value) || !value.length) return false;
-          for (const branch of value) pending.push([base, branch]);
+          if (!Array.isArray(value) || !value.length) return { path: at };
+          value.forEach((child: unknown, index: number) =>
+            pending.push({ base, rule: child, path: [...at, index] }),
+          );
           break;
         case 'then':
         case 'else':
-          pending.push([base, value]);
+          if ('if' in rule) pending.push({ base, rule: value, path: at });
           break;
-        case '$ref':
-          pending.push([base, localTarget(root, value)?.schema]);
+        case '$ref': {
+          // The delegated inspector diagnoses a broken reference at its use.
+          const target = localTarget(root, value);
+          if (target)
+            pending.push({
+              base,
+              rule: target.schema,
+              path: target.documentPath,
+            });
+          else if (typeof value === 'string' && !value.startsWith('#'))
+            return { path: at };
           break;
+        }
         case 'additionalProperties':
         case 'unevaluatedProperties':
         case 'unevaluatedItems':
-          if (typeof value !== 'boolean') return false;
+          if (typeof value !== 'boolean') return { path: at };
           break;
         case '$dynamicRef':
         case 'prefixItems':
         case 'patternProperties':
-          return false;
+          return { path: at };
+      }
+    }
+    // Prefer the actual property declaration to its required array index.
+    if ('required' in rule) {
+      const issue = requiredIssue(fields, rule.required, [...path, 'required']);
+      if (issue) return issue;
+    }
+  }
+  return;
+}
+
+// Check the whole envelope before interpreting any branch as validation.
+function validationConjunction(branches: unknown): branches is Schema[] {
+  return (
+    Array.isArray(branches) &&
+    branches.length > 0 &&
+    branches.every((branch: unknown) => {
+      if (!record(branch)) return false;
+      const conditional = 'if' in branch;
+      if (
+        conditional
+          ? !isSchema(branch.if) || !('then' in branch || 'else' in branch)
+          : !('required' in branch)
+      )
+        return false;
+      return Object.entries(branch).every(([key, child]) => {
+        if (annotation(key)) return typeof child === 'string';
+        if (key === 'required' || key === 'if') return true;
+        return (
+          conditional &&
+          (key === 'then' || key === 'else') &&
+          (typeof child === 'boolean' ||
+            (record(child) &&
+              Object.keys(child).every(
+                (k) => k === 'required' || k === 'properties',
+              )))
+        );
+      });
+    })
+  );
+}
+
+function constraintIssue(
+  catalogs: EditorCatalogs,
+  owner: Schema,
+  path: Path,
+  branches: Schema[] | undefined,
+) {
+  const uses = catalogs.uses.get(owner);
+  if (!uses) return;
+  for (const scope of uses) {
+    if ('if' in owner) {
+      for (const key of ['then', 'else']) {
+        if (!(key in owner)) continue;
+        const issue = catalogIssue(catalogs, scope, owner[key], [...path, key]);
+        if (issue) return issue;
+      }
+    }
+    if ('dependentSchemas' in owner) {
+      const issue = catalogIssue(
+        catalogs,
+        scope,
+        { dependentSchemas: owner.dependentSchemas },
+        path,
+      );
+      if (issue) return issue;
+    }
+    if (branches)
+      for (const [index, branch] of branches.entries()) {
+        const issue = catalogIssue(catalogs, scope, branch, [
+          ...path,
+          'allOf',
+          index,
+        ]);
+        if (issue) return issue;
+      }
+  }
+  return;
+}
+
+type EditorCatalogs = ReturnType<typeof editorCatalogs>;
+
+// A property or item starts a new editable object. Static allOf branches
+// and discriminated oneOf branches contribute to the same object. Record
+// each use separately: a referenced branch can occur in multiple wrappers.
+// The normal dialect inspectors still enforce eligibility and uniqueness.
+function editorCatalogs(root: Schema) {
+  const uses = new WeakMap<Schema, Set<Schema>>();
+  const fieldsByOwner = new WeakMap<Schema, Schema>();
+  const pending = [root];
+  const visited = new WeakSet<Schema>();
+  while (pending.length) {
+    const owner = pending.pop()!;
+    if (visited.has(owner)) continue;
+    visited.add(owner);
+    if ('$ref' in owner) {
+      const target = localTarget(root, owner.$ref);
+      if (target) pending.push(target.schema);
+      continue;
+    }
+    const branches = [owner];
+    while (branches.length) {
+      const node = branches.pop()!;
+      let contexts = uses.get(node);
+      if (contexts?.has(owner)) continue;
+      if (!contexts) {
+        contexts = new Set();
+        uses.set(node, contexts);
+      }
+      contexts.add(owner);
+      if ('$ref' in node) {
+        const target = localTarget(root, node.$ref);
+        if (target) branches.push(target.schema);
+        continue;
+      }
+      if (record(node.properties)) {
+        if (node === owner && !Array.isArray(node.oneOf))
+          fieldsByOwner.set(owner, node.properties);
+        else {
+          let fields = fieldsByOwner.get(owner);
+          if (!fields) {
+            fields = Object.create(null) as Schema;
+            fieldsByOwner.set(owner, fields);
+          }
+          for (const [name, child] of Object.entries(node.properties))
+            if (!Object.hasOwn(fields, name)) fields[name] = child;
+        }
+      }
+      for (const key of [
+        'properties',
+        'items',
+        'additionalProperties',
+        'anyOf',
+        'allOf',
+        'oneOf',
+      ]) {
+        if (!(key in node)) continue;
+        // A branch beside direct properties is never a static contribution.
+        if (key === 'allOf' && record(node.properties)) continue;
+        const next = key === 'allOf' || key === 'oneOf' ? branches : pending;
+        visitChildren(key, node[key], [], (child) => {
+          if (record(child)) next.push(child);
+        });
       }
     }
   }
-  return true;
-}
-
-// Only a complete, validation-only conjunction can be removed from the
-// projection. A structural branch belongs to the static composition dialect.
-function validationConjunction(
-  root: Schema,
-  owner: Schema,
-  branches: unknown,
-): branches is Schema[] {
-  const fields = owner.properties;
-  if (
-    owner.type !== 'object' ||
-    !record(fields) ||
-    !Array.isArray(branches) ||
-    !branches.length
-  )
-    return false;
-  return branches.every((branch: unknown) => {
-    if (!record(branch)) return false;
-    if ('required' in branch && !requiredNames(fields, branch.required))
-      return false;
-    if (!('if' in branch))
-      return 'required' in branch && Object.keys(branch).length === 1;
-    return (
-      isSchema(branch.if) &&
-      ('then' in branch || 'else' in branch) &&
-      Object.keys(branch).every(
-        (key) =>
-          key === 'if' ||
-          key === 'required' ||
-          ((key === 'then' || key === 'else') &&
-            restrictsExisting(root, owner, branch[key])),
-      )
-    );
-  });
+  return { root, uses, fieldsByOwner };
 }
 
 // Walk schema positions only. Defaults and examples are application data.
@@ -253,7 +483,12 @@ function delegatedInspector(root: Schema, reachable: Set<Schema>) {
         }
         visitChildren(key, child, at, (v, p) => children.push([v, p]));
         if (key === '$ref') {
-          const target = localTarget(root, child);
+          const target = localTarget(
+            root,
+            child,
+            (issue) => warnings.push(issue),
+            at,
+          );
           if (target) children.push([target.schema, target.documentPath]);
         }
       }
@@ -343,6 +578,7 @@ export function projectExternalSchema(
     return;
   }
   const inspectDelegated = delegatedInspector(root, reachable);
+  let catalogs: EditorCatalogs | undefined;
   function warn(source: Schema, path: Path, keyword: string) {
     if (!reachable.has(source)) return;
     diagnostics.push(
@@ -372,14 +608,61 @@ export function projectExternalSchema(
     if (!record(value)) return value;
 
     const type = value.type;
+    const catalog =
+      type === 'object' &&
+      record(value.properties) &&
+      ('if' in value || 'dependentSchemas' in value || 'allOf' in value)
+        ? (catalogs ??= editorCatalogs(root))
+        : undefined;
+    const branches =
+      catalog?.uses.has(value) && validationConjunction(value.allOf)
+        ? value.allOf
+        : undefined;
+    const issue = catalog
+      ? constraintIssue(catalog, value, path, branches)
+      : undefined;
+    if (issue) {
+      inspectDelegated(value, path, diagnostics);
+      const recover =
+        property && path.at(-2) === 'properties' && !('$ref' in value);
+      const reason =
+        issue.property === undefined
+          ? 'unsupported-constraint'
+          : 'undeclared-property';
+      diagnostics.push(
+        diagnostic({
+          code: recover
+            ? 'EXTERNAL_SCHEMA_VALIDATION'
+            : 'INCOMPATIBLE_SCHEMA_COMPOSITION',
+          severity: recover ? 'warning' : 'error',
+          source: 'schema',
+          documentPath: issue.path,
+          parameters: {
+            reason,
+            ...(issue.property !== undefined && { property: issue.property }),
+            ...(recover && { keyword: 'opaque', ownerPath: path }),
+          },
+          fallbackMessage:
+            issue.property === undefined
+              ? 'Cannot establish the editable shape of this constraint.'
+              : 'The constraint refers to undeclared property "' +
+                issue.property +
+                '".',
+        }),
+      );
+      const marker = {};
+      if (recover) opaqueFragments.set(marker, value as StructuredJsonValue);
+      return marker;
+    }
     const result: Schema = {};
     for (const [key, child] of Object.entries(value)) {
       const at = [...path, key];
-      if (key === 'allOf' && validationConjunction(root, value, child)) {
-        child.forEach((branch, index) => {
+      if (key === 'allOf' && branches) {
+        branches.forEach((branch, index) => {
           const location = [...at, index];
           for (const keyword of Object.keys(branch))
-            warn(value, [...location, keyword], keyword);
+            if (!annotation(keyword))
+              warn(value, [...location, keyword], keyword);
           inspectDelegated(branch, location, diagnostics);
         });
         continue;
