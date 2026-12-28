@@ -1,0 +1,9 @@
+# ADR-056 — Explicit modules and verified portable definitions
+
+Accepted revision 0 for M44 under the owner's authorization. [SPEC-042](../specs/042-modular-item.md) extends the initial single entry boundary of ADR-006/009. The exact public maps are positive allowlists. No arbitrary deep imports. Existing root exports and ADR-007/008/024 registration, inline creation and outlet claims remain available.
+
+The selected editor needs neither wizard navigation nor interactive list hosts. Give the application an opt-in /item import with application-supplied fields, using the existing controlled runtime, neutral session, DI context and presentation outlets. Preserve the native fallback of ADR-053 on root imports. Isolate visual collection and wizard implementations at compile time. Keep domain membership and strict operations in core. In both paths, surface lost blur proposals while preserving the departing identity guard of ADR-054. Derive issue coverage from the effective presentation of ADR-055.
+
+Compilation and portable production belong in /compiler. /runtime loads the artifact without importing the compiler. A plain JSON round trip duplicates normalized nodes. Use a versioned data representation with reference indices and reconstruct a detached acyclic graph. Check the version and structure, preserve identity of shared subgraphs and run the runtime definition checks before admitting a definition into the weak registry. A frozen wrapper or a version claim alone does not grant admission. A new artifact requires a new projection. The application determines which metadata to trust and when to regenerate it. This decision covers neither data persistence nor a general serialization library.
+
+Keep the private trial independent from earlier release inventories. Verify pack contents, public subpaths, real consumer fixtures, transfer size and behavior before selecting a pair. Size estimates from isolated ESM cannot establish the application result.

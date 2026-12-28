@@ -12,12 +12,12 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0 and SPEC-039 v0.1.0
-- **Last implementation plan:** PLAN-043 revision 0, Completed
-- **Last completed implementation plan:** PLAN-043 revision 0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0 and SPEC-045 v0.1.1
+- **Last implementation plan:** PLAN-049 revision 0, Completed
+- **Last completed implementation plan:** PLAN-049 revision 0
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-053 revision 0
-- **Implemented capability:** M1–M41 and G0
+- **Last accepted ADR:** ADR-059 revision 0
+- **Implemented capability:** M1–M47 and G0
 - **Published packages:** core/base `0.4.1` and pilot `0.2.1` resolve exactly,
   through `next`, `latest` and unqualified installation; all remain Public +
   Experimental + Active
@@ -27,7 +27,7 @@
 
 ## Current objective
 
-Measure the maintenance cost of a configuration editor with the local Angular pair. Keep release decisions separate.
+Measure reuse and integration overhead across the table and three additional application editors. Keep the public release decision separate.
 
 ## In progress
 
@@ -35,33 +35,39 @@ None.
 
 ## Latest completed work
 
-- [Review 372](../reviews/372-m39-m41-integration.md) closed with zero findings after protecting structured edits before repaint, preserving empty choices and separating validation from blur. Verified private pair `0.5.0-rbtable.5`.
-- M41 restores item visibility, allows partial layouts, projects structured choice labels, exposes live grid visibility and collection controls, and includes the Angular application control bridge.
-- M40 generates visual structured editors with draft-local row tokens and one confirmed update.
-- M39 introduced opt-in structured fields and immediate acknowledgment of accepted Angular operations.
-- M38 added two identified collection levels with lineage scopes, baseline confirmation and all three existing projections.
+- M42–M47 integration review closed seven defects. The verified private pair `0.5.0-rbtable.11` uses producer 3 and checks outgoing writes during explicit cleanup. [Review 379](../reviews/379-integration-stabilization.md) records the clean repeat pass.
+- M47 supports external validation, current-step service checks, application controls, local text, richer conditions, sibling reads and explicit alternative cleanup. [Review 378](../reviews/378-editor-scenarios.md).
+- M46 ships the Node command for generation and CI, accepts reordered schemas and preserves full build identity. Verified private pair `0.5.0-rbtable.9` in [review 377](../reviews/377-definition-cli.md).
+- M45 keeps the compiler out of mixed-page selected routes, checks source metadata and optimizes definition loading. Verified private pair `0.5.0-rbtable.8` in [review 376](../reviews/376-artifact-freshness.md).
+- M44 isolates the Angular application-control editor, supports portable definitions and surfaces blocked blur edits and unrepresented validation issues. Private pair `0.5.0-rbtable.7` verified in [review 375](../reviews/375-modular-item.md).
 
 ## Exact next action
 
-In the consumer trial, install both .5 archives together and repeat the 14 integrity checks and measure the same five changes with the existing JSON Forms comparison.
+Install the frozen .11 pair in the pilot, regenerate v2 definitions from source with producer 3, and rerun the table and three scenario editors. Compare the 14 table journeys, five changes, 14 scenario journeys, production size, CPU and remaining application code against .10.
 
 ## Blockers and boundaries
 
-- No known blocker for the scoped trial. Synchronous owners must acknowledge accepted writes during the output. Async owners coordinate their pending drafts.
-- The visual editor targets Angular. Native action labels use English. Optional component selection is an Angular provider. The compiler retains the finite M39 dialect.
-- Reference Angular reports 114.17 kB over the initial warning budget and an Ajv CommonJS warning. Standard retains a chunk-size warning.
+- No M47 blocker. Selected editing delegates synchronous acceptance. The application supplies fresh immutable documents and issues. Use ordinary schemaForm for explicit rejection.
+- The 85 kB production goal remains open. The .8 pilot reported 92,991 bytes. The isolated .11 pair and compressed definition sum to 84,605 bytes before consumer integration.
+- Reference Angular reports 152.46 kB over the initial warning budget and an Ajv CommonJS warning. Standard retains a chunk-size warning.
 - [Review 364](../reviews/364-preexisting-root-operation-proxy.md) and [review 367](../reviews/367-preexisting-react-package-license.md) remain separate observations.
 
 ## Open questions
 
-How much application code do the five consumer changes require in each editor?
+How much application code remains after removing the reduced schemas, layout workarounds and internal CSS selectors? Does the integrated page meet the production budget?
 
 ## Latest verification
 
-Workspace build, recursive types, lint, formatting, 1,714 tests, package consumers, frozen sources, artifact inventory, docs, reference boundaries, snippets and 59 Chromium journeys passed. The private archives passed 36 focused checks, 12 isolated template tests, all four supplied cases and the original probe.
+Workspace build, recursive types, lint, formatting, 1,783 tests, eight CLI and inventory tests, package consumers, source rebuilds, documentation, reference boundaries, snippets and 59 Chromium journeys passed. Both table fixtures, three application schemas, 45 installed-package tests, focused Chromium, a forced 1,112-test artifact round trip and extracted ZIP checks passed. [Review 379](../reviews/379-integration-stabilization.md) records limits and measurements.
 
 ## Task document map
 
+- [Application editors](../specs/045-editor-scenarios.md), [ADR-059](../adrs/059-editor-scenarios.md), [PLAN-049](../plans/049-editor-scenarios.md) and [Angular integration](../../packages/angular/README.md#application-composition-on-develop).
+- [Schema equivalence](../specs/044-definition-cli.md), [ADR-058](../adrs/058-definition-cli.md), [PLAN-048](../plans/048-definition-cli.md) and [CLI guide](../../packages/core/README.md#definition-command-on-develop).
+- [Artifact freshness](../specs/043-artifact-freshness.md), [ADR-057](../adrs/057-artifact-freshness.md), [PLAN-047](../plans/047-artifact-freshness.md) and [generation helper](../../scripts/compile-definition.mjs).
+- [Modular selected editor](../specs/042-modular-item.md), [ADR-056](../adrs/056-modular-item.md), [PLAN-046](../plans/046-modular-item.md) and [size probe](../../scripts/measure-selected-editor.mjs).
+- [Compact layouts](../specs/041-compact-sections.md), [ADR-055](../adrs/055-compact-sections.md), [PLAN-045](../plans/045-compact-sections.md).
+- [Selected item guide](./SELECTED-ITEM.md), [SPEC-040](../specs/040-selected-item.md), [ADR-054](../adrs/054-selected-item.md), [PLAN-044](../plans/044-selected-item.md).
 - [Second trial](../specs/039-item-editor.md), [ADR-053](../adrs/053-item-editor.md), [PLAN-043](../plans/043-item-editor.md) and [private candidate](../../scripts/local-lab-candidate.json).
 - [Current development integration](../releases/controlled-configuration.md), [SPEC-038](../specs/038-visual-structured-drafts.md), [ADR-052](../adrs/052-visual-structured-drafts.md), [PLAN-042](../plans/042-visual-structured-drafts.md).
 - [Structured fields](../specs/037-controlled-configuration-fields.md), [two-level collections](../plans/040-nested-identified-collections.md), [editor study](./CONFIGURATION-EDITOR-STUDY.md), [product purpose](./PROJECT-PHILOSOPHY.md).

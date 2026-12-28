@@ -29,3 +29,10 @@
 25. [SPEC-038: Visual structured drafts](./038-visual-structured-drafts.md) — **Accepted 0.1.0.**
 
 26. [SPEC-039: Item editor integration](./039-item-editor.md) — **Accepted 0.1.0.**
+
+27. [SPEC-040: Controlled selected item and shared preparation](./040-selected-item.md) — **Accepted 0.1.0.**
+28. [SPEC-041: Compact sections and relative field references](./041-compact-sections.md) — **Accepted 0.1.0.**
+29. [SPEC-042: Modular selected editor and portable definitions](./042-modular-item.md) — **Accepted 0.1.0.**
+30. [SPEC-043: Modular editor isolation and definition freshness](./043-artifact-freshness.md) — **Accepted 0.1.0.**
+31. [SPEC-044: Definition CLI and schema equivalence](./044-definition-cli.md) — **Accepted 0.1.0.**
+32. [SPEC-045: Application editors and step validation](./045-editor-scenarios.md) — **Accepted 0.1.1.**

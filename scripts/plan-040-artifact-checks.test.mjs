@@ -99,3 +99,41 @@ test('rejects added deep package exports and unresolved workspace versions', () 
     /unresolved workspace/u,
   );
 });
+
+test('requires every declared subpath and rejects remapping to unrelated code', () => {
+  const extended = { ...target, subpaths: { './item': { entry: 'item' } } };
+  const entry = {
+    types: './dist/item.d.ts',
+    import: './dist/item.js',
+    default: './dist/item.js',
+  };
+  const withEntry = (value) => ({
+    ...manifest,
+    exports: { ...rootOnlyExports, './item': value },
+  });
+  assert.doesNotThrow(() => assertManifest(withEntry(entry), extended));
+  assert.throws(() => assertManifest(manifest, extended));
+  assert.throws(() =>
+    assertManifest(
+      withEntry({ ...entry, import: './dist/index.js' }),
+      extended,
+    ),
+  );
+});
+
+test('pins executable names and packaged paths independently of exports', () => {
+  const bin = { 'schema-engine': 'bin/schema-engine.mjs' };
+  const cli = { ...target, bin };
+  const files = expectedArtifactFiles(cli);
+  assert.ok(files.includes('package/bin/schema-engine.mjs'));
+  assert.throws(
+    () => assertArtifactFiles(expectedArtifactFiles(target), cli),
+    /inventory differs/,
+  );
+  assert.doesNotThrow(() => assertManifest({ ...manifest, bin }, cli));
+  assert.throws(() => assertManifest(manifest, cli), /executable inventory/);
+  assert.throws(
+    () => assertManifest({ ...manifest, bin }, target),
+    /executable inventory/,
+  );
+});

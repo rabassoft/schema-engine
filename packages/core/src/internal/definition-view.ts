@@ -2,8 +2,46 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { FormDefinition } from '../contracts.js';
 
+type View = { definition: FormDefinition; sources: WeakMap<object, object> };
+const compiled = new WeakSet<FormDefinition>();
+const viewsBySource = new WeakMap<FormDefinition, View>();
+const trustedViews = new WeakSet<FormDefinition>();
+
+// Admission happens only after compilation or validated artifact reconstruction. Object.isFrozen
+// on an arbitrary caller-owned root says nothing about its descendants.
+export function registerCompiledDefinition(definition: FormDefinition): void {
+  compiled.add(definition);
+}
+
+export function isCompiledDefinition(definition: FormDefinition): boolean {
+  return compiled.has(definition);
+}
+
+/** Memoize only static results, never a document or an operation diagnostic. */
+export function sharedPreparation<T>(prepare: (view: FormDefinition) => T) {
+  const values = new WeakMap<FormDefinition, T>();
+  return (view: FormDefinition): T => {
+    if (!trustedViews.has(view)) return prepare(view);
+    const cached = values.get(view);
+    if (cached !== undefined) return cached;
+    const value = prepare(view);
+    values.set(view, value);
+    return value;
+  };
+}
+
+export function createDefinitionView(definition: FormDefinition): View {
+  if (!compiled.has(definition)) return inspectDefinition(definition);
+  const cached = viewsBySource.get(definition);
+  if (cached) return cached;
+  const view = inspectDefinition(definition);
+  trustedViews.add(view.definition);
+  viewsBySource.set(definition, view);
+  return view;
+}
+
 /** Memoized, descriptor-only view. A descriptor on the borrowed source is read at most once. */
-export function createDefinitionView(definition: FormDefinition): {
+function inspectDefinition(definition: FormDefinition): {
   definition: FormDefinition;
   sources: WeakMap<object, object>;
 } {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { captureStructured } from './internal/structured-fields.js';
 
+import { projectRules, knownRules } from './internal/editor-rules.js';
 import type {
   AsyncSchemaValidator,
   AsyncValidationState,
@@ -63,9 +64,10 @@ import {
   AsyncGenerationCounter,
 } from './internal/async-validation.js';
 import { diagnostic } from './internal/diagnostics.js';
+import { cleanupSources } from './operations.js';
 import { createDefinitionView } from './internal/definition-view.js';
 import {
-  captureDefinition,
+  executionDefinition,
   DefinitionCaptureError,
 } from './internal/capture-definition.js';
 import {
@@ -74,7 +76,7 @@ import {
 } from './internal/child-collection-operation.js';
 import {
   type NestedDefinitionDefect,
-  validateCollectionFormDefinition,
+  inspectCollectionDefinition,
 } from './internal/nested-definition.js';
 import {
   canonicalChildCollectionKey,
@@ -90,6 +92,7 @@ import {
 } from './internal/collection-address.js';
 import {
   buildCollectionSnapshotShell,
+  type ItemInputsBySnapshot,
   collectionIdentityDiagnostics,
   firstManagedDataAccessor,
   inspectCollectionValue,
@@ -221,6 +224,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     DetachedRuntimeFieldConditions
   >;
   private conditionState: ReadonlyMap<string, RuntimeFieldConditionState>;
+  private itemInputs: ItemInputsBySnapshot = new WeakMap();
   private snapshotByKey = new Map<string, RuntimeTreeSnapshot>();
   private snapshotByPath = new Map<string, RuntimeTreeSnapshot>();
   private readonly asyncValidator: AsyncSchemaValidator | undefined;
@@ -256,7 +260,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       this.wizard?.steps.map((_, index) => index === 0) ?? [];
     this.wizardAttempted = this.wizard?.steps.map(() => false) ?? [];
     this.wizardPassed = this.wizard?.steps.map(() => false) ?? [];
-    const indexes = buildDefinitionIndexes(options.definition.nodes);
+    const indexes = definitionIndexes(options.definition);
     this.nodeByKey = indexes.nodes;
     this.fieldByKey = indexes.fields;
     this.descendantNodeKeys = indexes.descendantNodes;
@@ -282,10 +286,10 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     const initialAsync =
       this.asyncValidator === undefined
         ? undefined
-        : validation.valid
+        : this.asyncEligible()
           ? this.prepareAsyncStart()
           : undefined;
-    if (this.asyncValidator !== undefined && !validation.valid) {
+    if (this.asyncValidator !== undefined && !this.asyncValidation) {
       this.asyncValidation = blockedAsyncValidation();
     }
     this.snapshot = this.buildSnapshot();
@@ -476,6 +480,15 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
           'Child collection is not addressable.',
           this.getChildCollectionSnapshot(copied.item.collection)?.path ??
             copied.item.collection.parentCollectionPath,
+        ),
+      ]);
+    if (!snapshot.visible || !snapshot.enabled)
+      return actionFailure([
+        runtimeDiagnostic(
+          'INACTIVE_RUNTIME_FIELD',
+          { action },
+          'Field is inactive.',
+          snapshot.path,
         ),
       ]);
     if (
@@ -747,6 +760,15 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     if (unavailable) return actionFailure([unavailable]);
     if (!def) return actionFailure([]);
     const array = this.getChildCollectionSnapshot(collection)!;
+    if (array.visible === false || array.enabled === false)
+      return actionFailure([
+        runtimeDiagnostic(
+          'INACTIVE_RUNTIME_FIELD',
+          { action },
+          'Collection is inactive.',
+          array.path,
+        ),
+      ]);
     const existing = this.getChildItemSnapshot({
       kind: 'child-item',
       collection,
@@ -1118,6 +1140,14 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
         this.wizardPassed[this.wizardStepIndex] = true;
       this.clearWizardStepFocus(this.wizardStepIndex);
       this.wizardStepIndex = confirmedTargetIndex;
+      const selected = this.wizard?.steps[confirmedTargetIndex];
+      if (
+        selected &&
+        !valueChanged &&
+        validation.valid &&
+        this.scopedIssues(selected.scope, this.asyncIssues).length
+      )
+        this.forceWizardScope(selected.scope);
       this.wizardVisited[confirmedTargetIndex] = true;
       this.wizardPending = undefined;
     } else if (valueChanged && this.wizardPending?.kind === 'next') {
@@ -1133,11 +1163,15 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       this.issues = this.syncIssues;
     }
     let asyncStart: AsyncGenerationRecord | undefined;
-    if (valueChanged && this.asyncValidator !== undefined) {
-      if (validation.valid) {
+    if (
+      (valueChanged || (wizardChanged && !this.validationValid)) &&
+      this.asyncValidator !== undefined
+    ) {
+      if (this.asyncEligible()) {
         asyncStart = this.prepareAsyncStart();
       } else {
         this.cancelActiveAsync();
+        this.clearAsyncResult();
         this.asyncValidation = blockedAsyncValidation();
       }
     }
@@ -1197,7 +1231,8 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
           : this.snapshotByKey.get(this.focused);
       if (
         this.focused !== undefined &&
-        (!active || (active.nodeKind === 'field' && !active.visible))
+        (!active ||
+          (active.nodeKind === 'field' && (!active.visible || !active.enabled)))
       ) {
         this.focused = undefined;
         interactionChanged = true;
@@ -1591,7 +1626,7 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     if (disposed) return disposed;
     if (this.asyncValidator === undefined)
       return asyncRetryUnavailable('not-configured');
-    if (!this.validationValid) return asyncRetryUnavailable('sync-invalid');
+    if (!this.asyncEligible()) return asyncRetryUnavailable('sync-invalid');
     if (this.asyncGenerations.exhausted())
       return asyncRetryUnavailable('generation-exhausted');
     if (this.wizardPending?.kind === 'next') this.wizardPending = undefined;
@@ -1702,11 +1737,12 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       const gateValid =
         synchronousValid &&
         (this.asyncValidation === undefined ||
-          this.asyncValidation.status === 'blocked' ||
           (this.asyncValidation.status === 'settled' && composed.valid));
       if (!gateValid) {
         this.wizardAttempted[this.wizardStepIndex] = true;
         this.forceWizardScope(from.scope);
+        if (this.syncIssues.some((issue) => issue.path.length === 0))
+          this.wizardShowGlobalIssues = true;
         const previous = this.snapshot;
         this.snapshot = this.buildSnapshot(previous);
         const changed = this.snapshot !== previous;
@@ -1999,6 +2035,21 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       ...(type === 'set-value' ? { value: operationValue } : {}),
       source: 'user' as const,
     }) as FormOperation;
+    if (
+      type === 'set-value' &&
+      this.alternativeOwners.size &&
+      typeof actual === 'string' &&
+      typeof operationValue === 'string'
+    ) {
+      const owner = this.nodeByKey.get(
+        canonicalDataPathKey(field.path.slice(0, -1)),
+      );
+      if (
+        owner?.kind === 'discriminated-object' &&
+        owner.discriminator === field.name
+      )
+        cleanupSources.set(operation, this.value);
+    }
     this.nextOperationId += 1;
     return actionSuccess(false, true, this.notifyOperations(operation));
   }
@@ -2162,6 +2213,18 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       ]);
     }
     const array = this.snapshotByKey.get(collection.key);
+    if (
+      array?.nodeKind === 'array' &&
+      (array.visible === false || array.enabled === false)
+    )
+      return actionFailure([
+        runtimeDiagnostic(
+          'INACTIVE_RUNTIME_FIELD',
+          { action },
+          'Collection is inactive.',
+          array.path,
+        ),
+      ]);
     if (array?.nodeKind !== 'array') {
       return actionFailure([
         invalidCollectionManaged(action, copied.collectionPath),
@@ -2445,7 +2508,9 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
   private buildSnapshot(
     previous?: FormRuntimeSnapshot<TData>,
   ): FormRuntimeSnapshot<TData> {
-    const built = buildNestedSnapshots({
+    const inputs: ItemInputsBySnapshot = new WeakMap();
+    let built = buildNestedSnapshots({
+      reuse: { previous: this.itemInputs, next: inputs },
       definitions: this.options.definition.nodes,
       value: this.value,
       baseline: this.baseline,
@@ -2460,6 +2525,29 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       nodeByKey: this.nodeByKey,
       alternativeOwners: this.alternativeOwners,
     });
+    const rules = this.options.definition.editorRules;
+    if (rules?.length) {
+      const projection = projectRules(
+        rules,
+        this.value,
+        built.byKey,
+        built.byPath,
+      );
+      const nodes = Object.freeze(
+        built.nodes.map((n) => projection.visit(n) as NodeRuntimeSnapshot),
+      );
+      projection.finish();
+      built = {
+        ...built,
+        nodes,
+        fields: Object.freeze(
+          built.fields.map(
+            (f) => built.byKey.get(f.key) as FieldRuntimeSnapshot,
+          ),
+        ),
+      };
+    }
+    this.itemInputs = inputs;
     this.snapshotByKey = built.byKey;
     this.snapshotByPath = built.byPath;
     const wizardSnapshot = this.buildWizardSnapshot(previous?.wizard);
@@ -2553,12 +2641,23 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       previous !== undefined && sameArray(previous.steps, steps)
         ? previous.steps
         : Object.freeze(steps);
+    const waiting =
+      this.asyncValidation?.status === 'pending' ||
+      this.asyncValidation?.status === 'failed';
+    const rejected =
+      this.asyncValidation?.status === 'settled' &&
+      steps[this.wizardStepIndex]?.validation.state === 'invalid' &&
+      steps[this.wizardStepIndex]?.validation.synchronousValid;
     const candidateControls = Object.freeze({
       previous: this.wizardPending === undefined && this.wizardStepIndex > 0,
       next:
+        !waiting &&
+        !rejected &&
         this.wizardPending === undefined &&
         this.wizardStepIndex < wizard.steps.length - 1,
       complete:
+        !waiting &&
+        !rejected &&
         this.wizardPending === undefined &&
         this.wizardStepIndex === wizard.steps.length - 1,
     });
@@ -2617,6 +2716,17 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
       this.asyncValidation.status === 'settled' &&
       this.asyncValidation.valid &&
       synchronousValid
+    );
+  }
+
+  private asyncEligible() {
+    if (this.validationValid) return true;
+    const step = this.wizard?.steps[this.wizardStepIndex];
+    return (
+      !!step &&
+      this.syncIssues.length > 0 &&
+      !this.syncIssues.some((i) => !i.path.length) &&
+      !this.scopedIssues(step.scope, this.syncIssues).length
     );
   }
 
@@ -2721,6 +2831,10 @@ class ControlledRuntime<TData extends object> implements FormRuntime<TData> {
     }
     if (!this.finishAsync(record)) return;
     this.asyncIssues = normalized.issues;
+    const step = this.wizard?.steps[this.wizardStepIndex];
+    if (step && this.scopedIssues(step.scope, this.asyncIssues).length) {
+      this.forceWizardScope(step.scope);
+    }
     this.issues =
       this.asyncIssues.length === 0
         ? this.syncIssues
@@ -2894,11 +3008,9 @@ function validateOptions<TData extends object>(
       ]),
     };
   let view: FormDefinition;
-  let viewSources: WeakMap<object, object>;
   try {
     const capturedView = createDefinitionView(options.definition);
     view = capturedView.definition;
-    viewSources = capturedView.sources;
   } catch {
     return {
       success: false,
@@ -2907,19 +3019,27 @@ function validateOptions<TData extends object>(
       ]),
     };
   }
-  const definitionValidation = validateCollectionFormDefinition(view);
-  if (!definitionValidation.success)
+  const defect = inspectCollectionDefinition(view)[0];
+  if (defect)
     return {
       success: false,
       diagnostics: freezeDiagnostics([
-        invalidDefinitionOption(
-          options.definition,
-          definitionValidation.defect,
-        ),
+        invalidDefinitionOption(options.definition, defect),
       ]),
     };
   try {
-    const captured = captureDefinition(view, viewSources);
+    const captured = executionDefinition(view);
+    const ruleDescriptor = Object.getOwnPropertyDescriptor(
+      captured,
+      'editorRules',
+    );
+    if (
+      ruleDescriptor &&
+      (!('value' in ruleDescriptor) ||
+        !captured.editorRules ||
+        !knownRules(captured.nodes, captured.editorRules))
+    )
+      throw Error('Invalid editor rules.');
     const safeOptions = {} as ControlledFormRuntimeOptions<TData>;
     for (const key of [
       'formId',
@@ -2937,7 +3057,7 @@ function validateOptions<TData extends object>(
         Object.defineProperty(safeOptions, key, descriptor);
     }
     Object.defineProperty(safeOptions, 'definition', {
-      value: captured.definition,
+      value: captured,
       enumerable: true,
     });
     options = safeOptions;
@@ -3268,6 +3388,18 @@ interface DefinitionIndexes {
   readonly descendantNodes: ReadonlyMap<string, ReadonlySet<string>>;
   readonly descendantFields: ReadonlyMap<string, ReadonlySet<string>>;
   readonly alternativeOwners: ReadonlyMap<string, ObjectAlternativeOwner>;
+}
+
+// Execution definitions are private captures. A manual definition is
+// captured afresh for each runtime, so it cannot inherit another index.
+const runtimeIndexes = new WeakMap<FormDefinition, DefinitionIndexes>();
+function definitionIndexes(definition: FormDefinition): DefinitionIndexes {
+  let indexes = runtimeIndexes.get(definition);
+  if (!indexes) {
+    indexes = buildDefinitionIndexes(definition.nodes);
+    runtimeIndexes.set(definition, indexes);
+  }
+  return indexes;
 }
 
 function buildDefinitionIndexes(
@@ -4436,6 +4568,10 @@ type BranchContext =
     };
 
 interface SnapshotBuildInput<TData extends object> {
+  readonly reuse: {
+    previous: ItemInputsBySnapshot;
+    next: ItemInputsBySnapshot;
+  };
   readonly definitions: readonly FormNodeDefinition[];
   readonly value: Readonly<TData>;
   readonly baseline: Readonly<TData>;
@@ -4601,6 +4737,7 @@ function buildNestedSnapshots<TData extends object>(
         input.focused,
         input.visibility === 'all',
         collectForcedKeys(input.forcedScopes, input.wizardForcedKeys),
+        input.reuse,
       );
       if (snapshot !== undefined) {
         frame.output[frame.index] = snapshot;

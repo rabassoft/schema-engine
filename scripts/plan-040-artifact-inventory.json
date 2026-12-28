@@ -1,24 +1,30 @@
 {
   "schemaVersion": 1,
-  "scope": "Workspace candidates through PLAN-043, not historical M23 publication candidates",
+  "scope": "Workspace candidates through PLAN-049, not historical M23 publication candidates",
   "packages": {
     "core": {
       "name": "@rabassoft/schema-engine",
       "version": "0.4.1",
       "private": false,
+      "bin": { "schema-engine": "bin/schema-engine.mjs" },
       "sourceFiles": [
+        "compiler-entry.ts",
         "compiler.ts",
         "contracts.ts",
         "default-candidate.ts",
         "index.ts",
+        "internal/artifact-metadata.ts",
         "internal/async-validation.ts",
         "internal/capture-definition.ts",
         "internal/child-collection-operation.ts",
         "internal/collection-address.ts",
         "internal/collection-operation.ts",
         "internal/collection-runtime.ts",
+        "internal/compile-editor-rules.ts",
         "internal/definition-view.ts",
         "internal/diagnostics.ts",
+        "internal/editor-rules.ts",
+        "internal/external-schema.ts",
         "internal/immutable.ts",
         "internal/keywords.ts",
         "internal/nested-definition.ts",
@@ -32,7 +38,10 @@
         "internal/structured-fields.ts",
         "internal/structured-value-json.ts",
         "internal/value.ts",
+        "item-session.ts",
         "operations.ts",
+        "portable.ts",
+        "runtime-entry.ts",
         "runtime.ts"
       ],
       "rootExports": {
@@ -43,9 +52,12 @@
           "commitScopeToBaseline",
           "compileFormDefinition",
           "createControlledFormRuntime",
+          "createItemSession",
           "createStructuredDraft",
           "deriveSchemaDefaultCandidate",
-          "inspectStructuredValue"
+          "inspectStructuredValue",
+          "loadFormDefinition",
+          "serializeFormDefinition"
         ],
         "types": [
           "AdvancedPresentationLabelDefinition",
@@ -103,6 +115,8 @@
           "FieldValueConditionDefinition",
           "FieldValueConditionGroupDefinition",
           "FormDefinition",
+          "FormDefinitionArtifact",
+          "FormDefinitionExpectation",
           "FormNodeDefinition",
           "FormNodeTemplate",
           "FormOperation",
@@ -113,8 +127,13 @@
           "FormScopeTarget",
           "InsertChildItemOperation",
           "InsertItemOperation",
+          "ItemApplication",
           "ItemIdentityDefinition",
+          "ItemIssue",
+          "ItemProjection",
           "ItemRuntimeSnapshot",
+          "ItemSelection",
+          "ItemSession",
           "ItemUiSchema",
           "LineageFormScope",
           "LineageScopeTarget",
@@ -211,20 +230,71 @@
           "WizardTextResolutionContext"
         ]
       },
-      "sourceBuildExtra": []
+      "sourceBuildExtra": [],
+      "subpaths": {
+        "./compiler": {
+          "entry": "compiler-entry",
+          "rootExports": {
+            "values": ["compileFormDefinition", "serializeFormDefinition"],
+            "types": [
+              "CompileFormDefinitionInput",
+              "CompileFormResult",
+              "Diagnostic",
+              "FormDefinition",
+              "FormDefinitionArtifact",
+              "UiSchema"
+            ]
+          }
+        },
+        "./runtime": {
+          "entry": "runtime-entry",
+          "rootExports": {
+            "values": [
+              "applyFormOperation",
+              "applyOperation",
+              "createControlledFormRuntime",
+              "createItemSession",
+              "loadFormDefinition"
+            ],
+            "types": [
+              "CompileFormResult",
+              "ControlledFormRuntimeOptions",
+              "Diagnostic",
+              "FormDefinition",
+              "FormDefinitionArtifact",
+              "FormDefinitionExpectation",
+              "FormOperation",
+              "FormRuntime",
+              "ItemApplication",
+              "ItemIssue",
+              "ItemProjection",
+              "ItemSelection",
+              "ItemSession"
+            ]
+          }
+        }
+      }
     },
     "angular": {
       "name": "@rabassoft/schema-engine-angular",
       "version": "0.4.1",
       "private": false,
       "sourceFiles": [
+        "collection-views.ts",
+        "controls/application.ts",
         "controls/config.ts",
         "controls/field.ts",
         "controls/native.ts",
         "controls/provide.ts",
+        "controls/registration.ts",
         "field-outlet.directive.ts",
+        "form-binding.ts",
         "form.directive.ts",
+        "full-form-binding.ts",
         "index.ts",
+        "item-binding.ts",
+        "item.directive.ts",
+        "item.ts",
         "native/boolean-renderer.ts",
         "native/common.ts",
         "native/fixed-value-renderer.ts",
@@ -247,6 +317,8 @@
         "presentation-outlets.ts",
         "provider.ts",
         "renderer.ts",
+        "selected-issues.ts",
+        "selected.directive.ts",
         "testing/fake-renderer.ts",
         "text.ts",
         "wizard.ts"
@@ -262,6 +334,7 @@
           "SchemaFieldOutletDirective",
           "SchemaFixedValueRendererComponent",
           "SchemaFormDirective",
+          "SchemaItemDirective",
           "SchemaNumberRendererComponent",
           "SchemaPresentationEntryOutletComponent",
           "SchemaPresentationPanelOutletComponent",
@@ -299,13 +372,45 @@
           "SchemaControls",
           "SchemaFieldDefinition",
           "SchemaInputs",
+          "SchemaItemConfig",
           "SchemaOption",
+          "SchemaSectionModel",
+          "SchemaText",
           "StructuredControlContext",
           "StructuredControlPresentation",
           "StructuredScalarControl"
         ]
       },
-      "sourceBuildExtra": ["prepare-core.mjs"]
+      "sourceBuildExtra": ["prepare-core.mjs"],
+      "subpaths": {
+        "./item": {
+          "entry": "item",
+          "rootExports": {
+            "values": [
+              "SCHEMA_CONTROL",
+              "SCHEMA_CONTROLS",
+              "SchemaControlOutlet",
+              "SchemaItemDirective",
+              "SchemaPresentationEntryOutletComponent",
+              "SchemaPresentationPanelOutletComponent",
+              "controlFor",
+              "controlName",
+              "provideSchemaControls"
+            ],
+            "types": [
+              "SchemaControl",
+              "SchemaControlState",
+              "SchemaControls",
+              "SchemaFieldDefinition",
+              "SchemaInputs",
+              "SchemaItemConfig",
+              "SchemaOption",
+              "SchemaSectionModel",
+              "SchemaText"
+            ]
+          }
+        }
+      }
     },
     "react": {
       "name": "@rabassoft/schema-engine-react",

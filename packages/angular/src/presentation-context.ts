@@ -15,6 +15,7 @@ import type {
   FormNodeTemplate,
   FormRuntimeSnapshot,
   ItemRuntimeSnapshot,
+  NodeRuntimeSnapshot,
   ObjectFieldDefinition,
   ObjectItemTemplateDefinition,
   ObjectNodeTemplate,
@@ -39,6 +40,36 @@ export type PresentationOwnerSnapshot =
   | ItemRuntimeSnapshot
   | ChildItemRuntimeSnapshot
   | ObjectRuntimeSnapshot;
+
+// A compact layout can reference a field below a static object. Follow its
+// exact definition, preserving the selected item's concrete snapshot.
+export function presentationNodeSnapshot(
+  definition: PresentationOwnerDefinition,
+  snapshot: PresentationOwnerSnapshot,
+  node: AngularPresentationNode,
+): NodeRuntimeSnapshot {
+  let definitions: readonly AngularPresentationNode[] =
+    'nodes' in definition ? definition.nodes : definition.children;
+  let children: readonly NodeRuntimeSnapshot[] =
+    'nodes' in snapshot ? snapshot.nodes : snapshot.children;
+  const path = 'relativePath' in node ? node.relativePath : node.path;
+  while (definitions.length) {
+    const direct = definitions.indexOf(node);
+    if (direct >= 0 && children[direct]) return children[direct];
+    const first = definitions[0]!;
+    const depth =
+      ('relativePath' in first ? first.relativePath : first.path).length - 1;
+    const index = definitions.findIndex(
+      (candidate) => candidate.name === path[depth],
+    );
+    const parent = definitions[index];
+    const current = children[index];
+    if (parent?.kind !== 'object' || current?.nodeKind !== 'object') break;
+    definitions = parent.children;
+    children = current.children;
+  }
+  throw new Error('Presentation node snapshot is unavailable.');
+}
 
 /** @internal */
 export type PresentationProjectionOwner =

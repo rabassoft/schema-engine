@@ -79,6 +79,14 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 
 43. [ADR 053: Item editor integration](./053-item-editor.md) — **Accepted revision 0.**
 
+44. [ADR 054: Flyweight and a controlled single-item projection](./054-selected-item.md) — **Accepted revision 0.**
+45. [ADR 055: Share section projection and preserve structural field identity](./055-compact-sections.md) — **Accepted revision 0.**
+
+46. [ADR 056: Explicit modules and verified portable definitions](./056-modular-item.md) — **Accepted revision 0.**
+47. [ADR 057: Runtime imports and producer metadata](./057-artifact-freshness.md) — **Accepted revision 0.**
+48. [ADR 058: Packaged Node command and separate metadata comparisons](./058-definition-cli.md) — **Accepted revision 0.**
+49. [ADR 059: Application-owned validation and visual composition](./059-editor-scenarios.md) — **Accepted revision 0.**
+
 ## 4. ADRs específicos de Angular
 
 1. [Angular ADR 001: Proveedores Funcionales y Registro Reactivo Zoneless](./angular/001-angular-proveedores-funcionales-signals.md) — **Requiere revisión**; contiene afirmaciones pre-SPEC sobre Signals, RxJS, Zone.js y zoneless.

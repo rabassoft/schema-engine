@@ -31,12 +31,27 @@ export interface UiWizardStepSchema {
 export type UiPresentationEntry =
   string | UiSectionSchema | UiTabsSchema | UiAccordionSchema | UiGridSchema;
 
-export interface UiSectionSchema {
-  readonly kind: 'section';
-  readonly id: string;
-  readonly label: string;
-  readonly children: readonly UiPresentationEntry[];
-}
+export type UiSectionSchema = {
+  readonly visibleWhen?: UiFieldConditionSchema;
+  readonly enabledWhen?: UiFieldConditionSchema;
+} & (
+  | {
+      readonly kind: 'section';
+      readonly id: string;
+      readonly label: string;
+      readonly columns?: 1 | 2 | 3 | 4;
+      readonly items: readonly (string | UiGridItemSchema)[];
+      readonly children?: never;
+    }
+  | {
+      readonly kind: 'section';
+      readonly id: string;
+      readonly label: string;
+      readonly children: readonly UiPresentationEntry[];
+      readonly columns?: never;
+      readonly items?: never;
+    }
+);
 
 export interface UiTabsSchema {
   readonly kind: 'tabs';
@@ -75,6 +90,8 @@ export interface UiGridItemSchema {
 export type UiNodeSchema = ObjectUiSchema | ArrayUiSchema | FieldUiSchema;
 
 export interface ObjectUiSchema {
+  readonly visibleWhen?: UiFieldConditionSchema;
+  readonly enabledWhen?: UiFieldConditionSchema;
   readonly unlisted?: 'omit';
   readonly label?: string;
   readonly description?: string;
@@ -86,6 +103,8 @@ export interface ObjectUiSchema {
 }
 
 export interface ArrayUiSchema {
+  readonly visibleWhen?: UiFieldConditionSchema;
+  readonly enabledWhen?: UiFieldConditionSchema;
   readonly showLabel?: boolean;
   readonly showItemLabel?: boolean;
   readonly showMove?: boolean;
@@ -120,10 +139,18 @@ export interface FieldUiSchema {
   readonly enabledWhen?: UiFieldConditionSchema;
 }
 
-export interface UiFieldValueConditionSchema {
-  readonly scope?: 'item';
+export type UiFieldValueConditionSchema = {
+  readonly scope?: 'item' | 'root';
   readonly path: readonly string[];
-  readonly equals: string | number | boolean | null;
+} & (
+  | { readonly equals: PrimitiveFixedValue }
+  | { readonly notEquals: PrimitiveFixedValue }
+  | { readonly filled: boolean }
+  | { readonly oneOf: readonly PrimitiveFixedValue[] }
+);
+export interface EditorRule extends UiFieldValueConditionGroupSchema {
+  readonly target: readonly (string | null)[];
+  readonly member: 'visibleWhen' | 'enabledWhen';
 }
 
 export interface UiFieldValueConditionGroupSchema {
@@ -135,6 +162,7 @@ export type UiFieldConditionSchema =
   UiFieldValueConditionSchema | UiFieldValueConditionGroupSchema;
 
 export interface FormDefinition {
+  readonly editorRules?: readonly EditorRule[];
   readonly unlisted?: 'omit';
   readonly nodes: readonly FormNodeDefinition[];
   readonly fields: readonly FieldDefinition[];
@@ -186,6 +214,8 @@ export interface PresentationSectionDefinition<
   readonly key: string;
   readonly label: string;
   readonly children: readonly PresentationEntryDefinition<TNode>[];
+  readonly columns?: 1 | 2 | 3 | 4;
+  readonly spans?: readonly (1 | 2 | 3 | 4)[];
 }
 
 export interface PresentationTabsDefinition<
@@ -362,7 +392,8 @@ export type StructuredJsonValue =
   | readonly StructuredJsonValue[]
   | { readonly [key: string]: StructuredJsonValue };
 export type StructuredShape =
-  | { readonly kind: 'json' | 'number' | 'boolean' }
+  | { readonly kind: 'json'; readonly opaqueSchema?: StructuredJsonValue }
+  | { readonly kind: 'number' | 'boolean' }
   | { readonly kind: 'string'; readonly choices?: readonly string[] }
   | { readonly kind: 'list'; readonly item: StructuredShape }
   | { readonly kind: 'map'; readonly value: StructuredShape }
@@ -494,6 +525,8 @@ export type CompileFormResult =
     };
 
 export interface CompileFormDefinitionInput {
+  readonly extendedConditions?: boolean;
+  readonly schemaPolicy?: 'external';
   /** Enable typed atomic values and explicit object openness. */
   readonly structuredValues?: boolean;
   readonly schema: unknown;
@@ -1114,6 +1147,8 @@ export interface FieldRuntimeSnapshot {
   readonly showIssues: boolean;
 }
 export interface ObjectRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'object';
   readonly key: string;
   readonly path: DataPath;
@@ -1130,6 +1165,8 @@ export type ObjectAlternativeSelection =
   | { readonly kind: 'none' }
   | { readonly kind: 'active'; readonly discriminatorValue: string };
 export interface DiscriminatedObjectRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'discriminated-object';
   readonly key: string;
   readonly path: DataPath;
@@ -1144,6 +1181,8 @@ export interface DiscriminatedObjectRuntimeSnapshot {
   readonly children: readonly NodeRuntimeSnapshot[];
 }
 export interface ArrayRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'array';
   readonly key: string;
   readonly path: readonly string[];
@@ -1158,6 +1197,8 @@ export interface ArrayRuntimeSnapshot {
   readonly items: readonly ItemRuntimeSnapshot[];
 }
 export interface ItemRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'item';
   readonly key: string;
   readonly address: CollectionItemAddress;
@@ -1173,6 +1214,8 @@ export interface ItemRuntimeSnapshot {
   readonly fields: readonly FieldRuntimeSnapshot[];
 }
 export interface ChildArrayRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'child-array';
   readonly key: string;
   readonly address: ChildCollectionAddress;
@@ -1188,6 +1231,8 @@ export interface ChildArrayRuntimeSnapshot {
   readonly items: readonly ChildItemRuntimeSnapshot[];
 }
 export interface ChildItemRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'child-item';
   readonly key: string;
   readonly address: ChildItemAddress;

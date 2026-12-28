@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { rememberMetadata } from './internal/artifact-metadata.js';
+import { registerCompiledDefinition } from './internal/definition-view.js';
 import type {
   StructuredShape,
   ArrayNodeDefinition,
@@ -38,6 +40,14 @@ import type {
   WizardDefinition,
   WizardStepDefinition,
 } from './contracts.js';
+import { compileEditorRules } from './internal/compile-editor-rules.js';
+import { knownRules } from './internal/editor-rules.js';
+import {
+  recoverExternalProperties,
+  projectExternalSchema,
+  opaqueSchema,
+  opaqueFragments,
+} from './internal/external-schema.js';
 import { diagnostic, hasErrors } from './internal/diagnostics.js';
 import {
   normalizeStructured,
@@ -277,7 +287,11 @@ interface ParsedWizardStep {
 }
 
 type ParsedPresentationEntry =
-  | { readonly kind: 'form-node'; readonly name: string }
+  | {
+      readonly kind: 'form-node';
+      readonly name: string;
+      readonly segments?: readonly string[];
+    }
   | {
       readonly kind: 'section';
       readonly id: string;
@@ -298,6 +312,7 @@ type ParsedPresentationEntry =
     }
   | {
       readonly kind: 'grid';
+      readonly compact?: boolean;
       readonly id: string;
       readonly label: string;
       readonly columns: 1 | 2 | 3 | 4;
@@ -439,7 +454,14 @@ const UI_OPTION_KEYS = new Set(['decimalPlaces', 'showTrailingZeros']);
 export function compileFormDefinition(
   input: CompileFormDefinitionInput,
 ): CompileFormResult {
-  const diagnostics: Diagnostic[] = [];
+  return compileAttempt(input);
+}
+
+function compileAttempt(
+  input: CompileFormDefinitionInput,
+  retry?: ReturnType<typeof recoverExternalProperties>,
+): CompileFormResult {
+  const diagnostics: Diagnostic[] = retry?.warnings ?? [];
   const rawInput: unknown = input;
 
   if (!isRecord(rawInput)) {
@@ -476,8 +498,43 @@ export function compileFormDefinition(
       }),
     ]);
   }
-  const rawSchema = rawInput.schema;
-  const rawUiSchema = rawInput.uiSchema;
+  const policy = Object.getOwnPropertyDescriptor(rawInput, 'schemaPolicy');
+  if (policy && (!policy.enumerable || policy.value !== 'external'))
+    return failedResult([
+      diagnostic({
+        code: 'INVALID_COMPILER_INPUT',
+        source: 'schema',
+        severity: 'error',
+        documentPath: ['schemaPolicy'],
+        parameters: { member: 'schemaPolicy' },
+        fallbackMessage: 'Expected external schema policy.',
+      }),
+    ]);
+  const rawSchema = retry
+    ? retry.schema
+    : policy
+      ? projectExternalSchema(rawInput.schema, diagnostics)
+      : rawInput.schema;
+  if (policy && hasErrors(diagnostics)) return failedResult(diagnostics);
+  let rawUiSchema = rawInput.uiSchema;
+  let editorRules: FormDefinition['editorRules'];
+  const extended = Object.getOwnPropertyDescriptor(
+    rawInput,
+    'extendedConditions',
+  );
+  const invalidRules = () =>
+    failedResult([
+      ...diagnostics,
+      diagnostic({
+        code: 'INVALID_UI_FIELD_CONDITION',
+        source: 'ui-schema',
+        severity: 'error',
+        parameters: { reason: 'invalid-editor-rule' },
+        fallbackMessage: 'Invalid editor condition or path.',
+      }),
+    ]);
+  if (extended && (!extended.enumerable || typeof extended.value !== 'boolean'))
+    return invalidRules();
   const policyDiagnostics: Diagnostic[] = [];
   const collectionPolicies = inspectCollectionPolicies(
     rawInput,
@@ -529,7 +586,7 @@ export function compileFormDefinition(
         inspectBranches: false,
       });
       const referenceContext: ReferenceContext = {
-        structuredValues: structuredOption?.value === true,
+        structuredValues: !!policy || structuredOption?.value === true,
         rootSchema: rawSchema,
         registryAvailable: registry.kind !== 'invalid-exterior',
         activeTargets: new Map(),
@@ -634,6 +691,10 @@ export function compileFormDefinition(
     }
   }
 
+  if (policy && !retry && hasErrors(diagnostics)) {
+    const recovered = recoverExternalProperties(rawSchema, diagnostics);
+    if (recovered) return compileAttempt(input, recovered);
+  }
   const completeOrdinaryFieldIndex = !hasErrors(diagnostics);
 
   const nested = candidates.some(
@@ -643,6 +704,27 @@ export function compileFormDefinition(
       candidate.type !== 'integer' &&
       candidate.type !== 'boolean',
   );
+  let finalizeRules:
+    ReturnType<typeof compileEditorRules>['finalize'] | undefined;
+  if (extended?.value === true && rawUiSchema !== undefined) {
+    try {
+      const parsed = compileEditorRules(
+        rawUiSchema,
+        candidates,
+        (nodes, name) => {
+          if (nodes.some((n) => n.name === name)) return [name];
+          const found = descendantField(nodes, name);
+          return (
+            found && [...found.parents.map((n) => n.name), found.field.name]
+          );
+        },
+      );
+      rawUiSchema = parsed.schema;
+      finalizeRules = parsed.finalize;
+    } catch {
+      return invalidRules();
+    }
+  }
   const parsedUi = nested
     ? inspectNestedUiSchema(
         rawUiSchema,
@@ -673,14 +755,34 @@ export function compileFormDefinition(
     return failedResult(diagnostics);
   }
 
-  const definition = nested
+  const baseDefinition = nested
     ? buildNestedDefinition(candidates, parsedUi, conditions)
     : buildDefinition(candidates as FieldCandidate[], parsedUi, conditions);
-  return deepFreeze({
-    success: true,
+  try {
+    editorRules = finalizeRules?.(diagnostics);
+  } catch {
+    return invalidRules();
+  }
+  if (editorRules && !knownRules(baseDefinition.nodes, editorRules))
+    return invalidRules();
+  const definition = editorRules?.length
+    ? { ...baseDefinition, editorRules }
+    : baseDefinition;
+  const result = deepFreeze({
+    success: true as const,
     definition,
     diagnostics,
   });
+  registerCompiledDefinition(definition);
+  // Failed branches are opaque. Do not retry their reflection traps to
+  // produce a stamp for metadata that we could not inspect.
+  if (
+    !diagnostics.some(
+      (issue) => issue.parameters['reason'] === 'inspection-failed',
+    )
+  )
+    rememberMetadata(definition, input);
+  return result;
 }
 
 export function inspectDefaultCandidateSchema(
@@ -2163,8 +2265,18 @@ function configurationCandidate(
     isOrdinaryRecord(items) &&
     (Object.keys(items).length === 0 ||
       Object.getOwnPropertyDescriptor(items, 'type')?.value === 'object');
-  if (!map && !list && !Object.hasOwn(schema, 'anyOf')) return false;
-  const result = normalizeStructured(schema);
+  const original = opaqueSchema(schema);
+  if (
+    original === undefined &&
+    !map &&
+    !list &&
+    !Object.hasOwn(schema, 'anyOf')
+  )
+    return false;
+  const result =
+    original === undefined
+      ? normalizeStructured(schema, opaqueFragments)
+      : { shape: { kind: 'json' as const, opaqueSchema: original } };
   if ('problem' in result) {
     diagnostics.push(
       diagnostic({
@@ -7110,7 +7222,31 @@ function inspectUiSchema(
   return result;
 }
 
+// Literal names win at each owner. Keep actual segments for definition lookup.
+function descendantField(candidates: readonly NodeCandidate[], name: string) {
+  const parents: ObjectCandidate[] = [];
+  let children = candidates;
+  let rest = name;
+  while (rest.length) {
+    const exact = children.find((child) => child.name === rest);
+    if (exact) {
+      if (!parents.length || isObjectCandidate(exact) || exact.type === 'array')
+        return undefined;
+      return { parents, field: exact };
+    }
+    const dot = rest.indexOf('.');
+    if (dot <= 0) return undefined;
+    const parent = children.find((child) => child.name === rest.slice(0, dot));
+    if (parent?.type !== 'object') return undefined;
+    parents.push(parent);
+    children = parent.children;
+    rest = rest.slice(dot + 1);
+  }
+  return undefined;
+}
+
 interface PresentationInspectionOptions {
+  readonly candidates?: readonly NodeCandidate[];
   readonly presentation?: OwnValue;
   readonly presentationPath?: readonly (string | number)[];
   readonly firstNodes?: Map<string, readonly (string | number)[]>;
@@ -7553,6 +7689,9 @@ function inspectRootPresentation(
   }
 
   const known = new Set(nodeNames);
+  const split = new Set<ObjectCandidate>();
+  const namedFields = new Set<FieldCandidate>();
+  const splitRoots = new Map<string, readonly (string | number)[]>();
   const normalizedNodeNames = presentationNodeOrder(ui, nodeNames);
   const firstNodes =
     options.firstNodes ?? new Map<string, readonly (string | number)[]>();
@@ -7572,6 +7711,43 @@ function inspectRootPresentation(
       continue;
     }
     if (frame.kind === 'entry') {
+      if (typeof frame.value === 'string' && options.candidates) {
+        const name = frame.value;
+        const resolved =
+          !known.has(name) && name.includes('.')
+            ? descendantField(options.candidates, name)
+            : undefined;
+        const root = resolved?.parents[0];
+        const conflict = root
+          ? (firstNodes.get(name) ?? firstNodes.get(root.name))
+          : splitRoots.get(name);
+        if (conflict) {
+          diagnostics.push(
+            invalidUiPresentation('duplicate-node', frame.path, {
+              entryIndex: frame.index,
+              node: name,
+              firstDocumentPath: [...conflict],
+            }),
+          );
+          invalid = true;
+          continue;
+        }
+        if (resolved && root) {
+          firstNodes.set(name, frame.path);
+          if (!splitRoots.has(root.name)) splitRoots.set(root.name, frame.path);
+          for (const parent of resolved.parents) split.add(parent);
+          namedFields.add(resolved.field);
+          frame.output.push({
+            kind: 'form-node',
+            name,
+            segments: [
+              ...resolved.parents.map((parent) => parent.name),
+              resolved.field.name,
+            ],
+          });
+          continue;
+        }
+      }
       const outcome = inspectPresentationEntryFrame(
         frame,
         known,
@@ -7603,9 +7779,34 @@ function inspectRootPresentation(
     invalid = outcome || invalid;
   }
 
+  if (options.requireComplete !== false && split.size && options.candidates) {
+    const pending: { node: NodeCandidate; name: string }[] = [];
+    for (const root of options.candidates) {
+      if (root.type === 'object' && split.has(root))
+        pending.push({ node: root, name: root.name });
+    }
+    while (pending.length) {
+      const { node, name } = pending.pop()!;
+      if (node.type === 'object' && split.has(node)) {
+        for (const child of node.children)
+          pending.push({ node: child, name: name + '.' + child.name });
+      } else if (
+        isObjectCandidate(node) ||
+        node.type === 'array' ||
+        !namedFields.has(node)
+      ) {
+        diagnostics.push(
+          invalidUiPresentation('missing-node', presentationPath, {
+            node: name,
+          }),
+        );
+        invalid = true;
+      }
+    }
+  }
   if (options.requireComplete !== false) {
     for (const name of normalizedNodeNames) {
-      if (!firstNodes.has(name)) {
+      if (!firstNodes.has(name) && !splitRoots.has(name)) {
         invalid = true;
         diagnostics.push(
           invalidUiPresentation('missing-node', presentationPath, {
@@ -7732,6 +7933,31 @@ function inspectPresentationEntryFrame(
     return true;
   }
 
+  if (
+    kind.kind === 'value' &&
+    kind.value === 'section' &&
+    (presentationMember(frame.value, 'items').kind !== 'missing' ||
+      presentationMember(frame.value, 'columns').kind !== 'missing')
+  ) {
+    if (presentationMember(frame.value, 'children').kind !== 'missing') {
+      diagnostics.push(
+        invalidUiPresentation(
+          'section-member-invalid',
+          [...frame.path, 'children'],
+          { member: 'children', expected: 'either children or items' },
+        ),
+      );
+      return true;
+    }
+    return inspectPresentationGridFrame(
+      frame,
+      firstContainers,
+      active,
+      diagnostics,
+      stack,
+      true,
+    );
+  }
   if (kind.kind !== 'value' || kind.value === 'section') {
     return inspectPresentationSectionFrame(
       frame,
@@ -7973,15 +8199,21 @@ function inspectPresentationGridFrame(
   active: Map<object, readonly (string | number)[]>,
   diagnostics: Diagnostic[],
   stack: PresentationInspectionFrame[],
+  compact = false,
 ): boolean {
   const grid = frame.value as Record<string, unknown>;
   const id = presentationMember(grid, 'id');
   const label = presentationMember(grid, 'label');
-  const columns = presentationMember(grid, 'columns');
+  const kind = compact ? 'section' : 'grid';
+  const rawColumns = presentationMember(grid, 'columns');
+  const columns: PresentationMember =
+    compact && rawColumns.kind === 'missing'
+      ? { kind: 'value', value: 1 }
+      : rawColumns;
   const items = presentationMember(grid, 'items');
   let invalid = inspectContainerMember(
     id,
-    'grid',
+    kind,
     'id',
     'non-empty string',
     frame.path,
@@ -7989,11 +8221,11 @@ function inspectPresentationGridFrame(
     isNonEmptyString,
   );
   invalid =
-    inspectContainerLabel(label, 'grid', frame.path, diagnostics) || invalid;
+    inspectContainerLabel(label, kind, frame.path, diagnostics) || invalid;
   invalid =
     inspectContainerMember(
       columns,
-      'grid',
+      kind,
       'columns',
       'integer from 1 through 4',
       frame.path,
@@ -8003,7 +8235,7 @@ function inspectPresentationGridFrame(
   invalid =
     inspectContainerMember(
       items,
-      'grid',
+      kind,
       'items',
       'non-empty dense items array',
       frame.path,
@@ -8019,13 +8251,7 @@ function inspectPresentationGridFrame(
       : undefined;
   if (
     gridId !== undefined &&
-    registerContainerId(
-      'grid',
-      gridId,
-      frame.path,
-      firstContainers,
-      diagnostics,
-    )
+    registerContainerId(kind, gridId, frame.path, firstContainers, diagnostics)
   ) {
     invalid = true;
   }
@@ -8058,6 +8284,7 @@ function inspectPresentationGridFrame(
   ) {
     frame.output.push({
       kind: 'grid',
+      compact,
       id: gridId,
       label: gridLabel,
       columns: gridColumns,
@@ -8072,6 +8299,7 @@ function inspectPresentationGridFrame(
     gridColumns,
     parsedItems,
     stack,
+    compact,
   );
   return invalid;
 }
@@ -8239,6 +8467,18 @@ function inspectPresentationGridItemFrame(
       }),
     );
     return true;
+  }
+  if (frame.compact && typeof frame.value === 'string') {
+    const child: ParsedPresentationEntry[] = [];
+    frame.output.push({ span: 1, child });
+    stack.push({
+      kind: 'entry',
+      value: frame.value,
+      index: frame.index,
+      path: frame.path,
+      output: child,
+    });
+    return false;
   }
   if (!isOrdinaryRecord(frame.value)) {
     diagnostics.push(
@@ -8433,6 +8673,7 @@ type PresentationPanelFrame = {
 };
 
 type PresentationGridItemFrame = {
+  readonly compact: boolean;
   readonly kind: 'grid-item';
   readonly value: unknown;
   readonly index: number;
@@ -8518,11 +8759,13 @@ function pushPresentationGridItems(
   columns: 1 | 2 | 3 | 4 | undefined,
   output: ParsedGridItem[],
   stack: PresentationInspectionFrame[],
+  compact: boolean,
 ): void {
   for (let index = descriptorArrayLength(items) - 1; index >= 0; index -= 1) {
     const descriptor = Object.getOwnPropertyDescriptor(items, String(index));
     stack.push({
       kind: 'grid-item',
+      compact,
       value:
         descriptor === undefined
           ? SPARSE_PRESENTATION_ENTRY
@@ -8624,7 +8867,7 @@ function inspectPresentationLabel(
 
 function inspectContainerMember(
   inspected: PresentationMember,
-  containerKind: 'tabs' | 'accordion' | 'grid',
+  containerKind: 'tabs' | 'accordion' | 'grid' | 'section',
   member: string,
   expected: string,
   containerPath: readonly (string | number)[],
@@ -8668,7 +8911,7 @@ function inspectContainerMember(
 
 function inspectContainerLabel(
   inspected: PresentationMember,
-  containerKind: 'tabs' | 'accordion' | 'grid',
+  containerKind: 'tabs' | 'accordion' | 'grid' | 'section',
   containerPath: readonly (string | number)[],
   diagnostics: Diagnostic[],
 ): boolean {
@@ -9273,6 +9516,22 @@ function inspectNestedUiSchema(
         readonly knownNames?: readonly string[];
         readonly dynamicChildren?: boolean;
       };
+  const shorthand = new Map<
+    NodeCandidate,
+    { value: OwnValue; path: readonly (string | number)[] }
+  >();
+  function duplicateField(path: readonly (string | number)[], field: string) {
+    diagnostics.push(
+      diagnostic({
+        code: 'INCOMPATIBLE_UI_OPTION',
+        severity: 'warning',
+        source: 'ui-schema',
+        documentPath: path,
+        parameters: { field, option: 'fields', reason: 'duplicate-field-path' },
+        fallbackMessage: 'Nested field metadata overrides shorthand.',
+      }),
+    );
+  }
   const active = new Map<object, readonly (string | number)[]>(ancestorActive);
   active.set(rawUiSchema, rootDocumentPath);
   const stack: ContainerFrame[] = [
@@ -9303,11 +9562,17 @@ function inspectNestedUiSchema(
       const { candidate } = frame;
       const name = candidate.name;
       const nodePath = [...frame.dataPath, name];
-      const uiPath = [...frame.documentPath, 'fields', name];
-      const rawNodeValue =
+      const alias = shorthand.get(candidate);
+      const direct =
         frame.rawFields === undefined
           ? { present: false as const }
           : ownDataValue(frame.rawFields, name);
+      if (alias && direct.present) duplicateField(alias.path, name);
+      const uiPath =
+        !direct.present && alias
+          ? alias.path
+          : [...frame.documentPath, 'fields', name];
+      const rawNodeValue = direct.present ? direct : (alias?.value ?? direct);
       let rawNode: Record<string, unknown> | undefined;
       if (rawNodeValue.present) {
         if (!isOrdinaryRecord(rawNodeValue.value)) {
@@ -9512,7 +9777,7 @@ function inspectNestedUiSchema(
                   : frame.dataPath
                 : templateArrayPath,
               templateArrayPath === undefined ? undefined : frame.dataPath,
-              { requireComplete: !omit },
+              { requireComplete: !omit, candidates: frame.candidates },
             );
         if (omit && presentation !== undefined && !frame.dynamicChildren)
           frame.target.unlisted = 'omit';
@@ -9575,6 +9840,19 @@ function inspectNestedUiSchema(
     if (rawFields !== undefined) {
       for (const name of Object.keys(rawFields)) {
         if (!knownNames.has(name)) {
+          const resolved =
+            name.includes('.') && name !== identityProperty
+              ? descendantField(frame.candidates, name)
+              : undefined;
+          if (resolved) {
+            const previous = shorthand.get(resolved.field);
+            if (previous) duplicateField(previous.path, name);
+            shorthand.set(resolved.field, {
+              value: ownDataValue(rawFields, name),
+              path: [...fieldsPath, name],
+            });
+            continue;
+          }
           diagnostics.push(
             name === identityProperty
               ? diagnostic({
@@ -12185,13 +12463,22 @@ function createPresentationDefinition<
     if (frame === undefined) break;
     const entry = frame.entry;
     if (entry.kind === 'form-node') {
-      const node = byName.get(entry.name);
+      let node = byName.get(entry.segments?.[0] ?? entry.name);
+      if (entry.segments) {
+        for (const segment of entry.segments.slice(1)) {
+          node =
+            node?.kind === 'object'
+              ? (node.children.find((child) => child.name === segment) as
+                  TNode | undefined)
+              : undefined;
+        }
+      }
       if (node === undefined)
         throw new Error('Internal compiler error: missing presented node.');
       frame.output.push({ kind: 'form-node', node });
       continue;
     }
-    if (entry.kind === 'section') {
+    if (entry.kind === 'section' || (entry.kind === 'grid' && entry.compact)) {
       const children: PresentationEntryDefinition<TNode>[] = [];
       const section: PresentationSectionDefinition<TNode> = {
         kind: 'section',
@@ -12202,9 +12489,21 @@ function createPresentationDefinition<
             : JSON.stringify(['presentation', owner, 'section', entry.id]),
         label: entry.label,
         children,
+        ...(entry.kind === 'grid'
+          ? {
+              columns: entry.columns,
+              spans: entry.items.map((item) => item.span),
+            }
+          : {}),
       };
       frame.output.push(section);
-      pushPresentationBuildFrames(entry.children, children, stack);
+      pushPresentationBuildFrames(
+        entry.kind === 'grid'
+          ? entry.items.flatMap((item) => item.child)
+          : entry.children,
+        children,
+        stack,
+      );
       continue;
     }
     if (entry.kind === 'tabs' || entry.kind === 'accordion') {

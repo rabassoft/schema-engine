@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: AGPL-3.0-only
+import { sharedPreparation } from './definition-view.js';
 import {
   readStructuredShape,
   structuredChoiceValues,
@@ -247,6 +248,10 @@ export function validateCollectionFormDefinition(
     ? Object.freeze({ success: true })
     : { success: false, defect: first };
 }
+
+export const inspectCollectionDefinition = sharedPreparation(
+  collectCollectionFormDefinitionDefects,
+);
 
 export function collectCollectionFormDefinitionDefects(
   value: unknown,
@@ -945,6 +950,56 @@ function collectUnscopedPresentationDefects(
         ),
       );
     const seen = options?.seen ?? new Set<object>();
+    // Resolve only exact field references under ordinary objects. Keep the
+    // normal direct-child and shared wizard sets untouched.
+    let parents: Map<object, object> | undefined;
+    const expanded = new Set<object>();
+    let requiredCount = expected.size;
+    function membership(node: object) {
+      if (expanded.has(node) || seen.has(node))
+        return 'duplicate-presented-node';
+      if (expected.has(node)) return undefined;
+      const kind = readValue(node, 'kind');
+      if (
+        options?.expected ||
+        kind === 'object' ||
+        kind === 'array' ||
+        kind === 'discriminated-object'
+      )
+        return 'unknown-presented-node';
+      if (!parents) {
+        parents = new Map();
+        const pending = [...expected];
+        while (pending.length) {
+          const parent = pending.pop()!;
+          if (readValue(parent, 'kind') !== 'object') continue;
+          const children = readValue(parent, 'children');
+          if (!Array.isArray(children)) continue;
+          for (const child of copyOwnArray(children)) {
+            if (
+              !isOrdinaryObject(child) ||
+              parents.has(child) ||
+              expected.has(child)
+            )
+              continue;
+            parents.set(child, parent);
+            pending.push(child);
+          }
+        }
+      }
+      let parent = parents.get(node);
+      if (!parent) return 'unknown-presented-node';
+      while (parent && !expanded.has(parent)) {
+        if (seen.has(parent)) return 'duplicate-presented-node';
+        expanded.add(parent);
+        requiredCount +=
+          (readOwnArrayLength(
+            readValue(parent, 'children') as readonly unknown[],
+          ) ?? 0) - 1;
+        parent = parents.get(parent);
+      }
+      return undefined;
+    }
     const containerIds = options?.containerIds ?? new Set<string>();
     const active = new Set<object>();
     type PresentationFrame =
@@ -1146,23 +1201,17 @@ function collectUnscopedPresentationDefects(
       }
       if (kind.value === 'form-node') {
         const node = readOwnDataMember(entry, 'node');
-        if (
-          node.kind !== 'value' ||
-          !isOrdinaryObject(node.value) ||
-          !expected.has(node.value)
-        ) {
+        if (node.kind !== 'value' || !isOrdinaryObject(node.value)) {
           return [
             makeDefect('unknown-presented-node', {
               presentationIndexPath: frame.path,
             }),
           ];
-        } else if (seen.has(node.value)) {
-          return [
-            makeDefect('duplicate-presented-node', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
-        } else seen.add(node.value);
+        }
+        const reason = membership(node.value);
+        if (reason)
+          return [makeDefect(reason, { presentationIndexPath: frame.path })];
+        seen.add(node.value);
         continue;
       }
       if (
@@ -1296,10 +1345,15 @@ function collectUnscopedPresentationDefects(
       }
 
       const children = readOwnDataMember(entry, 'children');
+      const columns = readOwnDataMember(entry, 'columns');
+      const spans = readOwnDataMember(entry, 'spans');
       if (
         !isNonEmptyStringMember(id) ||
         !isNonBlankStringMember(label) ||
-        !isDenseNonEmptyArrayMember(children)
+        !isDenseNonEmptyArrayMember(children) ||
+        ((columns.kind !== 'missing' || spans.kind !== 'missing') &&
+          (columns.kind !== 'value' ||
+            !validSectionSpans(columns.value, spans, children.value)))
       ) {
         return [
           makeDefect('invalid-presentation-section', {
@@ -1332,7 +1386,7 @@ function collectUnscopedPresentationDefects(
     if (
       options?.requireComplete !== false &&
       readValue(definition, 'unlisted') !== 'omit' &&
-      seen.size !== expected.size
+      seen.size !== requiredCount
     )
       return [makeDefect('missing-presented-node')];
     return [];
@@ -1509,6 +1563,19 @@ function isNonBlankStringMember(
     member.kind === 'value' &&
     typeof member.value === 'string' &&
     member.value.trim().length > 0
+  );
+}
+
+function validSectionSpans(
+  columns: unknown,
+  spans: ReturnType<typeof readOwnDataMember>,
+  children: readonly unknown[],
+) {
+  return (
+    isGridColumns(columns) &&
+    isDenseNonEmptyArrayMember(spans) &&
+    readOwnArrayLength(spans.value) === readOwnArrayLength(children) &&
+    copyOwnArray(spans.value).every((span) => isGridSpan(span, columns))
   );
 }
 

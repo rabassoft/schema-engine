@@ -1,0 +1,188 @@
+// Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  existsSync,
+  symlinkSync,
+  linkSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { URL, fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+
+const cli = fileURLToPath(
+  new URL('../packages/core/bin/schema-engine.mjs', import.meta.url),
+);
+test('packaged CLI writes only verified definitions and detects drift without modifying the output', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'definition-check-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, 'artifact.json'),
+    source = join(folder, 'input.json');
+  const run = (...args) =>
+    spawnSync(process.execPath, [cli, 'compile', source, ...args], {
+      cwd: folder,
+      encoding: 'utf8',
+    });
+  const input = {
+    schema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      properties: { title: { type: 'string' } },
+    },
+  };
+  const save = (x) => writeFileSync(source, JSON.stringify(x));
+  save(input);
+  assert.notEqual(run('--check', file).status, 0);
+  assert.equal(existsSync(file), false);
+  assert.notEqual(run('--out', source).status, 0);
+  const fresh = run('--out', file);
+  assert.equal(fresh.status, 0, fresh.stderr);
+  const text = readFileSync(file, 'utf8');
+  assert.equal(run().stdout, text);
+  assert.equal(run('--check', file).status, 0);
+  save({ ...input, structuredValues: true });
+  const stale = run('--check', file);
+  assert.notEqual(stale.status, 0);
+  assert.match(stale.stderr, /STALE_DEFINITION_ARTIFACT/);
+  save({ schema: { type: 'object', properties: input.schema.properties } });
+  assert.match(run('--out', file).stderr, /MISSING_SCHEMA_DIALECT/);
+  save({ schema: null });
+  assert.notEqual(run('--out', file).status, 0);
+  assert.equal(readFileSync(file, 'utf8'), text);
+  save(input);
+  const changed = JSON.parse(text);
+  changed.records.find((node) => node.kind === 'string').label = 'Edited';
+  for (const bad of [JSON.stringify(changed), '{']) {
+    writeFileSync(file, bad);
+    assert.notEqual(run('--check', file).status, 0);
+    assert.equal(readFileSync(file, 'utf8'), bad);
+  }
+  assert.equal(run('--out', file).status, 0);
+  assert.equal(readFileSync(file, 'utf8'), text);
+});
+
+test('resolves external sources relative to input, preserves them and checks implicit order', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'schema engine cli-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const input = join(folder, 'request.json');
+  const source = join(folder, 'form.json');
+  const ui = join(folder, 'layout.json');
+  const file = join(folder, 'out.json');
+  const run = (...args) =>
+    spawnSync(process.execPath, [cli, ...args], {
+      cwd: tmpdir(),
+      encoding: 'utf8',
+    });
+  const write = (x) => writeFileSync(input, JSON.stringify(x));
+  const spec = { schemaFile: 'form.json', uiSchemaFile: 'layout.json' };
+  const a = { type: 'string' },
+    b = { type: 'number' };
+  const original = JSON.stringify({
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: { a, b },
+  });
+  writeFileSync(source, original);
+  writeFileSync(ui, '{}');
+  write(spec);
+  const compiled = run('compile', input, '--out', file);
+  assert.equal(compiled.status, 0, compiled.stderr);
+  assert.equal(compiled.stdout, '');
+  const before = readFileSync(file, 'utf8');
+  assert.equal(JSON.parse(before).producerVersion, 3);
+  assert.equal(run('compile', input, '--check', file).status, 0);
+  symlinkSync(input, join(folder, 'alias'));
+  linkSync(ui, join(folder, 'link'));
+  for (const name of [
+    'request.json',
+    'form.json',
+    'layout.json',
+    'alias',
+    'link',
+  ]) {
+    assert.notEqual(
+      run('compile', input, '--out', join(folder, name)).status,
+      0,
+    );
+  }
+  assert.equal(readFileSync(source, 'utf8'), original);
+  writeFileSync(
+    source,
+    JSON.stringify({
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      properties: { b, a },
+    }),
+  );
+  const drift = run('compile', input, '--check', file);
+  assert.notEqual(drift.status, 0);
+  assert.match(drift.stderr, /input-mismatch/);
+  writeFileSync(source, original);
+  writeFileSync(ui, JSON.stringify({ presentation: ['b', 'a'] }));
+  assert.match(run('compile', input, '--check', file).stderr, /input-mismatch/);
+  for (const args of [
+    [],
+    ['other', input],
+    ['compile'],
+    ['compile', input, '--unknown', file],
+    ['compile', input, '--out', file, '--check', file],
+  ]) {
+    assert.notEqual(run(...args).status, 0);
+  }
+  for (const invalid of [
+    { ...spec, schema: {} },
+    { ...spec, uiSchema: {} },
+    { ...spec, structuredValue: true },
+    { ...spec, uiSchemaFile: 'missing.json' },
+    null,
+    [],
+    { schema: JSON.parse(original), uiSchema: { unsupported: true } },
+  ]) {
+    write(invalid);
+    const bad = run('compile', input, '--out', file);
+    assert.notEqual(bad.status, 0, JSON.stringify(invalid));
+    assert.equal(bad.stdout, '');
+  }
+  assert.equal(readFileSync(file, 'utf8'), before);
+});
+
+test('round-trips detached external schemas and editor rules with explicit warnings', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'external-editor-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, 'artifact.json'),
+    source = join(folder, 'input.json');
+  writeFileSync(
+    source,
+    JSON.stringify({
+      schemaPolicy: 'external',
+      extendedConditions: true,
+      schema: {
+        $schema: 'https://json-schema.org/draft/2020-12/schema',
+        type: 'object',
+        properties: {
+          type: { type: 'string' },
+          choice: { type: ['string', 'number', 'boolean'] },
+        },
+      },
+      uiSchema: {
+        fields: { choice: { visibleWhen: { path: ['type'], filled: true } } },
+      },
+    }),
+  );
+  for (const mode of ['--out', '--check']) {
+    const result = spawnSync(
+      process.execPath,
+      [cli, 'compile', source, mode, file],
+      { encoding: 'utf8' },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /EXTERNAL_SCHEMA_VALIDATION/);
+  }
+});

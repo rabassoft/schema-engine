@@ -10,6 +10,26 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M47
+
+[SPEC-045](../specs/045-editor-scenarios.md) y [ADR-059](../adrs/059-editor-scenarios.md) habilitan la proyección externa de propiedades opacas, la validación del paso actual, condiciones ampliadas y composición de controles de aplicación. Se conserva la validación externa del documento. Siguen fuera la compilación recursiva, el tercer nivel de colecciones identificadas, las expresiones ejecutables y el borrado implícito.
+
+### Alcance promovido en M46
+
+[SPEC-044](../specs/044-definition-cli.md) y [ADR-058](../adrs/058-definition-cli.md) incorporan el ejecutable de Node al paquete del núcleo y permiten comprobar el esquema sin depender del orden de las claves. La entrada completa conserva el orden. La migración requiere regeneración. Quedan fuera las conversiones automáticas, la publicación y los cambios de validación para reducir tamaño.
+
+### Alcance promovido en M45
+
+[SPEC-043](../specs/043-artifact-freshness.md) y [ADR-057](../adrs/057-artifact-freshness.md) incorporan el aislamiento de la ruta ligera en compilaciones con varias entradas, huellas de los metadatos de origen, carga verificada y comprobación reproducible en Node. La distribución, la autenticación del origen, las migraciones automáticas y los objetivos de producción del consumidor quedan fuera del núcleo.
+
+### Alcance promovido en M44
+
+[SPEC-042](../specs/042-modular-item.md) y [ADR-056](../adrs/056-modular-item.md) habilitan las entradas explícitas de compilación, ejecución y edición de un elemento con controles de aplicación. La definición portátil v1 se limita a metadatos normalizados. La distribución, persistencia, procedencia de metadatos y gestión de versiones entre aplicaciones quedan fuera del motor.
+
+### Alcance promovido en M43
+
+[SPEC-041](../specs/041-compact-sections.md) y [ADR-055](../adrs/055-compact-sections.md) amplían D-011 a apartados con columnas y referencias relativas a campos de objetos estáticos. D-025 admite el registro de un apartado junto a los controles de Angular. Siguen fuera del alcance las rutas entre colecciones, las expresiones y la serialización de definiciones compiladas.
+
 ### Alcance promovido en M41
 
 [SPEC-039](../specs/039-item-editor.md) y [ADR-053](../adrs/053-item-editor.md) acotan D-011 y D-018 a la presentación parcial local, las etiquetas y la igualdad explícita dentro del elemento. En D-023 y D-024 se admite el registro de controles Angular con marco de aplicación. Continúan aplazados los motores de expresiones generales y los puentes de validación.

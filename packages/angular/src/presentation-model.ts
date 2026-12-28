@@ -27,6 +27,17 @@ export function projectPresentationContainer(
       model: Object.freeze({
         kind: 'section',
         definition,
+        columns: definition.columns ?? 1,
+        items: Object.freeze(
+          definition.children.map((child, index) =>
+            Object.freeze({
+              definition: child,
+              child,
+              span: definition.spans?.[index] ?? 1,
+              visible: visibility[index] ?? true,
+            }),
+          ),
+        ),
         label: label.text,
         legendId: `${sectionIdBase(
           formId,

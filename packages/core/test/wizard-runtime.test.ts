@@ -654,15 +654,19 @@ describe('M34 controlled wizard runtime', () => {
     expect(wizard(value).pendingIntention).toBeUndefined();
   });
 
-  it('permits a synchronously valid provisional step while whole-form async is blocked', () => {
+  it('validates the current step while future steps are incomplete', async () => {
     const validate = vi.fn(() => Promise.resolve({ valid: true, issues: [] }));
     const value = asyncRuntime(
       { first: 'ok', second: '', third: '' },
       { validate },
     );
-    expect(validate).not.toHaveBeenCalled();
+    expect(validate).toHaveBeenCalledOnce();
+    expect(wizard(value).controls.next).toBe(false);
+    expect(value.requestWizardNext().effects.intentionEmitted).toBe(false);
+    await flushAsync();
+    expect(value.getSnapshot().valid).toBe(false);
     expect(wizard(value).steps).toMatchObject([
-      { validation: { state: 'provisional', synchronousValid: true } },
+      { validation: { state: 'valid', synchronousValid: true } },
       { validation: { state: 'invalid', synchronousValid: false } },
       { validation: { state: 'invalid', synchronousValid: false } },
     ]);
@@ -782,4 +786,27 @@ describe('M34 controlled wizard runtime', () => {
       validation: { state: 'valid' },
     });
   });
+});
+
+it('rejects stale step responses while a later required step is incomplete', async () => {
+  const jobs = [deferred<ValidationResult>(), deferred<ValidationResult>()];
+  let index = 0;
+  const value = asyncRuntime(
+    { first: 'A', second: '', third: '' },
+    { validate: () => jobs[index++]!.promise },
+  );
+  value.updateExternalState({ value: { first: 'B', second: '', third: '' } });
+  jobs[0]!.resolve({ valid: true, issues: [] });
+  await flushAsync();
+  expect(wizard(value).controls.next).toBe(false);
+  jobs[1]!.resolve({
+    valid: false,
+    issues: [{ code: 'taken', path: ['first'], parameters: {} }],
+  });
+  await flushAsync();
+  expect(wizard(value).steps[0]?.validation.state).toBe('invalid');
+  expect(wizard(value).controls.next).toBe(false);
+  expect(value.getFieldSnapshot(['first'])?.showIssues).toBe(true);
+  expect(value.requestWizardNext().effects.intentionEmitted).toBe(false);
+  expect(value.getSnapshot().valid).toBe(false);
 });

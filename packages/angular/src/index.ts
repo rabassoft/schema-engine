@@ -3,6 +3,11 @@
 
 export { AngularRendererResolver, provideSchemaRenderer } from './renderer.js';
 export { provideSchemaEngineAngular } from './provider.js';
+export {
+  SchemaItemDirective,
+  type SchemaItemConfig,
+} from './item.directive.js';
+export type { SchemaText } from './text.js';
 export { SchemaFormDirective } from './form.directive.js';
 export { SchemaFieldOutletDirective } from './field-outlet.directive.js';
 export { SchemaPrimitiveArrayRendererComponent } from './native/primitive-array-renderer.js';
@@ -29,6 +34,7 @@ export type {
 export type { AngularControlledFormConfig } from './form.directive.js';
 export type { AngularFieldTextSnapshot } from './text.js';
 export type {
+  SchemaSectionModel,
   AngularPresentationContainerDefinition,
   AngularPresentationContainerRegistration,
   AngularPresentationContainerRenderer,

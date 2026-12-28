@@ -1,0 +1,25 @@
+// Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
+// SPDX-License-Identifier: AGPL-3.0-only
+
+export { SchemaItemDirective } from './selected.directive.js';
+export type { SchemaItemConfig } from './item-binding.js';
+export type { SchemaText } from './text.js';
+export type { SchemaSectionModel } from './presentation-container.js';
+export {
+  SchemaPresentationEntryOutletComponent,
+  SchemaPresentationPanelOutletComponent,
+} from './presentation-outlets.js';
+export { provideSchemaControls } from './controls/application.js';
+export { SchemaControlOutlet } from './controls/field.js';
+export {
+  SCHEMA_CONTROL,
+  SCHEMA_CONTROLS,
+  controlName,
+  controlFor,
+  type SchemaFieldDefinition,
+  type SchemaControlState,
+  type SchemaOption,
+  type SchemaInputs,
+  type SchemaControl,
+  type SchemaControls,
+} from './controls/config.js';

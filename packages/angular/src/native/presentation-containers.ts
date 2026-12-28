@@ -36,8 +36,26 @@ import {
     @if (section(); as model) {
       <fieldset>
         <legend [id]="model.legendId">{{ model.label }}</legend>
-        @for (child of model.definition.children; track entryKey(child)) {
-          <schema-presentation-entry-outlet [entry]="child" />
+        @if (model.definition.columns) {
+          <div
+            style="display:grid"
+            [style.grid-template-columns]="
+              'repeat(' + model.columns + ', minmax(0, 1fr))'
+            "
+          >
+            @for (item of model.items; track item.definition) {
+              <div
+                [hidden]="!item.visible"
+                [style.grid-column]="'span ' + item.span"
+              >
+                <schema-presentation-entry-outlet [entry]="item.child" />
+              </div>
+            }
+          </div>
+        } @else {
+          @for (child of model.definition.children; track entryKey(child)) {
+            <schema-presentation-entry-outlet [entry]="child" />
+          }
         }
       </fieldset>
     }

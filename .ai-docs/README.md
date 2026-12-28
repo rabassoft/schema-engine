@@ -26,6 +26,18 @@
 
 [SPEC-039 v0.1.0](./specs/039-item-editor.md), [ADR-053](./adrs/053-item-editor.md) and [PLAN-043](./plans/043-item-editor.md) cover item visibility, partial layouts, structured choice labels and Angular presentation and control registration.
 
+[SPEC-040 v0.1.0](./specs/040-selected-item.md), [ADR-054](./adrs/054-selected-item.md) and [PLAN-044](./plans/044-selected-item.md) cover shared preparation and the [selected item editor](./project/SELECTED-ITEM.md).
+
+[SPEC-041 v0.1.0](./specs/041-compact-sections.md), [ADR-055](./adrs/055-compact-sections.md) and [PLAN-045](./plans/045-compact-sections.md) cover compact sections and relative field references. See [the layout example](./project/SELECTED-ITEM.md#compact-sections).
+
+[SPEC-042 v0.1.0](./specs/042-modular-item.md), [ADR-056](./adrs/056-modular-item.md) and [PLAN-046](./plans/046-modular-item.md) cover portable definitions and selected-editor feedback. See the [loading example](./project/SELECTED-ITEM.md#portable-definitions).
+
+[SPEC-043 v0.1.0](./specs/043-artifact-freshness.md), [ADR-057](./adrs/057-artifact-freshness.md) and [PLAN-047](./plans/047-artifact-freshness.md) cover shared chunks, generation and checked loading.
+
+[SPEC-044 v0.1.0](./specs/044-definition-cli.md), [ADR-058](./adrs/058-definition-cli.md) and [PLAN-048](./plans/048-definition-cli.md) cover the packaged generation command and order-independent schema checks.
+
+[SPEC-045 v0.1.1](./specs/045-editor-scenarios.md), [ADR-059](./adrs/059-editor-scenarios.md) and [PLAN-049](./plans/049-editor-scenarios.md) cover external validation, wizard eligibility, editor conditions, alternative cleanup and application-owned Angular rendering. [Review 379](./reviews/379-integration-stabilization.md) covers the .11 corrections and producer 3 migration.
+
 ## Project state
 
 - [Current status](./project/STATUS.md) — canonical present-tense checkpoint.
@@ -150,6 +162,9 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 
 ## Current and latest completed implementation plans
 
+- [PLAN-049: Application editor scenarios](./plans/049-editor-scenarios.md) — Completed after [review 378](./reviews/378-editor-scenarios.md).
+- [PLAN-048: Definition CLI and schema equivalence](./plans/048-definition-cli.md) — Completed after [review 377](./reviews/377-definition-cli.md).
+- [PLAN-047: Shared chunks and portable definition freshness](./plans/047-artifact-freshness.md) — Completed after [review 376](./reviews/376-artifact-freshness.md).
 - [PLAN-039: Nullable String Enums](./plans/039-nullable-string-enums.md) — Completed after [review 354](./reviews/354-nullable-string-enums.md).
 - [PLAN-040: Two levels of identified object collections](./plans/040-nested-identified-collections.md) — Completed after [core review 361](./reviews/361-plan-040-core-implementation-review.md) and [integration review 366](./reviews/366-plan-040-integration-review.md). [Pre-delivery review](./reviews/368-m38-local-candidate-review.md) and [local candidate guide](./releases/0.5.0-lab.0.md).
 - [PLAN-038: Ordered Primitive Lists](./plans/038-controlled-free-primitive-array-field.md) — Completed after [review 353](./reviews/353-ordered-primitive-lists.md).

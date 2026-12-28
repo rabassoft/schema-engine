@@ -23,7 +23,7 @@ npm install @rabassoft/schema-engine@next
 
 ## Supported import
 
-Import only from the package root:
+For the published version import from the package root.
 
 ```ts
 import {
@@ -490,3 +490,136 @@ value and rejects edits. The identity key is outside the editable template.
 With `structuredValues: true`, use `enumLabels` for the string choices in
 a number/string union or a map of string choices. Read the ordered
 `field.choices` for display and `field.shape` for the underlying values.
+
+## Portable definitions on develop
+
+The experimental `@rabassoft/schema-engine/compiler` entry exports
+`compileFormDefinition` and `serializeFormDefinition`. Serialize a successful
+compiler result's `definition` before calling `JSON.stringify`. A hand-built
+or copied definition is rejected with a TypeError. Plain JSON inputs produce
+a version 2 artifact with reference links, a producer revision and fingerprints
+of the schema and the complete compilation request. The producer revision
+tracks normalization compatibility independently of npm prereleases.
+
+In the application import `loadFormDefinition` from
+`@rabassoft/schema-engine/runtime`. Pass the parsed artifact once per
+metadata change. On success use the returned frozen `definition` with
+the corresponding schema and validator. Otherwise surface the
+diagnostics and stop. Choose the optional check to match the available metadata.
+
+```ts
+const checked = loadFormDefinition(artifact, { input }); // Full compilation request
+const selected = loadFormDefinition(artifact, { schema }); // Schema alone
+```
+
+A full check covers schema, uiSchema, collectionPolicies and structuredValues.
+Omitted UI, policies and structured values default to an empty object, an empty
+array and false. Schema-only checks ignore JSON object key order at any
+depth. They retain the compiled layout even if the store reorders properties.
+Full input checks preserve original metadata order because field order can
+determine implicit presentation. Both checks preserve array order and signed zero.
+`STALE_DEFINITION_ARTIFACT` reports a mismatch or unverifiable source.
+`INVALID_DEFINITION_ARTIFACT` reports a malformed artifact or expectation.
+Regenerate after changes. Fingerprints detect accidental drift. The application
+is responsible for the origin of the file.
+
+The one-argument form checks structure and v2 producer compatibility
+without comparing the current source. It also reads v1 artifacts. Legacy
+definitions and definitions with uninspectable source metadata serialize as
+v1. Regenerate from plain JSON before enabling either freshness check.
+The package root also supports these functions.
+
+## Definition command on develop
+
+The experimental Node executable ships in the core package. Run these commands
+from package scripts or with the installed local binary.
+
+```sh
+schema-engine compile input.json --out definition.json
+schema-engine compile input.json --check definition.json
+```
+
+Use the JSON request accepted by `compileFormDefinition`. The command also
+accepts local JSON paths instead of inline `schema` or `uiSchema` values.
+
+```json
+{
+  "schemaFile": "./form.schema.json",
+  "uiSchemaFile": "./form.ui.json",
+  "structuredValues": true
+}
+```
+
+File references resolve beside the request. Output paths resolve from the
+working directory. Use a separate output in an existing directory. With no
+mode the command writes the JSON to stdout. Errors and warnings, including
+a missing schema dialect, fail the command except for explicitly delegated
+external validation warnings. These go to stderr. In CI run `--check`
+before regeneration. It verifies the complete request and exact bytes without
+writing. Regenerate deliberately with `--out` when the sources change.
+
+**Migration from producers 1 and 2.** Regenerate v2 definitions from source with
+producer 3 and deploy them together with the matching runtime. Old v2 output
+fails with `producer-mismatch` even without an expectation. Leave the producer
+revision to the compiler. The previous v1 compatibility rules still apply.
+
+## Application validation and editor rules on develop
+
+The default compiler remains strict. For externally validated JSON use
+`schemaPolicy: 'external'` on `compileFormDefinition` or the command input.
+This enables structured fields. Keep the original schema in the application
+validator. Inspect every `EXTERNAL_SCHEMA_VALIDATION` warning and its
+`documentPath`. Constraints such as exclusive bounds, item counts, item
+formats, conditional requirements and dependent requirements are delegated.
+Heterogeneous unions, numeric enums and unsupported atomic shapes become
+`structured-value` fields with `shape.kind === 'json'` and detached
+`shape.opaqueSchema`. Provide a control for each such field. The operation
+boundary checks JSON compatibility. It cannot certify the external schema.
+Invalid identities, layouts, recursive references and excessive identified
+collection depth remain errors. This is a bounded projection of JSON Schema.
+
+Enable `extendedConditions: true` independently on the same input. Use
+`visibleWhen` or `enabledWhen` on fields, objects, lists and sections.
+A test has a nonempty string-array `path`, optional `scope` (default
+`'root'`, or `'item'` for the nearest row) and exactly one of `equals`,
+`notEquals`, `oneOf` (nonempty scalar list) or `filled` (boolean).
+Missing, null, empty string and empty array are unfilled. Zero and false
+are filled. A missing value differs from every literal. Combine tests in
+a flat group, including across scopes.
+
+```json
+{
+  "operator": "all",
+  "conditions": [
+    { "path": ["active"], "equals": true },
+    { "scope": "item", "path": ["kind"], "oneOf": ["a", "b"] }
+  ]
+}
+```
+
+Use `any` for disjunction. Parent and local restrictions accumulate.
+Changing visibility or enablement never deletes values. Rebuild portable
+definitions when changing either option and use the matching runtime.
+
+With an async validator, a synchronously valid current wizard step can now
+trigger validation of a partial document. Return path-specific issues.
+The validator must tolerate absent future properties. Read
+`getSnapshot().asyncValidation?.status` for pending and failed states.
+Wait for settlement before requesting advance. Completion requires the
+whole document to be valid. Retry a technical failure with
+`retryAsyncValidation()`.
+
+Switching a discriminator preserves inactive values by default. To discard
+only outgoing branch properties, use
+`applyFormOperation(definition, value, operation, { inactiveAlternative: 'remove' })`
+for that switch. The option never applies to loading a document or changing
+conditions. Confirm only a successful result.
+
+Pass the original, immutable operation object emitted by the runtime. Cleanup
+checks each outgoing key against its original presence and value. For a copied,
+deserialized or hand-built operation, include the immutable document from
+when the edit was proposed in the options, for example
+`{ inactiveAlternative: 'remove', expectedDocument: original }`.
+Never substitute the latest document for the original. A missing source or
+conflict returns `STALE_OPERATION` and leaves the current document intact.
+Changes to unrelated keys do not block the switch.

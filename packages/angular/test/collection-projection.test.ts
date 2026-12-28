@@ -21,7 +21,10 @@ import {
   provideSchemaTextResolver,
   type AngularControlledFormConfig,
 } from '../dist/index.js';
-import { CollectionHostFactory, ItemHostFactory } from '../dist/node-outlet.js';
+import {
+  CollectionHostFactory,
+  ItemHostFactory,
+} from '../dist/collection-views.js';
 import { FakeRenderer } from '../dist/testing/fake-renderer.js';
 
 interface Row {

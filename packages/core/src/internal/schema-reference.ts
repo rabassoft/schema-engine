@@ -168,6 +168,7 @@ export function inspectDefinitionRegistry(
 
 export function decodeSchemaReference(
   reference: string,
+  scope: 'definitions' | 'document' = 'definitions',
 ): DecodedSchemaReference {
   if (INVALID_PERCENT_TRIPLET.test(reference)) {
     return invalidDecodedReference('invalid-percent-encoding');
@@ -210,7 +211,7 @@ export function decodeSchemaReference(
     tokens.push(decoded);
   }
 
-  if (tokens[0] !== '$defs' || tokens.length < 2) {
+  if (scope === 'definitions' && (tokens[0] !== '$defs' || tokens.length < 2)) {
     return invalidDecodedReference('outside-definitions');
   }
 

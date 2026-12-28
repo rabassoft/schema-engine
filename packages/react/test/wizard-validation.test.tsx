@@ -597,7 +597,9 @@ describe('React neutral validation and controlled wizard projection', () => {
     });
     expect(validate).toHaveBeenCalledTimes(2);
     renderLatest();
-    expect(host.textContent).not.toContain('Name is already taken.');
+    // A remote rejection on this step disables Next and must be visible.
+    expect(host.textContent).toContain('Name is already taken.');
+    expect(readySnapshot().wizard?.controls.next).toBe(false);
     expect(
       controller.store.getSnapshot().actions.setValidationVisibility('all')
         .success,

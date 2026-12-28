@@ -21,3 +21,6 @@ corepack pnpm run build
 The rebuilt ESM JavaScript, declarations and source maps are written to
 `rebuilt-dist/` beside `src/`. The release verifier compares its root exports,
 declarations and consumer behavior with the shipped `dist/`.
+
+The Node executable ships as source in `bin/schema-engine.mjs`. It loads
+the compiled entries from `dist/`. No additional CLI build step is required.

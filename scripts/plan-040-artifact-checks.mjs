@@ -19,6 +19,7 @@ export function expectedArtifactFiles(target) {
   );
   return [
     'package/package.json',
+    ...Object.values(target.bin ?? {}).map((file) => 'package/' + file),
     'package/README.md',
     'package/SOURCE.md',
     'package/LICENSE',
@@ -118,6 +119,18 @@ export function assertRootDeclarations(text, target) {
   );
 }
 
+export function supportedExports(target, root = rootOnlyExports) {
+  const entries = { ...root };
+  for (const [subpath, { entry }] of Object.entries(target.subpaths ?? {})) {
+    entries[subpath] = {
+      types: './dist/' + entry + '.d.ts',
+      import: './dist/' + entry + '.js',
+      default: './dist/' + entry + '.js',
+    };
+  }
+  return entries;
+}
+
 export function assertManifest(manifest, target) {
   assert.equal(manifest.name, target.name);
   assert.equal(manifest.version, target.version);
@@ -125,9 +138,14 @@ export function assertManifest(manifest, target) {
   assert.equal(manifest.type, 'module');
   assert.equal(manifest.sideEffects, false);
   assert.deepEqual(
+    manifest.bin,
+    target.bin,
+    target.name + ': executable inventory differs',
+  );
+  assert.deepEqual(
     manifest.exports,
-    rootOnlyExports,
-    `${target.name}: only its root may be exported`,
+    supportedExports(target),
+    `${target.name}: only its root and approved subpaths may be exported`,
   );
   assert.equal(
     JSON.stringify(manifest).includes('workspace:'),

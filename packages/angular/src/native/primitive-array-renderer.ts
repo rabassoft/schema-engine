@@ -180,6 +180,7 @@ export class SchemaPrimitiveArrayRendererComponent implements AngularFieldRender
   private readonly projector = inject(AngularTextProjector);
   private readonly context = inject(FIELD_INSTANCE_CONTEXT, { optional: true });
   private readonly drafts = signal<ReadonlyMap<number, string>>(new Map());
+  private lastOwner: string | undefined;
   private lastValue: unknown = Symbol();
   private draftIdentity: unknown;
   private diagnosticKey = '';
@@ -284,7 +285,11 @@ export class SchemaPrimitiveArrayRendererComponent implements AngularFieldRender
     effect(() => {
       const p = this.snapshot().presence;
       const identity = p.kind === 'value' ? p.value : p.kind;
-      if (!Object.is(identity, this.lastValue)) {
+      if (
+        this.lastOwner !== this.snapshot().key ||
+        !Object.is(identity, this.lastValue)
+      ) {
+        this.lastOwner = this.snapshot().key;
         this.lastValue = identity;
         this.drafts.set(new Map());
       }

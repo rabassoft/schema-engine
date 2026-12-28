@@ -5,6 +5,7 @@ import {
   compileFormDefinition,
   createControlledFormRuntime,
 } from '@rabassoft/schema-engine';
+import * as light from '@rabassoft/schema-engine-angular/item';
 import * as angularApi from '@rabassoft/schema-engine-angular';
 import {
   AngularRendererResolver,
@@ -29,7 +30,11 @@ import {
 assert.equal(typeof AngularRendererResolver, 'function');
 assert.equal(typeof SchemaFormDirective, 'function');
 assert.equal(typeof SchemaFormDirective.ɵcmp, 'object');
-assert.equal(SchemaFormDirective.ɵdir, undefined);
+// The abstract binding inherits Angular directive metadata.
+assert.equal(Object.hasOwn(SchemaFormDirective, 'ɵdir'), false);
+assert.equal(light.SCHEMA_CONTROL, angularApi.SCHEMA_CONTROL);
+assert.equal(typeof light.SchemaItemDirective.ɵcmp, 'object');
+assert.equal(typeof light.provideSchemaControls, 'function');
 assert.equal(typeof SchemaFieldOutletDirective, 'function');
 assert.equal(typeof provideSchemaEngineAngular, 'function');
 assert.equal(typeof provideSchemaRenderer, 'function');
@@ -55,6 +60,7 @@ assert.deepEqual(Object.keys(angularApi).sort(), [
   'SchemaFieldOutletDirective',
   'SchemaFixedValueRendererComponent',
   'SchemaFormDirective',
+  'SchemaItemDirective',
   'SchemaNumberRendererComponent',
   'SchemaPresentationEntryOutletComponent',
   'SchemaPresentationPanelOutletComponent',

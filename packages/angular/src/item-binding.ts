@@ -1,0 +1,147 @@
+// Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
+// SPDX-License-Identifier: AGPL-3.0-only
+import {
+  Directive,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+  type OnChanges,
+} from '@angular/core';
+import { adapterDiagnostic } from './renderer.js';
+import { createItemSession } from '@rabassoft/schema-engine/runtime';
+import type {
+  ItemSelection,
+  FormOperation,
+  Diagnostic,
+} from '@rabassoft/schema-engine';
+import {
+  FormBinding,
+  SELECTED_ITEM,
+  type AngularControlledFormConfig,
+} from './form-binding.js';
+import type { SchemaText } from './text.js';
+
+type ArrayElement<T> = T extends readonly (infer U)[] ? U : never;
+type NamedProperties<T> = {
+  [
+    K in keyof T as string extends K ? never : number extends K ? never : K
+  ]: T[K];
+};
+type DocumentItem<T> = Extract<
+  ArrayElement<NamedProperties<T>[keyof NamedProperties<T>]>,
+  object
+>;
+
+export interface SchemaItemConfig<
+  TData extends object,
+> extends ItemSelection<TData> {
+  readonly schema: unknown;
+  readonly formId?: string;
+  readonly locale?: string;
+  readonly text?: SchemaText;
+}
+
+let nextId = 0;
+
+export const ITEM_TEMPLATE = `
+    @if (projection(); as config) {
+      <div
+        style="display: contents"
+        [schemaForm]="config"
+        (schemaDiagnostics)="schemaDiagnostics.emit($event)"
+        (schemaOperation)="apply($event)"
+      ></div>
+    }
+  `;
+@Directive()
+export abstract class ItemBinding<TData extends object> implements OnChanges {
+  readonly schemaItem = input.required<SchemaItemConfig<TData>>();
+  readonly itemChange = output<DocumentItem<TData>>();
+  readonly schemaDiagnostics = output<readonly Diagnostic[]>();
+  private readonly editor = viewChild(FormBinding);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly session = createItemSession<TData>();
+  private readonly id = 'schema-item-' + nextId++;
+  private previous: SchemaItemConfig<TData> | undefined;
+  private switching = false;
+
+  ngOnChanges() {
+    const config = this.schemaItem();
+    const before = this.previous;
+    this.previous = config;
+    if (
+      before &&
+      (before.itemId !== config.itemId ||
+        before.definition !== config.definition ||
+        JSON.stringify(before.collection) !== JSON.stringify(config.collection))
+    ) {
+      const host = this.host.nativeElement;
+      const active = host.ownerDocument?.activeElement;
+      if (active && host.contains(active)) {
+        this.switching = true;
+        try {
+          (active as HTMLElement).blur?.();
+        } finally {
+          this.switching = false;
+        }
+      }
+    }
+  }
+
+  protected readonly projection = computed(() => {
+    const input = this.schemaItem();
+    const state = this.session.project(input);
+    if (!state) return;
+    const config: AngularControlledFormConfig<object> & {
+      [SELECTED_ITEM]: typeof state.node;
+    } = {
+      schema: input.schema,
+      definition: state.definition,
+      formId: input.formId ?? this.id,
+      value: state.value,
+      baselineValue: state.baselineValue,
+      validator: state.validator,
+      validationVisibility: 'all',
+      ...(input.locale === undefined ? {} : { locale: input.locale }),
+      ...(input.text === undefined ? {} : { text: input.text }),
+      [SELECTED_ITEM]: state.node,
+    };
+    return config;
+  });
+
+  protected apply(operation: FormOperation) {
+    const editor = this.editor();
+    if (this.switching) {
+      if (
+        operation.type === 'set-item-value' ||
+        operation.type === 'remove-item-value'
+      ) {
+        const { itemId, collectionPath, relativePath } = operation.target;
+        this.schemaDiagnostics.emit(
+          Object.freeze([
+            adapterDiagnostic(
+              'ITEM_EDIT_DISCARDED',
+              'warning',
+              { itemId, collectionPath: Object.freeze([...collectionPath]) },
+              'An edit on blur was discarded while changing the selection.',
+              relativePath,
+            ),
+          ]),
+        );
+      }
+      return;
+    }
+    if (!editor) return;
+    const result = this.session.apply(
+      operation,
+      (projection) => editor.confirmOperation(operation, projection).success,
+    );
+    if (result.success)
+      this.itemChange.emit(result.item as DocumentItem<TData>);
+    else if (result.diagnostics.length)
+      this.schemaDiagnostics.emit(result.diagnostics);
+  }
+}

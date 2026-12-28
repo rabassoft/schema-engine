@@ -22,12 +22,18 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { form, FormField, required, validate } from '@angular/forms/signals';
+import {
+  disabled,
+  form,
+  FormField,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import type {
   Diagnostic,
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
-import { SchemaFormDirective } from '../form.directive.js';
+import { FormBinding } from '../form-binding.js';
 import {
   currentFieldSnapshot,
   FIELD_INSTANCE_CONTEXT,
@@ -54,14 +60,18 @@ import { SchemaNativeInput, SchemaNativeTextarea } from './native.js';
       useExisting: forwardRef(() => SchemaGenericField),
     },
   ],
-  host: { '(focusin)': 'fieldFocus.emit()', '(focusout)': 'leave()' },
+  host: {
+    '[attr.inert]': "enabled()?null:''",
+    '(focusin)': 'fieldFocus.emit()',
+    '(focusout)': 'leave()',
+  },
   template: `<ng-template #frameHost />`,
 })
 export class SchemaGenericField
   implements AngularFieldRenderer, SchemaControlState
 {
   private static count = 0;
-  private readonly formDirective = inject(SchemaFormDirective, {
+  private readonly formDirective = inject(FormBinding, {
     optional: true,
   });
   private readonly context = inject(FIELD_INSTANCE_CONTEXT, { optional: true });
@@ -114,7 +124,9 @@ export class SchemaGenericField
     const field = this.field();
     const labels = this.texts().choiceLabels;
     return (
-      ((field.kind === 'string' || field.kind === 'structured-value') &&
+      ((field.kind === 'string' ||
+        field.kind === 'structured-value' ||
+        field.kind === 'string-enum-array') &&
         field.choices) ||
       []
     ).map(({ value }, index) => ({
@@ -129,10 +141,45 @@ export class SchemaGenericField
     return field.kind === 'string' && !field.choices?.length ? '' : null;
   });
 
-  private readonly model = linkedSignal<unknown>(
-    () => this.value() ?? this.empty(),
-  );
-  readonly formField = form(this.model, (path) => {
+  private readonly ownerKey = computed(() => this.snapshot().key);
+  private readonly model = linkedSignal<unknown>(() => {
+    this.ownerKey();
+    return this.value() ?? this.empty();
+  });
+  private readonly resetBuffer = this.model.set.bind(this.model);
+  // Signal Forms writes through this editor-owned buffer. Forward the write
+  // synchronously before another selection can replace its linked value.
+  private bindModel() {
+    const buffer = this.model;
+    buffer.set = (next) => {
+      if (!untracked(this.enabled)) return;
+      this.resetBuffer(next);
+      untracked(() => {
+        if (!this.formDirective?.selectedItemMode()) return;
+        const field = currentFieldSnapshot(
+          this.formDirective,
+          this.context,
+          this.snapshot(),
+        );
+        if (!field || !fieldInteractive(field)) return;
+        const current =
+          field.presence.kind === 'value' ? field.presence.value : undefined;
+        this.propose(next, current);
+      });
+    };
+    return buffer;
+  }
+  readonly enabled = computed(() => fieldInteractive(this.snapshot()));
+  sibling(name: string): unknown {
+    let value: unknown = this.formDirective?.snapshot()?.value;
+    for (const key of [...this.snapshot().path.slice(0, -1), name]) {
+      if (!value || typeof value !== 'object') return;
+      value = Object.getOwnPropertyDescriptor(value, key)?.value;
+    }
+    return value;
+  }
+  readonly formField = form(this.bindModel(), (path) => {
+    disabled(path, () => !this.enabled());
     required(path, { when: () => this.required(), error: () => [] });
     validate(path, () =>
       this.errors().map((message) => ({ kind: 'schema', message })),
@@ -151,33 +198,47 @@ export class SchemaGenericField
         host.createComponent(frame);
       });
     });
-    const injector = inject(Injector);
+
     effect(() => {
       const next = this.model();
-      untracked(() => {
-        const current = this.value();
-        if (Object.is(next, current ?? this.empty())) return;
-        if (
-          next === null ||
-          next === undefined ||
-          (next === '' && !this.hasEmptyChoice())
-        )
-          this.removeValue.emit();
-        else this.setValue.emit(next);
-        afterNextRender(
-          () => {
-            if (Object.is(this.model(), next))
-              this.model.set(this.value() ?? this.empty());
-          },
-          { injector },
-        );
-      });
+      if (!this.formDirective?.selectedItemMode())
+        untracked(() => this.propose(next, this.value()));
+    });
+    let previous: string | undefined;
+    effect(() => {
+      const key = this.ownerKey();
+      if (previous !== undefined && previous !== key)
+        untracked(() => this.formField().reset());
+      previous = key;
     });
     // A control may report touch without a bubbling focusout. Validation
     // visibility is independent of interaction and must never synthesize blur.
     effect(() => {
       if (this.formField().touched()) untracked(() => this.leave());
     });
+  }
+
+  private readonly injector = inject(Injector);
+  private propose(next: unknown, current: unknown) {
+    if (!this.enabled()) return;
+    if (Object.is(next, current ?? this.empty())) return;
+    if (
+      next === null ||
+      next === undefined ||
+      (next === '' && !this.hasEmptyChoice())
+    )
+      this.removeValue.emit();
+    else this.setValue.emit(next);
+    const key = this.ownerKey();
+    afterNextRender(
+      () => {
+        if (key === this.ownerKey() && Object.is(this.model(), next)) {
+          const value = this.value() ?? this.empty();
+          if (!Object.is(value, next)) this.resetBuffer(value);
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   private hasEmptyChoice(): boolean {

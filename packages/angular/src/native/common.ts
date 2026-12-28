@@ -9,7 +9,7 @@ import type {
   FieldTemplate,
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
-import type { SchemaFormDirective } from '../form.directive.js';
+import type { FormBinding } from '../form-binding.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 
 export interface FieldIds {
@@ -43,7 +43,7 @@ export const FIELD_INSTANCE_CONTEXT = new InjectionToken<FieldInstanceContext>(
 // Track the form signal even for item lookups and never fall back to a
 // rendered item once its identity has disappeared from the runtime.
 export function currentFieldSnapshot(
-  form: SchemaFormDirective<object> | null,
+  form: FormBinding<object> | null,
   context: FieldInstanceContext | null,
   rendered: FieldRuntimeSnapshot,
 ): FieldRuntimeSnapshot | undefined {

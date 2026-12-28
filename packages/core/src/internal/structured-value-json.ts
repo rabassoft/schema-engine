@@ -10,6 +10,8 @@ export interface StructuredJsonDefect {
 }
 export function inspectStructuredValueJson(
   value: unknown,
+  maxObjectDepth = Infinity,
+  metadata?: WeakMap<object, StructuredJsonValue>,
 ):
   | { readonly success: true; readonly value: StructuredJsonValue }
   | { readonly success: false; readonly defect: StructuredJsonDefect } {
@@ -59,6 +61,7 @@ export function inspectStructuredValueJson(
     if (typeof input === 'number')
       return Number.isFinite(input) ? input : fail('non-json', path, 'number');
     if (typeof input !== 'object') return fail('non-json', path, typeof input);
+    if (stack.length >= maxObjectDepth) return fail('non-json', path, 'object');
     if (active.has(input)) return fail('cycle', path, 'object');
     const array = Array.isArray(input);
     const proto: unknown = Object.getPrototypeOf(input);
@@ -95,6 +98,8 @@ export function inspectStructuredValueJson(
     }
     const target: Record<string, StructuredJsonValue> | StructuredJsonValue[] =
       array ? [] : (Object.create(null) as Record<string, StructuredJsonValue>);
+    const fragment = metadata?.get(input);
+    if (fragment !== undefined) metadata!.set(target, fragment);
     active.add(input);
     stack.push({
       source: input,

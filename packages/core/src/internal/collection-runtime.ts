@@ -182,7 +182,7 @@ export function inspectDefinedCollections(
   return Object.freeze(result);
 }
 
-function collectionDefinitions(
+export function collectionDefinitions(
   definitions: readonly FormNodeDefinition[],
 ): readonly ArrayNodeDefinition[] {
   const result: ArrayNodeDefinition[] = [];
@@ -343,6 +343,14 @@ export function collectionIdentityDiagnostics(
   );
 }
 
+// Only the two adjacent builds of one runtime share these inputs. Never
+// attach application values to a definition or its shared indexes.
+type ItemInputs = {
+  readonly item: object;
+  readonly baseline: object | undefined;
+};
+export type ItemInputsBySnapshot = WeakMap<ItemRuntimeSnapshot, ItemInputs>;
+
 export function buildCollectionSnapshotShell(
   definition: ArrayNodeDefinition,
   current: CollectionValueInspection,
@@ -353,6 +361,7 @@ export function buildCollectionSnapshotShell(
   focused?: string,
   showAll = false,
   forced: ReadonlySet<string> = new Set(),
+  reuse?: { previous: ItemInputsBySnapshot; next: ItemInputsBySnapshot },
 ): ArrayRuntimeSnapshot | undefined {
   if (!current.success || !baseline.success) return undefined;
   const addressable =
@@ -378,10 +387,33 @@ export function buildCollectionSnapshotShell(
     for (let index = 0; index < current.identity.ids.length; index += 1) {
       const itemId = current.identity.ids[index] as string;
       const prior = previousItems.get(itemId);
+      const item = current.identity.items[index] as object;
+      const base = baselineById.get(itemId);
+      const old = prior && reuse?.previous.get(prior);
+      // Visibility rules are item-local. Issues may depend on siblings, so
+      // any issues in either build disable this shortcut for the collection.
+      if (
+        prior &&
+        old &&
+        reuse &&
+        !issues.length &&
+        prior.index === index &&
+        old.item === item &&
+        old.baseline === base &&
+        prior.fields.every(
+          (field) =>
+            field.touched === touched.has(field.key) &&
+            field.focused === (field.key === focused),
+        )
+      ) {
+        items.push(prior);
+        reuse.next.set(prior, old);
+        continue;
+      }
       const candidate = buildItemSnapshot(
         definition,
-        current.identity.items[index] as object,
-        baselineById.get(itemId),
+        item,
+        base,
         itemId,
         index,
         issues,
@@ -391,6 +423,7 @@ export function buildCollectionSnapshotShell(
         forced,
         prior,
       );
+      if (!issues.length) reuse?.next.set(candidate, { item, baseline: base });
       items.push(candidate);
     }
   }

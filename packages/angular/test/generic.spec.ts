@@ -285,12 +285,17 @@ describe('Application control bridge', () => {
     await fixture.whenStable();
     expect(page.value()).toEqual({ name: 'abcde' });
   });
-  it('projects union and map choices through the same options input', async () => {
+  it('projects union, map and multi-select choices through the same options input', async () => {
     const data = {
       ...schema,
       properties: {
         size: {
           anyOf: [{ type: 'number' }, { type: 'string', enum: ['grow'] }],
+        },
+        events: {
+          type: 'array',
+          uniqueItems: true,
+          items: { type: 'string', enum: ['sent', 'paid'] },
         },
         colors: {
           type: 'object',
@@ -305,6 +310,7 @@ describe('Application control bridge', () => {
       uiSchema: {
         fields: {
           size: { enumLabels: { grow: 'Crece' } },
+          events: { enumLabels: { sent: 'Enviado', paid: 'Pagado' } },
           colors: { enumLabels: { red: 'Rojo' } },
         },
       },
@@ -333,7 +339,11 @@ describe('Application control bridge', () => {
       providers: [
         provideSchemaControls({
           frame: Frame,
-          controls: { union: control, map: control },
+          controls: {
+            union: control,
+            map: control,
+            'string-enum-array': control,
+          },
         }),
         provideZonelessChangeDetection(),
       ],
@@ -345,7 +355,7 @@ describe('Application control bridge', () => {
       Array.from(root.querySelectorAll('test-modern button'), (b) =>
         b.textContent?.trim(),
       ),
-    ).toEqual(['Crece', 'Rojo']);
+    ).toEqual(['Crece', 'Enviado', 'Pagado', 'Rojo']);
   });
   it('conecta un campo del navegador, uno clásico y uno con señales', async () => {
     const { fixture, host, page } = await open(controls);

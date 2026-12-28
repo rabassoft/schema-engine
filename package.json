@@ -4,6 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.28.2",
   "scripts": {
+    "size:item": "node scripts/measure-selected-editor.mjs",
     "audit:release": "pnpm build && node scripts/verify-release-security.mjs --release=m23",
     "audit:m18": "node scripts/verify-published-0-3-baseline.mjs && pnpm build && node scripts/verify-release-security.mjs --include-angular-aria --release=m23",
     "build": "pnpm -r --if-present build",
@@ -33,7 +34,7 @@
     "reference:test:unit": "pnpm reference:build && pnpm --filter @schema-engine-internal/reference-scenarios --filter @schema-engine-internal/reference-angular run test",
     "test": "pnpm build && pnpm -r --if-present test",
     "test:artifacts": "node scripts/verify-published-0-2-baseline.mjs",
-    "test:artifacts:plan040": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-angular build && pnpm --filter @rabassoft/schema-engine-react build && node --test scripts/plan-040-artifact-checks.test.mjs && node scripts/verify-plan-040-artifacts.mjs",
+    "test:artifacts:plan040": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-angular build && pnpm --filter @rabassoft/schema-engine-react build && node --test scripts/plan-040-artifact-checks.test.mjs scripts/compile-definition.test.mjs && node scripts/verify-plan-040-artifacts.mjs && pnpm size:item",
     "test:artifacts:react": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-react build && node scripts/verify-react-artifact.mjs",
     "test:artifacts:m18": "node scripts/verify-published-0-3-baseline.mjs && pnpm build && node scripts/verify-packed-artifacts.mjs --release=m23 && node scripts/verify-private-m18-artifacts.mjs --release=m23",
     "test:consumer": "pnpm build && pnpm --filter @rabassoft/schema-engine-angular exec vitest run test/consumer.test.ts",

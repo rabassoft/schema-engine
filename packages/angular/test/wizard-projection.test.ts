@@ -138,3 +138,29 @@ describe('Angular wizard projection failures', () => {
     },
   );
 });
+
+it('reprojects wizard and step labels on local callback replacement in the same locale', async () => {
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [provideSchemaEngineAngular(), provideZonelessChangeDetection()],
+  });
+  const fixture = TestBed.createComponent(WizardFailureHost);
+  const host = fixture.componentInstance;
+  const original = host.config();
+  const translate = (tag: string) => ({
+    ...original,
+    text: (key: string) => tag + key,
+  });
+  host.config.set(translate('A-'));
+  await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  expect(root.querySelector('h2')?.textContent).toBe('A-Onboarding');
+  expect(root.textContent).toContain('A-Identity');
+  host.config.set(translate('B-'));
+  await fixture.whenStable();
+  expect(root.querySelector('h2')?.textContent).toBe('B-Onboarding');
+  expect(root.textContent).toContain('B-Identity');
+  for (const key of ['next', 'previous', 'complete', 'position', 'unvisited'])
+    expect(root.textContent).toContain('B-wizard.' + key);
+  expect(root.textContent).not.toContain('A-Identity');
+});

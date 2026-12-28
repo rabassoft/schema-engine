@@ -20,7 +20,9 @@ const nativeRegistrations: readonly AngularRendererRegistration[] =
       id: 'native-structured-value',
       renderer: SchemaStructuredValueRendererComponent,
       tester: (field: FieldDefinition | FieldTemplate) =>
-        field.kind === 'structured-value' ? 30 : null,
+        field.kind === 'structured-value' && field.shape.kind !== 'json'
+          ? 30
+          : null,
       priority: 0,
     }),
     Object.freeze({

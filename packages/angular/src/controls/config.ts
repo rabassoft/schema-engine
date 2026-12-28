@@ -1,13 +1,21 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { InjectionToken, type Signal, type Type } from '@angular/core';
+import type { SchemaSectionModel } from '../presentation-container.js';
+import {
+  InjectionToken,
+  type InputSignal,
+  type Signal,
+  type Type,
+} from '@angular/core';
 import type { FieldTree } from '@angular/forms/signals';
 import type { FieldDefinition, FieldTemplate } from '@rabassoft/schema-engine';
 
 export type SchemaFieldDefinition = FieldDefinition | FieldTemplate;
 
 export interface SchemaControlState {
+  readonly enabled: Signal<boolean>;
+  sibling(name: string): unknown;
   readonly field: Signal<SchemaFieldDefinition>;
 
   readonly control: Signal<string>;
@@ -52,6 +60,16 @@ export interface SchemaControl {
 }
 
 export interface SchemaControls {
+  readonly tabs?: Type<unknown>;
+  readonly accordion?: Type<unknown>;
+  readonly collection?: Type<unknown>;
+  readonly item?: Type<unknown>;
+  readonly wizard?: Type<unknown>;
+  readonly wizardStep?: Type<unknown>;
+  readonly object?: Type<unknown>;
+  readonly section?: Type<{
+    readonly section: InputSignal<SchemaSectionModel> | SchemaSectionModel;
+  }>;
   readonly frame: Type<unknown>;
   readonly controls: Readonly<Record<string, SchemaControl | Type<unknown>>>;
 
@@ -74,7 +92,10 @@ export function controlName(
 ): string {
   const chosen = config.choose?.(field);
   if (chosen) return chosen;
-  if (field.kind === 'structured-value') return field.shape.kind;
+  if (field.kind === 'structured-value')
+    return field.shape.kind === 'json' && field.shape.opaqueSchema !== undefined
+      ? 'opaque'
+      : field.shape.kind;
   return field.kind === 'string'
     ? field.choices?.length
       ? 'select'

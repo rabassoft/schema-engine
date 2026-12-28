@@ -56,7 +56,7 @@ bound.
 > `0.4.1`. Base Angular `latest` and unqualified installs now resolve verified
 > `0.4.1` together with core.
 
-Import only from `@rabassoft/schema-engine-angular`. Deep imports into `dist`,
+For the published version import from `@rabassoft/schema-engine-angular`. Deep imports into `dist`,
 `src`, or other physical paths are unsupported.
 
 The package provides the Angular 22 adapter, renderer extension contract, and
@@ -293,9 +293,83 @@ are optional. Selecting a declared empty string choice writes that value.
 Use null or undefined to clear a selection. Empty free text requests removal.
 Showing validation errors leaves focus and interaction state unchanged.
 Nullable fields keep the native renderer unless `emptyNull: true` is set.
-Fixed and conditionally enabled fields retain their existing renderers.
+Fixed fields retain their existing renderers. Custom controls receive conditional enablement through the form field and `state.enabled()`.
 
 Grid cells expose `item.visible`. Bind `[hidden]="!item.visible"` on the cell
 and keep its entry outlet mounted. On the outer identified collection UI,
 set any of `showLabel`, `showItemLabel`, `showRemove` and `showMove` to
 false to suppress the corresponding native legends and buttons.
+
+## Selected application editor on develop
+
+Import `SchemaItemDirective`, `provideSchemaControls`, `SCHEMA_CONTROL`,
+`SchemaControlOutlet`, section types and presentation entry outlets from
+`@rabassoft/schema-engine-angular/item` for the lightweight editor. Supply
+every required control including structured ones. This entry omits native
+field fallback, list management views and wizard navigation. Use the root
+for built-in renderers, including fields requiring native fallback such as
+fixed values or nullable fields without `emptyNull`.
+The original controlled form and selected editor remain available there.
+
+Both selected editors report blocked forced-blur writes as
+`ITEM_EDIT_DISCARDED` through `schemaDiagnostics`. Cancel asynchronous
+callbacks belonging to the departing item. External validation failures
+without a displayed field appear in the selection summary. Load prepared
+definitions once through `@rabassoft/schema-engine/runtime`, or compile
+dynamic definitions using `@rabassoft/schema-engine/compiler`.
+
+Keep browser imports on the lightweight paths throughout the selected editor.
+Use `loadFormDefinition(artifact, { schema })` on each metadata revision and
+check the complete input during the build. A separate page can still import
+the package roots for native rendering and dynamic compilation. Use
+`import type` for types from a root entry to avoid emitting an empty import.
+
+Generate prepared definitions with the matching core package's
+`schema-engine compile input.json --out definition.json` command.
+Use `--check` in CI. Regenerate producer 1 and 2 definitions before using
+producer 3. Schema-only checks allow reordered object keys and preserve
+the compiled presentation. Full input checks also verify source order.
+
+## Application composition on develop
+
+Register `opaque` for externally validated JSON fields or use `choose(field)`
+to inspect the normalized shape. A frame reads `state.sibling('kind')`
+reactively from the same parent and writes through `state.formField`.
+Treat returned values as read-only. Missing siblings return undefined.
+`state.options()` includes the choices of `string-enum-array`.
+Bind `state.enabled()` for controls that implement their own interaction.
+Use the directive snapshot for wizard validation status.
+
+With `provideSchemaControls`, optional `tabs` and `accordion` components
+receive `presentation`. Mount one `SchemaPresentationPanelOutletComponent`
+per panel using `[panel]="panel.definition"`. Keep inactive panels mounted.
+The existing `section` input and entry outlet are unchanged.
+
+The full Angular entry supports `object`, `collection`, `item`, `wizard` and `wizardStep` component
+types. Each receives `model` and `content`. Render the latter exactly once
+using `NgTemplateOutlet`. Keep it mounted and provide accessible headings,
+actions, validation and status messages. The framework owns the projected
+fields, nested rows and step outlets.
+
+- Objects expose `definition`, `snapshot`, `texts` and `disabled`. Keep their
+  content inside a disabled fieldset when required.
+- Wizard steps expose `definition`, `snapshot`, `label` and `headingId`. Assign
+  that ID and `tabindex="-1"` to the heading to preserve focus management.
+- Collections expose `definition`, `snapshot`, `texts` and `insert(id, item)`
+  at both levels. Supply a complete item with a unique matching identity.
+  Render identity errors, visible issues and an add button inside the wrapper.
+- Rows expose those data inputs, `remove()`, `moveEarlier()`, `moveLater()`,
+  `previousItemId` and `nextItemId`. Respect the list visibility settings.
+- Wizards expose `definition`, `snapshot`, `label`, `steps`, `texts`, `previous()`,
+  `next()` and `complete()`. Use `snapshot.controls` and render each step's
+  progress and validation at `step.statusId`. Navigation stays controlled.
+
+Local `text(key, fallback)` receives wizard and step labels as keys. Other
+wizard keys use `wizard.` plus previous, next, complete, position, unvisited,
+visited, error, completed, provisional-validation, pending-validation or
+failed-validation. Position supports `{position}` and `{count}`. Identified
+collections use the path plus `.item`, `.remove-item`, `.move-item-earlier`
+or `.move-item-later` with one-based `{index}`. Primitive lists use the path
+plus `.list-add`, `.list-remove`, `.list-move-earlier`, `.list-move-later`,
+`.list-item`, `.list-empty`, `.list-initialize` or `.list-unavailable`.
+Issue keys use `issue.<code>`. Return the fallback for unknown keys.

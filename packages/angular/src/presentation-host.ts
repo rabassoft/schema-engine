@@ -19,13 +19,14 @@ import {
   type Injector,
 } from '@angular/core';
 import type { Diagnostic } from '@rabassoft/schema-engine';
-import { SchemaFormDirective, readRuntimeContext } from './form.directive.js';
+import { FormBinding, readRuntimeContext } from './form-binding.js';
 import {
   AngularPresentationContainerResolver,
   type AngularPresentationContainerDefinition,
   type AngularPresentationContainerRenderModel,
 } from './presentation-container.js';
 import {
+  presentationNodeSnapshot,
   ExactPresentationClaims,
   PRESENTATION_ENTRY_CLAIM_CONTEXT,
   PRESENTATION_PANEL_CLAIM_CONTEXT,
@@ -81,11 +82,13 @@ export class PresentationContainerHostFactory {
 
 @Component({
   selector: 'schema-presentation-container-adapter-host',
+  host: { '[hidden]': 'empty()' },
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #container />`,
 })
 class PresentationContainerAdapterHostComponent {
+  protected readonly empty = signal(false);
   readonly presentation =
     input.required<AngularPresentationContainerDefinition>();
   readonly owner = input.required<PresentationProjectionOwner>();
@@ -100,7 +103,7 @@ class PresentationContainerAdapterHostComponent {
       ) => ComponentRef<unknown>
     >();
 
-  private readonly form = inject(SchemaFormDirective);
+  private readonly form = inject(FormBinding);
   private readonly resolver = inject(AngularPresentationContainerResolver);
   private readonly projector = inject(AngularTextProjector);
   private readonly environmentInjector = inject(EnvironmentInjector);
@@ -138,22 +141,35 @@ class PresentationContainerAdapterHostComponent {
     const locale = this.locale();
     const context = readRuntimeContext(this.form);
     const formId = context?.formId ?? '';
-    const snapshot = presentation.kind === 'grid' ? this.snapshot() : undefined;
-    const visibility =
-      presentation.kind === 'grid' && snapshot
-        ? presentation.items.map(({ child }) => {
-            if (child.kind !== 'form-node') return true;
-            const nodes =
-              'nodes' in snapshot ? snapshot.nodes : snapshot.children;
-            const node = nodes.find((n) => n.path.at(-1) === child.node.name);
-            return node?.nodeKind !== 'field' || node.visible;
-          })
-        : [];
+    const children =
+      presentation.kind === 'grid'
+        ? presentation.items.map((item) => item.child)
+        : presentation.kind === 'section'
+          ? presentation.children
+          : [];
+    const isVisible = (
+      child: PresentationEntryDefinition<AngularPresentationNode>,
+    ): boolean => {
+      if (child.kind === 'section') return child.children.some(isVisible);
+      if (child.kind === 'grid')
+        return child.items.some((item) => isVisible(item.child));
+      if (child.kind !== 'form-node')
+        return child.panels.some((panel) => panel.children.some(isVisible));
+      const node = presentationNodeSnapshot(
+        this.definition(),
+        this.snapshot(),
+        child.node,
+      );
+      return node.visible !== false;
+    };
+    const visibility = children.map(isVisible);
+    this.empty.set(visibility.length > 0 && !visibility.some(Boolean));
     const projectionIdentity = [
       presentation,
       owner,
       formId,
       locale,
+      this.projector.revision(),
       ...visibility,
     ] as const;
     if (!sameIdentity(this.lastProjectionIdentity, projectionIdentity)) {
@@ -221,6 +237,15 @@ class PresentationContainerAdapterHostComponent {
     };
     const lifecycle = { active: true };
     this.claimLifecycle = lifecycle;
+    const onRelease = () => {
+      // Angular tears down descendant outlets before the owning host. A
+      // retiring selection must not report a missing presentation entry.
+      if (this.form.selectedItemMode()) {
+        queueMicrotask(() => {
+          if (lifecycle.active) this.failSelected(presentation);
+        });
+      } else this.failSelected(presentation);
+    };
     if (presentation.kind === 'section' || presentation.kind === 'grid') {
       const expected =
         presentation.kind === 'section'
@@ -246,8 +271,7 @@ class PresentationContainerAdapterHostComponent {
             release: (
               entry: PresentationEntryDefinition<AngularPresentationNode>,
             ) => {
-              if (lifecycle.active && claims.release(entry))
-                this.failSelected(presentation);
+              if (lifecycle.active && claims.release(entry)) onRelease();
             },
             audit: () => claims.audit(),
           },
@@ -274,8 +298,7 @@ class PresentationContainerAdapterHostComponent {
           release: (
             panel: PresentationPanelDefinition<AngularPresentationNode>,
           ) => {
-            if (lifecycle.active && claims.release(panel))
-              this.failSelected(presentation);
+            if (lifecycle.active && claims.release(panel)) onRelease();
           },
           fail: (panel: PresentationPanelDefinition<AngularPresentationNode>) =>
             this.form.reportDiagnostics([

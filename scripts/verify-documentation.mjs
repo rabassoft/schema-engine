@@ -1,3 +1,4 @@
+import { supportedExports } from './plan-040-artifact-checks.mjs';
 import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -1019,11 +1020,20 @@ const publishableManifests = await Promise.all(
     JSON.parse(await read(manifestPath)),
   ]),
 );
+const workspaceInventory = JSON.parse(
+  await read('scripts/plan-040-artifact-inventory.json'),
+);
 const expectedManifestContracts = Object.fromEntries(
   M23_RELEASE_DESCRIPTOR.packages.map((packageTarget) => [
     packageTarget.role,
     {
-      exports: packageTarget.exports,
+      exports:
+        packageTarget.role === 'angularAria'
+          ? packageTarget.exports
+          : supportedExports(
+              workspaceInventory.packages[packageTarget.role],
+              packageTarget.exports,
+            ),
       dependencies: packageTarget.runtimeDependencies,
       devDependencies: {
         ...packageTarget.frameworkDevelopment,
@@ -1086,7 +1096,7 @@ for (const [
     'peerDependencies',
   ]) {
     if (!sameJson(manifest[member] ?? {}, expectedManifest[member])) {
-      fail(`${manifestPath} has an unexpected M23 ${member} contract`);
+      fail(`${manifestPath} has an unexpected workspace ${member} contract`);
     }
   }
   for (const requiredFile of [

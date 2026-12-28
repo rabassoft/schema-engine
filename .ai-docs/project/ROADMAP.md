@@ -1159,3 +1159,27 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 ### M41 — Integración del editor de columnas — completado en el workspace
 
 [PLAN-043](../plans/043-item-editor.md), [SPEC-039](../specs/039-item-editor.md) y [ADR-053](../adrs/053-item-editor.md) incorporan condiciones dentro de un elemento, disposiciones parciales, etiquetas para opciones estructuradas, visibilidad de celdas, supresión de controles de colección y registro de controles de aplicación en Angular. La comparación de costes corresponde al consumidor.
+
+### M42 — Edición de un elemento y preparación compartida — completado en el workspace
+
+[PLAN-044](../plans/044-selected-item.md), [SPEC-040](../specs/040-selected-item.md) y [ADR-054](../adrs/054-selected-item.md) incorporan Flyweight para definiciones compiladas, reutilización de filas inalteradas, una sesión controlada y la proyección Angular con textos por formulario. La [revisión 373](../reviews/373-selected-item.md) compara los costes con M41. La sintaxis abreviada se aborda en M43.
+
+### M43 — Apartados compactos y campos anidados — completado en el workspace
+
+[PLAN-045](../plans/045-compact-sections.md), [SPEC-041](../specs/041-compact-sections.md) y [ADR-055](../adrs/055-compact-sections.md) permiten declarar columnas y elementos directamente en el apartado, colocar campos de objetos anidados y registrar el componente de apartado en Angular. El candidato privado .6 reúne M42 y M43. La distribución modular y la serialización de definiciones requieren una decisión aparte.
+
+### M44 — Edición modular y definiciones portátiles — completado en el workspace
+
+[PLAN-046](../plans/046-modular-item.md), [SPEC-042](../specs/042-modular-item.md) y [ADR-056](../adrs/056-modular-item.md) separan compilación, ejecución y edición con controles propios. La pareja privada .7 avisa de las ediciones descartadas al cambiar de selección y muestra las incidencias sin campo visible. La [revisión 375](../reviews/375-modular-item.md) registra el peso aislado y las verificaciones. La medición de producción queda a cargo del piloto.
+
+### M45 — Aislamiento entre páginas y vigencia de las definiciones — completado en el workspace
+
+[PLAN-047](../plans/047-artifact-freshness.md), [SPEC-043](../specs/043-artifact-freshness.md) y [ADR-057](../adrs/057-artifact-freshness.md) mantienen el compilador fuera de la ruta ligera al compartir código con el formulario completo. La pareja privada .8 comprueba las entradas y la revisión del productor, y reduce el tiempo de carga. La [revisión 376](../reviews/376-artifact-freshness.md) documenta las medidas aisladas. Queda medir el peso de producción en el piloto.
+
+### M46 — Generación integrada y equivalencia de esquemas — completado en el workspace
+
+[PLAN-048](../plans/048-definition-cli.md), [SPEC-044](../specs/044-definition-cli.md) y [ADR-058](../adrs/058-definition-cli.md) incorporan el comando de generación y comprobación a la pareja privada .9. El productor 2 conserva la disposición compilada al cargar esquemas con claves reordenadas. La [revisión 377](../reviews/377-definition-cli.md) registra las verificaciones y los límites de la medición. Queda medir el coste de integración en los pilotos.
+
+### M47 — Editores de aplicación y validación por paso — completado en el workspace
+
+[PLAN-049](../plans/049-editor-scenarios.md), [SPEC-045](../specs/045-editor-scenarios.md) y [ADR-059](../adrs/059-editor-scenarios.md) añaden validación externa opcional, condiciones de editor, validación asíncrona del paso actual, textos locales, contenedores Angular, lectura de propiedades vecinas y borrado explícito al cambiar de alternativa. La comparación de producción corresponde al template.

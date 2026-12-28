@@ -31,8 +31,9 @@ type Normalized =
   StructuredShape | { kind: 'nullable'; values: readonly string[] };
 export function normalizeStructured(
   schema: object,
+  opaque?: WeakMap<object, StructuredJsonValue>,
 ): { shape: Normalized } | { problem: Path } {
-  const copy = inspectStructuredValueJson(schema);
+  const copy = inspectStructuredValueJson(schema, Infinity, opaque);
   if (!copy.success) return { problem: copy.defect.path };
   let problem: Path = [];
   function fail(path: Path): undefined {
@@ -47,7 +48,12 @@ export function normalizeStructured(
     if (depth > 32 || !record(o)) return fail(path);
     const bad = (...keys: string[]) =>
       Object.keys(o).find((k) => !keys.includes(k));
-    if (!Object.keys(o).length) return { kind: 'json' };
+    if (!Object.keys(o).length) {
+      const fragment = opaque?.get(o);
+      return fragment === undefined
+        ? { kind: 'json' }
+        : { kind: 'json', opaqueSchema: fragment };
+    }
     if ('anyOf' in o) {
       const branches = o.anyOf;
       if (
@@ -152,8 +158,13 @@ function validStructuredShape(input: unknown): input is StructuredShape {
     const count = Object.keys(s).length;
     const child = (v: unknown) => valid(v, depth + 1);
     switch (s.kind) {
-      case 'boolean':
       case 'json':
+        return (
+          count === 1 ||
+          (count === 2 &&
+            (record(s.opaqueSchema) || typeof s.opaqueSchema === 'boolean'))
+        );
+      case 'boolean':
       case 'number':
         return count === 1;
       case 'string':
@@ -193,7 +204,11 @@ function validStructuredShape(input: unknown): input is StructuredShape {
         return false;
     }
   }
-  return valid(input, 0) && ['list', 'map', 'union'].includes(input.kind);
+  return (
+    valid(input, 0) &&
+    (['list', 'map', 'union'].includes(input.kind) ||
+      (input.kind === 'json' && input.opaqueSchema !== undefined))
+  );
 }
 
 function matches(s: StructuredShape, v: StructuredJsonValue): boolean {

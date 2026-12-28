@@ -12,7 +12,10 @@ import type {
   FormDefinition,
   FormOperation,
 } from './contracts.js';
-import { createDefinitionView } from './internal/definition-view.js';
+import {
+  createDefinitionView,
+  sharedPreparation,
+} from './internal/definition-view.js';
 import { diagnostic } from './internal/diagnostics.js';
 import {
   collectCollectionFormDefinitionDefects,
@@ -76,6 +79,7 @@ interface ValidatedDefinition {
 }
 
 interface AlternativeOwner {
+  readonly childName: string;
   readonly ownerPath: readonly string[];
   readonly discriminator: string;
   readonly discriminatorValues: readonly string[];
@@ -91,18 +95,36 @@ export function applyOperation<TData extends object>(
   return apply(undefined, currentValue, operation);
 }
 
+// Keep the immutable read version with the proposal, never the shared definition.
+// A transported or hand-built operation must supply that version explicitly.
+export const cleanupSources = new WeakMap<FormOperation, object>();
+
 export function applyFormOperation<TData extends object>(
   definition: FormDefinition,
   currentValue: Readonly<TData>,
   operation: FormOperation,
+  options?: {
+    readonly inactiveAlternative?: 'remove';
+    readonly expectedDocument?: object;
+  },
 ): ApplyOperationResult<TData> {
-  return apply(definition, currentValue, operation);
+  const remove =
+    options != null &&
+    Object.getOwnPropertyDescriptor(options, 'inactiveAlternative')?.value ===
+      'remove';
+  const source: unknown = remove
+    ? (cleanupSources.get(operation) ??
+      Object.getOwnPropertyDescriptor(options, 'expectedDocument')?.value)
+    : undefined;
+  return apply(definition, currentValue, operation, remove, source);
 }
 
 function apply<TData extends object>(
   definition: FormDefinition | undefined,
   currentValue: Readonly<TData>,
   operation: FormOperation,
+  removeOutgoing = false,
+  source?: unknown,
 ): ApplyOperationResult<TData> {
   const typeMember = operationTypeMember(operation);
   const childType = childCollectionOperationType(operation, typeMember);
@@ -129,11 +151,19 @@ function apply<TData extends object>(
 
   const parsedOperation = parsed.operation;
   let managedField: ManagedField | undefined;
+  let owners: ReadonlyMap<string, AlternativeOwner> | undefined;
   if (definition !== undefined) {
     let validated: ReturnType<typeof validateDefinition>;
     try {
       const view = createDefinitionView(definition);
-      validated = validateDefinition(view.definition, parsedOperation.path);
+      const fields = preparedFields(view.definition);
+      if (fields.index)
+        validated = { definition: fields.index, diagnostics: [] };
+      else {
+        validated = validateDefinition(view.definition, parsedOperation.path);
+        if (validated.definition && !validated.diagnostics.length)
+          fields.index = validated.definition;
+      }
     } catch {
       return failure(currentValue, [
         nestedFormDiagnostic(
@@ -171,6 +201,7 @@ function apply<TData extends object>(
       ]);
     }
     managedField = managed;
+    if (removeOutgoing) owners = validated.definition.alternativeOwners;
     const ownership = validated.definition.alternativeOwners.get(pathKey);
     if (ownership !== undefined) {
       const selection = inspectAlternativeSelection(currentValue, ownership);
@@ -268,12 +299,65 @@ function apply<TData extends object>(
     ) {
       return success(currentValue, false);
     }
+    const discard = new Set<string>();
+    if (
+      owners &&
+      present &&
+      typeof actual === 'string' &&
+      typeof replacement === 'string'
+    ) {
+      const retained = new Set<string>();
+      for (const owner of owners.values()) {
+        if (
+          canonicalDataPathKey([...owner.ownerPath, owner.discriminator]) !==
+            canonicalDataPathKey(parsedOperation.path) ||
+          !owner.discriminatorValues.includes(replacement)
+        )
+          continue;
+        if (owner.discriminatorValues[owner.alternativeIndex] === actual)
+          discard.add(owner.childName);
+        else retained.add(owner.childName);
+      }
+      for (const name of retained) discard.delete(name);
+      if (discard.size) {
+        const original = isOrdinaryObject(source)
+          ? traverseOperationPath(source, parsedOperation)
+          : undefined;
+        if (
+          !original?.success ||
+          !original.present ||
+          !Object.is(original.actual, actual)
+        ) {
+          return failure(currentValue, [
+            runtimeDiagnostic(
+              'STALE_OPERATION',
+              { reason: 'missing-or-mismatched-cleanup-source' },
+              'Expected the original document for alternative cleanup.',
+              parsedOperation.path,
+            ),
+          ]);
+        }
+        for (const name of discard) {
+          const path = [...parsedOperation.path.slice(0, -1), name];
+          const before = readOwnDataMember(original.parents.at(-1)!, name);
+          const now = readOwnDataMember(traversal.parents.at(-1)!, name);
+          if (before.kind === 'accessor' || now.kind === 'accessor')
+            return failure(currentValue, [unsupportedProperty(name, path)]);
+          const value = now.kind === 'value' ? now.value : undefined;
+          if (!expectationMatches(before, now.kind === 'value', value))
+            return failure(currentValue, [
+              staleDiagnostic(before, now.kind === 'value', value, path),
+            ]);
+        }
+      }
+    }
     return success(
       rebuildOperationPath(
         traversal.parents,
         parsedOperation.path,
         replacement,
         false,
+        discard,
       ) as Readonly<TData>,
       true,
     );
@@ -380,6 +464,7 @@ function rebuildOperationPath(
   path: readonly string[],
   value: unknown,
   remove: boolean,
+  discard?: ReadonlySet<string>,
 ): object {
   const terminalIndex = path.length - 1;
   let next = remove
@@ -393,6 +478,9 @@ function rebuildOperationPath(
         value,
       );
 
+  if (discard)
+    for (const key of discard)
+      if (Object.hasOwn(next, key)) next = cloneWithout(next, key);
   for (let index = terminalIndex - 1; index >= 0; index -= 1) {
     next = cloneWithSet(parents[index] as object, path[index] as string, next);
   }
@@ -627,6 +715,10 @@ function validateExpectation(
   }
   return { kind: 'value', value: expectedValue.value };
 }
+
+const preparedFields = sharedPreparation(
+  (): { index?: ValidatedDefinition } => ({}),
+);
 
 function validateDefinition(
   definition: unknown,
@@ -929,6 +1021,7 @@ function collectAlternativeOwners(
               : undefined;
           if (copiedPath !== undefined) {
             result.set(canonicalDataPathKey(copiedPath), {
+              childName,
               ownerPath,
               discriminator: discriminator.value,
               discriminatorValues,

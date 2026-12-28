@@ -65,7 +65,32 @@ exact implemented boundary.
 
 [SPEC-039 v0.1.0](./.ai-docs/specs/039-item-editor.md) adds item-relative visibility, partial layouts, structured choice labels, grid and collection presentation controls and an Angular control map. See the [integration notes](./.ai-docs/releases/controlled-configuration.md).
 
-The workspace contains the completed M1–M41 controlled-form ecosystem,
+[SPEC-040 v0.1.0](./.ai-docs/specs/040-selected-item.md) adds a [controlled editor for a selected item](./.ai-docs/project/SELECTED-ITEM.md), per-form translations and shared preparation of compiled definitions.
+
+[SPEC-041 v0.1.0](./.ai-docs/specs/041-compact-sections.md) supports section columns, dotted field paths and an application section component registered alongside Angular controls.
+
+[SPEC-042 v0.1.0](./.ai-docs/specs/042-modular-item.md) adds [portable definitions and an application-control entry](./.ai-docs/project/SELECTED-ITEM.md#portable-definitions). These workspace features require matching core and Angular builds.
+
+[SPEC-043 v0.1.0](./.ai-docs/specs/043-artifact-freshness.md) adds checked artifact loading and tests the lightweight route alongside a full form.
+
+[SPEC-044 v0.1.0](./.ai-docs/specs/044-definition-cli.md) adds the [packaged Node command](./packages/core/README.md#definition-command-on-develop). Run `schema-engine compile input.json --out definition.json` for generation and `--check` for CI. Regenerate previous v2 output with producer 3 for the corrected editor conditions. Schema-only checks accept reordered object keys. Full checks still verify the original order.
+
+[SPEC-045 v0.1.1](./.ai-docs/specs/045-editor-scenarios.md) adds [external validation, editor conditions and explicit alternative cleanup](./packages/core/README.md#application-validation-and-editor-rules-on-develop), asynchronous validation of the current wizard step and [Angular application composition](./packages/angular/README.md#application-composition-on-develop). Strict compilation and preservation of inactive values remain the defaults.
+
+### Selected editor transfer size
+
+Run `pnpm size:item` after building the workspace. The probe imports `SchemaItemDirective`, `provideSchemaControls`, `SCHEMA_CONTROL`, `SchemaControlOutlet` and `SchemaPresentationEntryOutletComponent` with the indicated core function. It uses esbuild 0.28.1 with minified ES2022 ESM and gzip level 9, treating Angular, RxJS and tslib as external.
+
+| Angular entry               | Core function                         | Minified bytes | Gzip bytes |
+| --------------------------- | ------------------------------------- | -------------: | ---------: |
+| Root                        | Root `compileFormDefinition`          |        676,743 |    132,718 |
+| `/item`                     | `/compiler` · `compileFormDefinition` |        488,651 |    109,684 |
+| `/item`                     | `/runtime` · `loadFormDefinition`     |        334,402 |     74,490 |
+| `/item` alongside full page | `/runtime` · `loadFormDefinition`     |        337,967 |     77,133 |
+
+The last two rows exclude native field renderers, list management views, wizard views and the compiler. The split build counts each statically reachable chunk once, with separate compression per chunk. The compiler remains available on the full page. The extracted private pair measured 77,125 gzip bytes using esbuild 0.28.2 with the same five imports. The trial definition adds 7,284 gzip bytes as separate JSON. The resulting 84,409 bytes exclude consumer integration and application controls. Measure the actual production build to assess the 85,000-byte application target.
+
+The workspace contains the completed M1–M47 controlled-form ecosystem,
 verified public Experimental packages and the sanitized public history,
 governance and protected controls completed by PLAN-024. Its G0 review passed;
 SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003 v0.1.2, SPEC-004 v0.1.1, SPEC-005

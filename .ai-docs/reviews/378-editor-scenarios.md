@@ -1,0 +1,17 @@
+# Review 378 — M47 editor scenarios and private .10
+
+2026-12-28 on local develop. [SPEC-045](../specs/045-editor-scenarios.md), [ADR-059](../adrs/059-editor-scenarios.md) and [PLAN-049](../plans/049-editor-scenarios.md) cover the seven approved points. Prepared the contracts before implementing the extensions.
+
+## Review and corrections
+
+The .9 checkpoint rejected the three complete schemas. Its wizard skipped the service check for a valid current step when a later field was missing. Reproduced missing array labels and stale local wizard labels. During review corrected admission of opaque shapes, recognition of noneditable identity sources, handling of application keys in JSON metadata, conditional controls, initial and stale service responses and CLI comparison of detached records. The CLI compares normalized portable records including links and signed zero. An unavailable identifier disables forward navigation and exposes the step issue in touched mode. Updated the neutral React expectation and the two browser journeys that assumed provisional navigation. Fixed the test host's validator identity, template whitespace and the stricter Angular consumer's index access. Repeated lint after the temporary packaging tree was gone.
+
+## Evidence and limits
+
+- The strict 45-case matrix matches .9 byte for byte. With both explicit options 43 cases compile, including application-rendered opaque values. Recursive schemas and three identified levels stay unsupported. Three unmodified application schemas compile, serialize and reload with checked metadata. The CLI generates and verifies each. External warnings name the delegated paths. A selected mixed field accepts true and a stale alternative switch cannot erase data.
+- Checked grouped root and item rules, selected-only projections, inactive edit rejection, current-step pending and rejection, late response suppression, translation replacement, sibling reads and custom frames, panels, wizard and list insertion. No dependency on an application design system. Default alternative switches preserve inactive values.
+- Workspace build, recursive types, lint, formatting, 1,771 tests, eight CLI and inventory tests, package checks, documentation, reference boundaries, snippets and diff hygiene. The forced checked round trip ran all 1,104 core tests. Chromium passed 19 Standard, 31 Angular and nine React journeys. Standard retains a chunk warning. The reference Angular initial bundle exceeds its warning budget by 149.35 kB and reports Ajv CommonJS.
+- Verified private [pair](../../scripts/local-lab-candidate.json), source rebuilds, clean consumers, local executable installation, exact package contents and extracted ZIP checks. Both table fixtures, prior probes, 25 tests in an isolated Angular consumer and focused Chromium editing with both entries passed. No template changes or publication.
+- With esbuild 0.28.2 the extracted selected route alongside a full page measured 77,125 gzip bytes with five imports and no compiler. The table definition adds 7,284 bytes, totaling 84,409 before host integration. Recheck the 85,000-byte budget, CPU, integration lines and both application suites in the actual pilot. The local matrix does not assert that every accepted schema has a built-in renderer.
+
+Repeated the full contract, code, tests, documentation, artifact and delivery review after corrections. The final pass found zero outstanding M47 findings or change requests.

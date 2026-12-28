@@ -108,6 +108,12 @@ function checkContents(directory) {
       readTarballText(tarball, 'package/dist/index.d.ts'),
       target,
     );
+    for (const [suffix, entry] of Object.entries(target.subpaths ?? {})) {
+      assertRootDeclarations(
+        readTarballText(tarball, 'package/dist/' + entry.entry + '.d.ts'),
+        { name: target.name + suffix.slice(1), rootExports: entry.rootExports },
+      );
+    }
     if (role === 'angular') {
       assert.equal(manifest.peerDependencies[coreName], version);
       assert.equal(manifest.devDependencies[coreName], version);

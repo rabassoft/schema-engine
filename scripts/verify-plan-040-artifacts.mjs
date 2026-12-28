@@ -7,6 +7,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -98,6 +99,12 @@ try {
       readTarballText(tarball, 'package/dist/index.d.ts'),
       target,
     );
+    for (const [suffix, entry] of Object.entries(target.subpaths ?? {})) {
+      assertRootDeclarations(
+        readTarballText(tarball, 'package/dist/' + entry.entry + '.d.ts'),
+        { name: target.name + suffix.slice(1), rootExports: entry.rootExports },
+      );
+    }
     for (const file of target.sourceFiles)
       assert.ok(
         readTarballText(tarball, `package/src/${file}`).startsWith(
@@ -121,6 +128,35 @@ try {
     const extraction = join(temporaryRoot, `unpacked-${role}`);
     mkdirSync(extraction);
     execFileSync('tar', ['-xzf', tarball, '-C', extraction]);
+    if (role === 'core') {
+      const command = join(
+        extraction,
+        'package',
+        manifest.bin['schema-engine'],
+      );
+      assert.ok(
+        readFileSync(command, 'utf8').startsWith(
+          '#!/usr/bin/env node\n' + sourceHeader,
+        ),
+      );
+      writeFileSync(
+        join(consumer, 'input.json'),
+        JSON.stringify({
+          schema: {
+            $schema: 'https://json-schema.org/draft/2020-12/schema',
+            type: 'object',
+            properties: { title: { type: 'string' } },
+          },
+        }),
+      );
+      for (const mode of ['--out', '--check']) {
+        execFileSync(
+          process.execPath,
+          [command, 'compile', 'input.json', mode, 'output.json'],
+          { cwd: consumer },
+        );
+      }
+    }
     symlinkSync(
       join(extraction, 'package'),
       join(scope, target.name.slice('@rabassoft/'.length)),
@@ -134,8 +170,16 @@ try {
       /[/\\]dist[/\\]index\.js$/u,
       `${target.name}: root is not resolvable`,
     );
+    for (const [suffix, { entry }] of Object.entries(target.subpaths ?? {})) {
+      assert.ok(
+        require
+          .resolve(target.name + suffix.slice(1))
+          .endsWith(join('dist', entry + '.js')),
+      );
+    }
     for (const subpath of [
       'dist/index.js',
+      'bin/schema-engine.mjs',
       'src/index.ts',
       'internal/private',
       'source-build/package.json',
@@ -148,7 +192,7 @@ try {
     }
   }
   console.log(
-    'Verified exact PLAN-040 packed inventories, named root exports and deep-import rejection for core, Angular and React.',
+    'Verified exact PLAN-040 packed inventories, named root and subpath exports and deep-import rejection for core, Angular and React.',
   );
 } finally {
   rmSync(temporaryRoot, { recursive: true, force: true });

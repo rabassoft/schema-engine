@@ -6,6 +6,48 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-28 — M42–M47 integration review and private .11
+
+Corrected the seven reproduced defects with regression tests. The strict cleanup guard covers concurrent edits to outgoing keys. Extended conditions preserve literal names and owner-local fallback. External validation retains nested opaque metadata and rejects hidden reference cycles. Selected summaries and nested headings now follow visible content. [SPEC-045 v0.1.1](../specs/045-editor-scenarios.md) records the correction and producer 3 migration.
+
+[Review 379](../reviews/379-integration-stabilization.md) records the clean repeat review, 1,783 workspace tests, 59 Chromium journeys, 45 isolated tests, checked round trips and private ZIP verification. The isolated route and table definition total 84,605 gzip bytes. The owner authorized the combined local develop commit after verification. No push or publication.
+
+## 2026-12-28 — M47 application editor scenarios and private .10
+
+Prepared [SPEC-045](../specs/045-editor-scenarios.md), [ADR-059](../adrs/059-editor-scenarios.md) and [PLAN-049](../plans/049-editor-scenarios.md) for the approved seven-point extension. Implemented opt-in external schema projection and extended predicates, active-step validation, Angular translations and visual composition, sibling lookup and explicit outgoing branch cleanup. Preserved strict defaults and earlier deliveries.
+
+[Review 378](../reviews/378-editor-scenarios.md) records corrections, the clean repeat review and evidence. Verified 1,771 workspace tests, eight CLI and inventory tests, 59 browser journeys, 25 isolated Angular tests, three application schemas and both table fixtures. Prepared and checked the private .10 ZIP. The selected route plus definition measured 84,409 gzip bytes before application integration. No commit, push or publication.
+
+## 2026-12-28 — M46 packaged definition command and private .9
+
+Prepared and reviewed [SPEC-044](../specs/044-definition-cli.md), [ADR-058](../adrs/058-definition-cli.md) and [PLAN-048](../plans/048-definition-cli.md) before programming. Added the core Node command with inline or separate JSON sources and read-only CI checks. Producer 2 compares schema object keys independently of order while retaining original order in the full input fingerprint. Regenerate prior v2 output.
+
+[Review 377](../reviews/377-definition-cli.md) closed with zero findings after corrections. Passed 1,759 workspace tests, 59 browser journeys and 21 isolated Angular tests. Verified the private .9 ZIP, executable installation, .8 migration, both fixtures and 100 schema reorderings. The .8 consumer reported 92,991 bytes in production. The .9 production weight and maintenance cost await the pilot. No commit, push or publication.
+
+## 2026-12-28 — M45 mixed routes and private .8 trial
+
+Prepared and reviewed [SPEC-043](../specs/043-artifact-freshness.md), [ADR-057](../adrs/057-artifact-freshness.md) and [PLAN-047](../plans/047-artifact-freshness.md) before implementation. Isolated the runtime in mixed builds, introduced producer and input checks with v1 migration, added deterministic generation and read-only comparison and removed redundant decoding work. Preserved the editor contract.
+
+[Review 376](../reviews/376-artifact-freshness.md) closed with zero findings after corrections. Workspace verification included 1,757 tests and 59 browser journeys. Verified the private .8 ZIP, frozen pair, 21 isolated Angular tests, both fixtures and previous cases. The mixed reproduction fell from 106,819 to 73,502 gzip bytes. Five selected imports plus metadata measured 81,848 bytes before application integration. Production budget and CPU remain consumer checks. No commit, push or publication.
+
+## 2026-12-28 — M44 portable definitions and private .7 trial
+
+Prepared and reviewed [SPEC-042](../specs/042-modular-item.md), [ADR-056](../adrs/056-modular-item.md) and [PLAN-046](../plans/046-modular-item.md) before implementation. Added explicit compiler, runtime and Angular application-control entries, versioned reference-preserving definitions, a departing edit warning and a selected issue summary. Preserved root imports, the original configuration and consumer ownership.
+
+[Review 375](../reviews/375-modular-item.md) records the repeated clean pass, 1,751 workspace tests, 59 reference journeys, 21 isolated checks, six prior cases, consumer probes, full source rebuilds and the verified private ZIP. Extracted precompiled imports and separate trial metadata total 77,992 gzip bytes before production integration. No publication or commit.
+
+## 2026-12-28 — M43 compact layouts and private .6 trial
+
+Defined and reviewed [SPEC-041](../specs/041-compact-sections.md), [ADR-055](../adrs/055-compact-sections.md) and [PLAN-045](../plans/045-compact-sections.md) before implementation. Added section items and spans, relative static field paths and Angular section registration. Preserved literal names, strict identities, omitted data and live cell visibility. Corrected conflict locations and verified native, classic and signal-based projections.
+
+[Review 374](../reviews/374-compact-sections.md) records the repeated clean pass, 1,736 workspace tests, 59 reference journeys, 17 isolated consumer checks, six supplied cases, real probes, size comparison and offline verification. Packaged M42 and M43 together as private 0.5.0-rbtable.6 and verified both archive hashes after extraction. The size objective and template comparison remain open. No commit, push, upload or publication.
+
+## 2026-12-28 — M42 selected item editor and shared preparation
+
+Prepared [SPEC-040](../specs/040-selected-item.md), [ADR-054](../adrs/054-selected-item.md) and [PLAN-044](../plans/044-selected-item.md) before implementation on develop. Added weakly shared compiler preparation, runtime-local row reuse, a neutral controlled session, Angular selected-item projection and local text resolution. Fixed retiring presentation claims and synchronous mapped input. Verified item and document issue paths and preserved the published and private baselines.
+
+[Review 373](../reviews/373-selected-item.md) records the repeated clean pass, benchmark methods and limits. Workspace build, types, lint, format, 1,728 tests, 59 Chromium reference cases, package and source checks, isolated Angular integration, documentation and diff checks passed. The two third-round layout cases remain for a later decision. No commit, push or publication.
+
 ## 2026-12-28 — Local integration of M39, M40 and M41
 
 - Grouped the three reviewed milestones in one local commit on `develop`. Verified core and Angular source parity with the private `0.5.0-rbtable.5` archives and checked both SHA-256 sums. The archives and consumer fixtures remain outside Git.

@@ -9,10 +9,10 @@ import type {
   FormDefinition,
   FormOperation,
 } from '../contracts.js';
-import { createDefinitionView } from './definition-view.js';
+import { createDefinitionView, sharedPreparation } from './definition-view.js';
 import { diagnostic } from './diagnostics.js';
 import {
-  collectCollectionFormDefinitionDefects,
+  inspectCollectionDefinition,
   type NestedDefinitionDefect,
 } from './nested-definition.js';
 import {
@@ -147,7 +147,7 @@ export function applyCollectionOperation<TData extends object>(
   if (definition !== undefined) {
     try {
       const view = createDefinitionView(definition);
-      const defects = collectCollectionFormDefinitionDefects(view.definition);
+      const defects = inspectCollectionDefinition(view.definition);
       if (defects.length > 0) {
         return failure(
           currentValue,
@@ -953,7 +953,23 @@ export function validateCollectionSource(
     diagnostics.push(baseInvalid('source', 'user', entry.value));
 }
 
+const collectionIndexes = sharedPreparation(
+  () => new Map<string, ManagedCollection>(),
+);
 function findManagedCollection(
+  definition: FormDefinition,
+  path: readonly string[],
+): ManagedCollection | undefined {
+  const index = collectionIndexes(definition);
+  const key = canonicalDataPathKey(path);
+  const result = index.get(key);
+  if (result) return result;
+  const managed = inspectManagedCollection(definition, path);
+  if (managed) index.set(key, managed);
+  return managed;
+}
+
+function inspectManagedCollection(
   definition: object,
   path: readonly string[],
 ): ManagedCollection | undefined {

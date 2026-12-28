@@ -8,7 +8,7 @@ import {
   inject,
   input,
   output,
-  signal,
+  linkedSignal,
 } from '@angular/core';
 import {
   createStructuredDraft,
@@ -17,7 +17,7 @@ import {
   type FieldRuntimeSnapshot,
   type FieldTemplate,
 } from '@rabassoft/schema-engine';
-import { SchemaFormDirective } from '../form.directive.js';
+import { FormBinding } from '../form-binding.js';
 import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
@@ -113,7 +113,7 @@ export class SchemaStructuredValueRendererComponent implements AngularFieldRende
   readonly fieldFocus = output<void>();
   readonly fieldBlur = output<void>();
   readonly rendererDiagnostics = output<readonly Diagnostic[]>();
-  private readonly form = inject(SchemaFormDirective, { optional: true });
+  private readonly form = inject(FormBinding, { optional: true });
   private readonly context = inject(FIELD_INSTANCE_CONTEXT, { optional: true });
   protected readonly interactive = computed(() =>
     fieldInteractive(this.snapshot()),
@@ -126,7 +126,11 @@ export class SchemaStructuredValueRendererComponent implements AngularFieldRende
   );
 
   protected readonly root = Object.freeze([]);
-  protected readonly draft = signal<DraftSession | undefined>(undefined);
+  private readonly ownerKey = computed(() => this.snapshot().key);
+  protected readonly draft = linkedSignal<string, DraftSession | undefined>({
+    source: this.ownerKey,
+    computation: () => undefined,
+  });
   private readonly initial = computed(() => {
     const f = this.field(),
       p = this.snapshot().presence;

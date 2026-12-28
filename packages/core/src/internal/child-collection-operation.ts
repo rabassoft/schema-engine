@@ -20,11 +20,11 @@ import {
 } from './collection-operation.js';
 import { createDefinitionView } from './definition-view.js';
 import {
-  captureDefinition,
+  executionDefinition,
   DefinitionCaptureError,
 } from './capture-definition.js';
 import { inspectCollectionIdentity } from './collection-runtime.js';
-import { collectCollectionFormDefinitionDefects } from './nested-definition.js';
+import { inspectCollectionDefinition } from './nested-definition.js';
 import {
   isOrdinaryObject,
   readOwnDataMember,
@@ -582,14 +582,14 @@ export function applyChildCollectionOperation<T extends object>(
         definitionDiagnostic({ reason: 'inspection-failed' }, parentPath),
       ]);
     }
-    const defects = collectCollectionFormDefinitionDefects(view.definition);
+    const defects = inspectCollectionDefinition(view.definition);
     if (defects.length)
       return fail(
         currentValue,
         defects.map((defect) => definitionDiagnostic(defect, parentPath)),
       );
     try {
-      definition = captureDefinition(view.definition, view.sources).definition;
+      definition = executionDefinition(view.definition);
     } catch (error) {
       return fail(currentValue, [
         definitionDiagnostic(
