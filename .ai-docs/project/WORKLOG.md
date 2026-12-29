@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Post-merge verification for 0.5.0
+
+The [CI run on main](https://github.com/rabassoft/schema-engine/actions/runs/52579058977) and its required `verify` job passed for merge commit `6b5f982087f63b021fb6aa6729c12e37465c1dca`.
+
+## 2026-12-29 — Release documentation reviewed and merged into main
+
+[PR #38](https://github.com/rabassoft/schema-engine/pull/38) integrated the publication records into protected develop. The full review of [PR #39](https://github.com/rabassoft/schema-engine/pull/39) at `deb5770` found zero issues in the four Markdown changes and no outstanding review requests. The release evidence matched the documented digests, provenance, tag order and installations. Documentation, formatting, public repository policy, diff checks, 55 release tooling tests and [PR CI](https://github.com/rabassoft/schema-engine/actions/runs/52577894826) passed. The owner-authorized merge `6b5f982087f63b021fb6aa6729c12e37465c1dca` produced the same tree as the reviewed develop commit.
+
 ## 2026-12-29 — Publication documentation for 0.5.0
 
 Reviewed the README, release guide, project status and publication log for the local develop commit. The documentation records the verified npm defaults and installation commands. The owner requested no push.

@@ -31,15 +31,15 @@ None.
 
 ## Latest completed work
 
+- [PR #39](https://github.com/rabassoft/schema-engine/pull/39) merged the four release documents into main at `6b5f982`. The merged tree matched the reviewed develop tree and [post-merge CI](https://github.com/rabassoft/schema-engine/actions/runs/52579058977) passed.
 - Angular then core moved to latest after separate tag checks. An unqualified installation resolved both packages to 0.5.0 with one shared core.
 - Core and Angular 0.5.0 are live under next after separate approvals. Both clean installs passed signature, provenance and shared core checks.
 - [Run 52567980216](https://github.com/rabassoft/schema-engine/actions/runs/52567980216) completed after the authorized GitHub environment approval. Both 0.5.0 archives reached staging with next as the proposed tag.
 - [Review 402](../reviews/402-integration-corrections.md) corrected reference sibling constraints and Angular selected output inference after PR #35. The replacement digests supersede Review 401.
-- [Review 401](../reviews/401-release-preparation.md) verified the local release rehearsal and the independent repeat after three corrections. Only the two packaged README files changed since M57.
 
 ## Exact next action
 
-Keep the release documentation on local develop until the owner authorizes a push. No npm action remains for this pair.
+No release action remains for 0.5.0. Await the next owner request.
 
 ## Blockers and boundaries
 
