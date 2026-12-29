@@ -97,7 +97,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 58. [ADR 068: Separate selected execution from full form actions](./068-selection-runtime.md) — **Accepted revision 0.**
 59. [ADR 069: Freeze the verified RC.13 implementation for 0.5.0](./069-local-final-pair.md) — **Accepted revision 0.**
 60. [ADR 070: Separate the active MIT pair from the historical release targets](./070-release-preparation.md) — **Accepted revision 0.**
-61. [ADR 071: Derive restoration from saved field presence](./071-field-restoration.md) — **Accepted revision 0.**
+61. [ADR 071: Derive restoration from saved field presence](./071-field-restoration.md) — **Accepted revision 1.**
 
 ## 4. ADRs específicos de Angular
 

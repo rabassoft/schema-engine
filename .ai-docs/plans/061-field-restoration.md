@@ -10,3 +10,11 @@ Revision 0 approved for autonomous implementation on develop at 1e0b4bc under [S
 ## Completion
 
 Completed locally on 2026-12-29. [Review 403](../reviews/403-field-restoration.md) records the first independent finding, correction, zero-finding repeat, verified private pair and remaining external measurement.
+
+## Revision 1 — approved M59 closure
+
+On develop at ed46b78, expose schemaItem through exportAs in both Angular entries. Test template counts and retained commands before and after a selection change, including returning to the first row. Document baseline ownership and the empty parent boundary. Assess [Review 364](../reviews/364-preexisting-root-operation-proxy.md) separately with ordinary root set and remove paths, preserving diagnostics and the existing reflection boundary.
+
+Repeat the applicable checks above on the private 0.6.0-rc.2 pair, including strict template consumers, producer 12 compatibility, size measurements and independent review until clean. Record the owner's RC.1 comparison separately from local measurements. Leave the ZIP and handoff local, without a commit, push or publication.
+
+Revision 1 completed locally on 2026-12-29. [Review 404](../reviews/404-m59-closure.md) records the consumer feedback, independent review, regressions, package verification and the remaining external RC.2 measurement.

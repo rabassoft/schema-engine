@@ -110,7 +110,7 @@ class Owner {
   }
 }
 const template =
-  '<form [schemaItem]="cfg()" (itemChange)="change($event)" (schemaDiagnostics)="report($event)"></form>';
+  '<form #editor="schemaItem" [schemaItem]="cfg()" (itemChange)="change($event)" (schemaDiagnostics)="report($event)"></form><output data-changes>{{ editor.changedFields().length }}</output>';
 @Component({ imports: [SchemaItemDirective], template })
 class RootHost extends Owner {}
 @Component({ imports: [Light], template })
@@ -451,6 +451,63 @@ it('restores every rejected number even when the owner value never changes', asy
 });
 
 for (const entry of ['root', 'light'] as const) {
+  it(`${entry} exports the selected count and applies a pending switch by identity`, async () => {
+    const { host, fixture, render } = await mount(entry, () => true);
+    const count = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('[data-changes]')!
+        .textContent;
+    expect(count()).toBe('0');
+    host.cfg.update((c) => ({
+      ...c,
+      baselineValue: {
+        rows: [
+          { ...a, country: 'ES' },
+          { ...b, country: 'IT', count: 0 },
+        ],
+      },
+    }));
+    await render();
+    expect(count()).toBe('1');
+    const restoreA = fixture.debugElement
+      .query(By.directive(Frame))
+      .injector.get(Frame).state.restore;
+    host.cfg.update((c) => ({ ...c, itemId: 'b' }));
+    restoreA();
+    expect(host.items).toEqual([{ ...a, country: 'ES' }]);
+    expect(host.cfg().value.rows).toEqual([{ ...a, country: 'ES' }, b]);
+    await render();
+    expect(count()).toBe('2');
+    restoreA();
+    expect(host.items).toHaveLength(1);
+    expect(host.decisions).toHaveLength(1);
+    host.cfg.update((c) => ({ ...c, itemId: 'a' }));
+    await render();
+    expect(count()).toBe('0');
+    expect(host.issues).toEqual([]);
+  });
+
+  it(`${entry} never revives a retained restore after binding another row`, async () => {
+    const { host, fixture, render } = await mount(entry, () => true);
+    const state = () =>
+      fixture.debugElement.query(By.directive(Frame)).injector.get(Frame).state;
+    host.cfg.update((c) => ({
+      ...c,
+      baselineValue: { rows: [{ ...a, country: 'ES' }, b] },
+    }));
+    await render();
+    const restoreA = state().restore;
+    for (const itemId of ['b', 'a']) {
+      host.cfg.update((c) => ({ ...c, itemId }));
+      await render();
+    }
+    expect(state().canRestore()).toBe(true);
+    restoreA();
+    expect(host.decisions).toHaveLength(0);
+    expect(host.items).toHaveLength(0);
+    state().restore();
+    expect(host.items).toEqual([{ ...a, country: 'ES' }]);
+  });
+
   it(`${entry} restores by id, respects veto and keeps selected changes isolated`, async () => {
     let accept = false;
     const { host, fixture, render, inputs, buffer } = await mount(

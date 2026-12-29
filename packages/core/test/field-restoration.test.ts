@@ -106,6 +106,11 @@ it('distinguishes a missing property, a missing parent and an incompatible paren
     edits[1]!,
   );
   expect(out.value).toEqual({ name: 'x', details: {} });
+  const last = applyFormOperation(definition, out.value, edits[0]!);
+  expect(last.value).toEqual({ details: {} });
+  runtime.updateExternalState({ value: last.value });
+  expect(changes()).toHaveLength(0);
+  expect(runtime.getSnapshot().dirty).toBe(true);
   runtime.updateExternalState({
     value: {},
     baselineValue: { details: { title: 'saved' } },

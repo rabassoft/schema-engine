@@ -1230,4 +1230,4 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 
 ### M59 — Restauración de propiedades guardadas — candidata privada
 
-[PLAN-061](../plans/061-field-restoration.md), [SPEC-057](../specs/057-field-restoration.md) y [ADR-071](../adrs/071-field-restoration.md) cubren la comparación con el valor guardado, el resumen de campos cambiados y una operación controlada por propiedad. La prueba en el template requiere medir otra vez el editor integrado. El historial, la herencia y el restablecimiento global quedan fuera.
+[PLAN-061](../plans/061-field-restoration.md), [SPEC-057](../specs/057-field-restoration.md) y [ADR-071](../adrs/071-field-restoration.md) cubren la comparación con el valor guardado, el resumen de campos cambiados y una operación controlada por propiedad. La RC.1 pasó la integración con 84 751 bytes gzip en rbTable. La RC.2 expone el contador en la plantilla mediante `#editor="schemaItem"`. Falta repetir la medición integrada de esta pareja privada. El historial, la herencia y el restablecimiento global quedan fuera.

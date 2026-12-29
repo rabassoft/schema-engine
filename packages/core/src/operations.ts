@@ -26,6 +26,7 @@ import {
   copyOwnArray,
   copyStringDataPath,
   isOrdinaryObject,
+  readOwnArrayLength,
   readOwnDataMember,
 } from './internal/path.js';
 import { actualType, describeActualValue } from './internal/value.js';
@@ -643,18 +644,23 @@ function validatePath(
     diagnostics.push(invalidMember('path', 'array', entry.value));
     return undefined;
   }
-  if (entry.value.length === 0) {
+  const length = readOwnArrayLength(entry.value);
+  if (length === undefined) {
+    diagnostics.push(invalidMember('path', 'array', entry.value));
+    return undefined;
+  }
+  if (length === 0) {
     diagnostics.push(pathDiagnostic('root-not-supported', 0));
     return undefined;
   }
   const path: string[] = [];
-  for (let index = 0; index < entry.value.length; index += 1) {
+  for (let index = 0; index < length; index += 1) {
     const segment = member(entry.value, String(index));
     if (segment.kind !== 'value' || typeof segment.value !== 'string') {
       diagnostics.push(
         pathDiagnostic(
           'non-string-segment',
-          entry.value.length,
+          length,
           segment.kind === 'value' ? segment.value : undefined,
           undefined,
           index,

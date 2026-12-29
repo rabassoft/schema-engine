@@ -1,7 +1,7 @@
 # SPEC-057: Individual field restoration
 
 - **State:** Accepted
-- **Version:** 0.1.0
+- **Version:** 0.1.1
 
 M59 extends SPEC-001/002/003, SPEC-037, SPEC-039/040, SPEC-047 and SPEC-052–054 under [ADR-071](../adrs/071-field-restoration.md) and [PLAN-061](../plans/061-field-restoration.md). The owner approved the bounded change on develop. The following additions are Public, Experimental and Active in the workspace.
 
@@ -21,6 +21,6 @@ Preserve synchronous confirmation, veto, operation expectations, data ownership,
 
 ## Angular and boundaries
 
-Expose dirty(), baselinePresence(), canRestore() and restore() on injected SCHEMA_CONTROL in both entries for mapped controls. The application frame owns the accessible button, label and styling. Restore must bypass ordinary empty-input coercion. Expose changedFields() on form and item bindings. Preserve existing control registrations and directive inputs/outputs. No mandatory UI or design system dependency. Retain the lightweight selection graph, current schema dialect, portable v2 producer 12 and core independence. No inheritance, applying defaults, history, global reset, transactions, collection editing extensions, changes to the template or remote actions. Review 364 remains separate.
+Expose dirty(), baselinePresence(), canRestore() and restore() on injected SCHEMA_CONTROL in both entries for mapped controls. The application frame owns the accessible button, label and styling. Restore must bypass ordinary empty-input coercion. Expose changedFields() on form and item bindings. Both public [schemaItem] components export the existing instance as schemaItem. A captured restore command uses the latest binding consumed by Angular. A pending owner input change alone cannot invalidate that command. Once a different selection is bound the command expires, including on return to the same identity. Never redirect a retained command to a new row. Preserve existing control registrations and directive inputs/outputs. No mandatory UI or design system dependency. Retain the lightweight selection graph, current schema dialect, portable v2 producer 12 and core independence. No inheritance, applying defaults, history, global reset, transactions, collection editing extensions, changes to the template or remote actions. Review 364 remains separate.
 
 Verify the private pair locally, measure the loaded selection path separately and give the consumer a reproducible check for the integrated 85,000-byte gzip budget. Only the real template production build can establish that result.

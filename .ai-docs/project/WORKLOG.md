@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Local M59 closure commit on develop
+
+The owner authorized a local commit of the changes covered by [Review 404](../reviews/404-m59-closure.md), including the correction for observation 364. The private RC.2 archives remain outside Git. No push or publication.
+
+## 2026-12-29 — M59 closure and private 0.6.0-rc.2
+
+Incorporated the owner's RC.1 results and added the schemaItem template alias to both Angular entries. Covered the binding boundary, identity on return to a previous row and structural dirty state after restoring the last leaf. Reproduced [Review 364](../reviews/364-preexisting-root-operation-proxy.md) and switched root operation path length to a single own descriptor read. [Review 404](../reviews/404-m59-closure.md) records independent closure, 2,029 tests, 59 browser journeys, isolated installations, producer 12 compatibility and the private ZIP. The real RC.2 template measurement remains external. No commit, push or publication.
+
 ## 2026-12-29 — Local M59 commit on develop
 
 The owner authorized a local commit of the reviewed M59 changes and the pending PR #41 notes. The private candidate archives stay outside Git. No push or publication.

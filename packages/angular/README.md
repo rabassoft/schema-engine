@@ -481,7 +481,7 @@ See `LICENSE`, `NOTICE.md` and `SOURCE.md` for rights and reproducible build ins
 
 ## Restoring a saved property in the private M59 candidate
 
-Use both local 0.6.0-rc.1 archives together. The public 0.5.0 release lacks these APIs. Pass an immutable `baselineValue` containing the saved document alongside `value`. For an item editor, keep that baseline stable across edits and selection changes. Without it, a fresh external item projection uses its current value as the reference.
+Use both local 0.6.0-rc.2 archives together. The public 0.5.0 release lacks these APIs. Pass an immutable `baselineValue` containing the saved document alongside `value`. For an item editor, keep that baseline stable across edits and selection changes. Without it, a fresh external item projection uses its current value as the reference.
 
 Add a button to the existing application frame. Both Angular entries expose the same signals. This example uses the lightweight entry.
 
@@ -509,6 +509,20 @@ export class PropertyFrame {
 }
 ```
 
-Use `state.dirty()` for a changed indicator and `state.baselinePresence()` to describe the saved state. An unmatched row has no saved presence. Keep validation messages in your existing frame. The button goes through the normal owner decision, including `acceptItemChange` when supplied. A selected control is reused across rows. Invoke the command directly or retain the current `state.restore` function for deferred execution. A retained function expires when its field changes. Reading `state.restore` later from the live control addresses its then-current field.
+Use `state.dirty()` for a changed indicator and `state.baselinePresence()` to describe the saved state. An unmatched row has no saved presence. Keep validation messages in your existing frame. The button goes through the normal owner decision, including `acceptItemChange` when supplied.
 
-Read `changedFields().length` from the form or item directive for the count. The latter covers only the selected row. A hidden or omitted property may still count. Reordering alone does not count. Use application state for saving, inheritance, defaults and history. Existing registrations need no change. Structural mocks of `SchemaControlState` must provide the three signals and the restore function.
+In either the root or `/item` entry, use a template reference to display the selected count without a view query. Import one version of `SchemaItemDirective` in the host.
+
+```html
+<form
+  #editor="schemaItem"
+  [schemaItem]="config()"
+  (itemChange)="replaceById($event)"
+></form>
+<output>{{ editor.changedFields().length }}</output>
+```
+
+- Apply the emitted row by its own identity, even when the owner has already requested a new selection. A captured `const restoreA = state.restore` can still restore A after the owner requests B and before Angular applies the new binding. Once B is bound, the old function does nothing, even on return to A. Reading `state.restore` again from a reused control targets its current field. If the frame returns focus to a numeric input, wait for the accepted value to render first.
+- Pass the actual saved document to each form. A placeholder `{}` describes an empty saved document and can turn restoration into removal. Replace the baseline when the owner accepts a new saved state.
+- Read `changedFields()` on the form for all managed changes or on the item for the selected row. Hidden, disabled and omitted leaves count. Reordering alone does not count, but edited order properties do. Filter technical paths in the application if needed. Removing the last leaf can leave an empty parent and zero changed fields while the document remains dirty.
+- Keep saving, inheritance, defaults and history in the application. Existing registrations need no change. Structural mocks of `SchemaControlState` must provide the three signals and the restore function.
