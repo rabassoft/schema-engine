@@ -320,3 +320,79 @@ it('preserves sibling editors when a referenced child needs opaque recovery rega
     ]);
   }
 });
+
+it('checks sibling rules at the authored reference, including chained uses', () => {
+  const paths = [
+    ['then', 'required', 0],
+    ['else', 'required', 0],
+    ['dependentSchemas', 'street', 'required', 0],
+    ['dependentRequired', 'street', 0],
+  ];
+  const $defs = { Street: street, Alias: ref('Street') };
+  clauses.forEach((rule, index) => {
+    const address = { ...ref('Alias'), ...rule };
+    missing(doc({ address, other: ref('Street') }, { $defs }), [
+      'properties',
+      'address',
+      ...paths[index]!,
+    ]);
+  });
+  missing(
+    doc(
+      { address: ref('Rule') },
+      { $defs: { ...$defs, Rule: { ...ref('Street'), ...dep } } },
+    ),
+    ['$defs', 'Rule', 'dependentRequired', 'street', 0],
+  );
+});
+
+it('keeps reference checks local to editable uses and composed catalogs', () => {
+  const $defs = {
+    Street: street,
+    Map: { type: 'object', additionalProperties: text },
+  };
+  const branch = { ...ref('Street'), ...dep };
+  valid({ ...root, $defs, allOf: [branch, record({ zip: text })] });
+  missing({ ...root, $defs, allOf: [branch, record({ other: text })] }, [
+    'allOf',
+    0,
+    'dependentRequired',
+    'street',
+    0,
+  ]);
+  valid(
+    doc(
+      {
+        other: ref('Street'),
+        invoice: invoice(branch),
+        map: { ...ref('Map'), ...dep },
+      },
+      { $defs },
+    ),
+  );
+  valid(
+    doc(
+      {
+        address: { ...ref('Street'), if: true, then: { required: ['street'] } },
+      },
+      { $defs },
+    ),
+  );
+  valid(
+    doc(
+      { address: ref('Street') },
+      {
+        $defs: { ...$defs, Unused: branch },
+        if: branch,
+        then: { required: ['address'] },
+      },
+    ),
+  );
+});
+
+it('does not impose a fixed object catalog on scalar or list references', () => {
+  for (const Target of [text, { type: 'array', items: text }]) {
+    const $defs = { Target, Alias: ref('Target') };
+    valid(doc({ value: { ...ref('Alias'), ...dep } }, { $defs }));
+  }
+});

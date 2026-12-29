@@ -2,7 +2,7 @@
 
 ## Local 0.5.0 verification
 
-[SPEC-056 v0.1.0](./specs/056-release-preparation.md), [ADR-070](./adrs/070-release-preparation.md) and [PLAN-060](./plans/060-release-preparation.md) cover M58. [Review 400](./reviews/400-final-integration.md) closes the template integration. [Review 401](./reviews/401-release-preparation.md) records the local rehearsal and independent review. The [release guide](./releases/0.5.0.md) separates local rehearsal from future approvals.
+[SPEC-056 v0.1.1](./specs/056-release-preparation.md), [ADR-070](./adrs/070-release-preparation.md) and [PLAN-060](./plans/060-release-preparation.md) cover M58. [Review 400](./reviews/400-final-integration.md) closes the template integration. [Review 401](./reviews/401-release-preparation.md) records the local rehearsal and independent review. [Review 402](./reviews/402-integration-corrections.md) supersedes the archive identities after PR #35. The [release guide](./releases/0.5.0.md) separates local rehearsal from future approvals.
 
 [SPEC-055 v0.1.0](./specs/055-local-final-pair.md), [ADR-069](./adrs/069-local-final-pair.md) and [PLAN-059](./plans/059-local-final-pair.md) cover M57. The [migration guide](./releases/0.5.0.md) covers both RC.13 and 0.4.1. [Review 398](./reviews/398-local-final-pair.md) records the verified local archives. [Review 399](./reviews/399-final-handoff.md) identifies the revised ZIP for that integration.
 

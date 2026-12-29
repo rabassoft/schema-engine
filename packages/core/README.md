@@ -49,8 +49,8 @@ console.log(result.definition.fields, result.diagnostics);
 ## Upgrading from RC.13
 
 Upgrade both packages together when using Angular. Its exact core peer is `0.5.0`.
-Keep the existing schema, UI, providers and compiler options. Producer 11 definitions
-remain valid for the same inputs. Run `schema-engine compile input.json --check definition.json`
+Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
+with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
 load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the full runtime.
 
@@ -62,7 +62,7 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 - Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
 - Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
 - For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
-- Regenerate v2 artifacts from original inputs with producer 11. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+- Regenerate v2 artifacts from original inputs with producer 12. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
 ## Validation-only allOf
 
@@ -94,7 +94,7 @@ Use explicit `type: "object"` and direct `properties`. Every branch of the nonem
 
 The same declared-property check covers direct `then` and `else` with `if`, `dependentRequired`, `dependentSchemas` and the validation-only branches above. It follows existing children, local pointers and array items. Object keys inside `const` and every `enum` alternative are checked as data. The application still evaluates the predicates and validates the whole document.
 
-A rule can constrain keys inside a dynamic map or a value edited as a whole, such as a nullable object rendered as JSON. The editor keeps that control and its siblings. The validator enforces the rule on the original document. Local references are still checked. For fixed objects, `properties: { zip: false }` prohibits a key without needing a control. A separate requirement for that key still needs a declaration. Both the trigger and the dependent names in `dependentRequired` must exist on a fixed object.
+A rule can constrain keys inside a dynamic map or a value edited as a whole, such as a nullable object rendered as JSON. The editor keeps that control and its siblings. The validator enforces the rule on the original document. Local references are still checked. For fixed objects, `properties: { zip: false }` prohibits a key without needing a control. A separate requirement for that key still needs a declaration. Constraints beside an editable local `$ref` use the referenced catalog. Missing names at this boundary fail with `INCOMPATIBLE_SCHEMA_COMPOSITION` at the authored rule. Both the trigger and the dependent names in `dependentRequired` must exist on a fixed object.
 
 A static `allOf` wrapper checks dependencies against the fields contributed by all its branches. A typed map can add any key, but each record inside it still checks its fixed children. List items with only delegated assertions such as `minProperties` keep their JSON editor. If a parent becomes opaque, structural errors inside that editor no longer block compilation. Other uses of shared definitions and unresolved pointers are still checked.
 
@@ -508,8 +508,8 @@ external validation warnings. These go to stderr. In CI run `--check`
 before regeneration. It verifies the complete request and exact bytes without
 writing. Regenerate deliberately with `--out` when the sources change.
 
-**Migration from producers 1–10.** Regenerate v2 definitions from source with
-producer 11 and deploy them together with the matching runtime. Old v2 output
+**Migration from producers 1–11.** Regenerate v2 definitions from source with
+producer 12 and deploy them together with the matching runtime. Old v2 output
 fails with `producer-mismatch` even without an expectation. Leave the producer
 revision to the compiler. The previous v1 compatibility rules still apply.
 

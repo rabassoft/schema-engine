@@ -12,7 +12,7 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0 and SPEC-056 v0.1.0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0 and SPEC-056 v0.1.1
 - **Last implementation plan:** PLAN-060 revision 0, Completed
 - **Last completed implementation plan:** PLAN-060 revision 0
 - **Active implementation task:** None
@@ -27,7 +27,7 @@
 
 ## Current objective
 
-M58 is complete locally on develop. The 0.5.0 MIT pair remains unpublished. Preserve the reviewed archive identities until a separate release decision.
+Integrate the corrected 0.5.0 MIT pair through protected branches. Producer 12 replaces producer 11. Keep approvals and tags pending.
 
 ## In progress
 
@@ -35,6 +35,7 @@ None.
 
 ## Latest completed work
 
+- [Review 402](../reviews/402-integration-corrections.md) corrected reference sibling constraints and Angular selected output inference after PR #35. The replacement digests supersede Review 401.
 - [Review 401](../reviews/401-release-preparation.md) verified the local release rehearsal and the independent repeat after three corrections. Only the two packaged README files changed since M57.
 - [Review 400](../reviews/400-final-integration.md) confirmed 81,804 gzip bytes for the integrated editor including its definition, 3,196 below budget. The five routes totalled 342,731 bytes excluding startup.
 - [Review 399](../reviews/399-final-handoff.md) corrected the installation, stock and freshness checks and verified the revised handoff.
@@ -42,21 +43,21 @@ None.
 
 ## Exact next action
 
-Await owner authorization to push develop for integration. Protected main verification, staging, approvals and tag decisions are separate steps in the [release guide](../releases/0.5.0.md).
+Verify the corrected pair against the exact clean main SHA after integration. Follow the [release guide](../releases/0.5.0.md) for trusted publisher checks and authorized dispatch. Stop before environment approval.
 
 ## Blockers and boundaries
 
 - No local M58 blocker remains. The local evidence has a null sourceCommit. Repeat from the exact clean main SHA and check the protected workflow and both trusted publishers before any authorized staging. Aria stays on the 0.4.x adapter line.
 - Run the [installation check](../../scripts/verify-050-installation.mjs) from the consumer. pnpm 10.28.2 accepted a local RC.13 peer even with strict peer checks.
-- Reference Angular reports 167.71 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning. [Review 364](../reviews/364-preexisting-root-operation-proxy.md) remains separate.
+- Reference Angular reports 167.77 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning. [Review 364](../reviews/364-preexisting-root-operation-proxy.md) remains separate.
 
 ## Open questions
 
-When should the owner authorize release through next and, after verification, promotion to latest?
+When will the owner approve each release gate and later decide on latest?
 
 ## Latest verification
 
-[Review 401](../reviews/401-release-preparation.md) records 1,995 workspace tests, 59 Chromium journeys, package and isolated source checks, 267 consumer tests per Angular version (22.0.6 and 22.3.4), five unchanged definitions, offline dry runs and independent review with zero unresolved findings.
+[Review 402](../reviews/402-integration-corrections.md) records 1,999 tests, 59 Chromium journeys, package and isolated source checks, 267 consumer tests per Angular version, five regenerated definitions, matching archives and a complete review repeat with zero open local findings.
 
 ## Task document map
 

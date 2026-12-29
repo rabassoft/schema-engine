@@ -116,7 +116,7 @@ it('retains delegated typo paths and checks cycles before projection', () => {
 });
 it('fingerprints original constraints, rejects RC.2 and checks the regenerated artifact', () => {
   const saved = artifact(input);
-  expect(saved).toMatchObject({ version: 2, producerVersion: 11 });
+  expect(saved).toMatchObject({ version: 2, producerVersion: 12 });
   expect(load(saved, { input }).success).toBe(true);
   expect(load(saved, { schema })).toMatchObject({
     success: false,

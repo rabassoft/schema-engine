@@ -33,14 +33,34 @@ type NamedProperties<T> = {
     K in keyof T as string extends K ? never : number extends K ? never : K
   ]: T[K];
 };
-type DocumentItem<T> = Extract<
-  ArrayElement<NamedProperties<T>[keyof NamedProperties<T>]>,
-  object
->;
+// When a config widens collection to string[], include all possible first
+// collections. Never descend into a row or follow recursive model types forever.
+type CollectionItem<T, Seen = never> = T extends readonly unknown[]
+  ? Extract<ArrayElement<T>, object>
+  : T extends object
+    ? T extends Seen
+      ? never
+      : CollectionItem<NamedProperties<T>[keyof NamedProperties<T>], Seen | T>
+    : never;
+
+type DocumentItem<T, Path extends readonly string[]> = Path extends readonly [
+  infer Key extends string,
+  ...infer Rest extends string[],
+]
+  ? T extends object
+    ? Key extends keyof T
+      ? DocumentItem<T[Key], Rest>
+      : never
+    : never
+  : Path extends readonly []
+    ? Extract<ArrayElement<T>, object>
+    : CollectionItem<T>;
 
 export interface SchemaItemConfig<
   TData extends object,
+  TPath extends readonly string[] = readonly string[],
 > extends ItemSelection<TData> {
+  readonly collection: TPath;
   /** Return true synchronously to confirm an edit before itemChange. Omit for automatic acceptance. */
   readonly acceptItemChange?:
     | ((operation: SetItemValueOperation | RemoveItemValueOperation) => boolean)
@@ -64,9 +84,12 @@ export const ITEM_TEMPLATE = `
     }
   `;
 @Directive()
-export abstract class ItemBinding<TData extends object> implements OnChanges {
-  readonly schemaItem = input.required<SchemaItemConfig<TData>>();
-  readonly itemChange = output<DocumentItem<TData>>();
+export abstract class ItemBinding<
+  TData extends object,
+  TPath extends readonly string[],
+> implements OnChanges {
+  readonly schemaItem = input.required<SchemaItemConfig<TData, TPath>>();
+  readonly itemChange = output<DocumentItem<TData, TPath>>();
   readonly schemaDiagnostics = output<readonly Diagnostic[]>();
   private readonly editor = viewChild(FormBinding);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -157,7 +180,7 @@ export abstract class ItemBinding<TData extends object> implements OnChanges {
       );
     });
     if (result.success)
-      this.itemChange.emit(result.item as DocumentItem<TData>);
+      this.itemChange.emit(result.item as DocumentItem<TData, TPath>);
     else if (result.diagnostics.length)
       this.schemaDiagnostics.emit(result.diagnostics);
   }
