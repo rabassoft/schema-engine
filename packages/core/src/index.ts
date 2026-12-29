@@ -190,3 +190,9 @@ export {
   type StructuredDraftAction,
   type StructuredDraftNode,
 } from './internal/structured-draft.js';
+export {
+  getFieldChange,
+  getChangedFields,
+  requestFieldRestore,
+  type FieldChange,
+} from './internal/field-restoration.js';

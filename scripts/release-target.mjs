@@ -315,10 +315,55 @@ export const M58_RELEASE_DESCRIPTOR = deepFreeze({
   ],
 });
 
-export const ACTIVE_RELEASE = M58_RELEASE_DESCRIPTOR;
+// M59 retains the M58 package surface and trust policy. Only the reviewed
+// identities below select the new archives. No workspace discovery is used.
+const version = '0.6.0';
+const exactCore = { '@rabassoft/schema-engine': version };
+export const M59_RELEASE_DESCRIPTOR = deepFreeze({
+  ...M58_RELEASE_DESCRIPTOR,
+  id: 'm59',
+  releaseDirectory: version,
+  packages: [
+    {
+      ...M58_RELEASE_DESCRIPTOR.packages[0],
+      version,
+      file: `rabassoft-schema-engine-${version}.tgz`,
+      bytes: 603795,
+      sha256:
+        '16e2d5b70b6697ac7e9227a0afc8bde29ecc1d429be1147a9e938e8616b782a0',
+      sha512:
+        'dc6e631b2f3ad2edb4759a78995145b10b397f649e7a233db938fdd89516ac23438d592384bee84c51f623455564d670fc6722a937e2c825ed1067fa0fb34fcf',
+    },
+    {
+      ...M58_RELEASE_DESCRIPTOR.packages[1],
+      version,
+      file: `rabassoft-schema-engine-angular-${version}.tgz`,
+      bytes: 243028,
+      sha256:
+        'd2b04759ab03689afe785f5e4dd13d1816acdf6fac5dcb14b6f7f89fedfda790',
+      sha512:
+        'dad1efce335a200390a6d44d93d5d004dfc1d6f3659eb795db486f9e2f5014c2c997858a4b02558ea09b30ff675b01376a13e298eddb68293082266fdd0ff94c',
+      schemaEnginePeers: exactCore,
+      schemaEngineDevelopment: exactCore,
+    },
+  ],
+});
+
+export const ACTIVE_RELEASE = M59_RELEASE_DESCRIPTOR;
+
+const reviewedPairs = deepFreeze({
+  m58: M58_RELEASE_DESCRIPTOR,
+  m59: M59_RELEASE_DESCRIPTOR,
+});
+
+// Historical MIT evidence must keep its source and integrity checks even
+// after another pair becomes the sole target of the protected workflow.
+export function isReviewedPair(descriptor) {
+  return Object.hasOwn(reviewedPairs, descriptor.id);
+}
 
 export const RELEASE_DESCRIPTORS = deepFreeze({
-  m58: M58_RELEASE_DESCRIPTOR,
+  ...reviewedPairs,
   m19: M19_RELEASE_DESCRIPTOR,
   m21: M21_RELEASE_DESCRIPTOR,
   m23: M23_RELEASE_DESCRIPTOR,
@@ -576,8 +621,8 @@ export function assertPairManifest(target, manifest, packed) {
 }
 
 export function assertReleaseDescriptor(descriptor, manifests = undefined) {
-  if (descriptor.id === M58_RELEASE_DESCRIPTOR.id) {
-    assert.deepEqual(descriptor, M58_RELEASE_DESCRIPTOR);
+  if (isReviewedPair(descriptor)) {
+    assert.deepEqual(descriptor, reviewedPairs[descriptor.id]);
     assertTrustedManifests(descriptor, manifests);
     if (manifests)
       for (const target of descriptor.packages)
@@ -658,7 +703,7 @@ export function assertReleaseCandidateEvidence(evidence, descriptor) {
       'sha512',
       'integrity',
     ]);
-    if (descriptor.id === M58_RELEASE_DESCRIPTOR.id) {
+    if (isReviewedPair(descriptor)) {
       const target = descriptor.packages.find(
         ({ role }) => role === candidate.role,
       );
@@ -701,10 +746,10 @@ export function liveCandidates(descriptor, evidence, args, tagMode) {
       ['--core-only'],
       'Expected a single --core-only flag',
     );
-    assert.equal(descriptor, ACTIVE_RELEASE);
+    assert.ok(isReviewedPair(descriptor));
     assert.equal(tagMode, 'next', 'Only next can be checked between approvals');
   }
-  if (descriptor === ACTIVE_RELEASE) {
+  if (isReviewedPair(descriptor)) {
     assertReviewedSource(evidence, args);
     assert.deepEqual(descriptor.stageOrder, ['core', 'angular']);
   }
@@ -910,13 +955,21 @@ export function loadReleaseDescriptor(args = process.argv.slice(2)) {
     Object.hasOwn(RELEASE_DESCRIPTORS, release) && RELEASE_DESCRIPTORS[release];
   assert.ok(
     descriptor,
-    'Pass exactly --release=m19, --release=m21, --release=m23 or --release=m58',
+    'Pass exactly one reviewed --release identifier: ' +
+      Object.keys(RELEASE_DESCRIPTORS).join(', '),
   );
   return descriptor;
 }
 
 export function loadCoordinatedReleaseTarget(args = process.argv.slice(2)) {
   const descriptor = loadReleaseDescriptor(args);
+  if (isReviewedPair(descriptor)) {
+    assert.equal(
+      descriptor,
+      ACTIVE_RELEASE,
+      'Historical MIT pair is read-only',
+    );
+  }
   const manifests = Object.fromEntries(
     descriptor.packages.map(({ role, workspacePath }) => [
       role,

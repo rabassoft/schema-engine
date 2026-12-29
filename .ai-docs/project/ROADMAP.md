@@ -1227,3 +1227,7 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 ### M58 — Preparación local de la publicación de 0.5.0 — verificada
 
 [PLAN-060](../plans/060-release-preparation.md), [SPEC-056](../specs/056-release-preparation.md) y [ADR-070](../adrs/070-release-preparation.md) limitan la entrega a core y Angular. La [revisión 401](../reviews/401-release-preparation.md) verifica las dos guías empaquetadas, las huellas reproducibles, los consumidores y el ensayo local. La [guía operativa](../releases/0.5.0.md) recoge los controles pendientes en main, las aprobaciones por paquete con next y la decisión posterior sobre latest.
+
+### M59 — Restauración de propiedades guardadas — 0.6.0 local
+
+[PLAN-061](../plans/061-field-restoration.md), [SPEC-057](../specs/057-field-restoration.md) y [ADR-071](../adrs/071-field-restoration.md) cubren la comparación con el valor guardado, el resumen de campos cambiados y una operación controlada por propiedad. La [RC.2](../reviews/405-m59-integration.md) pasó la integración en rbTable con 83 893 bytes gzip y sin cambios por control. La [0.6.0 local](../releases/0.6.0.md) conserva el productor 12 y el código de la RC.2. Ricard ha elegido M59 para la 0.6.0 y deja M60 para una versión posterior. Quedan la confirmación en el template actual y la publicación. El historial, la herencia y el restablecimiento global quedan fuera.

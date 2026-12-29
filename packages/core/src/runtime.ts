@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
+import { compatible, fieldType } from './internal/field-compatibility.js';
 import { captureStructured } from './internal/structured-fields.js';
 
 import type {
@@ -103,8 +104,6 @@ import {
   effectiveAssignedIssueKey,
   assignedIssueKey,
   collectScopeTree,
-  fieldType,
-  compatible,
   sameArray,
   type ParsedScope,
   actionSuccess,

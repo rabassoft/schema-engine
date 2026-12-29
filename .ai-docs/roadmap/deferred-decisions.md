@@ -536,6 +536,8 @@ Cada decisión debe registrar:
 
 ## D-019: Commands, undo/redo e historial
 
+M59 permite solicitar el valor guardado de una propiedad mediante una operación ordinaria bajo [SPEC-057](../specs/057-field-restoration.md). Siguen aplazados el historial, las transacciones (D-021), el inspector como producto (D-033), la aplicación de valores predeterminados (D-039) y la proyección contextual (D-048).
+
 - **Estado:** Deferred
 - **Pregunta:** ¿Deben las operaciones evolucionar a comandos reversibles?
 - **Motivo:** Las operaciones incrementales ya preparan el camino, pero undo/redo no es necesario para v1.

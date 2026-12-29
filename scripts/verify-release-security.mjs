@@ -9,7 +9,10 @@ import {
   packReleaseCandidates,
   readTarballText,
 } from './release-candidate-utils.mjs';
-import { loadCoordinatedReleaseTarget } from './release-target.mjs';
+import {
+  isReviewedPair,
+  loadCoordinatedReleaseTarget,
+} from './release-target.mjs';
 
 const temporaryRoot = mkdtempSync(join(tmpdir(), 'schema-engine-security-'));
 const secretPatterns = Object.freeze([
@@ -79,10 +82,9 @@ try {
     .trim()
     .split(/\r?\n/u)
     .filter(Boolean);
-  const identities =
-    descriptor.id === 'm58'
-      ? authors.map((author) => author.replace(/^rabassoft </u, 'Rabassoft <'))
-      : authors;
+  const identities = isReviewedPair(descriptor)
+    ? authors.map((author) => author.replace(/^rabassoft </u, 'Rabassoft <'))
+    : authors;
   assert.deepEqual(
     [...new Set(identities)],
     ['Rabassoft <ricard@rabassoft.com>'],

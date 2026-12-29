@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## Workspace M59
+
+[SPEC-057 v0.1.1](./specs/057-field-restoration.md), [ADR-071](./adrs/071-field-restoration.md) and [PLAN-061](./plans/061-field-restoration.md) cover individual saved property restoration. [Review 403](./reviews/403-field-restoration.md) records RC.1. [Review 404](./reviews/404-m59-closure.md) covers the schemaItem template alias, the separate root path correction and private RC.2 verification. The [RC.2 integration](./reviews/405-m59-integration.md) and [local 0.6.0 verification](./reviews/406-m59-final-pair.md) are separate. See the [0.6.0 migration and rehearsal guide](./releases/0.6.0.md) and [Phase A verification](./reviews/407-m59-release-rehearsal.md). The npm pair stays at 0.5.0.
+
 ## Local 0.5.0 verification
 
 [SPEC-056 v0.1.1](./specs/056-release-preparation.md), [ADR-070](./adrs/070-release-preparation.md) and [PLAN-060](./plans/060-release-preparation.md) cover M58. [Review 400](./reviews/400-final-integration.md) closes the template integration. [Review 401](./reviews/401-release-preparation.md) records the local rehearsal and independent review. [Review 402](./reviews/402-integration-corrections.md) supersedes the archive identities after PR #35. The [release guide](./releases/0.5.0.md) separates local rehearsal from future approvals.
@@ -194,6 +198,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 - [PLAN-058: M56 selected runtime distribution](./plans/058-selection-runtime.md).
 - [PLAN-059: M57 final 0.5.0 verification and handoff](./plans/059-local-final-pair.md).
 - [PLAN-060: M58 local release rehearsal](./plans/060-release-preparation.md).
+- [PLAN-061: M59 individual field restoration](./plans/061-field-restoration.md).
 - [PLAN-056: M54 JSON control values](./plans/056-json-control-values.md).
 - [PLAN-052: Local 0.5 release candidate](./plans/052-release-candidate.md) — [M50 review](./reviews/384-release-candidate.md).
 - [PLAN-051: Incremental projection](./plans/051-incremental-projection.md) — [M49 review](./reviews/382-incremental-projection.md) and [Angular corrections](./reviews/383-incremental-stabilization.md).

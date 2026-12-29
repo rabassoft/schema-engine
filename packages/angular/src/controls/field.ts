@@ -7,6 +7,7 @@ import {
   Component,
   computed,
   Directive,
+  DestroyRef,
   effect,
   forwardRef,
   inject,
@@ -34,6 +35,7 @@ import type {
   Diagnostic,
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
+import { getFieldChange } from '@rabassoft/schema-engine/selection';
 import { FormBinding } from '../form-binding.js';
 import {
   currentFieldSnapshot,
@@ -101,10 +103,42 @@ export class SchemaGenericField
     () => this.definition().frame ?? this.config.frame,
   );
 
+  // A synchronous confirmation can advance the owner before the renderer
+  // receives its next inputs. Rebase the buffer and the inspector together.
+  private readonly current = computed(() =>
+    currentFieldSnapshot(this.formDirective, this.context, this.snapshot()),
+  );
   readonly value = computed(() => {
-    const { presence } = this.snapshot();
+    const { presence } = this.current() ?? this.snapshot();
     return presence.kind === 'value' ? presence.value : undefined;
   });
+  private readonly lifetime = inject(DestroyRef);
+  private readonly change = computed(() => {
+    const current = this.current();
+    return current && getFieldChange(current);
+  });
+  readonly dirty = computed(() => this.change()?.dirty ?? false);
+  readonly baselinePresence = computed(() => this.change()?.baselinePresence);
+  readonly canRestore = computed(() => this.change()?.canRestore ?? false);
+
+  // The mapped control is reused across selection changes. Bind a retained
+  // command to the specific leaf the frame saw, not the next selected row.
+  get restore(): () => void {
+    const change = this.change();
+    return () =>
+      untracked(() => {
+        if (this.lifetime.destroyed || change !== this.change()) return;
+        const saved = change?.baselinePresence;
+        if (!change?.canRestore || !saved) return;
+        // Supersede any buffered input without turning a literal null or '' into remove.
+        this.resetBuffer(this.bufferValue(this.value()));
+        if (saved.kind === 'value') this.setValue.emit(saved.value);
+        else this.removeValue.emit();
+        if (!this.lifetime.destroyed && this.current())
+          this.resetBuffer(this.bufferValue(this.value()));
+      });
+  }
+
   readonly label = computed(() => this.texts().label);
   readonly help = computed(() => this.texts().hint ?? this.texts().description);
   readonly placeholder = computed(() => this.texts().placeholder);
@@ -177,11 +211,7 @@ export class SchemaGenericField
         this.resetBuffer(update(this.model()));
         return;
       }
-      const field = currentFieldSnapshot(
-        this.formDirective,
-        this.context,
-        this.snapshot(),
-      );
+      const field = this.current();
       if (!field || !fieldInteractive(field)) return;
       const current =
         field.presence.kind === 'value' ? field.presence.value : undefined;

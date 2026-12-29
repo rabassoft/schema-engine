@@ -30,16 +30,30 @@ assert.deepEqual(Object.keys(packageRoot).sort(), [
   'createItemSession',
   'createStructuredDraft',
   'deriveSchemaDefaultCandidate',
+  'getChangedFields',
+  'getFieldChange',
   'inspectStructuredValue',
   'loadFormDefinition',
+  'requestFieldRestore',
   'serializeFormDefinition',
 ]);
 
 assert.deepEqual(Object.keys(selection).sort(), [
   'createItemSession',
   'createSelectionRuntime',
+  'getChangedFields',
+  'getFieldChange',
   'loadFormDefinition',
+  'requestFieldRestore',
 ]);
+for (const name of [
+  'getFieldChange',
+  'getChangedFields',
+  'requestFieldRestore',
+]) {
+  assert.equal(selection[name], runtime[name]);
+  assert.equal(runtime[name], packageRoot[name]);
+}
 assert.equal(selection.loadFormDefinition, runtime.loadFormDefinition);
 assert.equal(selection.createItemSession, runtime.createItemSession);
 const defaultSchema = {

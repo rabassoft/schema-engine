@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-10
 
-**State:** Observation outside PLAN-040 implementation scope; not resolved.
+**State:** Resolved separately on 2026-12-29 in [Review 404](404-m59-closure.md) for root operation path length. The original observation follows.
 
 The independent PLAN-040 review reproduced ordinary `length` access on a
 caller-owned path proxy in the root `set-value` operation path. The same code

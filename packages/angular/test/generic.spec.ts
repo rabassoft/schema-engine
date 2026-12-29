@@ -36,7 +36,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
   `,
 })
 class Frame {
-  protected readonly state = inject(SCHEMA_CONTROL);
+  readonly state = inject(SCHEMA_CONTROL);
 }
 
 @Component({
@@ -148,6 +148,8 @@ const compiled = compileFormDefinition({
 class Page {
   readonly value = signal<Data>({ name: 'Taladro' });
   readonly locked = signal(false);
+  confirm?: SchemaFormDirective<Data>;
+  readonly baseline = signal<Data>({});
   readonly diagnostics: unknown[] = [];
   record(entries: readonly unknown[]) {
     this.diagnostics.push(...entries);
@@ -177,7 +179,7 @@ class Page {
       formId: 'test',
       locale: 'es',
       value: this.value(),
-      baselineValue: {},
+      baselineValue: this.baseline(),
       validationVisibility: 'touched',
     }),
   );
@@ -185,7 +187,10 @@ class Page {
   protected apply(operation: Parameters<typeof applyFormOperation>[2]) {
     if (this.locked()) return;
     const result = applyFormOperation(this.definition, this.value(), operation);
-    if (result.success) this.value.set(result.value);
+    if (result.success) {
+      this.value.set(result.value);
+      this.confirm?.confirmOperation(operation, result.value);
+    }
   }
 }
 
@@ -213,6 +218,57 @@ describe('Application control bridge', () => {
       boolean: Classic,
     },
   });
+
+  it('restores saved absence in a full form with a pending draft and retains validation', async () => {
+    const { fixture, page } = await open(controls);
+    const editor = fixture.debugElement
+      .query(By.directive(SchemaFormDirective))
+      .injector.get(SchemaFormDirective);
+    const state = fixture.debugElement
+      .query(By.directive(Frame))
+      .injector.get(Frame).state;
+    expect(editor.changedFields().map((f) => f.path)).toEqual([['name']]);
+    page.locked.set(true);
+    state.restore();
+    await fixture.whenStable();
+    expect(page.value()).toEqual({ name: 'Taladro' });
+    page.locked.set(false);
+    state.formField().value.set('pending');
+    state.restore();
+    await fixture.whenStable();
+    expect(page.value()).toEqual({});
+    expect(editor.changedFields()).toEqual([]);
+    expect(editor.snapshot()?.valid).toBe(false);
+    expect(page.diagnostics).toEqual([]);
+  });
+
+  it.each(['set', 'update'])(
+    'preserves %s after synchronous full-form restore before repaint',
+    async (method) => {
+      const { fixture, page } = await open(controls, (p) => {
+        p.baseline.set({ name: 'saved' });
+      });
+      const state = fixture.debugElement
+        .query(By.directive(Frame))
+        .injector.get(Frame).state;
+      page.confirm = fixture.debugElement
+        .query(By.directive(SchemaFormDirective))
+        .injector.get<SchemaFormDirective<Data>>(SchemaFormDirective);
+      state.restore();
+      expect(page.value()).toEqual({ name: 'saved' });
+      expect(page.diagnostics).toEqual([]);
+      expect(state.value()).toBe('saved');
+      expect(state.formField().value()).toBe('saved');
+      const expected = method === 'set' ? 'after' : 'saved!';
+      if (method === 'set') state.formField().value.set('after');
+      else state.formField().value.update((value) => String(value) + '!');
+      expect(state.formField().value()).toBe(expected);
+      await fixture.whenStable();
+      expect(page.value()).toEqual({ name: expected });
+      expect(state.formField().value()).toBe(expected);
+      expect(page.diagnostics).toEqual([]);
+    },
+  );
 
   it('distinguishes a selected empty string from clearing a choice', async () => {
     const { host, fixture, page } = await open(controls);

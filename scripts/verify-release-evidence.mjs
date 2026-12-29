@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  ACTIVE_RELEASE,
+  isReviewedPair,
   assertReviewedSource,
   argumentValue,
   assertReleaseCandidateEvidence,
@@ -21,7 +21,7 @@ if (mode === 'tarball') {
   const descriptor = loadReleaseDescriptor(args);
   const evidence = readJson(argumentValue(args, 'evidence'));
   assertReleaseCandidateEvidence(evidence, descriptor);
-  if (descriptor === ACTIVE_RELEASE) assertReviewedSource(evidence, args);
+  if (isReviewedPair(descriptor)) assertReviewedSource(evidence, args);
   assertCandidateFile(
     evidence,
     argumentValue(args, 'role'),

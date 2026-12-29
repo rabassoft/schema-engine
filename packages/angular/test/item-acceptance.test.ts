@@ -82,8 +82,13 @@ function config(native: boolean): Config {
   };
 }
 @Component({
-  template:
-    '<input [value]="state.formField().value()" (input)="state.formField().value.set($any($event.target).value)">',
+  template: `<input
+      [value]="state.formField().value()"
+      (input)="state.formField().value.set($any($event.target).value)"
+    />
+    @if (state.canRestore()) {
+      <button type="button" (click)="state.restore()">Restore</button>
+    }`,
 })
 class Frame {
   readonly state = inject(SCHEMA_CONTROL);
@@ -105,7 +110,7 @@ class Owner {
   }
 }
 const template =
-  '<form [schemaItem]="cfg()" (itemChange)="change($event)" (schemaDiagnostics)="report($event)"></form>';
+  '<form #editor="schemaItem" [schemaItem]="cfg()" (itemChange)="change($event)" (schemaDiagnostics)="report($event)"></form><output data-changes>{{ editor.changedFields().length }}</output>';
 @Component({ imports: [SchemaItemDirective], template })
 class RootHost extends Owner {}
 @Component({ imports: [Light], template })
@@ -158,7 +163,7 @@ async function mount(
     Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('input'),
     );
-  return { host, render, buffer, inputs };
+  return { host, render, buffer, inputs, fixture };
 }
 
 for (const entry of ['root', 'light'] as const) {
@@ -444,3 +449,145 @@ it('restores every rejected number even when the owner value never changes', asy
   expect(host.decisions).toHaveLength(2);
   expect(host.items).toEqual([]);
 });
+
+for (const entry of ['root', 'light'] as const) {
+  it(`${entry} exports the selected count and applies a pending switch by identity`, async () => {
+    const { host, fixture, render } = await mount(entry, () => true);
+    const count = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('[data-changes]')!
+        .textContent;
+    expect(count()).toBe('0');
+    host.cfg.update((c) => ({
+      ...c,
+      baselineValue: {
+        rows: [
+          { ...a, country: 'ES' },
+          { ...b, country: 'IT', count: 0 },
+        ],
+      },
+    }));
+    await render();
+    expect(count()).toBe('1');
+    const restoreA = fixture.debugElement
+      .query(By.directive(Frame))
+      .injector.get(Frame).state.restore;
+    host.cfg.update((c) => ({ ...c, itemId: 'b' }));
+    restoreA();
+    expect(host.items).toEqual([{ ...a, country: 'ES' }]);
+    expect(host.cfg().value.rows).toEqual([{ ...a, country: 'ES' }, b]);
+    await render();
+    expect(count()).toBe('2');
+    restoreA();
+    expect(host.items).toHaveLength(1);
+    expect(host.decisions).toHaveLength(1);
+    host.cfg.update((c) => ({ ...c, itemId: 'a' }));
+    await render();
+    expect(count()).toBe('0');
+    expect(host.issues).toEqual([]);
+  });
+
+  it(`${entry} never revives a retained restore after binding another row`, async () => {
+    const { host, fixture, render } = await mount(entry, () => true);
+    const state = () =>
+      fixture.debugElement.query(By.directive(Frame)).injector.get(Frame).state;
+    host.cfg.update((c) => ({
+      ...c,
+      baselineValue: { rows: [{ ...a, country: 'ES' }, b] },
+    }));
+    await render();
+    const restoreA = state().restore;
+    for (const itemId of ['b', 'a']) {
+      host.cfg.update((c) => ({ ...c, itemId }));
+      await render();
+    }
+    expect(state().canRestore()).toBe(true);
+    restoreA();
+    expect(host.decisions).toHaveLength(0);
+    expect(host.items).toHaveLength(0);
+    state().restore();
+    expect(host.items).toEqual([{ ...a, country: 'ES' }]);
+  });
+
+  it(`${entry} restores by id, respects veto and keeps selected changes isolated`, async () => {
+    let accept = false;
+    const { host, fixture, render, inputs, buffer } = await mount(
+      entry,
+      () => accept,
+    );
+    const editor =
+      entry === 'light'
+        ? fixture.debugElement.query(By.directive(Light)).injector.get(Light)
+        : fixture.debugElement
+            .query(By.directive(SchemaItemDirective))
+            .injector.get(SchemaItemDirective);
+    const state = fixture.debugElement
+      .query(By.directive(Frame))
+      .injector.get(Frame).state;
+    const button = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('button');
+    expect(state.dirty()).toBe(false);
+    host.cfg.update((c) => ({
+      ...c,
+      baselineValue: {
+        rows: [
+          { ...b, country: 'ES' },
+          { ...a, country: '', count: 0 },
+        ],
+      },
+    }));
+    await render();
+    expect(host.items).toHaveLength(0);
+    expect(state.baselinePresence()).toEqual({ kind: 'value', value: '' });
+    expect(editor.changedFields().map((f) => f.path.at(-1))).toEqual([
+      'country',
+      'count',
+    ]);
+    button()!.click();
+    await render();
+    expect(host.items).toHaveLength(0);
+    expect(inputs()[0]!.value).toBe('FR');
+    accept = true;
+    button()!.click();
+    expect(host.items).toEqual([{ ...a, country: '' }]);
+    await render();
+    expect(button()).toBeNull();
+    expect(editor.changedFields()).toHaveLength(1);
+    buffer(0).set('PT');
+    state.restore();
+    expect(host.items.at(-1)?.country).toBe('');
+    await render();
+    expect(inputs()[0]!.value).toBe('');
+    expect(host.issues).toEqual([]);
+  });
+}
+for (const entry of ['root', 'light'] as const) {
+  it(`${entry} ignores obsolete commands, unmatched baselines and restores saved JSON null`, async () => {
+    const { host, fixture, render } = await mount(entry, () => true);
+    const at = (i: number) =>
+      fixture.debugElement.queryAll(By.directive(Frame))[i]!.injector.get(Frame)
+        .state;
+    host.cfg.update((c) => ({
+      ...c,
+      baselineValue: {
+        rows: [
+          { ...a, country: 'ES', extra: null },
+          { ...b, country: 'IT' },
+        ],
+      },
+    }));
+    await render();
+    const previous = at(0).restore;
+    at(1).restore();
+    expect(host.items).toEqual([{ ...a, extra: null }]);
+    host.cfg.update((c) => ({ ...c, itemId: 'b' }));
+    await render();
+    previous();
+    expect(host.items).toHaveLength(1);
+    expect(at(0).canRestore()).toBe(true);
+    host.cfg.update((c) => ({ ...c, baselineValue: { rows: [a] } }));
+    await render();
+    expect(at(0).baselinePresence()).toBeUndefined();
+    at(0).restore();
+    expect(host.items).toHaveLength(1);
+  });
+}

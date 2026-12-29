@@ -87,6 +87,83 @@ function remove(
 }
 
 describe('root immutable operations', () => {
+  for (const bound of [false, true]) {
+    const original = { name: 'Ada' };
+    const apply = (operation: FormOperation) =>
+      bound
+        ? applyFormOperation(definition, original, operation)
+        : applyOperation(original, operation);
+    const api = bound ? 'applyFormOperation' : 'applyOperation';
+
+    it(`${api} reads the path length once by descriptor for set and remove`, () => {
+      let reads = 0;
+      const path = new Proxy(['name'], {
+        get() {
+          throw Error('ordinary path read');
+        },
+        getOwnPropertyDescriptor(target, key) {
+          if (key === 'length') reads++;
+          return Reflect.getOwnPropertyDescriptor(target, key);
+        },
+      });
+      const updated = apply(
+        set(path, { kind: 'value', value: 'Ada' }, 'Grace'),
+      );
+      expect(updated.success).toBe(true);
+      expect(updated.value).toEqual({ name: 'Grace' });
+      expect(reads).toBe(1);
+      const removed = apply(remove(path, 'Ada'));
+      expect(removed.success).toBe(true);
+      expect(removed.value).toEqual({});
+      expect(reads).toBe(2);
+      expect(original.name).toBe('Ada');
+    });
+
+    it(`${api} rejects an invalid length descriptor without applying a partial path`, () => {
+      const path = new Proxy(['name'], {
+        getOwnPropertyDescriptor(target, key) {
+          const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+          return key === 'length' ? { ...descriptor, value: -1 } : descriptor;
+        },
+      });
+      const result = apply(remove(path, 'Ada'));
+      expect(result.value).toBe(original);
+      expect(result).toMatchObject({
+        success: false,
+        diagnostics: [
+          { code: 'INVALID_OPERATION', parameters: { member: 'path' } },
+        ],
+      });
+    });
+
+    it(`${api} preserves invalid path details without ordinary reads`, () => {
+      for (const segments of [[], ['name', 0]]) {
+        const path = new Proxy(segments, {
+          get() {
+            throw Error('ordinary path read');
+          },
+        });
+        const result = apply(remove(path, 'Ada'));
+        expect(result.value).toBe(original);
+        expect(result).toMatchObject({
+          success: false,
+          diagnostics: [
+            {
+              code: 'INVALID_OPERATION_PATH',
+              parameters: segments.length
+                ? {
+                    reason: 'non-string-segment',
+                    segmentIndex: 1,
+                    pathLength: 2,
+                  }
+                : { reason: 'root-not-supported', pathLength: 0 },
+            },
+          ],
+        });
+      }
+    });
+  }
+
   it('sets existing and missing properties and removes existing properties', () => {
     const original = { name: 'Ada', untouched: { shared: true } };
     const replaced = applyOperation(

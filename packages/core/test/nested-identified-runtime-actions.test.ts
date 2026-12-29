@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getChangedFields,
+  getFieldChange,
+  requestFieldRestore,
   applyFormOperation,
   applyOperation,
   compileFormDefinition,
@@ -787,4 +790,47 @@ it('inspects controlled parent and child arrays without getting length during cr
   expect(confirmed.success).toBe(true);
   expect(validations).toBe(2);
   expect(gets).toBe(0);
+});
+
+it('restores children by both identities after reordering, never by position', () => {
+  const { runtime, value, definition } = setup();
+  const operations: FormOperation[] = [];
+  runtime.subscribeOperations((op) => operations.push(op));
+  const saved = {
+    sections: [
+      {
+        id: 'b',
+        fields: [
+          { id: 'other', label: 'other' },
+          { id: 'title', label: 'B' },
+        ],
+      },
+      { id: 'a', fields: [{ id: 'title', label: 'A' }] },
+    ],
+  };
+  runtime.updateExternalState({ baselineValue: saved });
+  const changes = () => getChangedFields(runtime.getSnapshot());
+  expect(changes().map((f) => getFieldChange(f).baselinePresence)).toEqual([
+    { kind: 'value', value: 'A' },
+    { kind: 'value', value: 'B' },
+  ]);
+  const stale = changes()[1]!;
+  const moved = { sections: [...value.sections].reverse() };
+  runtime.updateExternalState({ value: moved });
+  expect(requestFieldRestore(runtime, stale)).toBeUndefined();
+  expect(requestFieldRestore(runtime, changes()[0]!)?.success).toBe(true);
+  expect(operations).toMatchObject([
+    { type: 'set-child-item-value', target: node, value: 'B' },
+  ]);
+  expect(
+    applyFormOperation(definition, value, operations[0]!).value.sections[1]!
+      .fields[0]!.label,
+  ).toBe('B');
+  runtime.updateExternalState({
+    baselineValue: { sections: [saved.sections[1]!] },
+  });
+  expect(changes()).toHaveLength(1);
+  expect(
+    getFieldChange(runtime.getSnapshot().fields[0]!).baselinePresence,
+  ).toBeUndefined();
 });

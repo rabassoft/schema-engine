@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
+import { rememberBaseline, sameBaseline } from './field-restoration.js';
 
 import type {
   ArrayNodeDefinition,
@@ -570,6 +571,11 @@ export function buildItemFieldSnapshots(
         showIssues:
           ownIssues.length > 0 && (showAll || isTouched || forced.has(key)),
       });
+      rememberBaseline(candidate, field, baselinePresence, {
+        collectionPath: collection.path as readonly string[],
+        itemId,
+        relativePath: field.relativePath,
+      });
       const prior = previousByKey.get(key);
       return prior !== undefined && sameFieldSnapshot(prior, candidate)
         ? prior
@@ -1131,6 +1137,7 @@ function sameFieldSnapshot(
     left.key === right.key &&
     samePath(left.path, right.path) &&
     sameFieldPresence(left.presence, right.presence) &&
+    sameBaseline(left, right) &&
     left.dirty === right.dirty &&
     left.touched === right.touched &&
     left.focused === right.focused &&
@@ -1643,6 +1650,11 @@ function buildChildItemSnapshot(
         issues: ownIssues,
         showIssues:
           ownIssues.length > 0 && (showAll || isTouched || forced.has(key)),
+      });
+      rememberBaseline(candidate, field, baselinePresence, {
+        kind: 'child-node',
+        item: address,
+        relativePath: field.relativePath,
       });
       const prior = previousFields.get(key);
       return prior !== undefined && sameFieldSnapshot(prior, candidate)

@@ -48,6 +48,8 @@ exact implemented boundary.
 **0.5.0** · MIT License · Experimental API.
 Core and Angular install as `0.5.0` by default on npm. Both `latest` and `next` point to this version. See the [release guide](.ai-docs/releases/0.5.0.md) for verification.
 
+**0.6.0** is prepared locally on develop. M59 adds [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property). Follow the [local installation and upgrade guide](.ai-docs/releases/0.6.0.md) to verify this pair. The npm commands below install the published 0.5.0.
+
 For framework-neutral use, install core alone.
 
 ```sh
@@ -62,7 +64,7 @@ npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
-Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0.md) cover the upgrade. To produce both verified local archives from a frozen install use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `493b27c`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
 Version 0.5.0 uses producer 12. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
 
@@ -89,6 +91,8 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages.
 
 ## Selected editor transfer size
+
+The [M59 integration report](.ai-docs/reviews/405-m59-integration.md) measured **83,893 gzip bytes** for the 0.6.0-rc.2 editor with its definition, light frame, count and restore button. This leaves 1,107 bytes for that build. Repeat the measurement with the final archives.
 
 The [0.5.0 template verification](.ai-docs/reviews/400-final-integration.md) measured **81,804 gzip bytes** for the integrated editor with its definition. This leaves 3,196 bytes in the 85,000-byte budget. The five-route total was 342,731 bytes excluding startup.
 
@@ -168,7 +172,7 @@ v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
 v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
 v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
 v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0 and SPEC-056 v0.1.1.
+SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1 and SPEC-057 v0.1.1.
 
 ## Branch workflow
 

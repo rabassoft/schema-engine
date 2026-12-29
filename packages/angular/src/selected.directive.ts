@@ -23,6 +23,7 @@ export class SelectedForm extends FormBinding<object> {
 }
 @Component({
   selector: '[schemaItem]',
+  exportAs: 'schemaItem',
   host: { 'data-schema-selected': '' },
   standalone: true,
   imports: [SelectedForm],
