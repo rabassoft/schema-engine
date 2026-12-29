@@ -1,0 +1,9 @@
+# ADR-071 — Derive restoration from saved field presence
+
+Accepted revision 0 for M59 on develop under [SPEC-057](../specs/057-field-restoration.md).
+
+A controlled owner already supplies a baseline. The root and collection builders already resolve it by path and by stable parent and child identities. Preserve that result with the leaf while building the snapshot. Share only definition data through [ADR-054](054-selected-item.md). Keep saved data local to the immutable field lifetime, separate from serialized definitions and without retaining the document. Include changes in saved presence in reuse decisions, also after presentation rules. Avoid a second positional traversal of the owner's document.
+
+A strict operation compares the current reference. A successful structured write captures a new immutable copy. Comparing the restored JSON only by reference would leave a perpetual restore button. Use a separate leaf comparison for the inspector without altering the established aggregate dirty model or stale checks. Keep the summary derived on demand. Missing ancestors can be recreated by normal sets. Never prune an empty parent because this would be a second edit and may remove an independently meaningful container.
+
+Use the existing leaf request paths, approvals and confirmation in [ADR-067](067-item-acceptance.md). An Angular frame issues an explicit intent outside the text buffer so that restoring an empty string or null always means set. The full runtime and the reduced path in [ADR-068](068-selection-runtime.md) retain their action boundaries. No new operation kind, parser, producer, framework dependency or package. Retain [ADR-030](030-confirmacion-parcial-baseline-scope.md) for owner-controlled baseline changes. Keep D-019, D-021, D-033, D-039 and D-048 outside this decision.

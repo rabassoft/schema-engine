@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Local M59 commit on develop
+
+The owner authorized a local commit of the reviewed M59 changes and the pending PR #41 notes. The private candidate archives stay outside Git. No push or publication.
+
+## 2026-12-29 — M59 individual saved property restoration
+
+Prepared [SPEC-057](../specs/057-field-restoration.md), [ADR-071](../adrs/071-field-restoration.md) and [PLAN-061](../plans/061-field-restoration.md) before implementation. Added saved leaf queries, summaries and identity-aware controlled restoration to core and Angular. Fixed the full-form draft loss identified during independent review. The complete independent repeat found zero issues. [Review 403](../reviews/403-field-restoration.md) records the private 0.6.0-rc.1 ZIP, checksums, 2,019 tests, 59 browser journeys, isolated consumers and unchanged producer 12 definitions. The real template measurement remains external. No commit, push or publication.
+
+## 2026-12-29 — Release records integrated through PR #41
+
+The full review of [PR #41](https://github.com/rabassoft/schema-engine/pull/41) found zero issues in the two project records. [PR CI](https://github.com/rabassoft/schema-engine/actions/runs/52583282636) passed for `1e0b4bc`. The merge at `87dfb35` preserved that tree and [CI on main](https://github.com/rabassoft/schema-engine/actions/runs/52584726775) passed.
+
 ## 2026-12-29 — Post-merge verification for 0.5.0
 
 The [CI run on main](https://github.com/rabassoft/schema-engine/actions/runs/52579058977) and its required `verify` job passed for merge commit `6b5f982087f63b021fb6aa6729c12e37465c1dca`.

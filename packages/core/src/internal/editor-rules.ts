@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
+import { projectBaseline } from './field-restoration.js';
 
 import type {
   FormDefinition,
@@ -276,6 +277,8 @@ export function projectRules(
         ? { focused: false }
         : {}),
     }) as RuntimeTreeSnapshot;
+    if (node.nodeKind === 'field' && next.nodeKind === 'field')
+      projectBaseline(node, next);
     byKey.set(node.key, next);
     return next;
   }

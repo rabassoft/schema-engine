@@ -27,6 +27,8 @@
         "internal/diagnostics.ts",
         "internal/editor-rules.ts",
         "internal/external-schema.ts",
+        "internal/field-compatibility.ts",
+        "internal/field-restoration.ts",
         "internal/immutable.ts",
         "internal/keywords.ts",
         "internal/nested-definition.ts",
@@ -59,8 +61,11 @@
           "createItemSession",
           "createStructuredDraft",
           "deriveSchemaDefaultCandidate",
+          "getChangedFields",
+          "getFieldChange",
           "inspectStructuredValue",
           "loadFormDefinition",
+          "requestFieldRestore",
           "serializeFormDefinition"
         ],
         "types": [
@@ -109,6 +114,7 @@
           "DiscriminatedObjectRuntimeSnapshot",
           "DocumentPath",
           "ExternalStateUpdate",
+          "FieldChange",
           "FieldConditionDefinition",
           "FieldDefinition",
           "FieldPresence",
@@ -258,12 +264,18 @@
               "applyOperation",
               "createControlledFormRuntime",
               "createItemSession",
-              "loadFormDefinition"
+              "getChangedFields",
+              "getFieldChange",
+              "loadFormDefinition",
+              "requestFieldRestore"
             ],
             "types": [
               "CompileFormResult",
               "ControlledFormRuntimeOptions",
               "Diagnostic",
+              "FieldChange",
+              "FieldPresence",
+              "FieldRuntimeSnapshot",
               "FormDefinition",
               "FormDefinitionArtifact",
               "FormDefinitionExpectation",
@@ -283,13 +295,19 @@
             "values": [
               "createItemSession",
               "createSelectionRuntime",
-              "loadFormDefinition"
+              "getChangedFields",
+              "getFieldChange",
+              "loadFormDefinition",
+              "requestFieldRestore"
             ],
             "types": [
               "CompileFormResult",
               "ControlledFormRuntimeOptions",
               "CreateSelectionRuntimeResult",
               "Diagnostic",
+              "FieldChange",
+              "FieldPresence",
+              "FieldRuntimeSnapshot",
               "FormDefinition",
               "FormDefinitionArtifact",
               "FormDefinitionExpectation",

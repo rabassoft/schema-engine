@@ -13,6 +13,7 @@ import {
   signal,
   type Signal,
 } from '@angular/core';
+import { getChangedFields } from '@rabassoft/schema-engine/selection';
 import type {
   CreateSelectionRuntimeResult,
   SelectionRuntime,
@@ -168,6 +169,12 @@ export abstract class FormBinding<TData extends object> {
       nodes = node.children;
     }
     return;
+  });
+  readonly changedFields = computed(() => {
+    const snapshot = this.selectedItemMode()
+      ? this.selectedSnapshot()
+      : this.snapshot();
+    return snapshot ? getChangedFields(snapshot) : Object.freeze([]);
   });
   protected readonly selectedIssues = computed(() => {
     const item = this.selectedSnapshot();

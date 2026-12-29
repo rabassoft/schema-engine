@@ -1,5 +1,11 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
+import { compatible, fieldType } from './internal/field-compatibility.js';
+import {
+  rememberBaseline,
+  restrictToItemEdits,
+  sameBaseline,
+} from './internal/field-restoration.js';
 import { captureStructured } from './internal/structured-fields.js';
 
 import { projectRules, knownRules } from './internal/editor-rules.js';
@@ -14,7 +20,6 @@ import type {
   DiscriminatedObjectRuntimeSnapshot,
   ExternalStateUpdate,
   FieldDefinition,
-  FieldTemplate,
   FieldPresence,
   FieldRuntimeSnapshot,
   FormNodeDefinition,
@@ -965,6 +970,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         ),
       };
     }
+    if (!('requestSetValue' in this)) restrictToItemEdits(built.fields);
     this.itemInputs = inputs;
     this.snapshotByKey = built.byKey;
     this.snapshotByPath = built.byPath;
@@ -2712,6 +2718,11 @@ function buildNestedSnapshots<TData extends object>(
         ownIssues.length > 0 &&
         (input.visibility === 'all' || touched || forced),
     });
+    rememberBaseline(
+      candidate,
+      frame.definition,
+      baseline.presence as FieldPresence,
+    );
     const previous = previousByKey.get(frame.definition.key);
     const snapshot =
       previous?.nodeKind === 'field' && sameField(previous, candidate)
@@ -3043,38 +3054,6 @@ export function collectScopeTree(
     }
   }
 }
-export function fieldType(
-  field: FieldDefinition | FieldTemplate,
-):
-  | 'string'
-  | 'number'
-  | 'integer'
-  | 'boolean'
-  | 'string-enum-array'
-  | 'primitive-array'
-  | 'structured-value' {
-  return field.kind === 'number' ? field.numericType : field.kind;
-}
-export function compatible(
-  field: FieldDefinition | FieldTemplate,
-  value: unknown,
-): boolean {
-  const type = fieldType(field);
-  return (
-    (field.nullable && value === null) ||
-    (type === 'string' && typeof value === 'string') ||
-    (type === 'boolean' && typeof value === 'boolean') ||
-    (type === 'number' &&
-      typeof value === 'number' &&
-      Number.isFinite(value)) ||
-    (type === 'integer' &&
-      typeof value === 'number' &&
-      Number.isFinite(value) &&
-      Number.isInteger(value)) ||
-    (type === 'string-enum-array' && inspectDenseStringArray(value).success)
-  );
-}
-
 function freezeField(field: FieldRuntimeSnapshot): FieldRuntimeSnapshot {
   Object.freeze(field.path);
   Object.freeze(field.presence);
@@ -3152,6 +3131,7 @@ function sameField(a: FieldRuntimeSnapshot, b: FieldRuntimeSnapshot): boolean {
   return (
     a.key === b.key &&
     sameFieldPresence(a.presence, b.presence) &&
+    sameBaseline(a, b) &&
     a.dirty === b.dirty &&
     a.touched === b.touched &&
     a.focused === b.focused &&

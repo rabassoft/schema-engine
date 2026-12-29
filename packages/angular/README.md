@@ -478,3 +478,37 @@ row state in wrappers.
 ## License and source
 
 See `LICENSE`, `NOTICE.md` and `SOURCE.md` for rights and reproducible build instructions.
+
+## Restoring a saved property in the private M59 candidate
+
+Use both local 0.6.0-rc.1 archives together. The public 0.5.0 release lacks these APIs. Pass an immutable `baselineValue` containing the saved document alongside `value`. For an item editor, keep that baseline stable across edits and selection changes. Without it, a fresh external item projection uses its current value as the reference.
+
+Add a button to the existing application frame. Both Angular entries expose the same signals. This example uses the lightweight entry.
+
+```ts
+import { Component, inject } from '@angular/core';
+import {
+  SCHEMA_CONTROL,
+  SchemaControlOutlet,
+} from '@rabassoft/schema-engine-angular/item';
+
+@Component({
+  imports: [SchemaControlOutlet],
+  template: `
+    <label [for]="state.id">{{ state.label() }}</label>
+    <ng-container schemaControl />
+    @if (state.canRestore()) {
+      <button type="button" (click)="state.restore()">
+        Restore saved {{ state.label() }}
+      </button>
+    }
+  `,
+})
+export class PropertyFrame {
+  readonly state = inject(SCHEMA_CONTROL);
+}
+```
+
+Use `state.dirty()` for a changed indicator and `state.baselinePresence()` to describe the saved state. An unmatched row has no saved presence. Keep validation messages in your existing frame. The button goes through the normal owner decision, including `acceptItemChange` when supplied. A selected control is reused across rows. Invoke the command directly or retain the current `state.restore` function for deferred execution. A retained function expires when its field changes. Reading `state.restore` later from the live control addresses its then-current field.
+
+Read `changedFields().length` from the form or item directive for the count. The latter covers only the selected row. A hidden or omitted property may still count. Reordering alone does not count. Use application state for saving, inheritance, defaults and history. Existing registrations need no change. Structural mocks of `SchemaControlState` must provide the three signals and the restore function.

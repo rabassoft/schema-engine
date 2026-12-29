@@ -15,6 +15,7 @@ import type {
   AngularItemTextSnapshot,
 } from '../text.js';
 import type {
+  FieldPresence,
   FieldDefinition,
   FieldTemplate,
   ArrayNodeDefinition,
@@ -38,6 +39,10 @@ import type {
 export type SchemaFieldDefinition = FieldDefinition | FieldTemplate;
 
 export interface SchemaControlState {
+  readonly dirty: Signal<boolean>;
+  readonly baselinePresence: Signal<FieldPresence | undefined>;
+  readonly canRestore: Signal<boolean>;
+  readonly restore: () => void;
   readonly enabled: Signal<boolean>;
   sibling(name: string): unknown;
   readonly field: Signal<SchemaFieldDefinition>;
