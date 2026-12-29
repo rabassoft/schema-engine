@@ -2,7 +2,9 @@
 
 Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies.
 
-**0.5.0** · MIT License · Experimental API.
+**0.6.0** · MIT License · Experimental API.
+
+For local verification install the supplied archives together in Angular applications. The registry commands below require 0.6.0 to be available on npm.
 
 For a prepared single-item editor, import `loadFormDefinition` and
 `createItemSession` from `@rabassoft/schema-engine/selection`. The neutral
@@ -22,13 +24,13 @@ Angular users can bind `[schemaItem]` directly.
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.5.0
+npm install --save-exact @rabassoft/schema-engine@0.6.0
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine-angular@0.5.0
+npm install --save-exact @rabassoft/schema-engine@0.6.0 @rabassoft/schema-engine-angular@0.6.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -46,9 +48,13 @@ if (!result.success) throw Error(JSON.stringify(result.diagnostics));
 console.log(result.definition.fields, result.diagnostics);
 ```
 
+## Upgrading from 0.5.0 or 0.6.0-rc.2
+
+Keep one shared core. Angular 0.6.0 requires exactly core 0.6.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. Restoring saved fields is optional. No control registration or schema change is required.
+
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.5.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.6.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -672,9 +678,9 @@ function debouncedValidator(
 
 See `LICENSE`, `NOTICE.md` and `SOURCE.md` for rights and reproducible build instructions.
 
-## Saved fields in the private M59 candidate
+## Saved fields
 
-Available from the root, `/runtime` and `/selection` entries of 0.6.0-rc.2. Install the supplied local archive. These helpers are absent from npm 0.5.0.
+Available from the root, `/runtime` and `/selection` entries since 0.6.0.
 
 ```ts
 import {

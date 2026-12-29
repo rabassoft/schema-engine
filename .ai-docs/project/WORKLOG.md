@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Local 0.6.0 preparation commit on develop
+
+The owner authorized a local commit of the preparation verified in [Review 406](../reviews/406-m59-final-pair.md). The archives and handoff ZIP remain outside Git. No push or publication.
+
+## 2026-12-29 — M59 consumer results and final local 0.6.0 pair
+
+Recorded the [RC.2 integration](../reviews/405-m59-integration.md) with its 1,107-byte margin and current stock verification gap. Prepared core and Angular 0.6.0 with exact peer, unchanged producer 12, an explicit installation check and the [migration guide](../releases/0.6.0.md). Verified three builds, RC.2 parity, clean consumers on both Angular versions and the extracted ZIP. Stabilized the CodeMirror replacement test in the Angular reference app. [Review 406](../reviews/406-m59-final-pair.md) records the results and independent review. The M58 workflow and descriptor remain unchanged. No publication, commit, push or external delivery.
+
 ## 2026-12-29 — Local M59 closure commit on develop
 
 The owner authorized a local commit of the changes covered by [Review 404](../reviews/404-m59-closure.md), including the correction for observation 364. The private RC.2 archives remain outside Git. No push or publication.

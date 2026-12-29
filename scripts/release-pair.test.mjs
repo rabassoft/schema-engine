@@ -16,9 +16,26 @@ import {
   stagePublishArgs,
 } from './release-target.mjs';
 
-const { descriptor, manifests } = loadCoordinatedReleaseTarget([
-  '--release=m58',
-]);
+const descriptor = loadReleaseDescriptor(['--release=m58']);
+// M58 shipped with the same source manifests except for the version.
+// Reconstruct those inputs only in tests. Production must reject the new pair.
+const manifests = Object.fromEntries(
+  descriptor.packages.map(({ role, workspacePath, version }) => {
+    const current = JSON.parse(
+      readFileSync(workspacePath + '/package.json', 'utf8'),
+    );
+    assert.equal(current.version, '0.6.0');
+    return [role, { ...current, version }];
+  }),
+);
+
+test('rejects the local 0.6.0 manifests under the published M58 target', () => {
+  assertReleaseDescriptor(descriptor, manifests);
+  assert.throws(() => loadCoordinatedReleaseTarget(['--release=m58']), {
+    code: 'ERR_ASSERTION',
+  });
+  assert.throws(() => loadReleaseDescriptor(['--release=m59']));
+});
 
 test('the active target is exactly the MIT pair, with independent approvals', () => {
   assert.equal(descriptor, ACTIVE_RELEASE);
@@ -214,7 +231,7 @@ test('npm onboarding works outside the workspace', () => {
     assert.doesNotMatch(text, /\.tgz|\]\(\.\.\//u);
     assert.ok(
       text.includes(
-        'npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine-angular@0.5.0',
+        'npm install --save-exact @rabassoft/schema-engine@0.6.0 @rabassoft/schema-engine-angular@0.6.0',
       ),
     );
     assert.ok(text.includes('Aria pilot 0.2.1'));

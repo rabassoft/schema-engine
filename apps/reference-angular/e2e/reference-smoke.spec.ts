@@ -827,7 +827,14 @@ test('validates, cancels, applies and restores configuration drafts safely', asy
     2,
   );
 
-  await editor.fill('{');
+  // CodeMirror renders only the visible lines. Select the whole document
+  // through its keymap before replacing it, including off-screen content.
+  const replaceDraft = async (value: string) => {
+    await editor.press('ControlOrMeta+a');
+    await page.keyboard.insertText(value);
+  };
+
+  await replaceDraft('{');
   await page.getByRole('button', { name: 'Validate', exact: true }).click();
   await expect(page.getByText('Invalid JSON', { exact: true })).toBeVisible();
   await expect(
@@ -840,7 +847,7 @@ test('validates, cancels, applies and restores configuration drafts safely', asy
   await page.getByRole('button', { name: 'Cancel edits' }).click();
   await expect(page.getByText('Not validated', { exact: true })).toBeVisible();
   await expect(editor).toContainText('"$schema"');
-  await editor.fill('{"type":"string"}');
+  await replaceDraft('{"type":"string"}');
   await page.getByRole('button', { name: 'Validate', exact: true }).click();
   await expect(
     page.getByText('Compilation failed', { exact: true }),
@@ -852,7 +859,10 @@ test('validates, cancels, applies and restores configuration drafts safely', asy
     .click();
   await expect(editor).toBeFocused();
   await page.getByRole('button', { name: 'Cancel edits' }).click();
-  await editor.fill(editedSchema);
+  await expect(page.getByText('Not validated', { exact: true })).toBeVisible();
+  await expect(editor).toContainText('"$schema"');
+  await replaceDraft(editedSchema);
+  await expect(editor).toContainText('"maxLength"');
   await page.getByRole('button', { name: 'Validate', exact: true }).click();
   await expect(page.getByText('Valid', { exact: true })).toBeVisible();
 

@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Check the private 0.6.0-rc.2 pair in rb-template. Public core and Angular remain at 0.5.0.
+Verify the locally prepared 0.6.0 pair in the current rb-template before a publication decision. The public baseline remains 0.5.0.
 
 ## In progress
 
@@ -31,31 +31,32 @@ None.
 
 ## Latest completed work
 
-- [Review 404](../reviews/404-m59-closure.md) closed M59 locally with the template alias in both Angular entries, timing and structural regression cases, independent verification and a private RC.2 ZIP.
-- [Review 364](../reviews/364-preexisting-root-operation-proxy.md) was resolved separately for set and remove paths in both root operation APIs.
-- The owner reported RC.1 integrated at 84,751 gzip bytes with the badge and zero changes per control. A separate Mac run with a lighter frame measured 83,147.
-- [Review 403](../reviews/403-field-restoration.md) introduced saved presence, changed leaf summaries and strict individual restoration. PR #41 integrated the 0.5.0 release records.
+- [Review 406](../reviews/406-m59-final-pair.md) verified the local MIT 0.6.0 core and Angular pair, its extracted ZIP and parity with RC.2 except for README and manifest changes. Producer 12 and runtime code are unchanged.
+- [Review 405](../reviews/405-m59-integration.md) records the owner's RC.2 results. The light frame, count, restore button and definition brought rbTable to 83,893 gzip bytes with no per-control changes. Reported processing rose from 7.3 to 8.0–8.4 ms per key on the main machine.
+- [Review 404](../reviews/404-m59-closure.md) closed the Angular template alias, timing cases and [observation 364](../reviews/364-preexisting-root-operation-proxy.md).
+- [Review 403](../reviews/403-field-restoration.md) introduced saved presence, changed leaf summaries and strict individual restoration.
 
 ## Exact next action
 
-The owner can send the local schema-engine-0.6.0-rc.2.zip and PARA-CLAUDE.md for isolated verification of the alias, pending selections and the integrated editor with its definition and lighter frame. Use a matched comparison against the 85,000-byte gzip budget.
+The owner can send schema-engine-0.6.0.zip and PARA-CLAUDE.md for isolated verification in the current template. Confirm focus and selection, regenerate older stock metadata under strict structured settings and repeat the integrated measurement against 85,000 gzip bytes.
 
 ## Blockers and boundaries
 
-- Use the clean main evidence for 493b27c, never the dirty rehearsal with a null sourceCommit. Aria stays on the 0.4.x adapter line.
-- Run the [installation check](../../scripts/verify-050-installation.mjs) from the consumer. pnpm 10.28.2 accepted a local RC.13 peer even with strict peer checks.
+- The protected publication workflow and M58 descriptor remain pinned to 0.5.0. They reject the 0.6.0 workspace. Any change to that lane or publication requires separate authorization. The local files carry public access and the next tag.
+- Run the [installation check](../../scripts/verify-050-installation.mjs) from the consumer with `--version=0.6.0`. Omitting the flag checks 0.5.0. Aria stays on the 0.4.x adapter line.
 - Reference Angular reports 169.94 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning.
 
 ## Open questions
 
-What is the integrated RC.2 weight in rb-template with the lighter frame?
+Does the current template reproduce the RC.2 results with the exact final archives, including stock and the light frame?
 
 ## Latest verification
 
-On 2026-12-29, 2,029 workspace tests, 59 Chromium journeys, package and isolated source checks, 317 consumer tests per Angular version and five producer 12 round trips per version passed. The isolated loaded graph measured 61,264 gzip bytes. The independent review closed with zero open issues. See [Review 404](../reviews/404-m59-closure.md) for private hashes, measurement boundaries and verification details.
+On 2026-12-29 three local builds reproduced the same hashes. Checks passed for 2,029 workspace tests, 59 Chromium journeys, package and isolated source checks, 317 consumer tests and five producer 12 round trips on each Angular version. After a reference test correction, ten isolated editor runs and all 31 Angular journeys passed without retries. The independent review closed with zero open issues. See [Review 406](../reviews/406-m59-final-pair.md) for hashes and boundaries.
 
 ## Task document map
 
+- [0.6.0 guide](../releases/0.6.0.md), [M59 integration](../reviews/405-m59-integration.md) and [local verification](../reviews/406-m59-final-pair.md).
 - [SPEC-057](../specs/057-field-restoration.md), [ADR-071](../adrs/071-field-restoration.md), [PLAN-061](../plans/061-field-restoration.md) and [Review 404](../reviews/404-m59-closure.md).
 - [SPEC-056](../specs/056-release-preparation.md), [ADR-070](../adrs/070-release-preparation.md), [PLAN-060](../plans/060-release-preparation.md) and [release descriptor](../../scripts/release-target.mjs).
 - [SPEC-055](../specs/055-local-final-pair.md), [ADR-069](../adrs/069-local-final-pair.md), [PLAN-059](../plans/059-local-final-pair.md) and [migration](../releases/0.5.0.md).

@@ -48,7 +48,7 @@ exact implemented boundary.
 **0.5.0** · MIT License · Experimental API.
 Core and Angular install as `0.5.0` by default on npm. Both `latest` and `next` point to this version. See the [release guide](.ai-docs/releases/0.5.0.md) for verification.
 
-**Private preview on develop.** M59 adds [saved field inspection](packages/core/README.md#saved-fields-in-the-private-m59-candidate) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property-in-the-private-m59-candidate) in the local 0.6.0-rc.2 pair. The npm commands below install 0.5.0 without this preview.
+**0.6.0** is prepared locally on develop. M59 adds [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property). Follow the [local installation and upgrade guide](.ai-docs/releases/0.6.0.md) to verify this pair. The npm commands below install the published 0.5.0.
 
 For framework-neutral use, install core alone.
 
@@ -91,6 +91,8 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages.
 
 ## Selected editor transfer size
+
+The [M59 integration report](.ai-docs/reviews/405-m59-integration.md) measured **83,893 gzip bytes** for the 0.6.0-rc.2 editor with its definition, light frame, count and restore button. This leaves 1,107 bytes for that build. Repeat the measurement with the final archives.
 
 The [0.5.0 template verification](.ai-docs/reviews/400-final-integration.md) measured **81,804 gzip bytes** for the integrated editor with its definition. This leaves 3,196 bytes in the 85,000-byte budget. The five-route total was 342,731 bytes excluding startup.
 
