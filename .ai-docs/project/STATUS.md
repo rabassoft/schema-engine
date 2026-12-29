@@ -5,7 +5,7 @@
 
 ## Checkpoint
 
-- **Updated:** 2026-12-29 by Codex
+- **Updated:** 2026-12-30 by Codex
 - **Branch:** `develop`
 - **Accepted specifications:** SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003
   v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Obtain the final 0.6.0 consumer verdict before any integration or publication decision. Public core and Angular remain at 0.5.0.
+Prepare the protected integration of M59 for 0.6.0. Ricard will handle publication, approvals and tag changes. M60 belongs to a later version. The last verified public pair is 0.5.0.
 
 ## In progress
 
@@ -31,6 +31,7 @@ None.
 
 ## Latest completed work
 
+- The [0.6.0 guide](../releases/0.6.0.md) covers the protected release, separate approvals, partial publication, promotion and rollback.
 - [Review 407](../reviews/407-m59-release-rehearsal.md) verified the local M59 release descriptor, guarded manual workflow and offline rehearsal. Both archives matched the files extracted from the original ZIP byte for byte.
 - [Review 406](../reviews/406-m59-final-pair.md) verified the MIT 0.6.0 pair with unchanged runtime code and producer 12.
 - [Review 405](../reviews/405-m59-integration.md) records RC.2 at 83,893 gzip bytes in rbTable including the definition and light frame, with zero per-control edits.
@@ -38,7 +39,7 @@ None.
 
 ## Exact next action
 
-Review Claude's final 0.6.0 results from the current template, including stock, focus and integrated size. Phase A is committed locally on develop. Push, protected PRs, dispatch, approvals and tags remain subject to owner authorization.
+Confirm the current template results for stock, focus and integrated size before staging. Phase A and the release guide are committed locally on develop. Push and protected PRs await authorization.
 
 ## Blockers and boundaries
 
@@ -52,7 +53,7 @@ Does the current template reproduce the RC.2 results with the final archives, in
 
 ## Latest verification
 
-On 2026-12-29 the phase A rehearsal passed four offline npm dry runs, both direct comparisons, release and workflow tests, isolated source reconstruction and the historical M58 evidence checks. Workspace tests, lint, types, builds and package checks passed. The independent review closed with zero open issues. See [Review 407](../reviews/407-m59-release-rehearsal.md).
+On 2026-12-29 the guide passed shell syntax, npm 11.18.0 help, formatting, link and workflow checks. Both archived READMEs matched the workspace. Both tarballs matched the ZIP and passed an offline clean installation, shared-core check and probe. [Review 407](../reviews/407-m59-release-rehearsal.md) records the previous rehearsal and independent review. No live release checks were run for the guide.
 
 ## Task document map
 

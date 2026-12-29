@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local 0.6.0 documentation commit on develop
+
+The owner authorized the local commit of the [release guide](../releases/0.6.0.md) and project records. No packages changed. No push or publication.
+
+## 2026-12-29 — M59 selected for 0.6.0
+
+Ricard selected M59 for publication and reserved M60 for a later version. The [operator guide](../releases/0.6.0.md) covers clean main evidence, stage-only trust, separate 2FA decisions, verification, partial publication, promotion and rollback. Checked the npm commands against local 11.18.0 help and parsed the shell blocks. The ZIP, both archives and package READMEs retained their hashes. A fresh offline install from the ZIP passed the shared-core check and probe. Documentation, formatting, workflow and diff checks passed. No live registry operation, commit or push.
+
 ## 2026-12-29 — Local M59 phase A commit on develop
 
 The owner authorized a local commit of the release tooling and checks covered by [Review 407](../reviews/407-m59-release-rehearsal.md). The rehearsal evidence and delivery remain outside Git. No push, npm staging or publication.
