@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Verify the locally prepared 0.6.0 pair in the current rb-template before a publication decision. The public baseline remains 0.5.0.
+Obtain the final 0.6.0 consumer verdict before any integration or publication decision. Public core and Angular remain at 0.5.0.
 
 ## In progress
 
@@ -31,34 +31,35 @@ None.
 
 ## Latest completed work
 
-- [Review 406](../reviews/406-m59-final-pair.md) verified the local MIT 0.6.0 core and Angular pair, its extracted ZIP and parity with RC.2 except for README and manifest changes. Producer 12 and runtime code are unchanged.
-- [Review 405](../reviews/405-m59-integration.md) records the owner's RC.2 results. The light frame, count, restore button and definition brought rbTable to 83,893 gzip bytes with no per-control changes. Reported processing rose from 7.3 to 8.0–8.4 ms per key on the main machine.
+- [Review 407](../reviews/407-m59-release-rehearsal.md) verified the local M59 release descriptor, guarded manual workflow and offline rehearsal. Both archives matched the files extracted from the original ZIP byte for byte.
+- [Review 406](../reviews/406-m59-final-pair.md) verified the MIT 0.6.0 pair with unchanged runtime code and producer 12.
+- [Review 405](../reviews/405-m59-integration.md) records RC.2 at 83,893 gzip bytes in rbTable including the definition and light frame, with zero per-control edits.
 - [Review 404](../reviews/404-m59-closure.md) closed the Angular template alias, timing cases and [observation 364](../reviews/364-preexisting-root-operation-proxy.md).
-- [Review 403](../reviews/403-field-restoration.md) introduced saved presence, changed leaf summaries and strict individual restoration.
 
 ## Exact next action
 
-The owner can send schema-engine-0.6.0.zip and PARA-CLAUDE.md for isolated verification in the current template. Confirm focus and selection, regenerate older stock metadata under strict structured settings and repeat the integrated measurement against 85,000 gzip bytes.
+Review Claude's final 0.6.0 results from the current template, including stock, focus and integrated size. Phase A is committed locally on develop. Push, protected PRs, dispatch, approvals and tags remain subject to owner authorization.
 
 ## Blockers and boundaries
 
-- The protected publication workflow and M58 descriptor remain pinned to 0.5.0. They reject the 0.6.0 workspace. Any change to that lane or publication requires separate authorization. The local files carry public access and the next tag.
-- Run the [installation check](../../scripts/verify-050-installation.mjs) from the consumer with `--version=0.6.0`. Omitting the flag checks 0.5.0. Aria stays on the 0.4.x adapter line.
+- The local workflow selects only m59. The rehearsal performed before the commit has a null sourceCommit. Repeat with a fresh output directory from the exact clean approved main SHA and compare the results with the delivered files. Recheck both stage-only trusted publishers before dispatch.
+- Keep the original ZIP and handoff intact. Run the [installation check](../../scripts/verify-050-installation.mjs) from the consumer with `--version=0.6.0`. The no-argument check targets 0.5.0. Aria stays on the 0.4.x adapter line.
 - Reference Angular reports 169.94 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning.
 
 ## Open questions
 
-Does the current template reproduce the RC.2 results with the exact final archives, including stock and the light frame?
+Does the current template reproduce the RC.2 results with the final archives, including stock and the light frame?
 
 ## Latest verification
 
-On 2026-12-29 three local builds reproduced the same hashes. Checks passed for 2,029 workspace tests, 59 Chromium journeys, package and isolated source checks, 317 consumer tests and five producer 12 round trips on each Angular version. After a reference test correction, ten isolated editor runs and all 31 Angular journeys passed without retries. The independent review closed with zero open issues. See [Review 406](../reviews/406-m59-final-pair.md) for hashes and boundaries.
+On 2026-12-29 the phase A rehearsal passed four offline npm dry runs, both direct comparisons, release and workflow tests, isolated source reconstruction and the historical M58 evidence checks. Workspace tests, lint, types, builds and package checks passed. The independent review closed with zero open issues. See [Review 407](../reviews/407-m59-release-rehearsal.md).
 
 ## Task document map
 
+- [Phase A verification](../reviews/407-m59-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release descriptor](../../scripts/release-target.mjs).
 - [0.6.0 guide](../releases/0.6.0.md), [M59 integration](../reviews/405-m59-integration.md) and [local verification](../reviews/406-m59-final-pair.md).
 - [SPEC-057](../specs/057-field-restoration.md), [ADR-071](../adrs/071-field-restoration.md), [PLAN-061](../plans/061-field-restoration.md) and [Review 404](../reviews/404-m59-closure.md).
-- [SPEC-056](../specs/056-release-preparation.md), [ADR-070](../adrs/070-release-preparation.md), [PLAN-060](../plans/060-release-preparation.md) and [release descriptor](../../scripts/release-target.mjs).
+- [SPEC-056](../specs/056-release-preparation.md), [ADR-070](../adrs/070-release-preparation.md), [PLAN-060](../plans/060-release-preparation.md) and [historical 0.5.0 guide](../releases/0.5.0.md).
 - [SPEC-055](../specs/055-local-final-pair.md), [ADR-069](../adrs/069-local-final-pair.md), [PLAN-059](../plans/059-local-final-pair.md) and [migration](../releases/0.5.0.md).
 - [SPEC-054](../specs/054-selection-runtime.md), [ADR-068](../adrs/068-selection-runtime.md), [PLAN-058](../plans/058-selection-runtime.md) and [migration](../releases/0.5.0-rc.13.md).
 - [Compiler and CLI](../../packages/core/README.md), [Angular example](../../packages/angular/README.md), [selected editor](./SELECTED-ITEM.md) and [project purpose](./PROJECT-PHILOSOPHY.md).

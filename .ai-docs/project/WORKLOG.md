@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Local M59 phase A commit on develop
+
+The owner authorized a local commit of the release tooling and checks covered by [Review 407](../reviews/407-m59-release-rehearsal.md). The rehearsal evidence and delivery remain outside Git. No push, npm staging or publication.
+
+## 2026-12-29 — M59 phase A local release rehearsal
+
+Prepared the m59 descriptor, workflow and policy tests for the MIT 0.6.0 pair while preserving historical M58 verification. Both archives rebuilt offline matched the original ZIP byte for byte. [Review 407](../reviews/407-m59-release-rehearsal.md) records the local checks, independent review and null sourceCommit boundary. No commit, push, dispatch, publication, approval or tag change.
+
 ## 2026-12-29 — Local 0.6.0 preparation commit on develop
 
 The owner authorized a local commit of the preparation verified in [Review 406](../reviews/406-m59-final-pair.md). The archives and handoff ZIP remain outside Git. No push or publication.

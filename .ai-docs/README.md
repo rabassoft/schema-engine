@@ -2,7 +2,7 @@
 
 ## Workspace M59
 
-[SPEC-057 v0.1.1](./specs/057-field-restoration.md), [ADR-071](./adrs/071-field-restoration.md) and [PLAN-061](./plans/061-field-restoration.md) cover individual saved property restoration. [Review 403](./reviews/403-field-restoration.md) records RC.1. [Review 404](./reviews/404-m59-closure.md) covers the schemaItem template alias, the separate root path correction and private RC.2 verification. The [RC.2 integration](./reviews/405-m59-integration.md) and [local 0.6.0 verification](./reviews/406-m59-final-pair.md) are separate. See the [0.6.0 migration guide](./releases/0.6.0.md). The npm pair stays at 0.5.0.
+[SPEC-057 v0.1.1](./specs/057-field-restoration.md), [ADR-071](./adrs/071-field-restoration.md) and [PLAN-061](./plans/061-field-restoration.md) cover individual saved property restoration. [Review 403](./reviews/403-field-restoration.md) records RC.1. [Review 404](./reviews/404-m59-closure.md) covers the schemaItem template alias, the separate root path correction and private RC.2 verification. The [RC.2 integration](./reviews/405-m59-integration.md) and [local 0.6.0 verification](./reviews/406-m59-final-pair.md) are separate. See the [0.6.0 migration and rehearsal guide](./releases/0.6.0.md) and [Phase A verification](./reviews/407-m59-release-rehearsal.md). The npm pair stays at 0.5.0.
 
 ## Local 0.5.0 verification
 

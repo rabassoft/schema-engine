@@ -28,3 +28,14 @@ The owner authorized local final packaging on develop at 5b6c588 after the RC.2 
 3. Check clean installations, version mismatches, declarations, source rebuilds, browser journeys, definitions and sizes. Verify the extracted ZIP and repeat independent review after any correction. Keep delivery local. No workflow changes, staging, publishing, tag changes, commits, pushes or consumer edits.
 
 Local packaging verified on 2026-12-29. [Review 405](../reviews/405-m59-integration.md) records the RC.2 integration. [Review 406](../reviews/406-m59-final-pair.md) records final identities, verification and independent review. The current consumer and any publication decision remain separate.
+
+## Phase A — local publication rehearsal
+
+The owner separately authorized local release preparation on develop at 2d850a9. This supersedes the earlier workflow freeze only for the local changes below. Apply [ADR-070](../adrs/070-release-preparation.md) and [ADR-026](../adrs/026-public-repository-and-secure-releases.md) to M59. Keep the M58 descriptor and historical verification intact. The packages, runtime contract and producer 12 stay frozen.
+
+1. Authenticate the local reference by matching the ZIP and both archives against [Review 406](../reviews/406-m59-final-pair.md). Pin the reviewed package names, exact versions, byte lengths, SHA-256 and SHA-512 identities. Reject stale or mixed selections.
+2. Align the manual workflow, policy pin, scripts and tests on the M59 pair. Preserve protected main, exact source, environment approval, stage-only permissions, provenance and approval order. Keep verification of historical evidence independent of the current selection.
+3. Rehearse offline in an isolated copy with frozen dependencies. Preserve the existing delivery. Compare both tarballs directly with the extracted ZIP and check local evidence. Require a fresh rehearsal from the eventual approved main SHA for any later staging.
+4. Review the full change independently, correct findings and repeat until clean. Record the results and remaining gates. No commit, push, remote dispatch, approval, npm stage, publication or tag change.
+
+Phase A completed locally on 2026-12-29. [Review 407](../reviews/407-m59-release-rehearsal.md) records the independent review and byte comparisons. The [operator guide](../releases/0.6.0.md) covers the separate remaining gates.

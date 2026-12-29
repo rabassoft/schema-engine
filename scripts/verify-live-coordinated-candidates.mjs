@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ACTIVE_RELEASE,
+  isReviewedPair,
   argumentValue,
   liveCandidates,
   loadReleaseDescriptor,
@@ -57,7 +57,7 @@ for (const candidate of candidates) {
   }
   const manifest = metadata.versions[candidate.version];
   assert.ok(manifest, `Missing ${candidate.name}@${candidate.version}`);
-  if (descriptor === ACTIVE_RELEASE) {
+  if (isReviewedPair(descriptor)) {
     assert.equal(exact.dist.integrity, candidate.integrity);
     assert.equal(exact.name, candidate.name);
     assert.equal(exact.version, candidate.version);

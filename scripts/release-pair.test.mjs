@@ -16,25 +16,44 @@ import {
   stagePublishArgs,
 } from './release-target.mjs';
 
-const descriptor = loadReleaseDescriptor(['--release=m58']);
-// M58 shipped with the same source manifests except for the version.
-// Reconstruct those inputs only in tests. Production must reject the new pair.
-const manifests = Object.fromEntries(
-  descriptor.packages.map(({ role, workspacePath, version }) => {
-    const current = JSON.parse(
-      readFileSync(workspacePath + '/package.json', 'utf8'),
-    );
-    assert.equal(current.version, '0.6.0');
-    return [role, { ...current, version }];
-  }),
-);
+const { descriptor, manifests } = loadCoordinatedReleaseTarget([
+  '--release=m59',
+]);
+const previous = loadReleaseDescriptor(['--release=m58']);
 
-test('rejects the local 0.6.0 manifests under the published M58 target', () => {
-  assertReleaseDescriptor(descriptor, manifests);
-  assert.throws(() => loadCoordinatedReleaseTarget(['--release=m58']), {
-    code: 'ERR_ASSERTION',
-  });
-  assert.throws(() => loadReleaseDescriptor(['--release=m59']));
+test('only M59 targets the 0.6.0 workspace and matches review 406', () => {
+  assert.equal(descriptor.id, 'm59');
+  assert.equal(descriptor.releaseDirectory, '0.6.0');
+  const review = readFileSync('.ai-docs/reviews/406-m59-final-pair.md', 'utf8');
+  for (const target of descriptor.packages) {
+    assert.equal(target.version, '0.6.0');
+    assert.equal(
+      target.file,
+      target.name.slice(1).replace('/', '-') + '-0.6.0.tgz',
+    );
+    const row = review.split('\n').find((line) => line.includes(target.file));
+    assert.deepEqual(
+      row
+        ?.split('|')
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+      [target.file, String(target.bytes), '`' + target.sha256 + '`'],
+    );
+  }
+  assert.equal(previous.releaseDirectory, '0.5.0');
+  const historical = Object.fromEntries(
+    previous.packages.map(({ role, version }) => [
+      role,
+      { ...manifests[role], version },
+    ]),
+  );
+  assertReleaseDescriptor(previous, historical);
+  assert.throws(() => assertReleaseDescriptor(previous, manifests));
+  assert.throws(() => assertReleaseDescriptor(descriptor, historical));
+  assert.throws(() => loadCoordinatedReleaseTarget(['--release=m58']));
+  assert.throws(() =>
+    loadReleaseDescriptor(['--release=m59', '--release=m58']),
+  );
 });
 
 test('the active target is exactly the MIT pair, with independent approvals', () => {
@@ -51,6 +70,7 @@ test('the active target is exactly the MIT pair, with independent approvals', ()
     'm19',
     'm21',
     'm23',
+    'm58',
     'unknown',
     'constructor',
     '__proto__',
@@ -61,6 +81,8 @@ test('the active target is exactly the MIT pair, with independent approvals', ()
     loadReleaseDescriptor(['--release=m58', '--release=m23']),
   );
   for (const mutate of [
+    (d) => (d.packages[0].sha256 = '0'.repeat(64)),
+    (d) => (d.packages[1].sha512 = '0'.repeat(128)),
     (d) => d.packages.reverse(),
     (d) => d.packages.pop(),
     (d) => d.packages.push(d.packages[0]),
@@ -92,9 +114,9 @@ test('rejects source and packed manifest drift including a prerelease peer', () 
   }
   const packed = globalThis.structuredClone(manifests.angular);
   for (const key of ['peerDependencies', 'devDependencies'])
-    packed[key][manifests.core.name] = '0.5.0';
+    packed[key][manifests.core.name] = descriptor.releaseDirectory;
   assertPairManifest(descriptor.packages[1], packed, true);
-  for (const version of ['workspace:*', '^0.5.0', '0.5.0-rc.13']) {
+  for (const version of ['workspace:*', '^0.6.0', '0.6.0-rc.2', '0.5.0']) {
     packed.peerDependencies[manifests.core.name] = version;
     assert.throws(() =>
       assertPairManifest(descriptor.packages[1], packed, true),
@@ -108,7 +130,7 @@ test('preparation and the future protected step use stage only', () => {
     assert.deepEqual(args, [
       'stage',
       'publish',
-      '.release/0.5.0/' + target.file,
+      '.release/0.6.0/' + target.file,
       '--access',
       'public',
       '--tag',
@@ -147,10 +169,10 @@ test('preparation and the future protected step use stage only', () => {
   }
 });
 
-function makeEvidence() {
+function makeEvidence(pair = descriptor) {
   return {
-    release: 'm58',
-    releaseDirectory: '0.5.0',
+    release: pair.id,
+    releaseDirectory: pair.releaseDirectory,
     node: '22.23.1',
     npm: '11.18.0',
     pnpm: '10.28.2',
@@ -159,7 +181,7 @@ function makeEvidence() {
     distTag: 'next',
     provenance: true,
     neutralDryRun: true,
-    candidates: descriptor.packages.map(
+    candidates: pair.packages.map(
       ({ role, name, version, file, bytes, sha512 }) => ({
         role,
         name,
@@ -254,5 +276,28 @@ test('refuses repeated or empty values on shared evidence and selection paths', 
     );
     assert.throws(() => argumentValue([flag], name), /Missing value/);
     assert.throws(() => argumentValue([flag + '='], name), /Missing value/);
+  }
+});
+
+test('requires reviewed source and exact bytes for both MIT releases', () => {
+  for (const pair of [previous, descriptor]) {
+    const evidence = makeEvidence(pair);
+    const args = ['--source-commit=' + evidence.baseCommit];
+    assert.throws(() => liveCandidates(pair, evidence, args, 'next'));
+    evidence.sourceCommit = evidence.baseCommit;
+    assert.throws(() => liveCandidates(pair, evidence, [], 'both'));
+    assert.equal(liveCandidates(pair, evidence, args, 'both').length, 2);
+    assert.deepEqual(
+      liveCandidates(pair, evidence, [...args, '--core-only'], 'next'),
+      [evidence.candidates[0]],
+    );
+    assert.throws(() =>
+      assertReleaseCandidateEvidence(
+        evidence,
+        pair === previous ? descriptor : previous,
+      ),
+    );
+    evidence.candidates[0].bytes++;
+    assert.throws(() => assertReleaseCandidateEvidence(evidence, pair));
   }
 });
