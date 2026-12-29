@@ -23,3 +23,27 @@
 21. [SPEC-021: First Client-Rendered React Adapter](./021-first-react-adapter.md) — **Accepted 0.1.0 after review 340 cycle 2 passed all eighteen areas and 36 rows with zero findings; it authorizes PLAN-037 preparation/review only.** The [bounded PLAN-040 extension](../plans/040-nested-identified-collections.md) was implemented in M38 and passed [integration review 366](../reviews/366-plan-040-integration-review.md).
 22. [SPEC-022: Controlled Free Primitive Array Field](./022-controlled-primitive-array-field.md) — **Accepted 0.1.0.**
 23. [SPEC-023: Nullable String Enums](./023-nullable-string-enums.md) — **Accepted 0.1.0.**
+
+24. [SPEC-037: Controlled configuration fields](./037-controlled-configuration-fields.md) — **Accepted 0.1.0.**
+
+25. [SPEC-038: Visual structured drafts](./038-visual-structured-drafts.md) — **Accepted 0.1.0.**
+
+26. [SPEC-039: Item editor integration](./039-item-editor.md) — **Accepted 0.1.0.**
+
+27. [SPEC-040: Controlled selected item and shared preparation](./040-selected-item.md) — **Accepted 0.1.0.**
+28. [SPEC-041: Compact sections and relative field references](./041-compact-sections.md) — **Accepted 0.1.0.**
+29. [SPEC-042: Modular selected editor and portable definitions](./042-modular-item.md) — **Accepted 0.1.0.**
+30. [SPEC-043: Modular editor isolation and definition freshness](./043-artifact-freshness.md) — **Accepted 0.1.0.**
+31. [SPEC-044: Definition CLI and schema equivalence](./044-definition-cli.md) — **Accepted 0.1.0.**
+32. [SPEC-045: Application editors and step validation](./045-editor-scenarios.md) — **Accepted 0.1.1.**
+33. [SPEC-046: Wizard initialization and Angular wrapper models](./046-wizard-resume.md) — **Accepted 0.1.0.**
+34. [SPEC-047: Incremental projection and initial selection feedback](./047-incremental-projection.md) — **Accepted 0.1.0.**
+35. [SPEC-048: Compilation policy and 0.5 candidate](./048-release-candidate.md) — **Accepted 0.1.1.**
+36. [SPEC-049: Editor stabilization for RC.4](./049-editor-stabilization.md) — **Accepted 0.1.1.**
+37. [SPEC-050: Consistent external constraints](./050-external-constraints.md) — **Accepted 0.1.1.**
+38. [SPEC-051: External rules at editable boundaries](./051-editable-boundaries.md) — **Accepted 0.1.1.**
+39. [SPEC-052: Explicit JSON values in Angular controls](./052-json-control-values.md) — **Accepted 0.1.1.**
+40. [SPEC-053: Synchronous approval of selected item edits](./053-item-acceptance.md) — **Accepted 0.1.0.**
+41. [SPEC-054: Selected runtime distribution](./054-selection-runtime.md) — **Accepted 0.1.0.**
+42. [SPEC-055: Local 0.5.0 distribution](./055-local-final-pair.md) — **Accepted 0.1.0.**
+43. [SPEC-056: Local preparation of the MIT 0.5.0 release](./056-release-preparation.md) — **Accepted 0.1.0.**

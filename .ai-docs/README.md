@@ -1,5 +1,25 @@
 # Architecture Documentation
 
+## Local 0.5.0 verification
+
+[SPEC-056 v0.1.0](./specs/056-release-preparation.md), [ADR-070](./adrs/070-release-preparation.md) and [PLAN-060](./plans/060-release-preparation.md) cover M58. [Review 400](./reviews/400-final-integration.md) closes the template integration. [Review 401](./reviews/401-release-preparation.md) records the local rehearsal and independent review. The [release guide](./releases/0.5.0.md) separates local rehearsal from future approvals.
+
+[SPEC-055 v0.1.0](./specs/055-local-final-pair.md), [ADR-069](./adrs/069-local-final-pair.md) and [PLAN-059](./plans/059-local-final-pair.md) cover M57. The [migration guide](./releases/0.5.0.md) covers both RC.13 and 0.4.1. [Review 398](./reviews/398-local-final-pair.md) records the verified local archives. [Review 399](./reviews/399-final-handoff.md) identifies the revised ZIP for that integration.
+
+[SPEC-054 v0.1.0](./specs/054-selection-runtime.md), [ADR-068](./adrs/068-selection-runtime.md) and [PLAN-058](./plans/058-selection-runtime.md) cover M56. See [RC.13 migration](./releases/0.5.0-rc.13.md) for the selection import and [Review 397](./reviews/397-rbtable-integration.md) for the integrated comparison.
+
+[SPEC-053 v0.1.0](./specs/053-item-acceptance.md), [ADR-067](./adrs/067-item-acceptance.md) and [PLAN-057](./plans/057-item-acceptance.md) cover M55. [Review 394](./reviews/394-item-acceptance.md) records the independent repeat and local verification. The [RC.11 migration guide](./releases/0.5.0-rc.11.md) explains synchronous selected item approval.
+
+[SPEC-052 v0.1.1](./specs/052-json-control-values.md), [ADR-066](./adrs/066-json-control-values.md) and [PLAN-056](./plans/056-json-control-values.md) cover M54. [Review 392](./reviews/392-json-control-values.md) covers RC.9 and [Review 393](./reviews/393-m54-corrections.md) covers the follow-up. The [RC.10 migration guide](./releases/0.5.0-rc.10.md) explains the Angular control option and continued producer 11 compatibility.
+
+[SPEC-051 v0.1.1](./specs/051-editable-boundaries.md), [ADR-065](./adrs/065-editable-boundaries.md) and [PLAN-055](./plans/055-editable-boundaries.md) cover M53. [Review 391](./reviews/391-m53-corrections.md) records the corrected local pair. The [RC.8 migration guide](./releases/0.5.0-rc.8.md) covers producer 11, static wrappers, opaque recovery, JSON list elements, typed maps and delegated diagnostics.
+
+[SPEC-050 v0.1.1](./specs/050-external-constraints.md), [ADR-064](./adrs/064-external-constraints.md) and [PLAN-054](./plans/054-external-constraints.md) cover M52. [Review 389](./reviews/389-m52-corrections.md) records the verified local pair. The [RC.6 migration guide](./releases/0.5.0-rc.6.md) explains producer 9, composed declarations and local reference checks.
+
+[SPEC-049 v0.1.1](./specs/049-editor-stabilization.md), [ADR-063](./adrs/063-editor-stabilization.md) and [PLAN-053](./plans/053-editor-stabilization.md) cover M51. [Review 387](./reviews/387-m51-corrections.md) records the corrected pair. The [RC.4 migration guide](./releases/0.5.0-rc.4.md) explains producer 7 and the external validation boundary.
+
+[SPEC-048 v0.1.1](./specs/048-release-candidate.md), [ADR-062](./adrs/062-release-candidate.md) and [PLAN-052](./plans/052-release-candidate.md) govern M50. [Migration from 0.4.1](./releases/0.5.0-rc.2.md) covers MIT, default external validation, strict opt-in and producer 5. [Review 385](./reviews/385-release-candidate-2.md) covers the seven corrections and verified RC.2 pair. Earlier milestone descriptions below retain their original scope.
+
 ## Project identity
 
 - [What Schema Engine is and why it exists](./project/PROJECT-PHILOSOPHY.md) —
@@ -19,6 +39,28 @@
   reproduces a conflict at both owning fields.
 
 [SPEC-022 v0.1.0](./specs/022-controlled-primitive-array-field.md) defines ordered, homogeneous free string and number lists in the workspace. Each edit replaces the whole list with a strict expectation on the previous value. [SPEC-023 v0.1.0](./specs/023-nullable-string-enums.md) allows a string enum with explicit null at editable fields, including collection item fields. The empty string is a selectable value, Set null writes null, and Clear removes the property.
+
+[SPEC-037 v0.1.0](./specs/037-controlled-configuration-fields.md), [ADR-051](./adrs/051-controlled-configuration-fields.md) and [PLAN-041](./plans/041-controlled-configuration-fields.md) cover opt-in structured fields and immediate Angular acknowledgment. See the [local consumer guide](./releases/controlled-configuration.md).
+
+[SPEC-038 v0.1.0](./specs/038-visual-structured-drafts.md), [ADR-052](./adrs/052-visual-structured-drafts.md) and [PLAN-042](./plans/042-visual-structured-drafts.md) define visual drafts, typed local commands and nested Angular controls.
+
+[SPEC-039 v0.1.0](./specs/039-item-editor.md), [ADR-053](./adrs/053-item-editor.md) and [PLAN-043](./plans/043-item-editor.md) cover item visibility, partial layouts, structured choice labels and Angular presentation and control registration.
+
+[SPEC-040 v0.1.0](./specs/040-selected-item.md), [ADR-054](./adrs/054-selected-item.md) and [PLAN-044](./plans/044-selected-item.md) cover shared preparation and the [selected item editor](./project/SELECTED-ITEM.md).
+
+[SPEC-041 v0.1.0](./specs/041-compact-sections.md), [ADR-055](./adrs/055-compact-sections.md) and [PLAN-045](./plans/045-compact-sections.md) cover compact sections and relative field references. See [the layout example](./project/SELECTED-ITEM.md#compact-sections).
+
+[SPEC-042 v0.1.0](./specs/042-modular-item.md), [ADR-056](./adrs/056-modular-item.md) and [PLAN-046](./plans/046-modular-item.md) cover portable definitions and selected-editor feedback. See the [loading example](./project/SELECTED-ITEM.md#portable-definitions).
+
+[SPEC-043 v0.1.0](./specs/043-artifact-freshness.md), [ADR-057](./adrs/057-artifact-freshness.md) and [PLAN-047](./plans/047-artifact-freshness.md) cover shared chunks, generation and checked loading.
+
+[SPEC-044 v0.1.0](./specs/044-definition-cli.md), [ADR-058](./adrs/058-definition-cli.md) and [PLAN-048](./plans/048-definition-cli.md) cover the packaged generation command and order-independent schema checks.
+
+[SPEC-047 v0.1.0](./specs/047-incremental-projection.md), [ADR-061](./adrs/061-incremental-projection.md) and [PLAN-051](./plans/051-incremental-projection.md) cover row reuse, corrected wizard starts and strict Angular integration tests.
+
+[SPEC-046 v0.1.0](./specs/046-wizard-resume.md), [ADR-060](./adrs/060-wizard-resume.md) and [PLAN-050](./plans/050-wizard-resume.md) cover draft resumption, translated global errors and Angular model contracts.
+
+[SPEC-045 v0.1.1](./specs/045-editor-scenarios.md), [ADR-059](./adrs/059-editor-scenarios.md) and [PLAN-049](./plans/049-editor-scenarios.md) cover external validation, wizard eligibility, editor conditions, alternative cleanup and application-owned Angular rendering. [Review 379](./reviews/379-integration-stabilization.md) covers the .11 corrections and producer 3 migration.
 
 ## Project state
 
@@ -144,6 +186,20 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 
 ## Current and latest completed implementation plans
 
+- [PLAN-049: Application editor scenarios](./plans/049-editor-scenarios.md) — Completed after [review 378](./reviews/378-editor-scenarios.md).
+- [PLAN-053: M51 editor stabilization](./plans/053-editor-stabilization.md).
+- [PLAN-054: M52 external constraints](./plans/054-external-constraints.md).
+- [PLAN-055: M53 editable boundaries](./plans/055-editable-boundaries.md).
+- [PLAN-057: M55 selected item approval](./plans/057-item-acceptance.md).
+- [PLAN-058: M56 selected runtime distribution](./plans/058-selection-runtime.md).
+- [PLAN-059: M57 final 0.5.0 verification and handoff](./plans/059-local-final-pair.md).
+- [PLAN-060: M58 local release rehearsal](./plans/060-release-preparation.md).
+- [PLAN-056: M54 JSON control values](./plans/056-json-control-values.md).
+- [PLAN-052: Local 0.5 release candidate](./plans/052-release-candidate.md) — [M50 review](./reviews/384-release-candidate.md).
+- [PLAN-051: Incremental projection](./plans/051-incremental-projection.md) — [M49 review](./reviews/382-incremental-projection.md) and [Angular corrections](./reviews/383-incremental-stabilization.md).
+- [PLAN-050: Eighth pilot feedback](./plans/050-wizard-resume.md) — [M48 review](./reviews/380-wizard-resume.md) and [pre-commit corrections](./reviews/381-wizard-stabilization.md).
+- [PLAN-048: Definition CLI and schema equivalence](./plans/048-definition-cli.md) — Completed after [review 377](./reviews/377-definition-cli.md).
+- [PLAN-047: Shared chunks and portable definition freshness](./plans/047-artifact-freshness.md) — Completed after [review 376](./reviews/376-artifact-freshness.md).
 - [PLAN-039: Nullable String Enums](./plans/039-nullable-string-enums.md) — Completed after [review 354](./reviews/354-nullable-string-enums.md).
 - [PLAN-040: Two levels of identified object collections](./plans/040-nested-identified-collections.md) — Completed after [core review 361](./reviews/361-plan-040-core-implementation-review.md) and [integration review 366](./reviews/366-plan-040-integration-review.md). [Pre-delivery review](./reviews/368-m38-local-candidate-review.md) and [local candidate guide](./releases/0.5.0-lab.0.md).
 - [PLAN-038: Ordered Primitive Lists](./plans/038-controlled-free-primitive-array-field.md) — Completed after [review 353](./reviews/353-ordered-primitive-lists.md).

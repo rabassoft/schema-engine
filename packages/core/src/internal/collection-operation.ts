@@ -1,5 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
+import { captureStructured, readStructuredShape } from './structured-fields.js';
+import type { StructuredShape } from '../contracts.js';
 
 import type {
   ApplyOperationResult,
@@ -7,10 +9,10 @@ import type {
   FormDefinition,
   FormOperation,
 } from '../contracts.js';
-import { createDefinitionView } from './definition-view.js';
+import { createDefinitionView, sharedPreparation } from './definition-view.js';
 import { diagnostic } from './diagnostics.js';
 import {
-  collectCollectionFormDefinitionDefects,
+  inspectCollectionDefinition,
   type NestedDefinitionDefect,
 } from './nested-definition.js';
 import {
@@ -89,7 +91,9 @@ interface ManagedCollection {
 
 interface ManagedTemplateField {
   readonly name: string;
-  readonly type: 'string' | 'number' | 'integer' | 'boolean';
+  readonly type:
+    'string' | 'number' | 'integer' | 'boolean' | 'structured-value';
+  readonly shape?: StructuredShape | undefined;
   readonly nullable: boolean;
 }
 
@@ -143,7 +147,7 @@ export function applyCollectionOperation<TData extends object>(
   if (definition !== undefined) {
     try {
       const view = createDefinitionView(definition);
-      const defects = collectCollectionFormDefinitionDefects(view.definition);
+      const defects = inspectCollectionDefinition(view.definition);
       if (defects.length > 0) {
         return failure(
           currentValue,
@@ -238,7 +242,34 @@ export function applyCollectionOperation<TData extends object>(
         ]),
       ]);
     }
-    if (operation.type === 'set-item-value' && managedField !== undefined) {
+    let replacement =
+      operation.type === 'set-item-value' ? operation.value : undefined;
+    if (
+      operation.type === 'set-item-value' &&
+      managedField?.type === 'structured-value'
+    ) {
+      const captured =
+        managedField.shape &&
+        captureStructured(managedField.shape, replacement);
+      if (!captured)
+        return failure(currentValue, [
+          runtimeDiagnostic(
+            'INCOMPATIBLE_COLLECTION_OPERATION_VALUE',
+            {
+              operationType: operation.type,
+              reason: 'leaf-type',
+              field: managedField.name,
+              fieldType: managedField.type,
+            },
+            'Invalid structured value.',
+            [...operation.collectionPath, index, ...operation.relativePath],
+          ),
+        ]);
+      replacement = captured.value;
+    } else if (
+      operation.type === 'set-item-value' &&
+      managedField !== undefined
+    ) {
       const incompatible = incompatibleLeaf(operation, managedField, [
         ...operation.collectionPath,
         index,
@@ -257,7 +288,7 @@ export function applyCollectionOperation<TData extends object>(
     const nextItem = rebuildLeaf(
       leaf.parents,
       operation.relativePath,
-      operation.type === 'set-item-value' ? operation.value : undefined,
+      replacement,
       operation.type === 'remove-item-value',
     );
     const nextCollection = replaceArrayItem(collection, index, nextItem);
@@ -922,7 +953,23 @@ export function validateCollectionSource(
     diagnostics.push(baseInvalid('source', 'user', entry.value));
 }
 
+const collectionIndexes = sharedPreparation(
+  () => new Map<string, ManagedCollection>(),
+);
 function findManagedCollection(
+  definition: FormDefinition,
+  path: readonly string[],
+): ManagedCollection | undefined {
+  const index = collectionIndexes(definition);
+  const key = canonicalDataPathKey(path);
+  const result = index.get(key);
+  if (result) return result;
+  const managed = inspectManagedCollection(definition, path);
+  if (managed) index.set(key, managed);
+  return managed;
+}
+
+function inspectManagedCollection(
   definition: object,
   path: readonly string[],
 ): ManagedCollection | undefined {
@@ -971,7 +1018,11 @@ function findManagedCollection(
             const fieldKind = readOwnDataMember(field, 'kind');
             if (fieldPath === undefined || fieldKind.kind !== 'value') continue;
             let fieldType: ManagedTemplateField['type'] | undefined;
-            if (fieldKind.value === 'string' || fieldKind.value === 'boolean')
+            if (
+              fieldKind.value === 'structured-value' ||
+              fieldKind.value === 'string' ||
+              fieldKind.value === 'boolean'
+            )
               fieldType = fieldKind.value;
             else if (fieldKind.value === 'number') {
               const numeric = readOwnDataMember(field, 'numericType');
@@ -986,6 +1037,9 @@ function findManagedCollection(
               fields.set(canonicalDataPathKey(fieldPath), {
                 name: fieldPath.at(-1) as string,
                 type: fieldType,
+                ...(fieldType === 'structured-value'
+                  ? { shape: readStructuredShape(field) }
+                  : {}),
                 nullable: nullable.kind === 'value' && nullable.value === true,
               });
             }

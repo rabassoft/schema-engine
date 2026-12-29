@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 //
 // The validators in this file are adapted from ajv-formats 3.0.1
 // (Copyright (c) 2020 Evgeny Poberezkin, MIT License). Only the three formats

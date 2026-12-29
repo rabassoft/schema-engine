@@ -1,0 +1,10 @@
+# PLAN-046 — Modular selected editor and portable definitions
+
+Revision 0 approved by the owner for autonomous implementation on local develop. Completed on 2026-12-28 after [review 375](../reviews/375-modular-item.md). [SPEC-042](../specs/042-modular-item.md) and [ADR-056](../adrs/056-modular-item.md) govern M44.
+
+1. Review the submitted selection cases against .6, existing selected, presentation and packaging contracts. Write and review the specification, decision and implementation plan before source changes.
+2. Keep the two failing cases as regressions, add negative controls, paths and identity checks. Diagnose a prevented departing write. Project unrepresented validation issues in the selected summary without duplicates.
+3. Isolate Angular wizard, collection hosts and native field fallback from the selected application-control entry. Retain root compatibility. Verify the same field, section, locale, visibility, issue and synchronous operation behavior with both paths.
+4. Introduce the core compiler and runtime entries, portable producer and validating loader. Check JSON round trips, graph identity, strict operations, immutability, invalid inputs, unsupported versions and reusable selected definitions. Verify exact inventories and blocked deep imports.
+5. Measure the selected application imports using minified esbuild ESM and gzip level 9 with Angular, RxJS and tslib external. Gate the isolated precompiled editor at 85,000 bytes and check unwanted modules. Publish both modes and their limits in the README. Compare timings on the same fixtures, leaving the full template comparison to its owner.
+6. Repeat the complete applicable review after corrections until clean. Run workspace build, recursive types, lint, formatting, tests, package checks, boundaries, snippets, browser journeys, documentation, links and diff checks. Verify .7 tarballs offline, check the three prior rounds and the submitted cases in isolated Angular, measure again from extracted packages and provide SHA-256, migration guide, scripts and outputs. No application data in the delivery, no commit, push or publication.

@@ -1,0 +1,241 @@
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { evaluateNpmPublishReadiness } from './npm-publish-readiness.mjs';
+import {
+  ACTIVE_RELEASE,
+  argumentValue,
+  assertPairManifest,
+  assertReleaseCandidateEvidence,
+  assertReleaseDescriptor,
+  liveCandidates,
+  loadCoordinatedReleaseTarget,
+  loadReleaseDescriptor,
+  releaseCandidateDryRunArgs,
+  stagePublishArgs,
+} from './release-target.mjs';
+
+const { descriptor, manifests } = loadCoordinatedReleaseTarget([
+  '--release=m58',
+]);
+
+test('the active target is exactly the MIT pair, with independent approvals', () => {
+  assert.equal(descriptor, ACTIVE_RELEASE);
+  assert.deepEqual(
+    descriptor.packages.map((p) => p.name),
+    ['@rabassoft/schema-engine', '@rabassoft/schema-engine-angular'],
+  );
+  assert.deepEqual(descriptor.stageOrder, ['core', 'angular']);
+  assert.deepEqual(descriptor.approvalOrder, descriptor.stageOrder);
+  assert.deepEqual(descriptor.latestOrder, ['angular', 'core']);
+  assert.ok(Object.isFrozen(descriptor.packages[1]));
+  for (const id of [
+    'm19',
+    'm21',
+    'm23',
+    'unknown',
+    'constructor',
+    '__proto__',
+  ]) {
+    assert.throws(() => loadCoordinatedReleaseTarget(['--release=' + id]));
+  }
+  assert.throws(() =>
+    loadReleaseDescriptor(['--release=m58', '--release=m23']),
+  );
+  for (const mutate of [
+    (d) => d.packages.reverse(),
+    (d) => d.packages.pop(),
+    (d) => d.packages.push(d.packages[0]),
+    (d) => (d.distTag = 'latest'),
+    (d) => (d.provenance = false),
+    (d) => d.trustedPublishing.allowedActions.push('publish'),
+  ]) {
+    const copy = globalThis.structuredClone(descriptor);
+    mutate(copy);
+    assert.throws(() => assertReleaseDescriptor(copy));
+  }
+});
+
+test('rejects source and packed manifest drift including a prerelease peer', () => {
+  for (const mutate of [
+    (x) => (x.core.license = 'AGPL-3.0-only'),
+    (x) => (x.core.private = true),
+    (x) => delete x.core.bin,
+    (x) => (x.angular.publishConfig.tag = 'latest'),
+    (x) => (x.core.publishConfig.provenance = false),
+    (x) => delete x.core.exports['./selection'],
+    (x) => delete x.angular.exports['./item'],
+    (x) => (x.angular.repository.directory = 'packages/core'),
+    (x) => (x.angular.peerDependencies[manifests.core.name] = 'workspace:^'),
+  ]) {
+    const copy = globalThis.structuredClone(manifests);
+    mutate(copy);
+    assert.throws(() => assertReleaseDescriptor(descriptor, copy));
+  }
+  const packed = globalThis.structuredClone(manifests.angular);
+  for (const key of ['peerDependencies', 'devDependencies'])
+    packed[key][manifests.core.name] = '0.5.0';
+  assertPairManifest(descriptor.packages[1], packed, true);
+  for (const version of ['workspace:*', '^0.5.0', '0.5.0-rc.13']) {
+    packed.peerDependencies[manifests.core.name] = version;
+    assert.throws(() =>
+      assertPairManifest(descriptor.packages[1], packed, true),
+    );
+  }
+});
+
+test('preparation and the future protected step use stage only', () => {
+  for (const target of descriptor.packages) {
+    const args = stagePublishArgs(descriptor, target);
+    assert.deepEqual(args, [
+      'stage',
+      'publish',
+      '.release/0.5.0/' + target.file,
+      '--access',
+      'public',
+      '--tag',
+      'next',
+    ]);
+    assert.deepEqual(
+      releaseCandidateDryRunArgs(descriptor, target.file, true),
+      [
+        'stage',
+        'publish',
+        './' + target.file,
+        '--dry-run',
+        '--access',
+        'public',
+        '--tag',
+        'next',
+      ],
+    );
+  }
+  assert.throws(() => stagePublishArgs(descriptor, { file: 'other.tgz' }));
+  const sha = 'a'.repeat(40);
+  const input = {
+    descriptor,
+    manifests,
+    sourceCommit: sha,
+    githubSha: sha,
+    githubRef: 'refs/heads/main',
+  };
+  assert.deepEqual(evaluateNpmPublishReadiness(input), []);
+  for (const drift of [
+    { githubRef: 'refs/heads/develop' },
+    { githubSha: 'b'.repeat(40) },
+    { environment: { NPM_TOKEN: 'fixture' } },
+  ]) {
+    assert.ok(evaluateNpmPublishReadiness({ ...input, ...drift }).length);
+  }
+});
+
+function makeEvidence() {
+  return {
+    release: 'm58',
+    releaseDirectory: '0.5.0',
+    node: '22.23.1',
+    npm: '11.18.0',
+    pnpm: '10.28.2',
+    baseCommit: 'a'.repeat(40),
+    sourceCommit: null,
+    distTag: 'next',
+    provenance: true,
+    neutralDryRun: true,
+    candidates: descriptor.packages.map(
+      ({ role, name, version, file, bytes, sha512 }) => ({
+        role,
+        name,
+        version,
+        file,
+        bytes,
+        sha512,
+        integrity: 'sha512-' + Buffer.from(sha512, 'hex').toString('base64'),
+      }),
+    ),
+  };
+}
+test('checks core alone between approvals without accepting incomplete or dirty evidence', () => {
+  const evidence = makeEvidence();
+  const args = ['--source-commit=' + evidence.baseCommit];
+  const partial = [...args, '--core-only'];
+  assert.throws(() => liveCandidates(descriptor, evidence, partial, 'next'));
+  evidence.sourceCommit = evidence.baseCommit;
+  assert.deepEqual(liveCandidates(descriptor, evidence, partial, 'next'), [
+    evidence.candidates[0],
+  ]);
+  assert.deepEqual(
+    liveCandidates(descriptor, evidence, args, 'both'),
+    evidence.candidates,
+  );
+  assert.throws(() => liveCandidates(descriptor, evidence, partial, 'latest'));
+  for (const flags of [
+    ['--core-only', '--core-only'],
+    ['--core-only=false'],
+    ['--core-only', '--core-only=true'],
+  ]) {
+    assert.throws(() =>
+      liveCandidates(descriptor, evidence, [...args, ...flags], 'next'),
+    );
+  }
+  assert.throws(() =>
+    liveCandidates(
+      descriptor,
+      evidence,
+      ['--source-commit=' + 'b'.repeat(40)],
+      'next',
+    ),
+  );
+  evidence.candidates.pop();
+  assert.throws(() => liveCandidates(descriptor, evidence, partial, 'next'));
+});
+
+test('requires the exact reviewed candidate bytes and npm integrity', () => {
+  const evidence = makeEvidence();
+  assertReleaseCandidateEvidence(evidence, descriptor);
+  for (const mutate of [
+    (e) => e.candidates[0].bytes++,
+    (e) => (e.candidates[1].sha512 = '0'.repeat(128)),
+    (e) => (e.candidates[0].integrity = e.candidates[1].integrity),
+    (e) => e.candidates.reverse(),
+    (e) => e.candidates.pop(),
+    (e) => (e.sourceCommit = 'b'.repeat(40)),
+    (e) => (e.neutralDryRun = false),
+  ]) {
+    const copy = globalThis.structuredClone(evidence);
+    mutate(copy);
+    assert.throws(() => assertReleaseCandidateEvidence(copy, descriptor));
+  }
+});
+
+test('npm onboarding works outside the workspace', () => {
+  for (const target of descriptor.packages) {
+    const text = readFileSync(target.workspacePath + '/README.md', 'utf8');
+    assert.doesNotMatch(text, /\.tgz|\]\(\.\.\//u);
+    assert.ok(
+      text.includes(
+        'npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine-angular@0.5.0',
+      ),
+    );
+    assert.ok(text.includes('Aria pilot 0.2.1'));
+  }
+});
+
+test('refuses repeated or empty values on shared evidence and selection paths', () => {
+  for (const name of [
+    'release',
+    'source-commit',
+    'tag-mode',
+    'role',
+    'evidence',
+    'file',
+  ]) {
+    const flag = '--' + name;
+    assert.throws(
+      () => argumentValue([flag + '=first', flag + '=second'], name),
+      /Duplicate option/,
+    );
+    assert.throws(() => argumentValue([flag], name), /Missing value/);
+    assert.throws(() => argumentValue([flag + '='], name), /Missing value/);
+  }
+});

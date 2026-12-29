@@ -41,7 +41,7 @@ assert.deepEqual(manifest.peerDependencies, {
   '@angular/aria': '>=22.0.5 <23.0.0',
   '@angular/cdk': '>=22.0.5 <23.0.0',
   '@angular/core': '>=22.0.6 <23.0.0',
-  '@rabassoft/schema-engine-angular': 'workspace:^0.4.0',
+  '@rabassoft/schema-engine-angular': 'workspace:*',
 });
 assert.deepEqual(manifest.devDependencies, {
   '@angular/aria': '22.0.5',

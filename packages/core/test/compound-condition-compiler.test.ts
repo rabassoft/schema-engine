@@ -52,7 +52,7 @@ describe('M32 flat compound condition compiler contract', () => {
     type TemplateHasVisible = 'visibleWhen' extends keyof FieldTemplate
       ? true
       : false;
-    const templateHasVisible: TemplateHasVisible = false;
+    const templateHasVisible: TemplateHasVisible = true;
 
     expect(
       rawBranches.map((branch) =>
@@ -64,7 +64,7 @@ describe('M32 flat compound condition compiler contract', () => {
         'operator' in branch ? 'group' : 'predicate',
       ),
     ).toEqual(['predicate', 'group']);
-    expect(templateHasVisible).toBe(false);
+    expect(templateHasVisible).toBe(true);
   });
 
   it('normalizes direct and nested all/any groups with detached frozen ordered duplicates', () => {
@@ -75,6 +75,7 @@ describe('M32 flat compound condition compiler contract', () => {
       conditions: authoredConditions,
     } as const;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         $defs: {
@@ -168,6 +169,7 @@ describe('M32 flat compound condition compiler contract', () => {
       conditions: { enumerable: false, value: [] },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: ordinarySchema,
       uiSchema: {
         fields: {
@@ -238,6 +240,7 @@ describe('M32 flat compound condition compiler contract', () => {
     'reports exact %s group diagnostics',
     (_name, condition, reason, documentPath) => {
       const result = compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: ordinarySchema,
         uiSchema: { fields: { target: { visibleWhen: condition as never } } },
       });
@@ -260,6 +263,7 @@ describe('M32 flat compound condition compiler contract', () => {
   it('collects an empty-array defect before its independent extra-key defect', () => {
     const conditions = Object.assign([], { extra: true });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: ordinarySchema,
       uiSchema: {
         fields: {
@@ -330,6 +334,7 @@ describe('M32 flat compound condition compiler contract', () => {
     'rejects a %s conditions array without unsafe value inspection',
     (_name, createConditions, reason, memberIndex, conditionKey) => {
       const result = compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: ordinarySchema,
         uiSchema: {
           fields: {
@@ -363,6 +368,7 @@ describe('M32 flat compound condition compiler contract', () => {
 
   it('rejects non-object, mixed and nested members and retains member diagnostics and warning order', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: ordinarySchema,
       uiSchema: {
         fields: {
@@ -426,6 +432,7 @@ describe('M32 flat compound condition compiler contract', () => {
       ],
     } as const;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: ordinarySchema,
       uiSchema: { fields: { target: { visibleWhen: condition } } },
     });
@@ -446,6 +453,7 @@ describe('M32 flat compound condition compiler contract', () => {
     ]);
 
     const blocked = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -473,6 +481,7 @@ describe('M32 flat compound condition compiler contract', () => {
       conditions: [{ path: ['flag'], equals: true }],
     } as const;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         flag: { type: 'boolean' },
         target: { type: 'string' },

@@ -9,7 +9,11 @@ const schema = {
 } as const;
 
 function compile(uiSchema: unknown, inputSchema: unknown = schema) {
-  return compileFormDefinition({ schema: inputSchema, uiSchema });
+  return compileFormDefinition({
+    schemaPolicy: 'strict',
+    schema: inputSchema,
+    uiSchema,
+  });
 }
 
 function presentationDiagnostics(result: {
@@ -358,6 +362,7 @@ describe('root UI presentation compilation', () => {
       },
     };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: nestedSchema,
       collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
       uiSchema: {

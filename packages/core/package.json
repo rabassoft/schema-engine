@@ -1,9 +1,9 @@
 {
   "name": "@rabassoft/schema-engine",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "type": "module",
   "sideEffects": false,
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "author": {
     "name": "Ricardo Rabassó Rodríguez, operating as Rabassoft",
     "email": "ricard@rabassoft.com"
@@ -13,7 +13,11 @@
     "url": "git+https://github.com/rabassoft/schema-engine.git",
     "directory": "packages/core"
   },
+  "bin": {
+    "schema-engine": "bin/schema-engine.mjs"
+  },
   "files": [
+    "bin/schema-engine.mjs",
     "dist",
     "src",
     "source-build",
@@ -27,6 +31,21 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./compiler": {
+      "types": "./dist/compiler-entry.d.ts",
+      "import": "./dist/compiler-entry.js",
+      "default": "./dist/compiler-entry.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime-entry.d.ts",
+      "import": "./dist/runtime-entry.js",
+      "default": "./dist/runtime-entry.js"
+    },
+    "./selection": {
+      "types": "./dist/selection-entry.d.ts",
+      "import": "./dist/selection-entry.js",
+      "default": "./dist/selection-entry.js"
     }
   },
   "publishConfig": {

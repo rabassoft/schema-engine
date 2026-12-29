@@ -19,10 +19,7 @@ public Issue.
 
 ## Code contributions
 
-External code contributions are not currently accepted. Schema Engine uses an
-AGPL-3.0-only/commercial dual-license model, and commercial relicensing requires
-a separately reviewed CLA or copyright-assignment policy that does not yet
-exist.
+External code contributions are not currently accepted.
 
 You may discuss an implementation idea or provide a minimal reproduction, but
 please do not submit production code, generated patches or pull requests for
@@ -36,5 +33,4 @@ route.
 ## Conduct and licensing
 
 Participation must follow [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md). Repository
-source is available under `AGPL-3.0-only`; a separate commercial license may be
-available from Ricardo Rabassó Rodríguez, operating as Rabassoft.
+source is available under the [MIT License](./LICENSE).

@@ -19,6 +19,7 @@ const contribution = (
 describe('static object allOf core conformance', () => {
   it('applies one use-site UI node to the combined effective catalog', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [
@@ -56,6 +57,7 @@ describe('static object allOf core conformance', () => {
 
   it('applies one nested UI node across properties from distinct branches', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -96,6 +98,7 @@ describe('static object allOf core conformance', () => {
 
   it('applies absolute collection policies to arrays contributed by a branch', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [
@@ -125,6 +128,7 @@ describe('static object allOf core conformance', () => {
 
   it('suppresses dependent identity diagnostics when item composition has no catalog', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -153,6 +157,7 @@ describe('static object allOf core conformance', () => {
       items: contribution({ name: { type: 'string' } }, ['name']),
     };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [
@@ -174,6 +179,7 @@ describe('static object allOf core conformance', () => {
       items: contribution({ name: { type: 'string' } }, ['name']),
     };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         allOf: [
@@ -198,7 +204,7 @@ describe('static object allOf core conformance', () => {
         contribution({ second: { type: 'number' } }),
       ],
     };
-    const compiled = compileFormDefinition({ schema });
+    const compiled = compileFormDefinition({ schemaPolicy: 'strict', schema });
     expect(compiled.success).toBe(true);
     if (!compiled.success) return;
     const value = { first: 'Ada', second: 42, unmanaged: true };
@@ -237,6 +243,7 @@ describe('static object allOf core conformance', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',

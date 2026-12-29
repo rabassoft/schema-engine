@@ -1,3 +1,9 @@
+import { createHash } from 'node:crypto';
+import {
+  ACTIVE_RELEASE,
+  M23_RELEASE_DESCRIPTOR,
+  stagePublishArgs,
+} from './release-target.mjs';
 export const ACTION_PINS = Object.freeze({
   checkout: '3d3c42e5aac5ba805825da76410c181273ba90b1',
   setupNode: '820762786026740c76f36085b0efc47a31fe5020',
@@ -167,40 +173,40 @@ export function evaluateLegacyNpmWorkflow(workflow) {
   return findings;
 }
 
-export function evaluateM23NpmWorkflow(workflow) {
+function evaluateStaging(workflow, descriptor) {
   const findings = [];
   if (!/^\s{2}workflow_dispatch:\s*$/mu.test(workflow)) {
-    findings.push('m23-manual-trigger-missing');
+    findings.push(`${descriptor.id}-manual-trigger-missing`);
   }
   if (
     /^\s{2}(?:push|pull_request|pull_request_target|schedule):/mu.test(workflow)
   ) {
-    findings.push('m23-automatic-trigger-present');
+    findings.push(`${descriptor.id}-automatic-trigger-present`);
   }
   if (!/^permissions:\n\s{2}contents: read$/mu.test(workflow)) {
-    findings.push('m23-default-read-only-permissions-missing');
+    findings.push(`${descriptor.id}-default-read-only-permissions-missing`);
   }
   if (!/^\s{4}environment: npm-publish$/mu.test(workflow)) {
-    findings.push('m23-protected-environment-missing');
+    findings.push(`${descriptor.id}-protected-environment-missing`);
   }
   if (
     !/^\s{6}contents: read\n\s{6}id-token: write$/mu.test(workflow) ||
     occurrenceCount(workflow, 'id-token: write') !== 1
   ) {
-    findings.push('m23-staging-permissions-invalid');
+    findings.push(`${descriptor.id}-staging-permissions-invalid`);
   }
   if (
     /NPM_TOKEN|NODE_AUTH_TOKEN|npm_[A-Za-z0-9]{20,}|--provenance(?:=false)?/iu.test(
       workflow,
     )
   ) {
-    findings.push('m23-token-or-disabled-provenance-present');
+    findings.push(`${descriptor.id}-token-or-disabled-provenance-present`);
   }
   if (/^\s*npm\s+publish\b/mu.test(workflow)) {
-    findings.push('m23-direct-publish-present');
+    findings.push(`${descriptor.id}-direct-publish-present`);
   }
   if (occurrenceCount(workflow, 'npm install --global npm@11.18.0') !== 2) {
-    findings.push('m23-npm-version-invalid');
+    findings.push(`${descriptor.id}-npm-version-invalid`);
   }
   if (
     occurrenceCount(
@@ -208,7 +214,7 @@ export function evaluateM23NpmWorkflow(workflow) {
       'pnpm install --frozen-lockfile --ignore-scripts',
     ) !== 2
   ) {
-    findings.push('m23-frozen-install-count-invalid');
+    findings.push(`${descriptor.id}-frozen-install-count-invalid`);
   }
   if (
     occurrenceCount(workflow, 'runs-on: ubuntu-latest') !== 2 ||
@@ -218,10 +224,10 @@ export function evaluateM23NpmWorkflow(workflow) {
     occurrenceCount(workflow, `actions/setup-node@${ACTION_PINS.setupNode}`) !==
       2
   ) {
-    findings.push('m23-hosted-runner-or-action-count-invalid');
+    findings.push(`${descriptor.id}-hosted-runner-or-action-count-invalid`);
   }
   if (/^\s+cache:/mu.test(workflow)) {
-    findings.push('m23-cache-present');
+    findings.push(`${descriptor.id}-cache-present`);
   }
   for (const command of [
     'pnpm format:check',
@@ -241,51 +247,57 @@ export function evaluateM23NpmWorkflow(workflow) {
     'pnpm reference:standard:test:unit',
   ]) {
     if (!workflow.includes(command)) {
-      findings.push(`m23-verify-command-missing:${command}`);
+      findings.push(`${descriptor.id}-verify-command-missing:${command}`);
     }
   }
   if (
     !workflow.includes('test "$GITHUB_REF" = "refs/heads/main"') ||
     !workflow.includes('test "$GITHUB_SHA" = "$REQUESTED_SOURCE"')
   ) {
-    findings.push('m23-source-identity-guard-missing');
+    findings.push(`${descriptor.id}-source-identity-guard-missing`);
   }
 
   const readiness = workflow.indexOf('verify-npm-publish-readiness.mjs');
   const prepare = workflow.indexOf(
-    'node scripts/prepare-public-candidates.mjs --release=m23',
+    `node scripts/prepare-public-candidates.mjs --release=${descriptor.id}`,
   );
-  const stages = M23_RELEASE_DESCRIPTOR.packages
+  const stages = descriptor.packages
     .map((packageTarget) =>
-      [
-        'npm',
-        ...m23StagePublishArgs(M23_RELEASE_DESCRIPTOR, packageTarget),
-      ].join(' '),
+      ['npm', ...stagePublishArgs(descriptor, packageTarget)].join(' '),
     )
     .map((command) => workflow.indexOf(command));
   if (
     readiness < 0 ||
     prepare < readiness ||
-    stages[0] < prepare ||
-    stages[1] < stages[0] ||
-    stages[2] < stages[1]
+    stages.some((pos, i) => pos <= (i === 0 ? prepare : stages[i - 1]))
   ) {
-    findings.push('m23-readiness-candidate-or-stage-order-invalid');
+    findings.push(
+      `${descriptor.id}-readiness-candidate-or-stage-order-invalid`,
+    );
   }
   if (
     stages.some((position) => position < 0) ||
-    occurrenceCount(workflow, 'npm stage publish ') !== 3
+    occurrenceCount(workflow, 'npm stage publish ') !== stages.length
   ) {
-    findings.push('m23-exact-stage-command-set-invalid');
+    findings.push(`${descriptor.id}-exact-stage-command-set-invalid`);
   }
   for (const reference of invalidActionReferences(workflow)) {
-    findings.push(`m23-invalid-action:${reference}`);
+    findings.push(`${descriptor.id}-invalid-action:${reference}`);
   }
   return findings;
 }
 
-export const evaluateNpmWorkflow = evaluateM23NpmWorkflow;
-import {
-  m23StagePublishArgs,
-  M23_RELEASE_DESCRIPTOR,
-} from './release-target.mjs';
+export function evaluateM23NpmWorkflow(workflow) {
+  return evaluateStaging(workflow, M23_RELEASE_DESCRIPTOR);
+}
+
+// Protect the whole privileged job, including steps outside the command checks.
+// Review the complete workflow before changing this pin.
+const reviewedWorkflow =
+  'bac008f8198a6727ebf6df78c0f9e37ba939787efe23c663c6e2129900dcea42';
+export function evaluateNpmWorkflow(workflow) {
+  const findings = evaluateStaging(workflow, ACTIVE_RELEASE);
+  if (createHash('sha256').update(workflow).digest('hex') !== reviewedWorkflow)
+    findings.push('unreviewed-release-workflow');
+  return findings;
+}

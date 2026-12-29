@@ -7,6 +7,7 @@ const DIALECT = 'https://json-schema.org/draft/2020-12/schema';
 describe('nested object compiler', () => {
   it('normalizes structural order and preserves the depth-first leaf projection', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -93,6 +94,7 @@ describe('nested object compiler', () => {
     };
     (cyclic.properties as Record<string, unknown>).self = cyclic;
     const cycleResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -116,6 +118,7 @@ describe('nested object compiler', () => {
       properties: { value: { type: 'string' } },
     };
     const sharedResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -143,6 +146,7 @@ describe('nested object compiler', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -179,6 +183,7 @@ describe('nested object compiler', () => {
 
   it('emits structural UI incompatibilities in the specified node order', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -255,6 +260,7 @@ describe('nested object compiler', () => {
       child = { type: 'object', properties: { [`level-${index}`]: child } };
     }
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',

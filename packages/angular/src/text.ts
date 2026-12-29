@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import {
+  signal,
   Injectable,
   InjectionToken,
   inject,
@@ -159,18 +160,117 @@ export interface WizardTextProjectionResult extends SectionTextProjectionResult 
   readonly identity: string;
 }
 
+export type SchemaText = (key: string, fallback: string) => string;
+
+function localText(
+  resolve: SchemaText,
+  source: string,
+  context: TextResolutionContext,
+): string {
+  let key = source;
+  let index: number | undefined;
+  const path = (
+    node:
+      | { path: readonly (string | number)[] }
+      | { relativePath: readonly string[] },
+  ) => ('relativePath' in node ? node.relativePath : node.path).join('.');
+  if (context.member === 'issue') key = 'issue.' + context.issue.code;
+  else if ('wizard' in context) {
+    if (context.member !== 'label') key = 'wizard.' + context.member;
+    index = context.position;
+  } else if ('field' in context) {
+    const name = path(context.field);
+    key =
+      context.member === 'label'
+        ? name
+        : name +
+          '.' +
+          (context.member === 'choice'
+            ? context.choice.value
+            : context.member === 'hint'
+              ? 'help'
+              : context.member);
+    if ('position' in context) index = context.position;
+  } else if ('node' in context) {
+    key =
+      path(context.node) +
+      (context.member === 'label' ? '' : '.' + context.member);
+  } else if ('collection' in context) {
+    key =
+      path(context.collection) +
+      (context.member === 'item-label' ? '.item' : '.' + context.member);
+    if ('item' in context) index = context.item.index + 1;
+  }
+  let result = resolve(key, source);
+  if (typeof result !== 'string' || !result.trim()) return source;
+  if (index !== undefined)
+    result = result
+      .replaceAll('{index}', String(index))
+      .replaceAll('{position}', String(index));
+  if ('count' in context && context.count !== undefined)
+    result = result.replaceAll('{count}', String(context.count));
+  return result;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AngularTextProjector {
   private readonly candidate: unknown = inject(SCHEMA_TEXT_RESOLVER);
-  private readonly parsed = parseResolver(this.candidate);
-  private readonly presentationLabels = new WeakMap<
+  private readonly global = parseResolver(this.candidate);
+  private parsed = this.global;
+  private callback: SchemaText | undefined;
+  readonly revision = signal(0);
+  configure(text: SchemaText | undefined): void {
+    if (this.callback === text) return;
+    this.callback = text;
+    this.parsed = text
+      ? {
+          diagnostics: [],
+          resolver: (source, context) => localText(text, source, context),
+        }
+      : this.global;
+    this.presentationLabels = new WeakMap();
+    this.wizardTexts = new WeakMap();
+    this.revision.update((n) => n + 1);
+  }
+  private presentationLabels = new WeakMap<
     object,
     Map<string, SectionTextProjectionResult>
   >();
-  private readonly wizardTexts = new WeakMap<
+  private wizardTexts = new WeakMap<
     object,
     Map<string, WizardTextProjectionResult>
   >();
+
+  /** @internal */
+  projectGlobalIssue(
+    code: string,
+    fallbackMessage: string | undefined,
+  ): SectionTextProjectionResult {
+    this.revision();
+    const source = fallbackMessage?.trim() ? fallbackMessage : code;
+    try {
+      const localized = this.callback?.('issue.' + code, source);
+      return {
+        text:
+          typeof localized === 'string' && localized.trim()
+            ? localized
+            : source,
+        diagnostics: [],
+      };
+    } catch {
+      return {
+        text: source,
+        diagnostics: [
+          adapterDiagnostic(
+            'TEXT_RESOLUTION_FAILED',
+            'warning',
+            { member: 'issue', issueCode: code, reason: 'exception' },
+            'Wizard issue resolution failed.',
+          ),
+        ],
+      };
+    }
+  }
 
   /** @internal */
   projectWizard(
@@ -178,6 +278,7 @@ export class AngularTextProjector {
     context: WizardTextResolutionContext,
   ): WizardTextProjectionResult {
     const identity = JSON.stringify([
+      this.revision(),
       context.formId,
       context.locale,
       context.member,
@@ -425,7 +526,11 @@ export class AngularTextProjector {
         ? undefined
         : resolve(field.description, 'description');
     const hint =
-      field.hint === undefined ? undefined : resolve(field.hint, 'hint');
+      field.hint === undefined
+        ? this.callback
+          ? resolve('', 'hint') || undefined
+          : undefined
+        : resolve(field.hint, 'hint');
     const tooltip =
       field.tooltip === undefined
         ? undefined
@@ -652,6 +757,7 @@ export class AngularTextProjector {
     context: PrimitiveArrayTextResolutionContext,
     source: string,
   ): SectionTextProjectionResult {
+    this.revision();
     const diagnostics: Diagnostic[] = [];
     const text = resolveText(
       this.parsed.resolver,
@@ -805,6 +911,11 @@ export class AngularTextProjector {
       }),
       diagnostics: Object.freeze(diagnostics),
     });
+  }
+
+  /** @internal Only the full resolver receives the collection instance. */
+  get usesChildInstance(): boolean {
+    return !this.callback && this.candidate !== identityResolver;
   }
 
   /** @internal */
@@ -1036,7 +1147,12 @@ function textDiagnostic(
 function ownChoices(
   field: FieldDefinition | FieldTemplate,
 ): readonly StringChoiceDefinition[] {
-  if (field.kind !== 'string' && field.kind !== 'string-enum-array') return [];
+  if (
+    field.kind !== 'string' &&
+    field.kind !== 'string-enum-array' &&
+    field.kind !== 'structured-value'
+  )
+    return [];
   const descriptor = Object.getOwnPropertyDescriptor(field, 'choices');
   return descriptor !== undefined &&
     'value' in descriptor &&

@@ -40,6 +40,7 @@ function policy(path: readonly string[] = ['rows']) {
 describe('M10 collection compiler', () => {
   it('builds an immutable array definition and ordered item template without projecting identity globally', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: policy(),
       uiSchema: {
@@ -110,7 +111,10 @@ describe('M10 collection compiler', () => {
   });
 
   it('reports missing, unused, and incompatible policies with exact envelopes', () => {
-    const missing = compileFormDefinition({ schema: collectionSchema() });
+    const missing = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema: collectionSchema(),
+    });
     expect(missing.success).toBe(false);
     expect(missing.diagnostics).toContainEqual(
       expect.objectContaining({
@@ -121,6 +125,7 @@ describe('M10 collection compiler', () => {
     );
 
     const unused = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: policy(['other']),
     });
@@ -132,6 +137,7 @@ describe('M10 collection compiler', () => {
     const schema = collectionSchema();
     schema.properties.rows.items.required = ['name'];
     const incompatible = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: policy(),
     });
@@ -164,6 +170,7 @@ describe('M10 collection compiler', () => {
       value: 'id',
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: [entry as never],
     });
@@ -190,6 +197,7 @@ describe('M10 collection compiler', () => {
       },
     } as never;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: policy(),
     });
@@ -219,6 +227,7 @@ describe('M10 collection compiler', () => {
     const schema = collectionSchema();
     schema.properties.rows.items = null as never;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: policy(),
     });
@@ -236,6 +245,7 @@ describe('M10 collection compiler', () => {
       properties: null,
     } as never;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: policy(),
     });
@@ -259,6 +269,7 @@ describe('M10 collection compiler', () => {
 
   it('classifies items on non-array nodes as incompatible', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -285,6 +296,7 @@ describe('M10 collection compiler', () => {
   it('compiles independent arrays at root and below an ordinary object', () => {
     const item = collectionSchema().properties.rows.items;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -322,6 +334,7 @@ describe('M10 collection compiler', () => {
       };
     }
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -346,6 +359,7 @@ describe('M10 collection compiler', () => {
 
   it('rejects identity UI entries and preserves template diagnostic paths', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: policy(),
       uiSchema: {
@@ -390,6 +404,7 @@ describe('M10 collection compiler', () => {
     const arrayUi: Record<string, unknown> = {};
     arrayUi.item = arrayUi;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: policy(),
       uiSchema: { fields: { rows: arrayUi } },
@@ -441,6 +456,7 @@ describe('two-level identified collection compiler', () => {
       },
     };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       uiSchema: {
         fields: {
@@ -544,6 +560,7 @@ describe('child collection policy boundaries', () => {
   }
   it('reports a missing child policy with its separate template address', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: input(),
       collectionPolicies: policy(),
     });
@@ -560,6 +577,7 @@ describe('child collection policy boundaries', () => {
   });
   it('rejects duplicate child policies and leaves legacy policies with extra kind as M10', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: input(),
       collectionPolicies: [
         { path: ['rows'], itemIdentityProperty: 'id', kind: 'child' },
@@ -596,6 +614,7 @@ describe('child collection policy boundaries', () => {
       },
     };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: [...policy(), childPolicy] as never,
     });
@@ -629,6 +648,7 @@ describe('child collection policy boundaries', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: [...policy(), childPolicy] as never,
     });
@@ -655,6 +675,7 @@ describe('child collection policy boundaries', () => {
       },
     };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: [...policy(), childPolicy] as never,
     });
@@ -673,6 +694,7 @@ describe('child collection policy boundaries', () => {
       }
     ).properties.children.items.required = [];
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: [...policy(), childPolicy] as never,
     });
@@ -690,6 +712,7 @@ describe('child collection policy boundaries', () => {
 describe('child manual definition validation', () => {
   it('reports the child location for an inconsistent leaf projection', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',

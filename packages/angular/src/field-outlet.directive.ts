@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import {
   Directive,
@@ -24,7 +24,7 @@ import type {
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
 import { FIELD_INSTANCE_CONTEXT } from './native/common.js';
-import { SchemaFormDirective, readRuntimeContext } from './form.directive.js';
+import { FormBinding, readRuntimeContext } from './form-binding.js';
 import {
   adapterDiagnostic,
   AngularRendererResolver,
@@ -37,8 +37,8 @@ import {
 } from './text.js';
 
 interface RendererBinding {
-  readonly target: DataPath | CollectionNodeAddress | ChildNodeAddress;
-  readonly address?: CollectionNodeAddress | ChildNodeAddress;
+  target: DataPath | CollectionNodeAddress | ChildNodeAddress;
+  address?: CollectionNodeAddress | ChildNodeAddress;
   readonly runtimeContext: NonNullable<ReturnType<typeof readRuntimeContext>>;
   active: boolean;
 }
@@ -49,7 +49,7 @@ export class SchemaFieldOutletDirective {
     FieldDefinition | FieldTemplate
   >();
 
-  private readonly form = inject(SchemaFormDirective);
+  private readonly form = inject(FormBinding);
   private readonly resolver = inject(AngularRendererResolver);
   private readonly viewContainer = inject(ViewContainerRef);
   private readonly environmentInjector = inject(EnvironmentInjector);
@@ -78,6 +78,7 @@ export class SchemaFieldOutletDirective {
         context.formId,
         snapshot.locale,
         fieldSnapshot.issues,
+        this.textProjector.revision(),
       ] as const;
       if (sameIdentity(this.lastTextIdentity, identity)) return;
       this.lastTextIdentity = identity;
@@ -98,7 +99,9 @@ export class SchemaFieldOutletDirective {
       const identity = [
         field,
         runtimeContext,
-        this.instanceContext?.snapshot().key,
+        this.form.selectedItemMode() && address && !('kind' in address)
+          ? field.key
+          : this.instanceContext?.snapshot().key,
       ] as const;
       if (
         !this.form.ready() ||
@@ -106,7 +109,18 @@ export class SchemaFieldOutletDirective {
         runtimeContext === undefined
       )
         return;
-      if (sameIdentity(this.lastIdentity, identity)) return;
+      if (sameIdentity(this.lastIdentity, identity)) {
+        if (
+          this.componentBinding &&
+          address &&
+          !('kind' in address) &&
+          this.form.selectedItemMode()
+        ) {
+          this.componentBinding.address = address;
+          this.componentBinding.target = address;
+        }
+        return;
+      }
       this.lastIdentity = identity;
       this.destroyComponent();
 

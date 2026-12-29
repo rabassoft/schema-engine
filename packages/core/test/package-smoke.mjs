@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import * as compiler from '@rabassoft/schema-engine/compiler';
+import * as selection from '@rabassoft/schema-engine/selection';
+import * as runtime from '@rabassoft/schema-engine/runtime';
 import * as packageRoot from '@rabassoft/schema-engine';
 import {
   applyFormOperation,
@@ -24,9 +27,21 @@ assert.deepEqual(Object.keys(packageRoot).sort(), [
   'commitScopeToBaseline',
   'compileFormDefinition',
   'createControlledFormRuntime',
+  'createItemSession',
+  'createStructuredDraft',
   'deriveSchemaDefaultCandidate',
+  'inspectStructuredValue',
+  'loadFormDefinition',
+  'serializeFormDefinition',
 ]);
 
+assert.deepEqual(Object.keys(selection).sort(), [
+  'createItemSession',
+  'createSelectionRuntime',
+  'loadFormDefinition',
+]);
+assert.equal(selection.loadFormDefinition, runtime.loadFormDefinition);
+assert.equal(selection.createItemSession, runtime.createItemSession);
 const defaultSchema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
@@ -255,6 +270,7 @@ const conditionalSchema = {
   },
 };
 const conditionalResult = compileFormDefinition({
+  schemaPolicy: 'strict',
   schema: conditionalSchema,
   uiSchema: {
     fields: {
@@ -869,3 +885,25 @@ assert.equal(lineageConfirmed.changed, true);
 assert.equal(lineageConfirmed.value.sections[1].fields[0].label, 'changed');
 assert.equal(lineageConfirmed.value.sections[0], lineageBaseline.sections[0]);
 assert.equal(lineageBaseline.sections[1].fields[0].label, 'same');
+
+assert.equal(compiler.compileFormDefinition, compileFormDefinition);
+assert.equal(runtime.loadFormDefinition, packageRoot.loadFormDefinition);
+assert.equal(
+  compiler.serializeFormDefinition,
+  packageRoot.serializeFormDefinition,
+);
+assert.ok(!('compileFormDefinition' in runtime));
+
+const portable = compiler.compileFormDefinition({ schema: defaultSchema });
+assert.ok(portable.success);
+const artifact = compiler.serializeFormDefinition(portable.definition);
+assert.equal(artifact.version, 2);
+assert.ok(
+  runtime.loadFormDefinition(artifact, { schema: defaultSchema }).success,
+);
+assert.equal(
+  runtime.loadFormDefinition(artifact, {
+    schema: { ...defaultSchema, title: 'Changed' },
+  }).diagnostics[0].code,
+  'STALE_DEFINITION_ARTIFACT',
+);

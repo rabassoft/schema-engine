@@ -1,11 +1,12 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 export type PathSegment = string | number;
 export type DataPath = readonly PathSegment[];
 export type DocumentPath = readonly (string | number)[];
 
 export interface UiSchema {
+  readonly unlisted?: 'omit';
   readonly order?: readonly string[];
   readonly fields?: Readonly<Record<string, UiNodeSchema>>;
   readonly presentation?: readonly UiRootPresentationEntry[];
@@ -30,12 +31,27 @@ export interface UiWizardStepSchema {
 export type UiPresentationEntry =
   string | UiSectionSchema | UiTabsSchema | UiAccordionSchema | UiGridSchema;
 
-export interface UiSectionSchema {
-  readonly kind: 'section';
-  readonly id: string;
-  readonly label: string;
-  readonly children: readonly UiPresentationEntry[];
-}
+export type UiSectionSchema = {
+  readonly visibleWhen?: UiFieldConditionSchema;
+  readonly enabledWhen?: UiFieldConditionSchema;
+} & (
+  | {
+      readonly kind: 'section';
+      readonly id: string;
+      readonly label: string;
+      readonly columns?: 1 | 2 | 3 | 4;
+      readonly items: readonly (string | UiGridItemSchema)[];
+      readonly children?: never;
+    }
+  | {
+      readonly kind: 'section';
+      readonly id: string;
+      readonly label: string;
+      readonly children: readonly UiPresentationEntry[];
+      readonly columns?: never;
+      readonly items?: never;
+    }
+);
 
 export interface UiTabsSchema {
   readonly kind: 'tabs';
@@ -74,6 +90,9 @@ export interface UiGridItemSchema {
 export type UiNodeSchema = ObjectUiSchema | ArrayUiSchema | FieldUiSchema;
 
 export interface ObjectUiSchema {
+  readonly visibleWhen?: UiFieldConditionSchema;
+  readonly enabledWhen?: UiFieldConditionSchema;
+  readonly unlisted?: 'omit';
   readonly label?: string;
   readonly description?: string;
   readonly hint?: string;
@@ -84,6 +103,13 @@ export interface ObjectUiSchema {
 }
 
 export interface ArrayUiSchema {
+  readonly visibleWhen?: UiFieldConditionSchema;
+  readonly enabledWhen?: UiFieldConditionSchema;
+  readonly showLabel?: boolean;
+  readonly showItemLabel?: boolean;
+  readonly showMove?: boolean;
+  readonly showRemove?: boolean;
+
   readonly label?: string;
   readonly description?: string;
   readonly hint?: string;
@@ -92,6 +118,7 @@ export interface ArrayUiSchema {
 }
 
 export interface ItemUiSchema {
+  readonly unlisted?: 'omit';
   readonly order?: readonly string[];
   readonly fields?: Readonly<Record<string, UiNodeSchema>>;
   readonly presentation?: readonly UiPresentationEntry[];
@@ -112,9 +139,18 @@ export interface FieldUiSchema {
   readonly enabledWhen?: UiFieldConditionSchema;
 }
 
-export interface UiFieldValueConditionSchema {
+export type UiFieldValueConditionSchema = {
+  readonly scope?: 'item' | 'root';
   readonly path: readonly string[];
-  readonly equals: string | number | boolean | null;
+} & (
+  | { readonly equals: PrimitiveFixedValue }
+  | { readonly notEquals: PrimitiveFixedValue }
+  | { readonly filled: boolean }
+  | { readonly oneOf: readonly PrimitiveFixedValue[] }
+);
+export interface EditorRule extends UiFieldValueConditionGroupSchema {
+  readonly target: readonly (string | null)[];
+  readonly member: 'visibleWhen' | 'enabledWhen';
 }
 
 export interface UiFieldValueConditionGroupSchema {
@@ -126,6 +162,8 @@ export type UiFieldConditionSchema =
   UiFieldValueConditionSchema | UiFieldValueConditionGroupSchema;
 
 export interface FormDefinition {
+  readonly editorRules?: readonly EditorRule[];
+  readonly unlisted?: 'omit';
   readonly nodes: readonly FormNodeDefinition[];
   readonly fields: readonly FieldDefinition[];
   readonly presentation: readonly RootPresentationEntryDefinition[];
@@ -176,6 +214,8 @@ export interface PresentationSectionDefinition<
   readonly key: string;
   readonly label: string;
   readonly children: readonly PresentationEntryDefinition<TNode>[];
+  readonly columns?: 1 | 2 | 3 | 4;
+  readonly spans?: readonly (1 | 2 | 3 | 4)[];
 }
 
 export interface PresentationTabsDefinition<
@@ -243,6 +283,7 @@ export interface BaseNodeDefinition {
 }
 
 export interface ObjectFieldDefinition extends BaseNodeDefinition {
+  readonly unlisted?: 'omit';
   readonly kind: 'object';
   readonly children: readonly FormNodeDefinition[];
   readonly presentation: readonly PresentationEntryDefinition[];
@@ -343,7 +384,43 @@ export type PrimitiveArrayFieldDefinition = Omit<
   readonly itemType: 'string' | 'number';
 };
 
+export type StructuredJsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly StructuredJsonValue[]
+  | { readonly [key: string]: StructuredJsonValue };
+export type StructuredShape =
+  | { readonly kind: 'json'; readonly opaqueSchema?: StructuredJsonValue }
+  | { readonly kind: 'number' | 'boolean' }
+  | { readonly kind: 'string'; readonly choices?: readonly string[] }
+  | { readonly kind: 'list'; readonly item: StructuredShape }
+  | { readonly kind: 'map'; readonly value: StructuredShape }
+  | {
+      readonly kind: 'record';
+      readonly children: readonly {
+        readonly name: string;
+        readonly required: boolean;
+        readonly shape: StructuredShape;
+      }[];
+      readonly open: boolean;
+    }
+  | {
+      readonly kind: 'union';
+      readonly branches: readonly [StructuredShape, StructuredShape];
+    };
+export type StructuredValueFieldDefinition = Omit<
+  BaseFieldDefinition,
+  'nullable' | 'placeholder' | 'fixedValue' | 'visibleWhen' | 'enabledWhen'
+> & {
+  readonly kind: 'structured-value';
+  readonly choices?: readonly StringChoiceDefinition[];
+  readonly nullable: false;
+  readonly shape: StructuredShape;
+};
 export type FieldDefinition =
+  | StructuredValueFieldDefinition
   | StringFieldDefinition
   | NumberFieldDefinition
   | BooleanFieldDefinition
@@ -366,12 +443,21 @@ export interface BaseNodeTemplate {
 }
 
 export interface ObjectNodeTemplate extends BaseNodeTemplate {
+  readonly unlisted?: 'omit';
   readonly kind: 'object';
   readonly children: readonly FormNodeTemplate[];
   readonly presentation: readonly TemplatePresentationEntryDefinition[];
 }
 
-export type FieldTemplate =
+export type FieldTemplate = {
+  readonly visibleWhen?: {
+    readonly sourceScope: 'item';
+    readonly sourcePath: readonly string[];
+    readonly equals: string | number | boolean | null;
+  };
+} & (
+  | (Omit<StructuredValueFieldDefinition, keyof BaseNodeDefinition> &
+      BaseNodeTemplate)
   | (Omit<
       StringFieldDefinition,
       keyof BaseNodeDefinition | 'visibleWhen' | 'enabledWhen'
@@ -386,7 +472,8 @@ export type FieldTemplate =
       BooleanFieldDefinition,
       keyof BaseNodeDefinition | 'visibleWhen' | 'enabledWhen'
     > &
-      BaseNodeTemplate);
+      BaseNodeTemplate)
+);
 
 export interface ArrayNodeTemplate extends BaseNodeTemplate {
   readonly kind: 'array';
@@ -398,6 +485,7 @@ export type FormNodeTemplate =
   ObjectNodeTemplate | ArrayNodeTemplate | FieldTemplate;
 
 export interface ObjectItemTemplateDefinition {
+  readonly unlisted?: 'omit';
   readonly kind: 'item-template';
   readonly children: readonly FormNodeTemplate[];
   readonly fields: readonly FieldTemplate[];
@@ -405,6 +493,11 @@ export interface ObjectItemTemplateDefinition {
 }
 
 export interface ArrayNodeDefinition extends BaseNodeDefinition {
+  readonly showLabel?: boolean;
+  readonly showItemLabel?: boolean;
+  readonly showMove?: boolean;
+  readonly showRemove?: boolean;
+
   readonly kind: 'array';
   readonly identity: ItemIdentityDefinition;
   readonly item: ObjectItemTemplateDefinition;
@@ -432,6 +525,12 @@ export type CompileFormResult =
     };
 
 export interface CompileFormDefinitionInput {
+  /** Use editor rules. Defaults to true for external and false for strict. */
+  readonly extendedConditions?: boolean | undefined;
+  /** Defaults to external. The application validates the full schema in both profiles. */
+  readonly schemaPolicy?: 'external' | 'strict' | undefined;
+  /** Required in external mode (default true). Optional in strict mode (default false). */
+  readonly structuredValues?: boolean | undefined;
   readonly schema: unknown;
   readonly uiSchema?: unknown;
   readonly collectionPolicies?: readonly (
@@ -1050,6 +1149,8 @@ export interface FieldRuntimeSnapshot {
   readonly showIssues: boolean;
 }
 export interface ObjectRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'object';
   readonly key: string;
   readonly path: DataPath;
@@ -1066,6 +1167,8 @@ export type ObjectAlternativeSelection =
   | { readonly kind: 'none' }
   | { readonly kind: 'active'; readonly discriminatorValue: string };
 export interface DiscriminatedObjectRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'discriminated-object';
   readonly key: string;
   readonly path: DataPath;
@@ -1080,6 +1183,8 @@ export interface DiscriminatedObjectRuntimeSnapshot {
   readonly children: readonly NodeRuntimeSnapshot[];
 }
 export interface ArrayRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'array';
   readonly key: string;
   readonly path: readonly string[];
@@ -1094,6 +1199,8 @@ export interface ArrayRuntimeSnapshot {
   readonly items: readonly ItemRuntimeSnapshot[];
 }
 export interface ItemRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'item';
   readonly key: string;
   readonly address: CollectionItemAddress;
@@ -1109,6 +1216,8 @@ export interface ItemRuntimeSnapshot {
   readonly fields: readonly FieldRuntimeSnapshot[];
 }
 export interface ChildArrayRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'child-array';
   readonly key: string;
   readonly address: ChildCollectionAddress;
@@ -1124,6 +1233,8 @@ export interface ChildArrayRuntimeSnapshot {
   readonly items: readonly ChildItemRuntimeSnapshot[];
 }
 export interface ChildItemRuntimeSnapshot {
+  readonly visible?: boolean;
+  readonly enabled?: boolean;
   readonly nodeKind: 'child-item';
   readonly key: string;
   readonly address: ChildItemAddress;
@@ -1180,6 +1291,11 @@ export interface WizardStepSnapshot {
   readonly validation: WizardStepValidationSnapshot;
 }
 export interface WizardRuntimeSnapshot {
+  /** Present after a corrected draft start until the first confirmed navigation. */
+  readonly initialSelectionCorrection?: {
+    readonly requestedStepId: string;
+    readonly effectiveStepId: string;
+  };
   readonly key: string;
   readonly selectedStepId: string;
   readonly steps: readonly WizardStepSnapshot[];

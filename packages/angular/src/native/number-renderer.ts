@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import {
   ChangeDetectionStrategy,
@@ -22,6 +22,7 @@ import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   FIELD_INSTANCE_CONTEXT,
+  injectSelectedField,
   describedBy,
   fieldDisabled,
   fieldInteractive,
@@ -116,6 +117,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
   private readonly instanceContext = inject(FIELD_INSTANCE_CONTEXT, {
     optional: true,
   });
+  private readonly selectedField = injectSelectedField(this.instanceContext);
   protected readonly controlField = form(this.controlModel, (path) =>
     disabled(path, { when: () => fieldDisabled(this.snapshot()) }),
   );
@@ -152,8 +154,11 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
   private readonly codec = computed(() =>
     createNumberCodec(this.locale(), this.numberField(), this.snapshot().path),
   );
-  private readonly confirmedValue = computed(() => {
-    const presence = this.snapshot().presence;
+  private readonly confirmedValue = computed(() =>
+    this.readNumber(this.snapshot()),
+  );
+  private readNumber(snapshot: FieldRuntimeSnapshot) {
+    const presence = snapshot.presence;
     const field = this.numberField();
     return presence.kind === 'value' &&
       typeof presence.value === 'number' &&
@@ -161,8 +166,11 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
       (field.numericType !== 'integer' || Number.isInteger(presence.value))
       ? presence.value
       : undefined;
-  });
+  }
   private readonly focused = computed(() => this.snapshot().focused);
+  // Each rejection requests reconciliation, even when the owner value is
+  // unchanged. A later keystroke (including an incomplete draft) supersedes it.
+  private readonly rejected = signal<string | undefined>(undefined);
   private lastDiagnosticKey: string | undefined;
 
   constructor() {
@@ -180,32 +188,55 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
       if (diagnostics.length > 0 && diagnosticKey !== this.lastDiagnosticKey)
         this.rendererDiagnostics.emit(Object.freeze(diagnostics));
       this.lastDiagnosticKey = diagnosticKey;
+      const rejected = this.rejected();
+      if (rejected !== undefined) this.rejected.set(undefined);
       if (!this.focused()) this.controlField().reset(formatted.text);
+      else if (rejected === this.snapshot().key)
+        this.controlField().reset(
+          value === undefined
+            ? ''
+            : codec.formatEditing(value, this.numberField()).text,
+        );
     });
   }
 
   protected onInput(event: Event): void {
     if (!fieldInteractive(this.snapshot())) return;
+    this.rejected.set(undefined);
     const text = (event.target as HTMLInputElement).value;
-    const snapshot = this.snapshot();
+    const snapshot = this.selectedField() ?? this.snapshot();
     const parsed = this.codec().parse(
       text,
       this.numberField().numericType === 'integer',
     );
     if (parsed.kind === 'empty') {
-      if (snapshot.presence.kind === 'value') this.removeValue.emit();
-      return;
-    }
-    if (parsed.kind !== 'value') return;
-    if (
-      snapshot.presence.kind !== 'value' ||
-      !Object.is(snapshot.presence.value, parsed.value)
-    )
+      if (snapshot.presence.kind !== 'value') return;
+      this.removeValue.emit();
+    } else {
+      if (
+        parsed.kind !== 'value' ||
+        (snapshot.presence.kind === 'value' &&
+          Object.is(snapshot.presence.value, parsed.value))
+      )
+        return;
       this.setValue.emit(parsed.value);
+    }
+    const latest = this.selectedField();
+    if (!latest) return;
+    const value = this.readNumber(latest);
+    if (
+      parsed.kind === 'empty'
+        ? latest.presence.kind === 'value'
+        : !Object.is(value, parsed.value)
+    )
+      this.rejected.set(latest.key);
   }
 
   protected onBlur(): void {
-    const formatted = this.formatConfirmed(this.snapshot(), this.codec());
+    const formatted = this.formatConfirmed(
+      this.selectedField() ?? this.snapshot(),
+      this.codec(),
+    );
     this.controlField().reset(formatted.text);
     if (!fieldInteractive(this.snapshot())) return;
     this.fieldBlur.emit();
@@ -213,15 +244,9 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
 
   protected onFocus(): void {
     if (!fieldInteractive(this.snapshot())) return;
-    const presence = this.snapshot().presence;
-    const field = this.numberField();
-    if (
-      presence.kind === 'value' &&
-      typeof presence.value === 'number' &&
-      Number.isFinite(presence.value) &&
-      (field.numericType !== 'integer' || Number.isInteger(presence.value))
-    ) {
-      const formatted = this.codec().formatEditing(presence.value, field);
+    const value = this.readNumber(this.selectedField() ?? this.snapshot());
+    if (value !== undefined) {
+      const formatted = this.codec().formatEditing(value, this.numberField());
       this.controlField().reset(formatted.text);
     }
     this.fieldFocus.emit();
@@ -250,13 +275,9 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
     snapshot: FieldRuntimeSnapshot,
     codec: ReturnType<typeof createNumberCodec>,
   ) {
-    const presence = snapshot.presence;
-    return presence.kind === 'value' &&
-      typeof presence.value === 'number' &&
-      Number.isFinite(presence.value) &&
-      (this.numberField().numericType !== 'integer' ||
-        Number.isInteger(presence.value))
-      ? codec.format(presence.value, this.numberField())
+    const value = this.readNumber(snapshot);
+    return value !== undefined
+      ? codec.format(value, this.numberField())
       : Object.freeze({ text: '', diagnostics: Object.freeze([]) });
   }
 }

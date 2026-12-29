@@ -1,7 +1,7 @@
 {
-  "version": "0.5.0-lab.0",
+  "version": "0.5.0-rbtable.15",
   "sha256": {
-    "core": "b5ecbcf984133ce7ddeaa9237d10c21c22069cb5a110269d13f355a9ab49b6f5",
-    "angular": "252d2b22b5f3bd9624e26825aea653a103e82e1cd0136a156a7f9dc39d887df4"
+    "core": "5d33856b678284c8d8b7e55e80991951781041bcde56078f58029884d4eafad1",
+    "angular": "1a5ffb849f54f557d7aaf125c5ad9c67a45a921960f84a7146ec45daadf795eb"
   }
 }

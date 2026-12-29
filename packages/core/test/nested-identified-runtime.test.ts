@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   compileFormDefinition,
+  type ValidationIssue,
   createControlledFormRuntime,
 } from '../src/index.js';
 
@@ -165,5 +166,223 @@ describe('identified child runtime', () => {
       'fields',
       1,
     ]);
+  });
+});
+
+describe('extended rules and identified rows', () => {
+  const withSwitch = {
+    ...schema,
+    properties: {
+      ...schema.properties,
+      active: { type: 'boolean' },
+      note: { type: 'string' },
+    },
+  };
+  const guard = { path: ['active'], equals: true };
+  function rows(
+    n: number,
+    affectRows = false,
+    report: () => ValidationIssue[] = () => [],
+    member = 'visibleWhen',
+  ) {
+    const built = compileFormDefinition({
+      schema: withSwitch,
+      collectionPolicies: policies,
+      extendedConditions: true,
+      uiSchema: {
+        fields: {
+          note: { enabledWhen: guard },
+          ...(affectRows
+            ? {
+                sections: {
+                  item: {
+                    fields: {
+                      fields: {
+                        item: { fields: { label: { [member]: guard } } },
+                      },
+                    },
+                  },
+                },
+              }
+            : {}),
+        },
+      },
+    });
+    if (!built.success) throw Error(JSON.stringify(built.diagnostics));
+    const fields = Array.from({ length: n }, (_, i) => ({
+      id: String(i),
+      label: 'original',
+    }));
+    const value = { active: false, sections: [{ id: 'b', fields }] };
+    const made = createControlledFormRuntime({
+      schema: withSwitch,
+      definition: built.definition,
+      value,
+      baselineValue: value,
+      formId: 'changes',
+      locale: 'en',
+      validator: {
+        validate: () => {
+          const issues = report();
+          return { valid: !issues.length, issues };
+        },
+      },
+    });
+    if (!made.success) throw Error(JSON.stringify(made.diagnostics));
+    return { runtime: made.runtime, value, fields };
+  }
+  it.each([2, 20, 50, 100])(
+    'reuses all unaffected children among %i with unrelated rules',
+    (n) => {
+      const { runtime, fields, value } = rows(n);
+      const before = runtime.getChildCollectionSnapshot(child)!.items;
+      const note = runtime.getFieldSnapshot(['note']);
+      expect(note?.enabled).toBe(false);
+      const edited = [{ id: '0', label: 'edited' }, ...fields.slice(1)];
+      expect(
+        runtime.updateExternalState({
+          value: { ...value, sections: [{ id: 'b', fields: edited }] },
+        }).success,
+      ).toBe(true);
+      const after = runtime.getChildCollectionSnapshot(child)!.items;
+      expect(after.filter((row, i) => row === before[i])).toHaveLength(n - 1);
+      expect(after[0]!.fields[0]!.presence).toMatchObject({ value: 'edited' });
+      expect(runtime.getFieldSnapshot(['note'])).toBe(note);
+      for (const row of after) {
+        expect(runtime.getChildItemSnapshot(row.address)).toBe(row);
+        expect(
+          runtime.getChildNodeSnapshot({ ...node, item: row.address }),
+        ).toBe(row.fields[0]);
+        expect(runtime.getSnapshot().fields).toContain(row.fields[0]);
+      }
+      runtime.dispose();
+    },
+  );
+  it('does not reproject an untouched child on an immutable sibling edit', () => {
+    const { runtime, value } = rows(2);
+    let reads = 0;
+    const second = new Proxy(
+      { id: '1', label: 'original' },
+      {
+        getOwnPropertyDescriptor(target, key) {
+          if (key === 'label') reads++;
+          return Reflect.getOwnPropertyDescriptor(target, key);
+        },
+      },
+    );
+    const data = (label: string) => ({
+      ...value,
+      sections: [{ id: 'b', fields: [{ id: '0', label }, second] }],
+    });
+    runtime.updateExternalState({ value: data('initial') });
+    reads = 0;
+    runtime.updateExternalState({ value: data('changed') });
+    // The managed-data safety check still inspects each field once.
+    expect(reads).toBe(1);
+    const target = { ...node, item: { ...item, itemId: '1' } };
+    expect(runtime.focusChild(target).success).toBe(true);
+    expect(runtime.getChildNodeSnapshot(target)?.focused).toBe(true);
+    expect(runtime.blurChild(target).success).toBe(true);
+    expect(runtime.getChildNodeSnapshot(target)?.touched).toBe(true);
+    runtime.updateExternalState({
+      baselineValue: {
+        sections: [{ id: 'b', fields: [{ id: '1', label: 'other' }] }],
+        active: false,
+      },
+    });
+    expect(runtime.getChildNodeSnapshot(target)?.dirty).toBe(true);
+    runtime.updateExternalState({
+      value: {
+        ...value,
+        sections: [{ id: 'a', fields: [] }, ...data('moved').sections],
+      },
+    });
+    expect(
+      runtime.getChildCollectionSnapshot(child)?.items[1]?.fields[0]?.path,
+    ).toEqual(['sections', 1, 'fields', 1, 'label']);
+    runtime.dispose();
+  });
+  it.each(['visibleWhen', 'enabledWhen'])(
+    'rejects focus and blur on inactive children under %s',
+    (member) => {
+      const { runtime, value } = rows(2, true, undefined, member);
+      const target = { ...node, item: { ...item, itemId: '1' } };
+      for (const action of ['focusChild', 'blurChild'] as const) {
+        expect(runtime[action](target)).toMatchObject({
+          success: false,
+          diagnostics: [
+            { code: 'INACTIVE_RUNTIME_FIELD', parameters: { action } },
+          ],
+        });
+      }
+      runtime.updateExternalState({ value: { ...value, active: true } });
+      expect(runtime.getChildNodeSnapshot(target)).toMatchObject({
+        focused: false,
+        touched: false,
+      });
+      expect(runtime.focusChild(target).success).toBe(true);
+      runtime.updateExternalState({ value });
+      runtime.updateExternalState({ value: { ...value, active: true } });
+      expect(runtime.getChildNodeSnapshot(target)?.focused).toBe(false);
+      runtime.dispose();
+    },
+  );
+  it('preserves repeated peer errors but refreshes the issue when metadata changes', () => {
+    const issue = {
+      code: 'constant',
+      keyword: 'minimum',
+      fallbackMessage: 'Too low',
+      path: ['sections', 0, 'fields', 1, 'label'],
+      parameters: { limit: 2 },
+    };
+    let issues: ValidationIssue[] = [issue];
+    const { runtime, fields } = rows(2, false, () => issues);
+    const peer = () => runtime.getChildCollectionSnapshot(child)!.items[1]!;
+    const edit = (label: string) =>
+      runtime.updateExternalState({
+        value: {
+          active: false,
+          sections: [{ id: 'b', fields: [{ id: '0', label }, fields[1]!] }],
+        },
+      });
+    const before = peer();
+    issues = [
+      { ...issue, path: ['sections', 0, 'fields', 0, 'label'] },
+      { ...issue, parameters: { limit: 2 } },
+    ];
+    edit('first');
+    expect(peer()).toBe(before);
+    for (const delta of [
+      { parameters: { limit: 3 } },
+      { fallbackMessage: 'Invalid' },
+      { keyword: 'maximum' },
+      { code: 'next' },
+    ]) {
+      const old = peer();
+      issues = [{ ...issues.at(-1)!, ...delta }];
+      edit('another');
+      expect(peer()).not.toBe(old);
+      expect(peer().fields[0]?.issues).toEqual(issues);
+    }
+    issues = [];
+    edit('valid');
+    expect(peer().valid).toBe(true);
+    runtime.dispose();
+  });
+  it('reverses document rules even if the entire parent item is reused', () => {
+    const { runtime, value } = rows(2, true);
+    for (const active of [false, true, false]) {
+      runtime.updateExternalState({ value: { ...value, active } });
+      const list = runtime.getChildCollectionSnapshot(child)!;
+      expect(list.items.map((row) => row.fields[0]?.visible)).toEqual([
+        active,
+        active,
+      ]);
+      expect(runtime.getFieldSnapshot(['note'])?.enabled).toBe(active);
+      expect(
+        runtime.getChildNodeSnapshot({ ...node, item: list.items[1]!.address }),
+      ).toBe(list.items[1]!.fields[0]);
+    }
+    runtime.dispose();
   });
 });

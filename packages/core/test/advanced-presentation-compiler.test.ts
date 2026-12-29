@@ -14,7 +14,7 @@ const schema = {
 } as const;
 
 function compile(uiSchema: unknown) {
-  return compileFormDefinition({ schema, uiSchema });
+  return compileFormDefinition({ schemaPolicy: 'strict', schema, uiSchema });
 }
 
 function diagnostics(result: { readonly diagnostics: readonly Diagnostic[] }) {

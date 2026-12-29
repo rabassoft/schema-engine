@@ -1,6 +1,20 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
+export {
+  createItemSession,
+  type ItemIssue,
+  type ItemSelection,
+  type ItemProjection,
+  type ItemApplication,
+  type ItemSession,
+} from './item-session.js';
+export {
+  serializeFormDefinition,
+  loadFormDefinition,
+  type FormDefinitionArtifact,
+  type FormDefinitionExpectation,
+} from './portable.js';
 export { compileFormDefinition } from './compiler.js';
 export { applyFormOperation, applyOperation } from './operations.js';
 export { createControlledFormRuntime } from './runtime.js';
@@ -10,6 +24,9 @@ export {
 } from './internal/scope-baseline.js';
 export { deriveSchemaDefaultCandidate } from './default-candidate.js';
 export type {
+  StructuredShape,
+  StructuredJsonValue,
+  StructuredValueFieldDefinition,
   ChildCollectionPolicy,
   ChildCollectionAddress,
   ChildItemAddress,
@@ -166,3 +183,10 @@ export type {
   WizardTextMember,
   WizardTextResolutionContext,
 } from './contracts.js';
+export { inspectStructuredValue } from './internal/structured-fields.js';
+export {
+  createStructuredDraft,
+  type StructuredDraft,
+  type StructuredDraftAction,
+  type StructuredDraftNode,
+} from './internal/structured-draft.js';

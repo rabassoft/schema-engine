@@ -1147,3 +1147,83 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 ### M38 — Dos niveles de colecciones identificadas — completado
 
 [PLAN-040](../plans/040-nested-identified-collections.md) entrega en el workspace dos niveles de colecciones de objetos identificados en un único runtime controlado, con proyecciones Angular, React y Standard. La aplicación aporta identidades y nuevos elementos. Las revisiones completas [361 ciclo 12](../reviews/361-plan-040-core-implementation-review.md) y [366 ciclo 4](../reviews/366-plan-040-integration-review.md) finalizaron con cero hallazgos. Niveles adicionales, mapas, variantes generales y recursión siguen diferidos; no se ha publicado una nueva versión.
+
+### M39 — Edición de configuraciones y confirmación síncrona — completado en el workspace
+
+[PLAN-041](../plans/041-controlled-configuration-fields.md) y [SPEC-037](../specs/037-controlled-configuration-fields.md) añaden valores estructurados opcionales y confirmación inmediata de operaciones aceptadas por el propietario Angular. Las listas identificadas conservan sus políticas. La generalización de variantes y recursión sigue diferida.
+
+### M40 — Edición visual de valores estructurados — completado en el workspace
+
+[PLAN-042](../plans/042-visual-structured-drafts.md), [SPEC-038](../specs/038-visual-structured-drafts.md) y [ADR-052](../adrs/052-visual-structured-drafts.md) incorporan borradores inmutables y controles visuales para mapas, listas, registros, alternativas y valores libres. Angular permite personalizar controles escalares a cualquier profundidad. La [revisión 370](../reviews/370-visual-structured-drafts.md) verifica la sustitución atómica y los eventos consecutivos durante la reordenación.
+
+### M41 — Integración del editor de columnas — completado en el workspace
+
+[PLAN-043](../plans/043-item-editor.md), [SPEC-039](../specs/039-item-editor.md) y [ADR-053](../adrs/053-item-editor.md) incorporan condiciones dentro de un elemento, disposiciones parciales, etiquetas para opciones estructuradas, visibilidad de celdas, supresión de controles de colección y registro de controles de aplicación en Angular. La comparación de costes corresponde al consumidor.
+
+### M42 — Edición de un elemento y preparación compartida — completado en el workspace
+
+[PLAN-044](../plans/044-selected-item.md), [SPEC-040](../specs/040-selected-item.md) y [ADR-054](../adrs/054-selected-item.md) incorporan Flyweight para definiciones compiladas, reutilización de filas inalteradas, una sesión controlada y la proyección Angular con textos por formulario. La [revisión 373](../reviews/373-selected-item.md) compara los costes con M41. La sintaxis abreviada se aborda en M43.
+
+### M43 — Apartados compactos y campos anidados — completado en el workspace
+
+[PLAN-045](../plans/045-compact-sections.md), [SPEC-041](../specs/041-compact-sections.md) y [ADR-055](../adrs/055-compact-sections.md) permiten declarar columnas y elementos directamente en el apartado, colocar campos de objetos anidados y registrar el componente de apartado en Angular. El candidato privado .6 reúne M42 y M43. La distribución modular y la serialización de definiciones requieren una decisión aparte.
+
+### M44 — Edición modular y definiciones portátiles — completado en el workspace
+
+[PLAN-046](../plans/046-modular-item.md), [SPEC-042](../specs/042-modular-item.md) y [ADR-056](../adrs/056-modular-item.md) separan compilación, ejecución y edición con controles propios. La pareja privada .7 avisa de las ediciones descartadas al cambiar de selección y muestra las incidencias sin campo visible. La [revisión 375](../reviews/375-modular-item.md) registra el peso aislado y las verificaciones. La medición de producción queda a cargo del piloto.
+
+### M45 — Aislamiento entre páginas y vigencia de las definiciones — completado en el workspace
+
+[PLAN-047](../plans/047-artifact-freshness.md), [SPEC-043](../specs/043-artifact-freshness.md) y [ADR-057](../adrs/057-artifact-freshness.md) mantienen el compilador fuera de la ruta ligera al compartir código con el formulario completo. La pareja privada .8 comprueba las entradas y la revisión del productor, y reduce el tiempo de carga. La [revisión 376](../reviews/376-artifact-freshness.md) documenta las medidas aisladas. Queda medir el peso de producción en el piloto.
+
+### M46 — Generación integrada y equivalencia de esquemas — completado en el workspace
+
+[PLAN-048](../plans/048-definition-cli.md), [SPEC-044](../specs/044-definition-cli.md) y [ADR-058](../adrs/058-definition-cli.md) incorporan el comando de generación y comprobación a la pareja privada .9. El productor 2 conserva la disposición compilada al cargar esquemas con claves reordenadas. La [revisión 377](../reviews/377-definition-cli.md) registra las verificaciones y los límites de la medición. Queda medir el coste de integración en los pilotos.
+
+### M47 — Editores de aplicación y validación por paso — completado en el workspace
+
+[PLAN-049](../plans/049-editor-scenarios.md), [SPEC-045](../specs/045-editor-scenarios.md) y [ADR-059](../adrs/059-editor-scenarios.md) añaden validación externa opcional, condiciones de editor, validación asíncrona del paso actual, textos locales, contenedores Angular, lectura de propiedades vecinas y borrado explícito al cambiar de alternativa. La comparación de producción corresponde al template.
+
+### M48 — Reanudación y composición del asistente — completado en el workspace
+
+[PLAN-050](../plans/050-wizard-resume.md), [SPEC-046](../specs/046-wizard-resume.md) y [ADR-060](../adrs/060-wizard-resume.md) permiten retomar un borrador hasta el primer paso pendiente, traducen las incidencias globales y tipan los cinco modelos de Angular. La [revisión 380](../reviews/380-wizard-resume.md) documenta la pareja privada .12 y los límites de la medición.
+
+### M49 — Proyección incremental y corrección del paso inicial — completado en el workspace
+
+[PLAN-051](../plans/051-incremental-projection.md), [SPEC-047](../specs/047-incremental-projection.md) y [ADR-061](../adrs/061-incremental-projection.md) conservan las filas ajenas a una edición, comunican el paso inicial corregido y verifican las plantillas estrictas. La [revisión 382](../reviews/382-incremental-projection.md) registra las mediciones de la pareja privada .14 y el objetivo de producción pendiente.
+
+### M50 — Candidata MIT y perfiles del compilador — completado en el workspace
+
+[PLAN-052](../plans/052-release-candidate.md), [SPEC-048](../specs/048-release-candidate.md) y [ADR-062](../adrs/062-release-candidate.md) preparan core y Angular 0.5.0-rc.2. El perfil externo pasa a ser el predeterminado. El modo estricto queda disponible de forma explícita. Las definiciones v2 requieren regeneración con el productor 5. La [revisión 385](../reviews/385-release-candidate-2.md) cubre los dos paquetes locales. Sigue pendiente cualquier decisión de publicación.
+
+### M51 — Estabilización de editores y RC.4 — completado en el workspace
+
+[PLAN-053](../plans/053-editor-stabilization.md), [SPEC-049](../specs/049-editor-stabilization.md) y [ADR-063](../adrs/063-editor-stabilization.md) permiten delegar restricciones de `allOf` junto a propiedades declaradas, identifican las condiciones erróneas y unifican las opciones omitidas. La [revisión 387](../reviews/387-m51-corrections.md) cubre las correcciones de propiedades anidadas, referencias y destinos de condiciones con el productor 7 y la candidata local 0.5.0-rc.4. El template confirmó la integración de la RC.4. Sigue pendiente la decisión de publicación.
+
+### M52 — Restricciones externas y RC.5 — completado en el workspace
+
+[PLAN-054](../plans/054-external-constraints.md), [SPEC-050](../specs/050-external-constraints.md) y [ADR-064](../adrs/064-external-constraints.md) unifican la comprobación de propiedades en condiciones y dependencias, incluyen objetos de `const` y `enum`, localizan referencias y propiedades ausentes y admiten anotaciones en las ramas. La [revisión 389](../reviews/389-m52-corrections.md) cubre las condiciones sobre campos compuestos y variantes, los esquemas booleanos, los predicados anidados y las consecuencias inactivas con el productor 9 y la candidata local 0.5.0-rc.6. El template confirmó los cinco escenarios y detectó una regresión fuera de ellos.
+
+### M53 — Controles de valores completos y RC.8 — completado en el workspace
+
+[PLAN-055](../plans/055-editable-boundaries.md), [SPEC-051](../specs/051-editable-boundaries.md) y [ADR-065](../adrs/065-editable-boundaries.md) conservan los mapas y controles de valor completo al aplicar restricciones. Se comprueban las dependencias de campos fijos y se admiten prohibiciones literales y anotaciones en las consecuencias. La [revisión 391](../reviews/391-m53-corrections.md) cubre las cinco correcciones posteriores a la RC.7, el productor 11 y la candidata local 0.5.0-rc.8. El template verificó los cinco escenarios y midió 97.330 bytes gzip en rbTable.
+
+### M54 — Escritura de valores JSON en Angular y RC.10 — completado en el workspace
+
+[PLAN-056](../plans/056-json-control-values.md), [SPEC-052](../specs/052-json-control-values.md) y [ADR-066](../adrs/066-json-control-values.md) incorporan la opción de control `jsonValues: true`. El valor nulo y la cadena vacía se conservan. Solo undefined solicita borrar la propiedad. La [revisión 392](../reviews/392-json-control-values.md) verifica la compatibilidad con el productor 11 de la RC.8 y la pareja local RC.9. La [revisión 393](../reviews/393-m54-corrections.md) cubre el valor inicial ausente, las actualizaciones funcionales y las escrituras consecutivas en la RC.10. El template verificó los cinco escenarios y midió 97.591 bytes gzip en rbTable.
+
+### M55 — Decisión síncrona sobre la edición de una fila y RC.11 — completado en el workspace
+
+[PLAN-057](../plans/057-item-acceptance.md), [SPEC-053](../specs/053-item-acceptance.md) y [ADR-067](../adrs/067-item-acceptance.md) permiten vetar una operación antes de su confirmación con `acceptItemChange`. Se mantiene la aceptación automática por defecto. La [revisión 394](../reviews/394-item-acceptance.md) cubre los dos puntos de entrada, la restauración de controles y la pareja local RC.11. Falta medir la integración en el template.
+
+### M56 — Motor de selección y RC.13 — integración verificada
+
+[PLAN-058](../plans/058-selection-runtime.md), [SPEC-054](../specs/054-selection-runtime.md) y [ADR-068](../adrs/068-selection-runtime.md) separan la carga y edición de una fila del formulario completo. La [revisión 396](../reviews/396-selection-compatibility.md) registra las correcciones de compatibilidad, el coste de las cinco rutas y la verificación de la candidata local. La [revisión 397](../reviews/397-rbtable-integration.md) confirma 81.799 bytes gzip en rbTable con la definición incluida, por debajo del objetivo de 85.000. El conjunto de las cinco rutas crece en 2.275 bytes.
+
+### M57 — Versión local 0.5.0 — integración verificada
+
+[PLAN-059](../plans/059-local-final-pair.md), [SPEC-055](../specs/055-local-final-pair.md) y [ADR-069](../adrs/069-local-final-pair.md) conservan la implementación de la RC.13 y el productor 11. La [revisión 398](../reviews/398-local-final-pair.md) verifica los paquetes definitivos, la instalación y las cinco definiciones. La [revisión 400](../reviews/400-final-integration.md) confirma la integración en el template con 81.804 bytes gzip en rbTable.
+
+### M58 — Preparación local de la publicación de 0.5.0 — verificada
+
+[PLAN-060](../plans/060-release-preparation.md), [SPEC-056](../specs/056-release-preparation.md) y [ADR-070](../adrs/070-release-preparation.md) limitan la entrega a core y Angular. La [revisión 401](../reviews/401-release-preparation.md) verifica las dos guías empaquetadas, las huellas reproducibles, los consumidores y el ensayo local. La [guía operativa](../releases/0.5.0.md) recoge los controles pendientes en main, las aprobaciones por paquete con next y la decisión posterior sobre latest.

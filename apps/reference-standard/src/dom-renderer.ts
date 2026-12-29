@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import type {
   ArrayNodeDefinition,
@@ -3071,6 +3071,8 @@ function createControl(
   definition:
     Exclude<FieldDefinition, { kind: 'primitive-array' }> | FieldTemplate,
 ): HTMLInputElement | HTMLSelectElement {
+  if (definition.kind === 'structured-value')
+    throw new Error('Structured value renderer is not registered.');
   if (definition.kind === 'string-enum-array') {
     throw new Error('String-enum array renderer is not registered.');
   }

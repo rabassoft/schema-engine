@@ -9,14 +9,17 @@ import {
 } from './workflow-policy.mjs';
 
 const ciWorkflow = await readFile('.github/workflows/ci.yml', 'utf8');
-const npmWorkflow = await readFile('.github/workflows/npm-publish.yml', 'utf8');
+const npmWorkflow = await readFile(
+  'scripts/fixtures/npm-publish-m23.txt',
+  'utf8',
+);
 
 test('accepts the reviewed least-privilege CI workflow', () => {
   assert.deepEqual(evaluateCiWorkflow(ciWorkflow), []);
 });
 
 test('accepts the exact manual guarded M23 stage workflow', () => {
-  assert.deepEqual(evaluateNpmWorkflow(npmWorkflow), []);
+  assert.deepEqual(evaluateM23NpmWorkflow(npmWorkflow), []);
 });
 
 test('rejects moving staging before readiness', () => {
@@ -29,7 +32,7 @@ test('rejects moving staging before readiness', () => {
       `${coreStage}\n          node scripts/verify-npm-publish-readiness.mjs`,
     );
   assert.ok(
-    evaluateNpmWorkflow(unsafe).includes(
+    evaluateM23NpmWorkflow(unsafe).includes(
       'm23-readiness-candidate-or-stage-order-invalid',
     ),
   );
@@ -116,4 +119,32 @@ test('rejects cache, missing verification and explicit provenance flags', () => 
     ),
   );
   assert.ok(findings.includes('m23-token-or-disabled-provenance-present'));
+});
+
+const current = await readFile('.github/workflows/npm-publish.yml', 'utf8');
+test('the only active workflow stages the reviewed MIT pair from protected main', () => {
+  assert.deepEqual(evaluateNpmWorkflow(current), []);
+  assert.ok(evaluateNpmWorkflow(npmWorkflow).length);
+  assert.ok(evaluateM23NpmWorkflow(current).length);
+  for (const [before, after] of [
+    ['options: [m58]', 'options: [m23]'],
+    ['needs: verify', 'needs: other'],
+    ['sha256sum --check SHA256SUMS', 'true'],
+    ['npm stage publish', 'npm publish'],
+    ['--tag next', '--tag latest'],
+    ['refs/heads/main', 'refs/heads/develop'],
+    ['environment: npm-publish', 'environment: test'],
+    ['id-token: write', 'contents: write'],
+    ['--release=m58', '--release=m23'],
+    [
+      'npm stage publish',
+      'npm stage publish other.tgz\n          npm stage publish',
+    ],
+  ]) {
+    assert.ok(current.includes(before), before);
+    assert.ok(
+      evaluateNpmWorkflow(current.replace(before, after)).length,
+      before,
+    );
+  }
 });

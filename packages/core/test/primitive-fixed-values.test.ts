@@ -73,6 +73,7 @@ function setValue(value: unknown): FormOperation {
 describe('M25 primitive const compiler contract', () => {
   it('copies every exact primitive value as an own frozen fixedValue', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         empty: { type: 'string', const: '' },
         zero: { type: 'number', const: 0 },
@@ -103,6 +104,7 @@ describe('M25 primitive const compiler contract', () => {
 
   it('propagates fixed values through nested, template and local-reference leaves', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         $defs: { fixedName: { type: 'string', const: 'Ada' } },
@@ -150,6 +152,7 @@ describe('M25 primitive const compiler contract', () => {
       get: getter,
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         accessor,
         string: { type: 'string', const: 1 },
@@ -189,6 +192,7 @@ describe('M25 primitive const compiler contract', () => {
 
   it('applies closed string enum coherence only after both members are valid', () => {
     const mismatch = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ name: { type: 'string', const: 'a', enum: ['b'] } }),
     });
     expect(mismatch.diagnostics).toEqual([
@@ -207,6 +211,7 @@ describe('M25 primitive const compiler contract', () => {
     ]);
 
     const invalidEnum = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ name: { type: 'string', const: 'a', enum: [1] } }),
     });
     expect(invalidEnum.diagnostics).toHaveLength(1);
@@ -216,6 +221,7 @@ describe('M25 primitive const compiler contract', () => {
     });
 
     const invalidConst = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ name: { type: 'string', const: 1, enum: ['a'] } }),
     });
     expect(invalidConst.diagnostics).toHaveLength(1);
@@ -227,6 +233,7 @@ describe('M25 primitive const compiler contract', () => {
 
   it('coexists without derived assertion checks with constraints, format, default and UI metadata', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         contact: {
           type: 'string',
@@ -278,6 +285,7 @@ describe('M25 primitive const compiler contract', () => {
 
   it('orders independent schema, derived coherence and UI diagnostics and stops after type failure', () => {
     const ordered = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         name: {
           type: 'string',
@@ -306,6 +314,7 @@ describe('M25 primitive const compiler contract', () => {
     }
 
     const stopped = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ name: { type: 'null', const: 'a' } }),
     });
     expect(stopped.diagnostics).toHaveLength(1);
@@ -318,6 +327,7 @@ describe('M25 primitive const compiler contract', () => {
 
   it('keeps const unsupported on containers and identity and closed beside references', () => {
     const root = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: { ...schema({}), const: {} },
     });
     expect(root.diagnostics).toContainEqual(
@@ -328,6 +338,7 @@ describe('M25 primitive const compiler contract', () => {
     );
 
     const containers = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         object: { type: 'object', const: {}, properties: {} },
         array: { type: 'array', const: [], items: {} },
@@ -347,6 +358,7 @@ describe('M25 primitive const compiler contract', () => {
     );
 
     const collection = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         rows: {
           type: 'array',
@@ -381,6 +393,7 @@ describe('M25 primitive const compiler contract', () => {
     );
 
     const referenceSibling = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         ...schema({ name: { $ref: '#/$defs/name', const: 'sibling' } }),
         $defs: { name: { type: 'string', const: 'target' } },
@@ -398,6 +411,7 @@ describe('M25 primitive const compiler contract', () => {
 
   it('retains reference and template provenance for invalid const values', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         $defs: { invalid: { type: 'integer', const: 1.5 } },
@@ -615,6 +629,7 @@ describe('M25 manual definitions and controlled-state invariance', () => {
 
   it('never inserts, repairs or enforces fixedValue in operations or runtime intentions', () => {
     const compiled = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ name: { type: 'string', const: 'locked' } }),
     });
     expect(compiled.success).toBe(true);

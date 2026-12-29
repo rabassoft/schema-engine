@@ -1,7 +1,12 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
-import { DOCUMENT } from '@angular/common';
+import {
+  SCHEMA_CONTROLS,
+  type SchemaWizardModel,
+  type SchemaWizardStepModel,
+} from './controls/config.js';
+import { DOCUMENT, NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -19,6 +24,7 @@ import {
   signal,
   viewChild,
   type ComponentRef,
+  type Signal,
 } from '@angular/core';
 import type {
   FormDefinition,
@@ -28,7 +34,8 @@ import type {
   WizardStepSnapshot,
   WizardTextMember,
 } from '@rabassoft/schema-engine';
-import { SchemaFormDirective, readRuntimeContext } from './form.directive.js';
+import { FullFormBinding } from './full-form-binding.js';
+import { readRuntimeContext } from './form-binding.js';
 import { SchemaPresentationOutletComponent } from './node-outlet.js';
 import type { PresentationProjectionOwner } from './presentation-context.js';
 import { AngularTextProjector } from './text.js';
@@ -95,7 +102,7 @@ export class SchemaWizardOutletComponent {
   readonly definition = input.required<FormDefinition>();
   readonly snapshot = input.required<FormRuntimeSnapshot<object>>();
 
-  private readonly form = inject(SchemaFormDirective);
+  private readonly form = inject(FullFormBinding);
   private readonly factory = inject(WizardHostFactory);
   private readonly injector = inject(Injector);
   private readonly environmentInjector = inject(EnvironmentInjector);
@@ -202,7 +209,11 @@ export class SchemaWizardStepOutletComponent {
 @Component({
   selector: 'schema-wizard-step-host',
   standalone: true,
-  imports: [SchemaPresentationOutletComponent],
+  imports: [
+    NgTemplateOutlet,
+    NgComponentOutlet,
+    SchemaPresentationOutletComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -215,32 +226,52 @@ export class SchemaWizardStepOutletComponent {
       [attr.inert]="state().current ? null : ''"
       [attr.aria-hidden]="state().current ? null : 'true'"
     >
-      <h3 [id]="stepBase() + '--heading'" tabindex="-1">
-        {{ stepLabel() }}
-      </h3>
-      @for (
-        entry of step().children;
-        track entry.kind === 'form-node' ? entry.node.key : entry.key
-      ) {
-        <schema-presentation-outlet
-          [entry]="entry"
-          [owner]="rootOwner"
-          [definition]="definition()"
-          [snapshot]="snapshot()"
-          [locale]="snapshot().locale"
+      <ng-template #content>
+        @for (
+          entry of step().children;
+          track entry.kind === 'form-node' ? entry.node.key : entry.key
+        ) {
+          <schema-presentation-outlet
+            [entry]="entry"
+            [owner]="rootOwner"
+            [definition]="definition()"
+            [snapshot]="snapshot()"
+            [locale]="snapshot().locale"
+          />
+        }
+      </ng-template>
+      @if (custom) {
+        <ng-container
+          *ngComponentOutlet="
+            custom;
+            inputs: { model: model(), content: content }
+          "
         />
+      } @else {
+        <h3 [id]="stepBase() + '--heading'" tabindex="-1">
+          {{ stepLabel() }}
+        </h3>
+        <ng-container *ngTemplateOutlet="content" />
       }
     </section>
   `,
 })
 export class SchemaWizardStepHostComponent {
+  protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })
+    ?.wizardStep;
+  protected readonly model = computed<SchemaWizardStepModel>(() => ({
+    label: this.stepLabel(),
+    headingId: this.stepBase() + '--heading',
+    definition: this.step(),
+    snapshot: this.state(),
+  }));
   readonly step = input.required<WizardStepDefinition>();
   readonly state = input.required<WizardStepSnapshot>();
   readonly definition = input.required<FormDefinition>();
   readonly snapshot = input.required<FormRuntimeSnapshot<object>>();
   protected readonly rootOwner = ROOT_OWNER;
 
-  private readonly form = inject(SchemaFormDirective);
+  private readonly form = inject(FullFormBinding);
   private readonly textProjector = inject(AngularTextProjector);
 
   protected stepBase(): string {
@@ -275,36 +306,15 @@ export class SchemaWizardStepHostComponent {
 @Component({
   selector: 'schema-wizard-host',
   standalone: true,
-  imports: [SchemaWizardStepOutletComponent],
+  imports: [
+    NgComponentOutlet,
+    NgTemplateOutlet,
+    SchemaWizardStepOutletComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!failed()) {
-      <section
-        class="schema-wizard"
-        [id]="wizardBase() + '--wizard'"
-        [attr.aria-labelledby]="wizardBase() + '--heading'"
-      >
-        <h2 [id]="wizardBase() + '--heading'">{{ wizardText('label') }}</h2>
-        <ol class="schema-wizard-steps" [id]="wizardBase() + '--steps'">
-          @for (step of wizard().steps; track step.key; let index = $index) {
-            @if (stepSnapshot(index); as state) {
-              <li
-                [id]="stepBase(step.id) + '--indicator'"
-                [attr.aria-current]="state.current ? 'step' : null"
-              >
-                <span>{{ positionText(step, state) }}</span>
-                <span>{{ stepText(step, 'label') }}</span>
-                <span [id]="stepBase(step.id) + '--status'">
-                  {{ progressText(state) }}
-                  @if (validationText(state); as validation) {
-                    <span>{{ validation }}</span>
-                  }
-                </span>
-              </li>
-            }
-          }
-        </ol>
-
+      <ng-template #content>
         @for (step of wizard().steps; track step.key; let index = $index) {
           @if (stepSnapshot(index); as state) {
             <schema-wizard-step-outlet
@@ -317,46 +327,138 @@ export class SchemaWizardStepHostComponent {
             />
           }
         }
-
-        @if (snapshot().wizard?.showGlobalIssues) {
-          <div class="schema-wizard-global-issues" role="alert" tabindex="-1">
-            @for (issue of snapshot().globalIssues; track $index) {
-              <p>{{ issue.code }}</p>
+      </ng-template>
+      @if (custom) {
+        <ng-container
+          *ngComponentOutlet="
+            custom;
+            inputs: { model: model(), content: content }
+          "
+        />
+      } @else {
+        <section
+          class="schema-wizard"
+          [id]="wizardBase() + '--wizard'"
+          [attr.aria-labelledby]="wizardBase() + '--heading'"
+        >
+          <h2 [id]="wizardBase() + '--heading'">{{ wizardText('label') }}</h2>
+          <ol class="schema-wizard-steps" [id]="wizardBase() + '--steps'">
+            @for (step of wizard().steps; track step.key; let index = $index) {
+              @if (stepSnapshot(index); as state) {
+                <li
+                  [id]="stepBase(step.id) + '--indicator'"
+                  [attr.aria-current]="state.current ? 'step' : null"
+                >
+                  <span>{{ positionText(step, state) }}</span>
+                  <span>{{ stepText(step, 'label') }}</span>
+                  <span [id]="stepBase(step.id) + '--status'">
+                    {{ progressText(state) }}
+                    @if (validationText(state); as validation) {
+                      <span>{{ validation }}</span>
+                    }
+                  </span>
+                </li>
+              }
             }
-          </div>
-        }
+          </ol>
 
-        <div class="schema-wizard-controls">
-          <button
-            type="button"
-            [id]="wizardBase() + '--previous'"
-            [disabled]="!snapshot().wizard?.controls?.previous"
-            (click)="requestPrevious()"
-          >
-            {{ wizardText('previous') }}
-          </button>
-          <button
-            type="button"
-            [id]="wizardBase() + '--next'"
-            [disabled]="!snapshot().wizard?.controls?.next"
-            (click)="requestNext()"
-          >
-            {{ wizardText('next') }}
-          </button>
-          <button
-            type="button"
-            [id]="wizardBase() + '--complete'"
-            [disabled]="!snapshot().wizard?.controls?.complete"
-            (click)="requestComplete()"
-          >
-            {{ wizardText('complete') }}
-          </button>
-        </div>
-      </section>
+          <ng-container *ngTemplateOutlet="content" />
+          @if (globalIssues().length) {
+            <div class="schema-wizard-global-issues" role="alert" tabindex="-1">
+              @for (issue of globalIssues(); track $index) {
+                <p>{{ issue.message }}</p>
+              }
+            </div>
+          }
+          <div class="schema-wizard-controls">
+            <button
+              type="button"
+              [id]="wizardBase() + '--previous'"
+              [disabled]="!snapshot().wizard?.controls?.previous"
+              (click)="requestPrevious()"
+            >
+              {{ wizardText('previous') }}
+            </button>
+            <button
+              type="button"
+              [id]="wizardBase() + '--next'"
+              [disabled]="!snapshot().wizard?.controls?.next"
+              (click)="requestNext()"
+            >
+              {{ wizardText('next') }}
+            </button>
+            <button
+              type="button"
+              [id]="wizardBase() + '--complete'"
+              [disabled]="!snapshot().wizard?.controls?.complete"
+              (click)="requestComplete()"
+            >
+              {{ wizardText('complete') }}
+            </button>
+          </div>
+        </section>
+      }
     }
   `,
 })
 export class SchemaWizardHostComponent {
+  protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })
+    ?.wizard;
+  // Keep only active translations. A new validator result may contain fresh
+  // parameters for the same message, so never cache the issue itself.
+  private activeMessages = new Map<string, Signal<string>>();
+  protected readonly globalIssues = computed(() => {
+    const snapshot = this.snapshot();
+    const issues = snapshot.wizard?.showGlobalIssues
+      ? snapshot.globalIssues
+      : [];
+    const active = new Map<string, Signal<string>>();
+    const projected = issues.map((issue) => {
+      const { code, fallbackMessage } = issue;
+      const key = JSON.stringify([snapshot.locale, code, fallbackMessage]);
+      const message =
+        active.get(key) ??
+        this.activeMessages.get(key) ??
+        computed(() => {
+          const result = this.textProjector.projectGlobalIssue(
+            code,
+            fallbackMessage,
+          );
+          if (result.diagnostics.length)
+            this.form.reportDiagnostics(result.diagnostics);
+          return result.text;
+        });
+      active.set(key, message);
+      return Object.freeze({ ...issue, message: message() });
+    });
+    this.activeMessages = active;
+    return Object.freeze(projected);
+  });
+  protected readonly model = computed<SchemaWizardModel>(() => ({
+    definition: this.wizard(),
+    snapshot: this.snapshot().wizard!,
+    globalIssues: this.globalIssues(),
+    label: this.wizardText('label'),
+    steps: this.wizard().steps.map((step, i) => {
+      const state = this.stepSnapshot(i)!;
+      return {
+        state,
+        label: this.stepText(step, 'label'),
+        statusId: this.stepBase(step.id) + '--status',
+        position: this.positionText(step, state),
+        progress: this.progressText(state),
+        validation: this.validationText(state),
+      };
+    }),
+    texts: {
+      previous: this.wizardText('previous'),
+      next: this.wizardText('next'),
+      complete: this.wizardText('complete'),
+    },
+    previous: () => this.requestPrevious(),
+    next: () => this.requestNext(),
+    complete: () => this.requestComplete(),
+  }));
   readonly wizard = input.required<WizardDefinition>();
   readonly definition = input.required<FormDefinition>();
   readonly snapshot = input.required<FormRuntimeSnapshot<object>>();
@@ -368,7 +470,7 @@ export class SchemaWizardHostComponent {
     this.form.reportDiagnostics([wizardHostDiagnostic(this.wizard(), step)]);
   };
 
-  private readonly form = inject(SchemaFormDirective);
+  private readonly form = inject(FullFormBinding);
   private readonly document = inject(DOCUMENT);
   private readonly textProjector = inject(AngularTextProjector);
   private readonly reportedTextIdentities = new Set<string>();

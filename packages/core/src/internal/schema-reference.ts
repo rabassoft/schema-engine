@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import type { DocumentPath } from '../contracts.js';
 import { isOrdinaryObject } from './path.js';
@@ -168,6 +168,7 @@ export function inspectDefinitionRegistry(
 
 export function decodeSchemaReference(
   reference: string,
+  scope: 'definitions' | 'document' = 'definitions',
 ): DecodedSchemaReference {
   if (INVALID_PERCENT_TRIPLET.test(reference)) {
     return invalidDecodedReference('invalid-percent-encoding');
@@ -210,7 +211,7 @@ export function decodeSchemaReference(
     tokens.push(decoded);
   }
 
-  if (tokens[0] !== '$defs' || tokens.length < 2) {
+  if (scope === 'definitions' && (tokens[0] !== '$defs' || tokens.length < 2)) {
     return invalidDecodedReference('outside-definitions');
   }
 

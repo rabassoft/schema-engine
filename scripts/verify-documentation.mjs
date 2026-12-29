@@ -1,3 +1,4 @@
+import { supportedExports } from './plan-040-artifact-checks.mjs';
 import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -1019,11 +1020,20 @@ const publishableManifests = await Promise.all(
     JSON.parse(await read(manifestPath)),
   ]),
 );
+const workspaceInventory = JSON.parse(
+  await read('scripts/plan-040-artifact-inventory.json'),
+);
 const expectedManifestContracts = Object.fromEntries(
   M23_RELEASE_DESCRIPTOR.packages.map((packageTarget) => [
     packageTarget.role,
     {
-      exports: packageTarget.exports,
+      exports:
+        packageTarget.role === 'angularAria'
+          ? packageTarget.exports
+          : supportedExports(
+              workspaceInventory.packages[packageTarget.role],
+              packageTarget.exports,
+            ),
       dependencies: packageTarget.runtimeDependencies,
       devDependencies: {
         ...packageTarget.frameworkDevelopment,
@@ -1036,7 +1046,15 @@ const expectedManifestContracts = Object.fromEntries(
       },
       peerDependencies: {
         ...packageTarget.frameworkPeers,
-        ...packageTarget.schemaEngineSourcePeers,
+        ...(packageTarget.role === 'angular' && {
+          '@angular/common': '>=22.0.6 <23.0.0',
+        }),
+        ...Object.fromEntries(
+          Object.keys(packageTarget.schemaEngineSourcePeers).map((name) => [
+            name,
+            'workspace:*',
+          ]),
+        ),
       },
     },
   ]),
@@ -1049,13 +1067,15 @@ for (const [
   if (manifest.name !== packageTarget.name) {
     fail(`${manifestPath} does not report ${packageTarget.name}`);
   }
-  if (manifest.version !== packageTarget.version) {
+  const expectedVersion =
+    packageTarget.role === 'angularAria' ? packageTarget.version : '0.5.0';
+  if (manifest.version !== expectedVersion) {
     fail(
-      `${manifestPath} reports ${manifest.version}, expected ${packageTarget.version}`,
+      `${manifestPath} reports ${manifest.version}, expected ${expectedVersion}`,
     );
   }
   if (
-    manifest.license !== 'AGPL-3.0-only' ||
+    manifest.license !== 'MIT' ||
     manifest.private !== undefined ||
     !sameJson(manifest.repository, {
       type: 'git',
@@ -1066,7 +1086,7 @@ for (const [
     manifest.publishConfig?.tag !== M23_RELEASE_DESCRIPTOR.distTag ||
     manifest.publishConfig?.provenance === false
   ) {
-    fail(`${manifestPath} does not match the M23 source distribution boundary`);
+    fail(`${manifestPath} does not match the M50 source distribution boundary`);
   }
   if (
     manifest.author?.name !==
@@ -1086,7 +1106,7 @@ for (const [
     'peerDependencies',
   ]) {
     if (!sameJson(manifest[member] ?? {}, expectedManifest[member])) {
-      fail(`${manifestPath} has an unexpected M23 ${member} contract`);
+      fail(`${manifestPath} has an unexpected workspace ${member} contract`);
     }
   }
   for (const requiredFile of [
@@ -1121,11 +1141,7 @@ for (const [
 }
 
 const liveOnboarding = new Map([
-  ['README.md', M19_RELEASE_DESCRIPTOR.packages],
   ['.ai-docs/releases/0.3.0.md', M19_RELEASE_DESCRIPTOR.packages],
-  ['packages/core/README.md', [M19_RELEASE_DESCRIPTOR.packages[0]]],
-  ['packages/angular/README.md', M19_RELEASE_DESCRIPTOR.packages.slice(0, 2)],
-  ['packages/angular-aria/README.md', M19_RELEASE_DESCRIPTOR.packages.slice(1)],
 ]);
 for (const [onboardingPath, packageTargets] of liveOnboarding) {
   const onboarding = await read(onboardingPath);
@@ -1140,11 +1156,7 @@ for (const [onboardingPath, packageTargets] of liveOnboarding) {
 }
 
 const m21Onboarding = new Map([
-  ['README.md', M21_RELEASE_DESCRIPTOR.packages],
   [m21ReleaseNotePath, M21_RELEASE_DESCRIPTOR.packages],
-  ['packages/core/README.md', [M21_RELEASE_DESCRIPTOR.packages[0]]],
-  ['packages/angular/README.md', M21_RELEASE_DESCRIPTOR.packages.slice(0, 2)],
-  ['packages/angular-aria/README.md', M21_RELEASE_DESCRIPTOR.packages.slice(1)],
 ]);
 for (const [onboardingPath, packageTargets] of m21Onboarding) {
   const onboarding = await read(onboardingPath);
@@ -1159,11 +1171,7 @@ for (const [onboardingPath, packageTargets] of m21Onboarding) {
 }
 
 const m23SourceOnboarding = new Map([
-  ['README.md', M23_RELEASE_DESCRIPTOR.packages],
   [m23ReleaseNotePath, M23_RELEASE_DESCRIPTOR.packages],
-  ['packages/core/README.md', [M23_RELEASE_DESCRIPTOR.packages[0]]],
-  ['packages/angular/README.md', M23_RELEASE_DESCRIPTOR.packages.slice(0, 2)],
-  ['packages/angular-aria/README.md', M23_RELEASE_DESCRIPTOR.packages.slice(1)],
 ]);
 for (const [onboardingPath, packageTargets] of m23SourceOnboarding) {
   const onboarding = await read(onboardingPath);
@@ -1174,55 +1182,47 @@ for (const [onboardingPath, packageTargets] of m23SourceOnboarding) {
   }
 }
 
+const editorFragments = [
+  '**0.5.0**',
+  'Upgrading from RC.13',
+  '0.4.1',
+  'MIT',
+  'Experimental',
+  'schemaPolicy',
+  'producer 11',
+  'EXTERNAL_SCHEMA_VALIDATION',
+];
 const requiredOnboardingFragments = new Map([
   [
     'README.md',
     [
-      'core/base Angular\n`0.4.0` plus pilot `0.2.0` under both `next` and `latest`',
-      'Exact, `next`,\n`latest` and unqualified lower/latest-compatible native/pilot consumers pass',
-      'npm install @rabassoft/schema-engine@next @rabassoft/schema-engine-angular@next @rabassoft/schema-engine-angular-aria@next',
-      'complete M23 line—core/base `0.4.1` and pilot `0.2.1`—is public exactly and\nunder `next`',
-      'Exact, `next`, `latest` and unqualified resolution select this coordinated M23',
-      'workspace manifests contain M23 source versions `0.4.1`, `0.4.1` and\n`0.2.1`',
-      'Exact, `next`, `latest` or unqualified installation now consumes the\ncoordinated M23 line',
-      'Pilot `latest` resolves `0.2.1` and core/base Angular\n`latest` resolve `0.4.1`',
+      ...editorFragments,
+      'packages/angular/README.md',
+      'packages/core/README.md',
     ],
   ],
   [
     'packages/core/README.md',
     [
-      'Public verified Experimental `0.4.1`',
-      'under `next`,\n  `latest` and unqualified resolution from protected commit `028a98c`',
-      'Exact core `0.4.1`, `next`, `latest` and unqualified clean-consumer evidence',
-      'Published core `0.4.0` includes these local forests',
+      ...editorFragments,
+      'compileFormDefinition({ schema })',
+      'structuredValues',
+      'extendedConditions',
     ],
   ],
   [
     'packages/angular/README.md',
     [
-      'Public verified Experimental `0.4.1`',
-      'under `next`,\n  `latest` and unqualified resolution from protected commit `028a98c`',
-      'Core `latest` and unqualified resolution now select verified `0.4.1`',
-      '| `0.4.x` | `^0.4.0`',
-      'Required core `0.4.1` is likewise public and verified under `next`',
-      'Exact base Angular `0.4.1` and `next` consumers',
-      'Base Angular `latest` and unqualified installs now resolve verified\n> `0.4.1` together with core',
-      'Published `0.4.0` includes these local forests',
+      ...editorFragments,
+      'compileFormDefinition({ schema })',
+      'provideSchemaControls',
+      'confirmOperation',
+      'bootstrapApplication',
     ],
   ],
   [
     'packages/angular-aria/README.md',
-    [
-      'Public verified Experimental `0.2.1`',
-      'under `next`\n  from protected commit `028a98c`',
-      '`next`, `latest` and unqualified installs resolve the same verified `0.2.1`',
-      'Core/base defaults both resolve `0.4.1`',
-      'required base `@rabassoft/schema-engine-angular@0.4.1` is now public under\n  exact, `next`, `latest` and unqualified resolution',
-      'pilot `0.2.1` is public through the same\n  routes',
-      'pilot `0.2.x` with base Angular `^0.4.0`',
-      'Core/base Angular `0.4.0`\nand pilot `0.2.0` are public together under both `next` and `latest`',
-      'Published `0.2.0`\nincludes these local forests',
-    ],
+    ['MIT', '0.2.1', '0.4.1', 'outside the RC'],
   ],
 ]);
 for (const [onboardingPath, fragments] of requiredOnboardingFragments) {

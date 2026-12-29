@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "sideEffects": false,
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "author": {
     "name": "Ricardo Rabassó Rodríguez, operating as Rabassoft",
     "email": "ricard@rabassoft.com"

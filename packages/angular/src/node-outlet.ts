@@ -1,14 +1,16 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { SCHEMA_CONTROLS, type SchemaObjectModel } from './controls/config.js';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   EnvironmentInjector,
   Injectable,
   Injector,
+  InjectionToken,
   ViewContainerRef,
   computed,
   effect,
@@ -20,13 +22,7 @@ import {
   viewChild,
   type ComponentRef,
 } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
 import type {
-  ArrayNodeDefinition,
-  ArrayNodeTemplate,
-  ArrayRuntimeSnapshot,
-  ChildArrayRuntimeSnapshot,
-  ChildItemRuntimeSnapshot,
   ChildNodeAddress,
   CollectionNodeAddress,
   DiscriminatedObjectRuntimeSnapshot,
@@ -35,7 +31,6 @@ import type {
   FieldRuntimeSnapshot,
   FormNodeDefinition,
   FormNodeTemplate,
-  ItemRuntimeSnapshot,
   NodeRuntimeSnapshot,
   ObjectFieldDefinition,
   ObjectNodeDefinition,
@@ -44,7 +39,7 @@ import type {
   PresentationEntryDefinition,
 } from '@rabassoft/schema-engine';
 import { SchemaFieldOutletDirective } from './field-outlet.directive.js';
-import { SchemaFormDirective, readRuntimeContext } from './form.directive.js';
+import { FormBinding, readRuntimeContext } from './form-binding.js';
 import {
   FIELD_INSTANCE_CONTEXT,
   itemNodeIdBase,
@@ -56,6 +51,7 @@ import {
   PresentationContainerHostFactory,
   presentationHostDiagnostic,
 } from './presentation-host.js';
+import { presentationNodeSnapshot } from './presentation-context.js';
 import type {
   AngularPresentationNode,
   PresentationOwnerDefinition,
@@ -64,17 +60,21 @@ import type {
 } from './presentation-context.js';
 import {
   AngularTextProjector,
-  emptyCollectionTextSnapshot,
-  emptyItemTextSnapshot,
   emptyObjectTextSnapshot,
-  type AngularCollectionTextSnapshot,
-  type AngularItemTextSnapshot,
   type AngularObjectTextSnapshot,
 } from './text.js';
 
+import type { collectionViews } from './collection-views.js';
+export const COLLECTION_VIEWS = new InjectionToken<
+  ReturnType<typeof collectionViews>
+>('schema.collection.views');
 /** @internal */
 @Component({
   selector: 'schema-node-outlet',
+  host: {
+    '[hidden]': 'snapshot().visible===false',
+    '[attr.inert]': "snapshot().enabled===false?'':null",
+  },
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-template #container />`,
@@ -84,10 +84,10 @@ export class SchemaNodeOutletComponent {
   readonly snapshot = input.required<NodeRuntimeSnapshot>();
   readonly address = input<CollectionNodeAddress | ChildNodeAddress>();
 
-  private readonly form = inject(SchemaFormDirective);
+  private readonly form = inject(FormBinding);
   private readonly environmentInjector = inject(EnvironmentInjector);
   private readonly objectHostFactory = inject(ObjectHostFactory);
-  private readonly collectionHostFactory = inject(CollectionHostFactory);
+  private readonly views = inject(COLLECTION_VIEWS, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
   private readonly container = viewChild.required('container', {
     read: ViewContainerRef,
@@ -107,13 +107,27 @@ export class SchemaNodeOutletComponent {
         definition,
         runtimeContext.formId,
         snapshot.nodeKind,
-        snapshot.key,
+        this.form.selectedItemMode() && address && !('kind' in address)
+          ? definition.key
+          : snapshot.key,
       ] as const;
       if (sameIdentity(this.lastIdentity, identity)) return;
       this.lastIdentity = identity;
       this.destroyComponent(container);
 
       try {
+        if (definition.kind === 'array' && !this.views) {
+          this.form.reportDiagnostics([
+            adapterDiagnostic(
+              'COLLECTION_VIEW_UNAVAILABLE',
+              'error',
+              { node: definition.name },
+              'Use the full form entry for editable collections.',
+              snapshot.path,
+            ),
+          ]);
+          return;
+        }
         if (
           (definition.kind === 'object' ||
             definition.kind === 'discriminated-object') &&
@@ -147,7 +161,7 @@ export class SchemaNodeOutletComponent {
           'path' in definition &&
           snapshot.nodeKind === 'array'
         ) {
-          this.componentRef = this.collectionHostFactory.create(
+          this.componentRef = this.views!.factory.create(
             container,
             this.environmentInjector,
             () => {
@@ -167,16 +181,13 @@ export class SchemaNodeOutletComponent {
           definition.kind === 'array' &&
           snapshot.nodeKind === 'child-array'
         ) {
-          this.componentRef = container.createComponent(
-            ChildCollectionHostComponent,
-            {
-              environmentInjector: this.environmentInjector,
-              bindings: [
-                inputBinding('definition', () => this.definition()),
-                inputBinding('snapshot', () => this.snapshot()),
-              ],
-            },
-          );
+          this.componentRef = container.createComponent(this.views!.child, {
+            environmentInjector: this.environmentInjector,
+            bindings: [
+              inputBinding('definition', () => this.definition()),
+              inputBinding('snapshot', () => this.snapshot()),
+            ],
+          });
           return;
         }
         if (
@@ -265,7 +276,7 @@ export class SchemaPresentationOutletComponent {
   readonly snapshot = input.required<PresentationOwnerSnapshot>();
   readonly locale = input.required<string>();
 
-  private readonly form = inject(SchemaFormDirective);
+  private readonly form = inject(FormBinding);
   private readonly environmentInjector = inject(EnvironmentInjector);
   private readonly injector = inject(Injector);
   private readonly presentationHostFactory = inject(
@@ -354,17 +365,7 @@ export class SchemaPresentationOutletComponent {
   }
 
   private nodeSnapshot(node: AngularPresentationNode): NodeRuntimeSnapshot {
-    const definition = this.definition();
-    const definitions =
-      'nodes' in definition ? definition.nodes : definition.children;
-    const snapshots = this.snapshot();
-    const children =
-      'nodes' in snapshots ? snapshots.nodes : snapshots.children;
-    const index = definitions.indexOf(node as never);
-    const snapshot = children[index];
-    if (snapshot === undefined)
-      throw new Error('Presentation node snapshot is unavailable.');
-    return snapshot;
+    return presentationNodeSnapshot(this.definition(), this.snapshot(), node);
   }
 
   private nodeAddress(
@@ -450,34 +451,17 @@ class LeafOutletHostComponent {
 
 @Component({
   selector: 'schema-object-host',
+  host: { '[hidden]': 'empty()' },
   standalone: true,
   imports: [
+    NgComponentOutlet,
+    NgTemplateOutlet,
     SchemaPresentationOutletComponent,
     forwardRef(() => SchemaNodeOutletComponent),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <fieldset [disabled]="disabled()" [attr.aria-describedby]="describedBy()">
-      <legend [id]="ids().legend">{{ texts().label }}</legend>
-      @if (texts().description; as description) {
-        <p [id]="ids().description">{{ description }}</p>
-      }
-      @if (texts().hint; as hint) {
-        <p [id]="ids().hint">{{ hint }}</p>
-      }
-      @if (texts().tooltip; as tooltip) {
-        <details>
-          <summary [attr.aria-label]="tooltip">ⓘ</summary>
-          <p [id]="ids().tooltip">{{ tooltip }}</p>
-        </details>
-      }
-      @if (snapshot().showIssues && texts().issueMessages.length > 0) {
-        <ul [id]="ids().issues" aria-live="polite">
-          @for (message of texts().issueMessages; track $index) {
-            <li>{{ message }}</li>
-          }
-        </ul>
-      }
+    <ng-template #content>
       @if (definition().kind === 'discriminated-object') {
         @for (child of activeChildren(); track child.definition.key) {
           <schema-node-outlet
@@ -499,10 +483,58 @@ class LeafOutletHostComponent {
           />
         }
       }
-    </fieldset>
+    </ng-template>
+    @if (custom) {
+      <ng-container
+        *ngComponentOutlet="
+          custom;
+          inputs: { model: model(), content: content }
+        "
+      />
+    } @else {
+      <fieldset [disabled]="disabled()" [attr.aria-describedby]="describedBy()">
+        <legend [id]="ids().legend">{{ texts().label }}</legend>
+        @if (texts().description; as description) {
+          <p [id]="ids().description">{{ description }}</p>
+        }
+        @if (texts().hint; as hint) {
+          <p [id]="ids().hint">{{ hint }}</p>
+        }
+        @if (texts().tooltip; as tooltip) {
+          <details>
+            <summary [attr.aria-label]="tooltip">ⓘ</summary>
+            <p [id]="ids().tooltip">{{ tooltip }}</p>
+          </details>
+        }
+        @if (snapshot().showIssues && texts().issueMessages.length > 0) {
+          <ul [id]="ids().issues" aria-live="polite">
+            @for (message of texts().issueMessages; track $index) {
+              <li>{{ message }}</li>
+            }
+          </ul>
+        }
+        <ng-container *ngTemplateOutlet="content" />
+      </fieldset>
+    }
   `,
 })
 class ObjectHostComponent {
+  protected readonly custom = inject(SCHEMA_CONTROLS, { optional: true })
+    ?.object;
+  protected readonly model = computed<SchemaObjectModel>(() => ({
+    definition: this.definition(),
+    snapshot: this.snapshot(),
+    texts: this.texts(),
+    disabled: this.disabled(),
+  }));
+  protected readonly empty = computed(() => {
+    const node = this.snapshot();
+    return (
+      !node.showIssues &&
+      node.children.length > 0 &&
+      node.children.every((c) => c.visible === false)
+    );
+  });
   readonly definition = input.required<
     ObjectNodeDefinition | ObjectNodeTemplate
   >();
@@ -511,7 +543,7 @@ class ObjectHostComponent {
   >();
   readonly address = input<CollectionNodeAddress | ChildNodeAddress>();
 
-  private readonly form = inject(SchemaFormDirective);
+  private readonly form = inject(FormBinding);
   private readonly projector = inject(AngularTextProjector);
   private readonly textsState = signal<AngularObjectTextSnapshot>(
     emptyObjectTextSnapshot(),
@@ -648,6 +680,7 @@ class ObjectHostComponent {
   protected readonly disabled = computed(() => {
     const presence = this.snapshot().presence;
     return (
+      this.snapshot().enabled === false ||
       presence.kind === 'incompatible' ||
       (presence.kind === 'blocked' &&
         presence.reason === 'incompatible-ancestor')
@@ -697,6 +730,7 @@ class ObjectHostComponent {
         definition,
         context.formId,
         locale,
+        this.projector.revision(),
         snapshot.issues,
       ] as const;
       if (sameIdentity(this.lastTextIdentity, identity)) return;
@@ -713,571 +747,7 @@ class ObjectHostComponent {
   }
 }
 
-interface ProjectedItem {
-  readonly snapshot: ItemRuntimeSnapshot;
-  readonly previousItemId?: string;
-  readonly nextItemId?: string;
-}
-
-/** @internal */
-@Injectable({ providedIn: 'root' })
-export class CollectionHostFactory {
-  create(
-    container: ViewContainerRef,
-    environmentInjector: EnvironmentInjector,
-    definition: () => ArrayNodeDefinition,
-    snapshot: () => ArrayRuntimeSnapshot,
-  ): ComponentRef<unknown> {
-    return container.createComponent(CollectionHostComponent, {
-      environmentInjector,
-      bindings: [
-        inputBinding('definition', definition),
-        inputBinding('snapshot', snapshot),
-      ],
-    });
-  }
-}
-
-@Component({
-  selector: 'schema-collection-host',
-  standalone: true,
-  imports: [forwardRef(() => ItemOutletComponent)],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <fieldset [attr.aria-describedby]="describedBy()">
-      <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
-      @if (texts().description; as description) {
-        <p [id]="ids().description">{{ description }}</p>
-      }
-      @if (texts().hint; as hint) {
-        <p [id]="ids().hint">{{ hint }}</p>
-      }
-      @if (texts().tooltip; as tooltip) {
-        <details>
-          <summary [attr.aria-label]="tooltip">ⓘ</summary>
-          <p [id]="ids().tooltip">{{ tooltip }}</p>
-        </details>
-      }
-      @if (texts().identityError; as identityError) {
-        <p [id]="ids().identity" role="alert">{{ identityError }}</p>
-      }
-      @if (snapshot().showIssues && texts().issueMessages.length > 0) {
-        <ul [id]="ids().issues" aria-live="polite">
-          @for (message of texts().issueMessages; track $index) {
-            <li>{{ message }}</li>
-          }
-        </ul>
-      }
-      @for (item of items(); track item.snapshot.key) {
-        <schema-item-outlet
-          [collection]="definition()"
-          [snapshot]="item.snapshot"
-          [previousItemId]="item.previousItemId"
-          [nextItemId]="item.nextItemId"
-        />
-      }
-    </fieldset>
-  `,
-})
-class CollectionHostComponent {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly definition = input.required<ArrayNodeDefinition>();
-  readonly snapshot = input.required<ArrayRuntimeSnapshot>();
-
-  private readonly form = inject(SchemaFormDirective);
-  private readonly projector = inject(AngularTextProjector);
-  private readonly document = inject(DOCUMENT);
-  private readonly nodeTextsState = signal<AngularCollectionTextSnapshot>(
-    emptyCollectionTextSnapshot(),
-  );
-  private readonly identityTextState = signal<string | undefined>(undefined);
-  private readonly issueTextsState = signal<readonly string[]>(
-    Object.freeze([]),
-  );
-  private lastNodeTextIdentity: readonly unknown[] | undefined;
-  private lastIdentityTextIdentity: readonly unknown[] | undefined;
-  private lastIssueTextIdentity: readonly unknown[] | undefined;
-  private lastItems: readonly ItemRuntimeSnapshot[] | undefined;
-
-  protected readonly texts = computed<AngularCollectionTextSnapshot>(() => {
-    const node = this.nodeTextsState();
-    const identityError = this.identityTextState();
-    return Object.freeze({
-      label: node.label,
-      ...(node.description === undefined
-        ? {}
-        : { description: node.description }),
-      ...(node.hint === undefined ? {} : { hint: node.hint }),
-      ...(node.tooltip === undefined ? {} : { tooltip: node.tooltip }),
-      ...(identityError === undefined ? {} : { identityError }),
-      issueMessages: this.issueTextsState(),
-    });
-  });
-  protected readonly ids = computed(() => {
-    const context = readRuntimeContext(this.form);
-    const base = nodeIdBase(context?.formId ?? '', this.definition().path);
-    return Object.freeze({
-      legend: `${base}--legend`,
-      description: `${base}--description`,
-      hint: `${base}--hint`,
-      tooltip: `${base}--tooltip`,
-      identity: `${base}--identity`,
-      issues: `${base}--issues`,
-    });
-  });
-  protected readonly describedBy = computed(() => {
-    const texts = this.texts();
-    const ids = this.ids();
-    const values = [
-      ...(texts.description === undefined ? [] : [ids.description]),
-      ...(texts.hint === undefined ? [] : [ids.hint]),
-      ...(texts.identityError === undefined ? [] : [ids.identity]),
-      ...(this.snapshot().showIssues && texts.issueMessages.length > 0
-        ? [ids.issues]
-        : []),
-    ];
-    return values.length === 0 ? null : values.join(' ');
-  });
-  protected readonly items = computed<readonly ProjectedItem[]>(() => {
-    const items = this.snapshot().items;
-    return Object.freeze(
-      items.map((snapshot, index) =>
-        Object.freeze({
-          snapshot,
-          ...(index === 0
-            ? {}
-            : {
-                previousItemId: (items[index - 1] as ItemRuntimeSnapshot)
-                  .address.itemId,
-              }),
-          ...(index === items.length - 1
-            ? {}
-            : {
-                nextItemId: (items[index + 1] as ItemRuntimeSnapshot).address
-                  .itemId,
-              }),
-        }),
-      ),
-    );
-  });
-
-  constructor() {
-    effect(() => {
-      const definition = this.definition();
-      const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (context === undefined || locale === undefined) return;
-      const identity = [definition, context.formId, locale] as const;
-      if (sameIdentity(this.lastNodeTextIdentity, identity)) return;
-      this.lastNodeTextIdentity = identity;
-      const projection = this.projector.projectCollectionNode(
-        definition,
-        context.formId,
-        locale,
-      );
-      this.nodeTextsState.set(projection.texts);
-      this.form.reportDiagnostics(projection.diagnostics);
-    });
-    effect(() => {
-      const definition = this.definition();
-      const snapshot = this.snapshot();
-      const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (context === undefined || locale === undefined) return;
-      const identityState = snapshot.identityState;
-      const identity = [
-        definition,
-        context.formId,
-        locale,
-        identityState.kind,
-        identityState.kind === 'invalid' ? identityState.reason : undefined,
-        identityState.kind === 'invalid' ? identityState.index : undefined,
-      ] as const;
-      if (sameIdentity(this.lastIdentityTextIdentity, identity)) return;
-      this.lastIdentityTextIdentity = identity;
-      const projection = this.projector.projectCollectionIdentity(
-        definition,
-        snapshot,
-        context.formId,
-        locale,
-      );
-      this.identityTextState.set(projection.text);
-      this.form.reportDiagnostics(projection.diagnostics);
-    });
-    effect(() => {
-      const definition = this.definition();
-      const snapshot = this.snapshot();
-      const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (context === undefined || locale === undefined) return;
-      const identity = [
-        definition,
-        context.formId,
-        locale,
-        snapshot.issues,
-      ] as const;
-      if (sameIdentity(this.lastIssueTextIdentity, identity)) return;
-      this.lastIssueTextIdentity = identity;
-      const projection = this.projector.projectCollectionIssues(
-        definition,
-        snapshot,
-        context.formId,
-        locale,
-      );
-      this.issueTextsState.set(projection.messages);
-      this.form.reportDiagnostics(projection.diagnostics);
-    });
-    effect(() => this.restoreFocus(this.snapshot().items));
-  }
-
-  private restoreFocus(items: readonly ItemRuntimeSnapshot[]): void {
-    const previous = this.lastItems;
-    this.lastItems = items;
-    if (previous === undefined) return;
-    const active = this.document.activeElement;
-    if (
-      !(active instanceof HTMLElement) ||
-      !this.host.nativeElement.contains(active)
-    )
-      return;
-    const activeKey = owningItemKey(active, previous);
-    if (activeKey === undefined) return;
-    const previousIndex = previous.findIndex((item) => item.key === activeKey);
-    if (previousIndex < 0) return;
-    const currentIndex = items.findIndex((item) => item.key === activeKey);
-    const activeId = active.id;
-    queueMicrotask(() => {
-      if (currentIndex >= 0) {
-        const candidate = active.isConnected
-          ? active
-          : activeId.length > 0
-            ? this.document.getElementById(activeId)
-            : null;
-        candidate?.focus();
-        if (this.document.activeElement !== candidate || candidate === null) {
-          const context = readRuntimeContext(this.form);
-          const retained = items[currentIndex];
-          if (context && retained)
-            this.document
-              .getElementById(
-                `${itemNodeIdBase(context.formId, this.definition().path, retained.address.itemId, [])}--legend`,
-              )
-              ?.focus();
-        }
-        return;
-      }
-      const target =
-        items[previousIndex] ??
-        items[Math.min(previousIndex - 1, items.length - 1)];
-      const context = readRuntimeContext(this.form);
-      const targetId =
-        target === undefined || context === undefined
-          ? this.ids().legend
-          : `${itemNodeIdBase(
-              context.formId,
-              this.definition().path,
-              target.address.itemId,
-              [],
-            )}--legend`;
-      this.document.getElementById(targetId)?.focus();
-    });
-  }
-}
-
-/** @internal */
-@Injectable({ providedIn: 'root' })
-export class ItemHostFactory {
-  create(
-    container: ViewContainerRef,
-    environmentInjector: EnvironmentInjector,
-    collection: () => ArrayNodeDefinition,
-    snapshot: () => ItemRuntimeSnapshot,
-    previousItemId: () => string | undefined,
-    nextItemId: () => string | undefined,
-  ): ComponentRef<unknown> {
-    return container.createComponent(ItemHostComponent, {
-      environmentInjector,
-      bindings: [
-        inputBinding('collection', collection),
-        inputBinding('snapshot', snapshot),
-        inputBinding('previousItemId', previousItemId),
-        inputBinding('nextItemId', nextItemId),
-      ],
-    });
-  }
-}
-
-@Component({
-  selector: 'schema-item-outlet',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ng-template #container />`,
-})
-class ItemOutletComponent {
-  readonly collection = input.required<ArrayNodeDefinition>();
-  readonly snapshot = input.required<ItemRuntimeSnapshot>();
-  readonly previousItemId = input<string>();
-  readonly nextItemId = input<string>();
-
-  private readonly form = inject(SchemaFormDirective);
-  private readonly environmentInjector = inject(EnvironmentInjector);
-  private readonly factory = inject(ItemHostFactory);
-  private readonly container = viewChild.required('container', {
-    read: ViewContainerRef,
-  });
-  private readonly destroyRef = inject(DestroyRef);
-  private componentRef: ComponentRef<unknown> | undefined;
-  private lastIdentity: readonly unknown[] | undefined;
-
-  constructor() {
-    effect(() => {
-      const collection = this.collection();
-      const snapshot = this.snapshot();
-      const context = readRuntimeContext(this.form);
-      const container = this.container();
-      if (context === undefined) return;
-      const identity = [collection, context, snapshot.address.itemId] as const;
-      if (sameIdentity(this.lastIdentity, identity)) return;
-      this.lastIdentity = identity;
-      this.destroyComponent(container);
-      try {
-        this.componentRef = this.factory.create(
-          container,
-          this.environmentInjector,
-          () => this.collection(),
-          () => this.snapshot(),
-          () => this.previousItemId(),
-          () => this.nextItemId(),
-        );
-      } catch {
-        this.destroyComponent(container);
-        this.form.reportDiagnostics([
-          adapterDiagnostic(
-            'ITEM_HOST_INSTANTIATION_FAILED',
-            'error',
-            { node: collection.name, itemId: snapshot.address.itemId },
-            'Item host could not be instantiated.',
-            collection.path,
-          ),
-        ]);
-      }
-    });
-    this.destroyRef.onDestroy(() => this.destroyComponent(this.container()));
-  }
-
-  private destroyComponent(container: ViewContainerRef): void {
-    const ref = this.componentRef;
-    this.componentRef = undefined;
-    if (ref === undefined) {
-      container.clear();
-      return;
-    }
-    const index = container.indexOf(ref.hostView);
-    if (index >= 0) container.remove(index);
-    else if (!ref.hostView.destroyed) ref.destroy();
-  }
-}
-
-@Component({
-  selector: 'schema-item-host',
-  standalone: true,
-  imports: [SchemaPresentationOutletComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <fieldset [attr.data-schema-item-key]="snapshot().key">
-      <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
-      <div>
-        <button
-          type="button"
-          [id]="ids().remove"
-          [attr.aria-label]="texts().remove"
-          (click)="remove()"
-        >
-          {{ texts().remove }}
-        </button>
-        <button
-          type="button"
-          [id]="ids().moveEarlier"
-          [attr.aria-label]="texts().moveEarlier"
-          [disabled]="previousItemId() === undefined"
-          (click)="moveEarlier()"
-        >
-          {{ texts().moveEarlier }}
-        </button>
-        <button
-          type="button"
-          [id]="ids().moveLater"
-          [attr.aria-label]="texts().moveLater"
-          [disabled]="nextItemId() === undefined"
-          (click)="moveLater()"
-        >
-          {{ texts().moveLater }}
-        </button>
-      </div>
-      @if (snapshot().showIssues && texts().issueMessages.length > 0) {
-        <ul [id]="ids().issues" aria-live="polite">
-          @for (message of texts().issueMessages; track $index) {
-            <li>{{ message }}</li>
-          }
-        </ul>
-      }
-      @for (
-        entry of collection().item.presentation;
-        track entry.kind === 'form-node' ? entry.node.key : entry.key
-      ) {
-        <schema-presentation-outlet
-          [entry]="entry"
-          [owner]="owner()"
-          [definition]="collection().item"
-          [snapshot]="snapshot()"
-          [locale]="locale()"
-        />
-      }
-    </fieldset>
-  `,
-})
-class ItemHostComponent {
-  readonly collection = input.required<ArrayNodeDefinition>();
-  readonly snapshot = input.required<ItemRuntimeSnapshot>();
-  readonly previousItemId = input<string>();
-  readonly nextItemId = input<string>();
-
-  private readonly form = inject(SchemaFormDirective);
-  private readonly projector = inject(AngularTextProjector);
-  private readonly actionTextsState = signal<AngularItemTextSnapshot>(
-    emptyItemTextSnapshot(),
-  );
-  private readonly issueTextsState = signal<readonly string[]>(
-    Object.freeze([]),
-  );
-  private lastActionTextIdentity: readonly unknown[] | undefined;
-  private lastIssueTextIdentity: readonly unknown[] | undefined;
-
-  protected readonly texts = computed<AngularItemTextSnapshot>(() => {
-    const actions = this.actionTextsState();
-    return Object.freeze({
-      label: actions.label,
-      remove: actions.remove,
-      moveEarlier: actions.moveEarlier,
-      moveLater: actions.moveLater,
-      issueMessages: this.issueTextsState(),
-    });
-  });
-  protected readonly locale = computed(
-    () => this.form.snapshot()?.locale ?? '',
-  );
-  protected readonly owner = computed<PresentationProjectionOwner>(() => {
-    const collection = this.collection();
-    const snapshot = this.snapshot();
-    const path = collection.path as readonly string[];
-    const itemId = snapshot.address.itemId;
-    return Object.freeze({
-      kind: 'item',
-      ownerPath: path,
-      templatePath: Object.freeze([] as const),
-      itemId,
-      address: Object.freeze({ collectionPath: path, itemId }),
-      staticOwner: Object.freeze(['item-template', path] as const),
-      ownerInstance: Object.freeze(['item', path, itemId] as const),
-    });
-  });
-  protected readonly ids = computed(() => {
-    const context = readRuntimeContext(this.form);
-    const snapshot = this.snapshot();
-    const base = itemNodeIdBase(
-      context?.formId ?? '',
-      this.collection().path,
-      snapshot.address.itemId,
-      [],
-    );
-    return Object.freeze({
-      legend: `${base}--legend`,
-      remove: `${base}--remove`,
-      moveEarlier: `${base}--move-earlier`,
-      moveLater: `${base}--move-later`,
-      issues: `${base}--issues`,
-    });
-  });
-
-  constructor() {
-    effect(() => {
-      const collection = this.collection();
-      const snapshot = this.snapshot();
-      const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (context === undefined || locale === undefined) return;
-      const identity = [
-        collection,
-        context.formId,
-        locale,
-        snapshot.address.itemId,
-        snapshot.index,
-      ] as const;
-      if (sameIdentity(this.lastActionTextIdentity, identity)) return;
-      this.lastActionTextIdentity = identity;
-      const projection = this.projector.projectItemActions(
-        collection,
-        snapshot,
-        context.formId,
-        locale,
-      );
-      this.actionTextsState.set({
-        ...projection.texts,
-        issueMessages: Object.freeze([]),
-      });
-      this.form.reportDiagnostics(projection.diagnostics);
-    });
-    effect(() => {
-      const collection = this.collection();
-      const snapshot = this.snapshot();
-      const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (context === undefined || locale === undefined) return;
-      const identity = [
-        collection,
-        context.formId,
-        locale,
-        snapshot.address.itemId,
-        snapshot.index,
-        snapshot.issues,
-      ] as const;
-      if (sameIdentity(this.lastIssueTextIdentity, identity)) return;
-      this.lastIssueTextIdentity = identity;
-      const projection = this.projector.projectItemIssues(
-        collection,
-        snapshot,
-        context.formId,
-        locale,
-      );
-      this.issueTextsState.set(projection.messages);
-      this.form.reportDiagnostics(projection.diagnostics);
-    });
-  }
-
-  protected remove(): void {
-    this.form.requestRemoveItem(this.snapshot().address);
-  }
-
-  protected moveEarlier(): void {
-    const itemId = this.previousItemId();
-    if (itemId === undefined) return;
-    this.form.requestMoveItem(this.snapshot().address, {
-      kind: 'before',
-      itemId,
-    });
-  }
-
-  protected moveLater(): void {
-    const itemId = this.nextItemId();
-    if (itemId === undefined) return;
-    this.form.requestMoveItem(this.snapshot().address, {
-      kind: 'after',
-      itemId,
-    });
-  }
-}
-
-function sameIdentity(
+export function sameIdentity(
   left: readonly unknown[] | undefined,
   right: readonly unknown[],
 ): boolean {
@@ -1286,401 +756,4 @@ function sameIdentity(
     left.length === right.length &&
     left.every((value, index) => value === right[index])
   );
-}
-
-@Component({
-  selector: 'schema-child-collection-host',
-  standalone: true,
-  imports: [forwardRef(() => ChildItemOutletComponent)],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <fieldset [attr.aria-describedby]="describedBy()">
-      <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
-      @if (texts().description; as description) {
-        <p [id]="ids().description">{{ description }}</p>
-      }
-      @if (texts().hint; as hint) {
-        <p [id]="ids().hint">{{ hint }}</p>
-      }
-      @if (texts().tooltip; as tooltip) {
-        <details>
-          <summary [attr.aria-label]="tooltip">ⓘ</summary>
-          <p [id]="ids().tooltip">{{ tooltip }}</p>
-        </details>
-      }
-      @if (texts().identityError; as identityError) {
-        <p [id]="ids().identity" role="alert">{{ identityError }}</p>
-      }
-      @if (snapshot().showIssues && texts().issueMessages.length) {
-        <ul [id]="ids().issues" aria-live="polite">
-          @for (message of texts().issueMessages; track $index) {
-            <li>{{ message }}</li>
-          }
-        </ul>
-      }
-      @for (item of items(); track item.snapshot.key) {
-        <schema-child-item-outlet
-          [collection]="definition()"
-          [instance]="snapshot()"
-          [snapshot]="item.snapshot"
-          [previousItemId]="item.previousItemId"
-          [nextItemId]="item.nextItemId"
-        />
-      }
-    </fieldset>
-  `,
-})
-class ChildCollectionHostComponent {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly definition = input.required<ArrayNodeTemplate>();
-  readonly snapshot = input.required<ChildArrayRuntimeSnapshot>();
-  private readonly form = inject(SchemaFormDirective);
-  private readonly projector = inject(AngularTextProjector);
-  private readonly document = inject(DOCUMENT);
-  private readonly textState = signal<AngularCollectionTextSnapshot>(
-    emptyCollectionTextSnapshot(),
-  );
-  private lastIdentity: readonly unknown[] | undefined;
-  private previous: readonly ChildItemRuntimeSnapshot[] | undefined;
-  protected readonly texts = this.textState.asReadonly();
-  protected readonly ids = computed(() => {
-    const address = this.snapshot().address;
-    const base = `se-${encodeURIComponent(JSON.stringify([readRuntimeContext(this.form)?.formId ?? '', 'child-collection', address.parentCollectionPath, address.parentItemId, address.relativePath]))}`;
-    return {
-      legend: `${base}--legend`,
-      description: `${base}--description`,
-      hint: `${base}--hint`,
-      tooltip: `${base}--tooltip`,
-      identity: `${base}--identity`,
-      issues: `${base}--issues`,
-    };
-  });
-  protected readonly describedBy = computed(() => {
-    const ids = this.ids();
-    const texts = this.texts();
-    const values = [
-      ...(texts.description === undefined ? [] : [ids.description]),
-      ...(texts.hint === undefined ? [] : [ids.hint]),
-      ...(texts.identityError === undefined ? [] : [ids.identity]),
-      ...(this.snapshot().showIssues && texts.issueMessages.length
-        ? [ids.issues]
-        : []),
-    ];
-    return values.length ? values.join(' ') : null;
-  });
-  protected readonly items = computed(() => {
-    const items = this.snapshot().items;
-    return items.map((snapshot, i) => ({
-      snapshot,
-      previousItemId: items[i - 1]?.address.itemId,
-      nextItemId: items[i + 1]?.address.itemId,
-    }));
-  });
-  constructor() {
-    effect(() => {
-      const definition = this.definition();
-      const snapshot = this.snapshot();
-      const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (!context || locale === undefined) return;
-      const identity = [definition, snapshot, context.formId, locale];
-      if (sameIdentity(this.lastIdentity, identity)) return;
-      this.lastIdentity = identity;
-      const result = this.projector.projectChildCollection(
-        definition,
-        snapshot,
-        context.formId,
-        locale,
-      );
-      this.textState.set(result.texts);
-      this.form.reportDiagnostics(result.diagnostics);
-    });
-    effect(() => {
-      const items = this.snapshot().items;
-      const previous = this.previous;
-      this.previous = items;
-      if (!previous) return;
-      const active = this.document.activeElement;
-      if (
-        !(active instanceof HTMLElement) ||
-        !this.host.nativeElement.contains(active)
-      )
-        return;
-      const key = owningItemKey(active, previous);
-      const previousIndex = previous.findIndex((item) => item.key === key);
-      if (previousIndex < 0) return;
-      const retained = items.some((item) => item.key === key);
-      const activeId = active.id;
-      queueMicrotask(() => {
-        if (retained) {
-          const candidate = active.isConnected
-            ? active
-            : activeId
-              ? this.document.getElementById(activeId)
-              : null;
-          candidate?.focus();
-          if (this.document.activeElement !== candidate || candidate === null) {
-            const context = readRuntimeContext(this.form);
-            const item = items.find((entry) => entry.key === key);
-            if (context && item)
-              this.document
-                .getElementById(
-                  `${childItemNodeIdBase(context.formId, { kind: 'child-node', item: item.address, relativePath: [] })}--legend`,
-                )
-                ?.focus();
-          }
-          return;
-        }
-        const target =
-          items[previousIndex] ??
-          items[Math.min(previousIndex - 1, items.length - 1)];
-        const context = readRuntimeContext(this.form);
-        const id =
-          !target || !context
-            ? this.ids().legend
-            : `${childItemNodeIdBase(context.formId, { kind: 'child-node', item: target.address, relativePath: [] })}--legend`;
-        this.document.getElementById(id)?.focus();
-      });
-    });
-  }
-}
-
-@Component({
-  selector: 'schema-child-item-outlet',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ng-template #container />`,
-})
-class ChildItemOutletComponent {
-  readonly collection = input.required<ArrayNodeTemplate>();
-  readonly instance = input.required<ChildArrayRuntimeSnapshot>();
-  readonly snapshot = input.required<ChildItemRuntimeSnapshot>();
-  readonly previousItemId = input<string>();
-  readonly nextItemId = input<string>();
-  private readonly form = inject(SchemaFormDirective);
-  private readonly environmentInjector = inject(EnvironmentInjector);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly container = viewChild.required('container', {
-    read: ViewContainerRef,
-  });
-  private ref: ComponentRef<unknown> | undefined;
-  private identity: readonly unknown[] | undefined;
-
-  constructor() {
-    effect(() => {
-      const collection = this.collection();
-      const instance = this.instance();
-      const snapshot = this.snapshot();
-      const context = readRuntimeContext(this.form);
-      const container = this.container();
-      if (!context) return;
-      const identity = [collection, context, snapshot.key];
-      if (sameIdentity(this.identity, identity)) return;
-      this.identity = identity;
-      this.destroy(container);
-      try {
-        this.ref = container.createComponent(ChildItemHostComponent, {
-          environmentInjector: this.environmentInjector,
-          bindings: [
-            inputBinding('collection', () => this.collection()),
-            inputBinding('instance', () => this.instance()),
-            inputBinding('snapshot', () => this.snapshot()),
-            inputBinding('previousItemId', () => this.previousItemId()),
-            inputBinding('nextItemId', () => this.nextItemId()),
-          ],
-        });
-      } catch {
-        this.destroy(container);
-        this.form.reportDiagnostics([
-          adapterDiagnostic(
-            'ITEM_HOST_INSTANTIATION_FAILED',
-            'error',
-            { node: collection.name, itemId: snapshot.address.itemId },
-            'Item host could not be instantiated.',
-            instance.path,
-          ),
-        ]);
-      }
-    });
-    this.destroyRef.onDestroy(() => this.destroy(this.container()));
-  }
-  private destroy(container: ViewContainerRef): void {
-    const ref = this.ref;
-    this.ref = undefined;
-    if (!ref) {
-      container.clear();
-      return;
-    }
-    const index = container.indexOf(ref.hostView);
-    if (index >= 0) container.remove(index);
-    else if (!ref.hostView.destroyed) ref.destroy();
-  }
-}
-
-@Component({
-  selector: 'schema-child-item-host',
-  standalone: true,
-  imports: [SchemaPresentationOutletComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <fieldset [attr.data-schema-item-key]="snapshot().key">
-      <legend [id]="ids().legend" tabindex="-1">{{ texts().label }}</legend>
-      <div>
-        <button
-          type="button"
-          [id]="ids().remove"
-          [attr.aria-label]="texts().remove"
-          (click)="remove()"
-        >
-          {{ texts().remove }}
-        </button>
-        <button
-          type="button"
-          [id]="ids().moveEarlier"
-          [attr.aria-label]="texts().moveEarlier"
-          [disabled]="previousItemId() === undefined"
-          (click)="moveEarlier()"
-        >
-          {{ texts().moveEarlier }}
-        </button>
-        <button
-          type="button"
-          [id]="ids().moveLater"
-          [attr.aria-label]="texts().moveLater"
-          [disabled]="nextItemId() === undefined"
-          (click)="moveLater()"
-        >
-          {{ texts().moveLater }}
-        </button>
-      </div>
-      @if (snapshot().showIssues && texts().issueMessages.length) {
-        <ul [id]="ids().issues" aria-live="polite">
-          @for (message of texts().issueMessages; track $index) {
-            <li>{{ message }}</li>
-          }
-        </ul>
-      }
-      @for (
-        entry of collection().item.presentation;
-        track entry.kind === 'form-node' ? entry.node.key : entry.key
-      ) {
-        <schema-presentation-outlet
-          [entry]="entry"
-          [owner]="owner()"
-          [definition]="collection().item"
-          [snapshot]="snapshot()"
-          [locale]="locale()"
-        />
-      }
-    </fieldset>
-  `,
-})
-class ChildItemHostComponent {
-  readonly collection = input.required<ArrayNodeTemplate>();
-  readonly instance = input.required<ChildArrayRuntimeSnapshot>();
-  readonly snapshot = input.required<ChildItemRuntimeSnapshot>();
-  readonly previousItemId = input<string>();
-  readonly nextItemId = input<string>();
-  private readonly form = inject(SchemaFormDirective);
-  private readonly projector = inject(AngularTextProjector);
-  private readonly textState = signal<AngularItemTextSnapshot>(
-    emptyItemTextSnapshot(),
-  );
-  private lastIdentity: readonly unknown[] | undefined;
-  protected readonly texts = this.textState.asReadonly();
-  protected readonly locale = computed(
-    () => this.form.snapshot()?.locale ?? '',
-  );
-  protected readonly owner = computed<PresentationProjectionOwner>(() => {
-    const item = this.snapshot().address;
-    const collection = item.collection;
-    return Object.freeze({
-      kind: 'child-item',
-      ownerPath: collection.parentCollectionPath,
-      templatePath: Object.freeze([]),
-      itemId: item.itemId,
-      address: item,
-      staticOwner: Object.freeze([
-        'child-template',
-        collection.parentCollectionPath,
-        collection.relativePath,
-      ]),
-      ownerInstance: Object.freeze([
-        'child-item',
-        collection.parentCollectionPath,
-        collection.parentItemId,
-        collection.relativePath,
-        item.itemId,
-      ]),
-    });
-  });
-  protected readonly ids = computed(() => {
-    const base = childItemNodeIdBase(
-      readRuntimeContext(this.form)?.formId ?? '',
-      { kind: 'child-node', item: this.snapshot().address, relativePath: [] },
-    );
-    return {
-      legend: `${base}--legend`,
-      remove: `${base}--remove`,
-      moveEarlier: `${base}--move-earlier`,
-      moveLater: `${base}--move-later`,
-      issues: `${base}--issues`,
-    };
-  });
-  constructor() {
-    effect(() => {
-      const collection = this.collection();
-      const instance = this.instance();
-      const item = this.snapshot();
-      const context = readRuntimeContext(this.form);
-      const locale = this.form.snapshot()?.locale;
-      if (!context || locale === undefined) return;
-      const identity = [collection, instance, item, context.formId, locale];
-      if (sameIdentity(this.lastIdentity, identity)) return;
-      this.lastIdentity = identity;
-      const result = this.projector.projectChildItem(
-        collection,
-        instance,
-        item,
-        context.formId,
-        locale,
-      );
-      this.textState.set(result.texts);
-      this.form.reportDiagnostics(result.diagnostics);
-    });
-  }
-  protected remove(): void {
-    this.form.requestRemoveChildItem(this.snapshot().address);
-  }
-  protected moveEarlier(): void {
-    const itemId = this.previousItemId();
-    if (itemId !== undefined)
-      this.form.requestMoveChildItem(this.snapshot().address, {
-        kind: 'before',
-        itemId,
-      });
-  }
-  protected moveLater(): void {
-    const itemId = this.nextItemId();
-    if (itemId !== undefined)
-      this.form.requestMoveChildItem(this.snapshot().address, {
-        kind: 'after',
-        itemId,
-      });
-  }
-}
-
-function owningItemKey(
-  active: HTMLElement,
-  items: readonly { readonly key: string }[],
-): string | undefined {
-  let owner = active.closest<HTMLElement>('[data-schema-item-key]');
-  while (owner !== null) {
-    const key = owner.dataset['schemaItemKey'];
-    if (key !== undefined && items.some((item) => item.key === key)) return key;
-    owner =
-      owner.parentElement?.closest<HTMLElement>('[data-schema-item-key]') ??
-      null;
-  }
-  return undefined;
 }

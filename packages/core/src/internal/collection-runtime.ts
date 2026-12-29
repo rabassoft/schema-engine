@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import type {
   ArrayNodeDefinition,
@@ -182,7 +182,7 @@ export function inspectDefinedCollections(
   return Object.freeze(result);
 }
 
-function collectionDefinitions(
+export function collectionDefinitions(
   definitions: readonly FormNodeDefinition[],
 ): readonly ArrayNodeDefinition[] {
   const result: ArrayNodeDefinition[] = [];
@@ -343,6 +343,31 @@ export function collectionIdentityDiagnostics(
   );
 }
 
+// Only the two adjacent builds of one runtime share these inputs. Never
+// attach application values to a definition or its shared indexes.
+type ItemInputs = {
+  readonly item: object;
+  readonly baseline: object | undefined;
+};
+type ChildInputs = WeakMap<ChildItemRuntimeSnapshot, ItemInputs>;
+type ChildReuse = { previous: ChildInputs | undefined; next?: ChildInputs };
+export type ItemInputsBySnapshot = WeakMap<
+  ItemRuntimeSnapshot,
+  ItemInputs & { children?: ChildInputs }
+>;
+
+function unchangedInteraction(
+  row: ItemRuntimeSnapshot | ChildItemRuntimeSnapshot,
+  touched: ReadonlySet<string>,
+  focused: string | undefined,
+) {
+  return row.fields.every(
+    (field) =>
+      field.touched === touched.has(field.key) &&
+      field.focused === (field.key === focused),
+  );
+}
+
 export function buildCollectionSnapshotShell(
   definition: ArrayNodeDefinition,
   current: CollectionValueInspection,
@@ -353,6 +378,7 @@ export function buildCollectionSnapshotShell(
   focused?: string,
   showAll = false,
   forced: ReadonlySet<string> = new Set(),
+  reuse?: { previous: ItemInputsBySnapshot; next: ItemInputsBySnapshot },
 ): ArrayRuntimeSnapshot | undefined {
   if (!current.success || !baseline.success) return undefined;
   const addressable =
@@ -378,10 +404,32 @@ export function buildCollectionSnapshotShell(
     for (let index = 0; index < current.identity.ids.length; index += 1) {
       const itemId = current.identity.ids[index] as string;
       const prior = previousItems.get(itemId);
+      const item = current.identity.items[index] as object;
+      const base = baselineById.get(itemId);
+      const old = prior && reuse?.previous.get(prior);
+      // Visibility rules are item-local. Issues may depend on siblings, so
+      // any issues in either build disable this shortcut for the collection.
+      if (
+        prior &&
+        old &&
+        reuse &&
+        !issues.length &&
+        prior.index === index &&
+        old.item === item &&
+        old.baseline === base &&
+        unchangedInteraction(prior, touched, focused)
+      ) {
+        items.push(prior);
+        reuse.next.set(prior, old);
+        continue;
+      }
+      // Carry the child inputs with their parent when the entire parent is reused.
+      const children: ChildReuse | undefined =
+        reuse && !issues.length ? { previous: old?.children } : undefined;
       const candidate = buildItemSnapshot(
         definition,
-        current.identity.items[index] as object,
-        baselineById.get(itemId),
+        item,
+        base,
         itemId,
         index,
         issues,
@@ -390,7 +438,14 @@ export function buildCollectionSnapshotShell(
         showAll,
         forced,
         prior,
+        children,
       );
+      if (!issues.length)
+        reuse?.next.set(candidate, {
+          item,
+          baseline: base,
+          ...(children?.next && { children: children.next }),
+        });
       items.push(candidate);
     }
   }
@@ -485,6 +540,17 @@ export function buildItemFieldSnapshots(
             key,
         ),
       );
+      const rule = field.visibleWhen;
+      const source =
+        rule &&
+        resolveTemplateFieldPresence(
+          item,
+          { relativePath: rule.sourcePath },
+          positionalPrefix,
+        );
+      const visible =
+        !rule ||
+        (source?.kind === 'value' && Object.is(source.value, rule.equals));
       const isTouched = touched.has(key);
       const candidate: FieldRuntimeSnapshot = Object.freeze({
         nodeKind: 'field',
@@ -497,7 +563,7 @@ export function buildItemFieldSnapshots(
             : fieldPresenceDirty(presence, baselinePresence),
         touched: isTouched,
         focused: focused === key,
-        visible: true,
+        visible,
         enabled: true,
         valid: ownIssues.length === 0,
         issues: ownIssues,
@@ -524,6 +590,7 @@ export function buildItemSnapshot(
   showAll = false,
   forced: ReadonlySet<string> = new Set(),
   previous?: ItemRuntimeSnapshot,
+  reuse?: ChildReuse,
 ): ItemRuntimeSnapshot {
   const ownFields = buildItemFieldSnapshots(
     collection,
@@ -553,6 +620,7 @@ export function buildItemSnapshot(
     touched,
     focused,
     previous,
+    reuse,
   );
   const dynamicFields: FieldRuntimeSnapshot[] = [];
   const pending = [...children].reverse();
@@ -879,7 +947,7 @@ function sameArrayPresence(left: ArrayPresence, right: ArrayPresence): boolean {
 
 function resolveTemplateFieldPresence(
   item: object,
-  field: FieldTemplate,
+  field: Pick<FieldTemplate, 'relativePath'>,
   positionalPrefix: DataPath,
 ): FieldPresence {
   let current = item;
@@ -1127,6 +1195,7 @@ function buildTemplateSnapshots(
   touched: ReadonlySet<string>,
   focused?: string,
   previous?: ItemRuntimeSnapshot,
+  reuse?: ChildReuse,
 ): readonly NodeRuntimeSnapshot[] {
   const copiedTemplates = copyOwnArray(templates);
   const roots = new Array<NodeRuntimeSnapshot>(copiedTemplates.length);
@@ -1189,6 +1258,7 @@ function buildTemplateSnapshots(
           showAll,
           forced,
           prior?.nodeKind === 'child-array' ? prior : undefined,
+          reuse,
         );
         continue;
       }
@@ -1364,6 +1434,7 @@ function buildChildCollectionSnapshot(
   showAll: boolean,
   forced: ReadonlySet<string>,
   previous?: ChildArrayRuntimeSnapshot,
+  reuse?: ChildReuse,
 ): ChildArrayRuntimeSnapshot {
   const prefix: DataPath = [
     ...copyOwnArray(address.parentCollectionPath),
@@ -1407,22 +1478,41 @@ function buildChildCollectionSnapshot(
       baselineById.set(id, baseline.identity.items[i] as object),
     );
   }
+  if (reuse) reuse.next ??= new WeakMap();
   const priorById = new Map(
     (previous?.items ?? []).map((item) => [item.address.itemId, item]),
   );
   const items = Object.freeze(
     currentValid
       ? current.identity.ids.map((id, index) => {
+          const prior = priorById.get(id);
+          const old = prior && reuse?.previous?.get(prior);
+          const item = current.identity.items[index] as object;
+          const base = baselineById.get(id);
+          if (
+            reuse &&
+            prior &&
+            old &&
+            old.item === item &&
+            old.baseline === base &&
+            prior.index === index &&
+            previous &&
+            samePath(previous.path, path) &&
+            unchangedInteraction(prior, touched, focused)
+          ) {
+            reuse.next!.set(prior, old);
+            return prior;
+          }
           const itemAddress: ChildItemAddress = Object.freeze({
             kind: 'child-item',
             collection: address,
             itemId: id,
           });
-          return buildChildItemSnapshot(
+          const candidate = buildChildItemSnapshot(
             definition,
             itemAddress,
-            current.identity.items[index] as object,
-            baselineById.get(id),
+            item,
+            base,
             path,
             index,
             issues,
@@ -1430,8 +1520,10 @@ function buildChildCollectionSnapshot(
             focused,
             showAll,
             forced,
-            priorById.get(id),
+            prior,
           );
+          reuse?.next?.set(candidate, { item, baseline: base });
+          return candidate;
         })
       : [],
   );

@@ -4,8 +4,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  ACTIVE_RELEASE,
   argumentValue,
-  assertReleaseCandidateEvidence,
+  liveCandidates,
   loadReleaseDescriptor,
 } from './release-target.mjs';
 import { workspaceRoot } from './release-candidate-utils.mjs';
@@ -24,7 +25,12 @@ const releaseRoot =
 const evidence = JSON.parse(
   readFileSync(join(releaseRoot, 'candidates.json'), 'utf8'),
 );
-assertReleaseCandidateEvidence(evidence, descriptor);
+const candidates = liveCandidates(
+  descriptor,
+  evidence,
+  process.argv.slice(2),
+  tagMode,
+);
 
 async function registryDocument(path, accept = 'application/json') {
   const response = await fetch(`${REGISTRY}/${path}`, { headers: { accept } });
@@ -32,7 +38,7 @@ async function registryDocument(path, accept = 'application/json') {
   return response.json();
 }
 
-for (const candidate of evidence.candidates) {
+for (const candidate of candidates) {
   const packageTarget = descriptor.packages.find(
     ({ role }) => role === candidate.role,
   );
@@ -51,6 +57,16 @@ for (const candidate of evidence.candidates) {
   }
   const manifest = metadata.versions[candidate.version];
   assert.ok(manifest, `Missing ${candidate.name}@${candidate.version}`);
+  if (descriptor === ACTIVE_RELEASE) {
+    assert.equal(exact.dist.integrity, candidate.integrity);
+    assert.equal(exact.name, candidate.name);
+    assert.equal(exact.version, candidate.version);
+    assert.equal(exact.license, 'MIT');
+    assert.deepEqual(exact.peerDependencies ?? {}, {
+      ...packageTarget.frameworkPeers,
+      ...packageTarget.schemaEnginePeers,
+    });
+  }
   assert.equal(manifest.dist.integrity, candidate.integrity);
   assert.ok(exact.dist.signatures?.length > 0, 'Missing registry signature');
   if (descriptor.provenance) {
@@ -81,6 +97,12 @@ for (const candidate of evidence.candidates) {
   assert.deepEqual(bytes, readFileSync(join(releaseRoot, candidate.file)));
 }
 
+const scope = candidates.length === 1 ? 'core only (partial)' : 'all packages';
 console.log(
-  `Verified live ${descriptor.id} candidate bytes with tag mode ${tagMode}.`,
+  `Verified live ${descriptor.id} bytes and registry metadata for ${scope} with tag mode ${tagMode}.`,
 );
+if (descriptor.provenance) {
+  console.log(
+    'Pending independent verification of signatures and attestation contents against the approved workflow and main SHA.',
+  );
+}

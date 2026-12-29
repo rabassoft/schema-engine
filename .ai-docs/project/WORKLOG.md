@@ -6,6 +6,202 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — M58 local commit
+
+After [Review 401](../reviews/401-release-preparation.md), the owner authorized a local commit on develop. All 29 files matched the final rehearsal before this checkpoint update. No push, staging on npm, tag change or publication.
+
+## 2026-12-29 — M58 local preparation of 0.5.0
+
+Recorded [template integration](../reviews/400-final-integration.md) and completed [PLAN-060](../plans/060-release-preparation.md) on develop at de113ca. Replaced package installation examples and the monorepo link. Only those README files changed in the tarballs. Bound local preparation and the manual workflow to the exact MIT pair, preserving historical targets and requiring separate future approvals.
+
+[Review 401](../reviews/401-release-preparation.md) records the reproducible offline rehearsal, package comparisons, workspace, consumer and browser checks. Corrected the intermediate core check, distinction between metadata and verified provenance, and ambiguous arguments. The full independent repeat found zero unresolved findings. Local evidence remains in .release/0.5.0 with a null sourceCommit. No remote action, commit or push.
+
+## 2026-12-29 — M57 local commit
+
+After [Review 399](../reviews/399-final-handoff.md), the owner authorized a local commit on develop. The revised ZIP and both package checksums match the reviewed delivery. External integration remains pending. No push, tag change or publication.
+
+## 2026-12-29 — M57 consumer review and revised ZIP
+
+[Review 399](../reviews/399-final-handoff.md) records the installation and stock false positives, npm reporting issue, missing selection probe and six installation regression tests. Rebuilt and compared both packages, repeated the extracted consumer checks and consolidated the owner’s handoff in PARA-CLAUDE.md. The revised ZIP supersedes the first ZIP with unchanged tarballs. No external delivery, publication or commit.
+
+## 2026-12-29 — M57 local 0.5.0 pair
+
+Prepared [SPEC-055](../specs/055-local-final-pair.md), [ADR-069](../adrs/069-local-final-pair.md) and [PLAN-059](../plans/059-local-final-pair.md) before implementation. Aligned version metadata and the checks for local archives. Added an installed-version check after pnpm accepted a mixed prerelease peer. [Review 398](../reviews/398-local-final-pair.md) records the reproducible archives, unchanged implementation, final ZIP, browser tests and local size measurements. The next check is integration in a template copy. No commit, push, publication, tag change or external delivery.
+
+## 2026-12-29 — M56 external integration and local commit
+
+[Review 397](../reviews/397-rbtable-integration.md) records the verified 81,799-byte editor, the 2,275-byte cumulative increase and the mixed-build migration. Recalculated the CSV totals, checked all four dependency graphs and documented the template results. Repeated the workspace build, types, 1,995 tests, package checks and lint. Both rebuilt archives match the tested RC.13 SHA-256 values. The owner authorized only a local commit on develop. No template change, push or publication.
+
+## 2026-12-29 — M56 compatibility follow-up and local RC.13
+
+Reproduced and closed four RC.12 findings. Unified the selected editor inside a wizard, restored protected runtime access and added portable declaration and negative option checks. Corrected the migration and integration instructions. [Review 396](../reviews/396-selection-compatibility.md) records the zero-finding repeat, two identical packs, installed verification on both Angular versions and the repeated 77,274-byte selection model. The real template measurement remains external. No commit or publication.
+
+## 2026-12-29 — M56 selection distribution and local RC.12
+
+Prepared SPEC-054, ADR-068 and PLAN-058 before implementation. RC.11 passed the external comparison at 97,751 bytes. Split the neutral selection runtime and Angular binding, retained standard providers and added an optional section/grid provider. Rechecked the selected and full graphs, rejected edits, wizard separation, artifact compatibility, package consumers and extracted archives.
+
+[Review 395](../reviews/395-selection-runtime.md) records the clean repeat, five-route trade-off and local hashes. The integrated budget and application timing await the template. No commit, push or publication.
+
+## 2026-12-29 — Local M55 checkpoint on develop
+
+Recorded the owner-authorized M55 checkpoint after [Review 394](../reviews/394-item-acceptance.md). Repeated 97 Angular tests and 11 CLI and inventory checks. Verified both RC.11 package hashes, the ZIP hash, all 77 packaged source files and the included M55 regression suite. Integrated template checks remain pending. No push or publication.
+
+## 2026-12-29 — M55 selected item approval and local RC.11
+
+Prepared SPEC-053, ADR-067 and PLAN-057 before implementing the optional synchronous decision on both Angular entries. Preserved automatic acceptance and producer 11. Corrected explicit undefined typing and numeric restoration after independent review. The complete repeat found zero unresolved findings.
+
+[Review 394](../reviews/394-item-acceptance.md) records 28 new tests, 1,984 workspace tests, 59 reference Chromium journeys, identical local packs and 256 extracted tests. The isolated subtotal is 86,476 gzip bytes. Integrated template checks remain pending. No commit, push or publication.
+
+## 2026-12-29 — Local M54 checkpoint on develop
+
+Recorded the owner-authorized M54 checkpoint after [Review 393](../reviews/393-m54-corrections.md). Repeated 69 Angular tests and 11 CLI and inventory checks. Verified both RC.10 package hashes, the ZIP hash, all 77 packaged source files and the included M54 regression suite. Integrated template checks remain pending. No push or publication.
+
+## 2026-12-29 — M54 pre-commit corrections and local RC.10
+
+Corrected the three reviewed Angular defects on develop under PLAN-056 revision 1. Opted-in JSON controls receive an initial missing property. Functional writes share interaction checks with direct writes. Consecutive JSON proposals use the latest confirmed presence. Extended the M54 suite to 35 tests.
+
+[Review 393](../reviews/393-m54-corrections.md) records the clean complete repeat, 1,956 workspace tests, 59 reference journeys, 228 extracted tests, temporary compiled-model probes, source rebuilds and matching packs. Five producer 11 definitions match RC.8. The isolated subtotal is 86,210 gzip bytes. Integrated template checks remain pending. No commit, push or publication.
+
+## 2026-12-29 — M54 explicit JSON values and local RC.9
+
+Prepared SPEC-052, ADR-066 and PLAN-056 before implementation. Added the per-control Angular option and 24 regression tests. [Review 392](../reviews/392-json-control-values.md) records the clean repeat, unchanged producer 11 definitions, 217 extracted tests, delivery hashes and the 85,971-byte isolated subtotal. Template integration remains pending. No commit, push or publication.
+
+## 2026-12-29 — Local M53 checkpoint on develop
+
+Recorded the owner-authorized M53 checkpoint after [Review 391](../reviews/391-m53-corrections.md). The template confirmed 1,260 matching records and measured 97,330 gzip bytes for the integrated editor. Repeated 84 core tests and 11 CLI and inventory checks. Verified both RC.8 package hashes, the ZIP hash and all 77 packaged source files. The existing Angular handling of explicit null and empty strings remains separate. No push or publication.
+
+## 2026-12-29 — M53 pre-commit corrections and local RC.8
+
+Reproduced all five review findings on RC.7 and corrected them under SPEC-051 v0.1.1, ADR-065 revision 1 and PLAN-055 revision 1. Added 11 regression tests and advanced the v2 producer to 11. [Review 391](../reviews/391-m53-corrections.md) records the repeated review, the five original definitions, 1,260 matching records and 193 tests from the extracted ZIP. Integrated size and template verification remain pending. No commit, push or publication.
+
+## 2026-12-29 — M53 editor boundaries and local RC.7
+
+Prepared SPEC-051, ADR-065 and PLAN-055 before implementation. Fixed external checks at maps and whole-value fields, including nested controls and shared references. Added literal prohibitions, direct dependency checks and typed consequence annotations. [Review 390](../reviews/390-editable-boundaries.md) records the second complete pass, the 18-case reproduction, all 1,260 regenerated records and 182 tests from the extracted ZIP. The local pair requires producer 10. Integrated size and template testing remain pending. No commit, push or publication.
+
+## 2026-12-29 — Local M52 checkpoint on develop
+
+Recorded the owner-authorized M52 checkpoint after [Review 389](../reviews/389-m52-corrections.md). Verified the RC.6 archive hashes and all 77 packaged source files against the working tree. Repeated the 50 M52 and portable definition tests and ten CLI and inventory checks. Template integration remains pending. No push or publication.
+
+## 2026-12-29 — M52 pre-commit corrections and local RC.6
+
+Resolved the five review findings under [PLAN-054 revision 1](../plans/054-external-constraints.md). Added eleven regressions and checked each shared composition use separately. Restored discriminated fields and scalar constraints on boolean declarations, separated predicate-only definitions and ignored inactive consequences. Verified producer 9, unchanged pilot records, reproducible packages and an isolated installation from the extracted ZIP. [Review 389](../reviews/389-m52-corrections.md) records the final pass and pending template measurement. No publication, commit, push or template edits.
+
+## 2026-12-29 — M52 external constraints and local RC.5
+
+Prepared [SPEC-050](../specs/050-external-constraints.md), [ADR-064](../adrs/064-external-constraints.md) and [PLAN-054](../plans/054-external-constraints.md) before implementation. Reproduced the five RC.4 findings, corrected them and added 19 core regressions and a CLI test. Rechecked delegated boolean targets and predicate-only definitions after review. Verified producer 8, unchanged pilot records, reproducible packaging and an offline installation of the extracted ZIP. [Review 388](../reviews/388-external-constraints.md) records evidence and the pending integration measurement. No publication, commit, push or template edits.
+
+## 2026-12-28 — Local M50 and M51 checkpoint on develop
+
+Recorded the owner-authorized joint checkpoint after the template reported passing RC.4 integration and 97,336 gzip bytes for rbTable. Verified the five original RC.3 artifacts against both CLIs and compared all 1,260 regenerated records. Reproduced the five follow-up cases separately. The packaged core and Angular sources match [Review 387](../reviews/387-m51-corrections.md). No follow-up compiler change, push or publication.
+
+## 2026-12-28 — M51 pre-commit corrections and local RC.4
+
+Corrected the three reviewed M51 defects under [PLAN-053 revision 1](../plans/053-editor-stabilization.md). Added eight regression cases and strengthened the CLI check. Regenerated the pair with producer 7. Verified unchanged records in the four pilot editors and stock, reproducible packaging and an offline installation of the extracted ZIP. [Review 387](../reviews/387-m51-corrections.md) records the full final pass and pending template measurement. Left M50 and M51 on develop without commit, push, template edits or publication.
+
+## 2026-12-28 — M51 editor stabilization and local RC.3
+
+Prepared [SPEC-049](../specs/049-editor-stabilization.md), [ADR-063](../adrs/063-editor-stabilization.md) and [PLAN-053](../plans/053-editor-stabilization.md) before implementation. Added bounded external allOf delegation, authored condition diagnostics and consistent undefined options. Advanced the v2 producer to 6 because nested objects can regain individual controls. Verified four migrations plus the stock editor, two reproducible packs and the extracted ZIP. [Review 386](../reviews/386-editor-stabilization.md) records the zero-finding final pass and pending integration. No commit, push, template change or publication.
+
+## 2026-12-28 — M50 pre-commit corrections and local RC.2
+
+Reproduced and corrected seven findings in release tooling, extended conditions and external projection. Added compiler and CLI regressions. Producer 5 preserves supported formats on properties named `items` and invalidates earlier v2 output. Regenerated the four definitions and compared their records with .15 and RC.1. Verified the extracted 0.5.0-rc.2 pair with strict peers and 111 installed tests. [Review 385](../reviews/385-release-candidate-2.md) records the zero-finding repeat review, checksums and limits. No commit, push, publication or template change.
+
+## 2026-12-28 — M50 local release candidate
+
+Prepared [SPEC-048](../specs/048-release-candidate.md), [ADR-062](../adrs/062-release-candidate.md) and [PLAN-052](../plans/052-release-candidate.md) before implementation. Audited attribution, switched current source to MIT, declared Angular common, prepared the exact core and Angular 0.5.0-rc.1 pair and changed the default editor profile. Producer 4 fingerprints effective options. Strict mode retains prior behavior. The four regenerated files preserve .15 records with the documented options. [Review 384](../reviews/384-release-candidate.md) records corrections, clean repeat review and test evidence. Verified the extracted ZIP and example. No commit, push, publication or template change.
+
+## 2026-12-28 — M49 local checkpoint
+
+The owner authorized a local M49 commit on develop without push. Both tarball hashes and all 77 source files matched the verified .15 pair. The template reported passing tests, 14 ms per keystroke at 100 conditions versus 42 ms on .12, and 97 kB gzip for the integrated table editor. Licensing and compilation defaults remain unchanged.
+
+## 2026-12-28 — M49 pre-commit corrections and private .15
+
+Closed the rejected draft replacement, repeated error translation and dynamic parent label findings. Four regression cases reproduced on .14 and passed on .15. Verified stable child inputs, 1,820 workspace tests, 59 Chromium journeys, package rebuilds, four unchanged definitions, strict templates and 104 extracted delivery tests. [Review 383](../reviews/383-incremental-stabilization.md) records the zero-finding repeat review and isolated 85,515-byte subtotal. Left changes uncommitted at the owner's request.
+
+## 2026-12-28 — M49 incremental projection and private .14
+
+Prepared [SPEC-047](../specs/047-incremental-projection.md), [ADR-061](../adrs/061-incremental-projection.md) and [PLAN-051](../plans/051-incremental-projection.md) before implementation. Preserved unrelated child snapshots and Angular models, exposed initial wizard correction feedback, added strict Angular checks and documented external validation and cancellable debounce. Fixed inactive child focus and repeated issue churn during review. [Review 382](../reviews/382-incremental-projection.md) records the zero-finding repeat review and verified private delivery. A 100-row local edit now replaces one model. The isolated subtotal rose to 85,492 gzip bytes. No commit, push or publication.
+
+## 2026-12-28 — M48 local commit
+
+The owner authorized a local commit on develop after [review 381](../reviews/381-wizard-stabilization.md). It includes the wizard changes, typed Angular models, five corrections and regression tests. The private .13 archives remain outside Git. No push or publication.
+
+## 2026-12-28 — M48 repeat review and private .13
+
+Corrected the five findings from the .12 review. Added regression cases for narrow wrapper inputs, mixed validation, provisional visibility, translation diagnostics and deferred global errors. [Review 381](../reviews/381-wizard-stabilization.md) records the zero-finding repeat review, installed package evidence and measurement boundaries. Kept .12 intact. No commit, push or publication.
+
+## 2026-12-28 — M48 wizard resumption and private .12
+
+Implemented [PLAN-050](../plans/050-wizard-resume.md) after reproducing the remaining .11 findings. Core resolves a saved step against earlier validation and ignores superseded asynchronous corrections. Angular translates global errors, delegates their placement to the registered wizard and checks five public wrapper models. [Review 380](../reviews/380-wizard-resume.md) records the clean repeat pass, tests, size and private package evidence. The owner requested no publication or commit.
+
+## 2026-12-28 — M42–M47 integration review and private .11
+
+Corrected the seven reproduced defects with regression tests. The strict cleanup guard covers concurrent edits to outgoing keys. Extended conditions preserve literal names and owner-local fallback. External validation retains nested opaque metadata and rejects hidden reference cycles. Selected summaries and nested headings now follow visible content. [SPEC-045 v0.1.1](../specs/045-editor-scenarios.md) records the correction and producer 3 migration.
+
+[Review 379](../reviews/379-integration-stabilization.md) records the clean repeat review, 1,783 workspace tests, 59 Chromium journeys, 45 isolated tests, checked round trips and private ZIP verification. The isolated route and table definition total 84,605 gzip bytes. The owner authorized the combined local develop commit after verification. No push or publication.
+
+## 2026-12-28 — M47 application editor scenarios and private .10
+
+Prepared [SPEC-045](../specs/045-editor-scenarios.md), [ADR-059](../adrs/059-editor-scenarios.md) and [PLAN-049](../plans/049-editor-scenarios.md) for the approved seven-point extension. Implemented opt-in external schema projection and extended predicates, active-step validation, Angular translations and visual composition, sibling lookup and explicit outgoing branch cleanup. Preserved strict defaults and earlier deliveries.
+
+[Review 378](../reviews/378-editor-scenarios.md) records corrections, the clean repeat review and evidence. Verified 1,771 workspace tests, eight CLI and inventory tests, 59 browser journeys, 25 isolated Angular tests, three application schemas and both table fixtures. Prepared and checked the private .10 ZIP. The selected route plus definition measured 84,409 gzip bytes before application integration. No commit, push or publication.
+
+## 2026-12-28 — M46 packaged definition command and private .9
+
+Prepared and reviewed [SPEC-044](../specs/044-definition-cli.md), [ADR-058](../adrs/058-definition-cli.md) and [PLAN-048](../plans/048-definition-cli.md) before programming. Added the core Node command with inline or separate JSON sources and read-only CI checks. Producer 2 compares schema object keys independently of order while retaining original order in the full input fingerprint. Regenerate prior v2 output.
+
+[Review 377](../reviews/377-definition-cli.md) closed with zero findings after corrections. Passed 1,759 workspace tests, 59 browser journeys and 21 isolated Angular tests. Verified the private .9 ZIP, executable installation, .8 migration, both fixtures and 100 schema reorderings. The .8 consumer reported 92,991 bytes in production. The .9 production weight and maintenance cost await the pilot. No commit, push or publication.
+
+## 2026-12-28 — M45 mixed routes and private .8 trial
+
+Prepared and reviewed [SPEC-043](../specs/043-artifact-freshness.md), [ADR-057](../adrs/057-artifact-freshness.md) and [PLAN-047](../plans/047-artifact-freshness.md) before implementation. Isolated the runtime in mixed builds, introduced producer and input checks with v1 migration, added deterministic generation and read-only comparison and removed redundant decoding work. Preserved the editor contract.
+
+[Review 376](../reviews/376-artifact-freshness.md) closed with zero findings after corrections. Workspace verification included 1,757 tests and 59 browser journeys. Verified the private .8 ZIP, frozen pair, 21 isolated Angular tests, both fixtures and previous cases. The mixed reproduction fell from 106,819 to 73,502 gzip bytes. Five selected imports plus metadata measured 81,848 bytes before application integration. Production budget and CPU remain consumer checks. No commit, push or publication.
+
+## 2026-12-28 — M44 portable definitions and private .7 trial
+
+Prepared and reviewed [SPEC-042](../specs/042-modular-item.md), [ADR-056](../adrs/056-modular-item.md) and [PLAN-046](../plans/046-modular-item.md) before implementation. Added explicit compiler, runtime and Angular application-control entries, versioned reference-preserving definitions, a departing edit warning and a selected issue summary. Preserved root imports, the original configuration and consumer ownership.
+
+[Review 375](../reviews/375-modular-item.md) records the repeated clean pass, 1,751 workspace tests, 59 reference journeys, 21 isolated checks, six prior cases, consumer probes, full source rebuilds and the verified private ZIP. Extracted precompiled imports and separate trial metadata total 77,992 gzip bytes before production integration. No publication or commit.
+
+## 2026-12-28 — M43 compact layouts and private .6 trial
+
+Defined and reviewed [SPEC-041](../specs/041-compact-sections.md), [ADR-055](../adrs/055-compact-sections.md) and [PLAN-045](../plans/045-compact-sections.md) before implementation. Added section items and spans, relative static field paths and Angular section registration. Preserved literal names, strict identities, omitted data and live cell visibility. Corrected conflict locations and verified native, classic and signal-based projections.
+
+[Review 374](../reviews/374-compact-sections.md) records the repeated clean pass, 1,736 workspace tests, 59 reference journeys, 17 isolated consumer checks, six supplied cases, real probes, size comparison and offline verification. Packaged M42 and M43 together as private 0.5.0-rbtable.6 and verified both archive hashes after extraction. The size objective and template comparison remain open. No commit, push, upload or publication.
+
+## 2026-12-28 — M42 selected item editor and shared preparation
+
+Prepared [SPEC-040](../specs/040-selected-item.md), [ADR-054](../adrs/054-selected-item.md) and [PLAN-044](../plans/044-selected-item.md) before implementation on develop. Added weakly shared compiler preparation, runtime-local row reuse, a neutral controlled session, Angular selected-item projection and local text resolution. Fixed retiring presentation claims and synchronous mapped input. Verified item and document issue paths and preserved the published and private baselines.
+
+[Review 373](../reviews/373-selected-item.md) records the repeated clean pass, benchmark methods and limits. Workspace build, types, lint, format, 1,728 tests, 59 Chromium reference cases, package and source checks, isolated Angular integration, documentation and diff checks passed. The two third-round layout cases remain for a later decision. No commit, push or publication.
+
+## 2026-12-28 — Local integration of M39, M40 and M41
+
+- Grouped the three reviewed milestones in one local commit on `develop`. Verified core and Angular source parity with the private `0.5.0-rbtable.5` archives and checked both SHA-256 sums. The archives and consumer fixtures remain outside Git.
+
+## 2026-12-28 — M39 to M41 integration corrections
+
+- Reproduced stale structured writes on both ordinary and item fields, removal of an explicit empty option and validation-driven blur. Added seven regression cases and guarded confirmation and clearing against the current owner value.
+- Verified private pair `0.5.0-rbtable.5` with frozen builds, consumer checks, isolated Angular runs, the original configurations and both supplied scripts. [Review 372](../reviews/372-m39-m41-integration.md) closed the repeated full pass with zero outstanding findings. Changes remain local on develop.
+
+## 2026-12-28 — Second private item editor trial
+
+- Implemented [PLAN-043](../plans/043-item-editor.md) under [SPEC-039](../specs/039-item-editor.md) and [ADR-053](../adrs/053-item-editor.md). Added item-relative visibility, partial layouts, structured choice labels, reactive grid cells, optional list controls and the application control map.
+- Verified private pair `0.5.0-rbtable.4` with the supplied cases, earlier probe, two real configurations, isolated Angular template and package checks. The [repeated review](../reviews/371-item-editor.md) closed with zero findings. No publication or consumer repository changes.
+
+## 2026-12-28 — Visual editing of structured drafts on local develop
+
+- Implemented [PLAN-042](../plans/042-visual-structured-drafts.md) with [SPEC-038](../specs/038-visual-structured-drafts.md) and [ADR-052](../adrs/052-visual-structured-drafts.md). Adapted private map and path-copy helpers into core. Angular now generates nested controls with optional presentation and scalar overrides.
+- Reproduced a positional write before repaint and resolved it with draft-local row tokens. Repeated the full review with zero outstanding findings in [review 370](../reviews/370-visual-structured-drafts.md).
+- Selected private `0.5.0-rbtable.3` after superseding the intermediate candidate. Verified frozen sources, strict peers, both consumer documents and the enriched cases. No commit, push or publication.
+
+## 2026-12-28 — Controlled configuration editing on local develop
+
+- Reproduced three stale writes from five consecutive Angular input events before change detection. Added immediate synchronous owner acknowledgment and regression tests for rejection, conflict and return to baseline.
+- Implemented the opt-in finite schema extension in [PLAN-041](../plans/041-controlled-configuration-fields.md). Preserved identified operations and external validation. Kept private consumer examples out of the repository.
+- Selected the private `0.5.0-rbtable.1` pair for local installation. Verified package contents, frozen source rebuilds, isolated consumers, template compilation and both configurations. [Review 369](../reviews/369-controlled-configuration-fields.md) records the findings and repeated full pass. No commit, push or publication.
+
 ## 2026-12-11 — Prepare the M38 integration diff
 
 - Verified the proposed diff against `develop@74ac091` in an isolated copy of `519e413` with the neutral pilot documentation. The full integration-scope review checked the source baseline, document selection, private evidence boundary and patch applicability with zero findings. The separate validator-row changes stayed in their original worktree.

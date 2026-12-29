@@ -52,7 +52,7 @@ function petSchema(schema = validSchema()): Record<string, unknown> {
 }
 
 function failureDiagnostics(schema: Record<string, unknown>) {
-  const result = compileFormDefinition({ schema });
+  const result = compileFormDefinition({ schemaPolicy: 'strict', schema });
   expect(result.success).toBe(false);
   return result.success ? [] : result.diagnostics;
 }
@@ -100,6 +100,7 @@ describe('controlled discriminated object compiler', () => {
 
   it('normalizes a finite enum/const bijection into one static union catalog', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: validSchema(),
       uiSchema: {
         fields: {
@@ -140,7 +141,10 @@ describe('controlled discriminated object compiler', () => {
   });
 
   it('hands a compiled M33 definition to the controlled runtime', () => {
-    const result = compileFormDefinition({ schema: validSchema() });
+    const result = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema: validSchema(),
+    });
     expect(result.success).toBe(true);
     if (!result.success) return;
     expectTypeOf(result.definition).toMatchTypeOf<FormDefinition>();
@@ -245,6 +249,7 @@ describe('controlled discriminated object compiler', () => {
       ],
     };
     const array = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: arraySchema,
       collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
     });
@@ -276,6 +281,7 @@ describe('controlled discriminated object compiler', () => {
       },
     };
     const item = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: itemSchema,
       collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
     });
@@ -546,7 +552,10 @@ describe('controlled discriminated object compiler', () => {
   it('preserves unmanaged outer required warnings while blocking property overlap', () => {
     const warningSchema = validSchema();
     petSchema(warningSchema).required = ['kind', 'serverOnly'];
-    const warning = compileFormDefinition({ schema: warningSchema });
+    const warning = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema: warningSchema,
+    });
     expect(warning.success).toBe(true);
     expect(warning.diagnostics).toContainEqual(
       expect.objectContaining({
@@ -701,7 +710,7 @@ describe('controlled discriminated object compiler', () => {
       type: 'object',
       properties: { pet: { $ref: '#/$defs/pet' } },
     };
-    const result = compileFormDefinition({ schema });
+    const result = compileFormDefinition({ schemaPolicy: 'strict', schema });
     expect(result.success).toBe(true);
     if (!result.success) return;
     expect(result.definition.nodes[0]?.kind).toBe('discriminated-object');
@@ -723,6 +732,7 @@ describe('controlled discriminated object compiler', () => {
     petSchema(schema).oneOf = [dog, cat];
 
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       uiSchema: {
         fields: {
@@ -831,6 +841,7 @@ describe('controlled discriminated object compiler', () => {
 
   it('ignores valid owner presentation with a warning and rejects union conditions', () => {
     const presentation = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: validSchema(),
       uiSchema: {
         fields: {
@@ -864,6 +875,7 @@ describe('controlled discriminated object compiler', () => {
     );
 
     const external = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         ...validSchema(),
         properties: {
@@ -900,6 +912,7 @@ describe('controlled discriminated object compiler', () => {
       },
     );
     const malformed = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: validSchema(),
       uiSchema: malformedOwner,
     });
@@ -936,6 +949,8 @@ it.each(['outer', 'branch'])(
       const first = (pet.oneOf as Record<string, unknown>[])[0]!;
       (first.properties as Record<string, unknown>).tags = property;
     }
-    expect(compileFormDefinition({ schema }).success).toBe(false);
+    expect(
+      compileFormDefinition({ schemaPolicy: 'strict', schema }).success,
+    ).toBe(false);
   },
 );

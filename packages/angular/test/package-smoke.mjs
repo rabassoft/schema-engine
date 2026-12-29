@@ -5,6 +5,7 @@ import {
   compileFormDefinition,
   createControlledFormRuntime,
 } from '@rabassoft/schema-engine';
+import * as light from '@rabassoft/schema-engine-angular/item';
 import * as angularApi from '@rabassoft/schema-engine-angular';
 import {
   AngularRendererResolver,
@@ -29,7 +30,12 @@ import {
 assert.equal(typeof AngularRendererResolver, 'function');
 assert.equal(typeof SchemaFormDirective, 'function');
 assert.equal(typeof SchemaFormDirective.ɵcmp, 'object');
-assert.equal(SchemaFormDirective.ɵdir, undefined);
+// The abstract binding inherits Angular directive metadata.
+assert.equal(Object.hasOwn(SchemaFormDirective, 'ɵdir'), false);
+assert.equal(typeof light.provideSchemaItemControls, 'function');
+assert.equal(light.SCHEMA_CONTROL, angularApi.SCHEMA_CONTROL);
+assert.equal(typeof light.SchemaItemDirective.ɵcmp, 'object');
+assert.equal(typeof light.provideSchemaControls, 'function');
 assert.equal(typeof SchemaFieldOutletDirective, 'function');
 assert.equal(typeof provideSchemaEngineAngular, 'function');
 assert.equal(typeof provideSchemaRenderer, 'function');
@@ -47,11 +53,15 @@ assert.equal(typeof SchemaBooleanRendererComponent, 'function');
 assert.equal(typeof SchemaFixedValueRendererComponent, 'function');
 assert.deepEqual(Object.keys(angularApi).sort(), [
   'AngularRendererResolver',
+  'SCHEMA_CONTROL',
+  'SCHEMA_CONTROLS',
   'SCHEMA_TEXT_RESOLVER',
   'SchemaBooleanRendererComponent',
+  'SchemaControlOutlet',
   'SchemaFieldOutletDirective',
   'SchemaFixedValueRendererComponent',
   'SchemaFormDirective',
+  'SchemaItemDirective',
   'SchemaNumberRendererComponent',
   'SchemaPresentationEntryOutletComponent',
   'SchemaPresentationPanelOutletComponent',
@@ -59,11 +69,16 @@ assert.deepEqual(Object.keys(angularApi).sort(), [
   'SchemaStringEnumArrayRendererComponent',
   'SchemaStringEnumRendererComponent',
   'SchemaStringRendererComponent',
+  'SchemaStructuredValueRendererComponent',
+  'controlFor',
+  'controlName',
+  'provideSchemaControls',
   'provideSchemaEngineAngular',
   'provideSchemaEngineAngularNative',
   'provideSchemaPresentationContainer',
   'provideSchemaRenderer',
   'provideSchemaTextResolver',
+  'provideStructuredControls',
 ]);
 assert.equal('SCHEMA_RENDERER_REGISTRATIONS' in angularApi, false);
 assert.equal(
@@ -101,6 +116,7 @@ for (const method of [
   'requestWizardComplete',
   'rejectWizardIntention',
   'confirmWizardSelection',
+  'confirmOperation',
 ]) {
   assert.equal(typeof SchemaFormDirective.prototype[method], 'function');
 }
@@ -276,3 +292,27 @@ assert.equal(
   SchemaStringEnumArrayRendererComponent,
 );
 nativeInjector.destroy();
+
+// Exercise declaration emit, which a noEmit type check does not cover.
+const { default: ts } = await import('typescript');
+const consumer = ts.createProgram(['test/selection.typecheck.ts'], {
+  module: ts.ModuleKind.NodeNext,
+  target: ts.ScriptTarget.ES2022,
+  declaration: true,
+  emitDeclarationOnly: true,
+  strict: true,
+  exactOptionalPropertyTypes: true,
+  skipLibCheck: true,
+});
+let declarations;
+const emitted = consumer.emit(undefined, (file, content) => {
+  if (file.endsWith('selection.typecheck.d.ts')) declarations = content;
+});
+assert.deepEqual(
+  [...consumer.getSemanticDiagnostics(), ...emitted.diagnostics].map((d) =>
+    ts.flattenDiagnosticMessageText(d.messageText, '\n'),
+  ),
+  [],
+);
+assert.ok(declarations);
+assert.doesNotMatch(declarations, /selection-runtime|node_modules/);

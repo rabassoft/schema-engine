@@ -22,10 +22,10 @@ describe('M30 conditional field compiler contract', () => {
     type TemplateExposesEnabled = 'enabledWhen' extends keyof FieldTemplate
       ? true
       : false;
-    const templateExposesVisible: TemplateExposesVisible = false;
+    const templateExposesVisible: TemplateExposesVisible = true;
     const templateExposesEnabled: TemplateExposesEnabled = false;
     expect([templateExposesVisible, templateExposesEnabled]).toEqual([
-      false,
+      true,
       false,
     ]);
 
@@ -43,6 +43,7 @@ describe('M30 conditional field compiler contract', () => {
     });
 
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         enabled: { type: 'boolean' },
         name: { type: 'string' },
@@ -87,6 +88,7 @@ describe('M30 conditional field compiler contract', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         source: { type: 'string' },
         target: { type: 'string' },
@@ -124,6 +126,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('rejects unmanaged sources, incompatible literals and fixed enabled targets', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         enabled: { type: 'boolean' },
         fixed: { type: 'string', const: 'fixed' },
@@ -153,6 +156,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('links nested and composed/reference ordinary paths but rejects template targets', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         $defs: { flag: { type: 'boolean' } },
@@ -239,6 +243,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('normalizes nested referenced/composed targets and sources successfully', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         $defs: {
@@ -282,6 +287,7 @@ describe('M30 conditional field compiler contract', () => {
   it('rejects object, array, item-root, identity and presentation targets', () => {
     const condition = { path: ['flag'], equals: true } as const;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         flag: { type: 'boolean' },
         profile: {
@@ -342,6 +348,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('distinguishes a nested collection template object target', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         flag: { type: 'boolean' },
         rows: {
@@ -388,6 +395,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('replays condition diagnostics in field and member order', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         source: { type: 'string' },
         first: { type: 'string' },
@@ -432,6 +440,7 @@ describe('M30 conditional field compiler contract', () => {
       value: { path: ['flag'], equals: true },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ flag: { type: 'boolean' }, target: { type: 'string' } }),
       uiSchema: { fields: { target: inherited } },
     });
@@ -451,6 +460,7 @@ describe('M30 conditional field compiler contract', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({ target: { type: 'string' } }),
       uiSchema: { fields: { target: fieldUi } },
     });
@@ -470,6 +480,7 @@ describe('M30 conditional field compiler contract', () => {
     'rejects a non-ordinary condition exterior safely',
     (visibleWhen) => {
       const result = compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: schema({ target: { type: 'string' } }),
         uiSchema: { fields: { target: { visibleWhen } as never } },
       });
@@ -502,6 +513,7 @@ describe('M30 conditional field compiler contract', () => {
       },
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         source: { type: 'string' },
         first: { type: 'string' },
@@ -544,6 +556,7 @@ describe('M30 conditional field compiler contract', () => {
     ],
   ])('rejects a %s path safely', (_name, path, documentPath) => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         source: { type: 'string' },
         target: { type: 'string' },
@@ -602,6 +615,7 @@ describe('M30 conditional field compiler contract', () => {
     'omits actualType for a %s path index without invoking accessors',
     (_name, createPath, reason) => {
       const result = compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: schema({
           source: { type: 'string' },
           target: { type: 'string' },
@@ -638,6 +652,7 @@ describe('M30 conditional field compiler contract', () => {
     properties['\ud800'] = { type: 'string' };
     properties.target = { type: 'string' };
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema(properties),
       uiSchema: {
         fields: {
@@ -658,6 +673,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('distinguishes object, array and below-collection source failures', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         profile: {
           type: 'object',
@@ -697,6 +713,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('allows self/mutual sources and assertion-incompatible literals', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         first: { type: 'string', enum: ['a'] },
         second: { type: ['number', 'null'], minimum: 10 },
@@ -724,6 +741,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('keeps fixed visibility, strict literal variants and unknown-key warnings', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         text: { type: 'string' },
         count: { type: 'number' },
@@ -776,6 +794,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('reports source kind and nullability incompatibilities in field order', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         text: { type: 'string' },
         integer: { type: 'integer' },
@@ -840,6 +859,7 @@ describe('M30 conditional field compiler contract', () => {
     [],
   ])('rejects an invalid equals literal without retaining it', (equals) => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         source: { type: 'string' },
         target: { type: 'string' },
@@ -865,6 +885,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('suppresses source linking when the ordinary field index is schema-blocked', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         broken: { type: 'unsupported' },
         target: { type: 'string' },
@@ -886,6 +907,7 @@ describe('M30 conditional field compiler contract', () => {
 
   it('still reports safe raw shape defects on a schema-blocked target', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: schema({
         profile: {
           type: 'object',

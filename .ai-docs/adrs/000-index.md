@@ -73,6 +73,31 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 
 40. [ADR 040: Nullable String Enums](./040-nullable-string-enums.md) — **Accepted revision 0.**
 
+41. [ADR 051: Controlled configuration fields and immediate confirmation](./051-controlled-configuration-fields.md) — **Accepted revision 0.**
+
+42. [ADR 052: Visual editing within a single controlled field](./052-visual-structured-drafts.md) — **Accepted revision 0.**
+
+43. [ADR 053: Item editor integration](./053-item-editor.md) — **Accepted revision 0.**
+
+44. [ADR 054: Flyweight and a controlled single-item projection](./054-selected-item.md) — **Accepted revision 0.**
+45. [ADR 055: Share section projection and preserve structural field identity](./055-compact-sections.md) — **Accepted revision 0.**
+
+46. [ADR 056: Explicit modules and verified portable definitions](./056-modular-item.md) — **Accepted revision 0.**
+47. [ADR 057: Runtime imports and producer metadata](./057-artifact-freshness.md) — **Accepted revision 0.**
+48. [ADR 058: Packaged Node command and separate metadata comparisons](./058-definition-cli.md) — **Accepted revision 0.**
+49. [ADR 059: Application-owned validation and visual composition](./059-editor-scenarios.md) — **Accepted revision 0.**
+50. [ADR 060: Resume by validation and type the application wrappers](./060-wizard-resume.md) — **Accepted revision 0.**
+51. [ADR 061: Preserve unrelated projections and report corrected wizard starts](./061-incremental-projection.md) — **Accepted revision 0.**
+52. [ADR 062: MIT source and effective editor defaults](./062-release-candidate.md) — **Accepted revision 0.**
+53. [ADR 063: Separate validation-only conjunction from static composition](./063-editor-stabilization.md) — **Accepted revision 0.**
+54. [ADR 064: Check external constraints against the editable catalog](./064-external-constraints.md) — **Accepted revision 1.**
+55. [ADR 065: Check constraints against the available editor](./065-editable-boundaries.md) — **Accepted revision 1.**
+56. [ADR 066: Preserve JSON presence in mapped Angular controls](./066-json-control-values.md) — **Accepted revision 1.**
+57. [ADR 067: Decide selected edits before confirmation](./067-item-acceptance.md) — **Accepted revision 0.**
+58. [ADR 068: Separate selected execution from full form actions](./068-selection-runtime.md) — **Accepted revision 0.**
+59. [ADR 069: Freeze the verified RC.13 implementation for 0.5.0](./069-local-final-pair.md) — **Accepted revision 0.**
+60. [ADR 070: Separate the active MIT pair from the historical release targets](./070-release-preparation.md) — **Accepted revision 0.**
+
 ## 4. ADRs específicos de Angular
 
 1. [Angular ADR 001: Proveedores Funcionales y Registro Reactivo Zoneless](./angular/001-angular-proveedores-funcionales-signals.md) — **Requiere revisión**; contiene afirmaciones pre-SPEC sobre Signals, RxJS, Zone.js y zoneless.

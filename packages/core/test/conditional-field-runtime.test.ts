@@ -27,6 +27,7 @@ function createRuntime(
 } {
   const runtimeSchema = { type: 'object' } as const;
   const compiled = compileFormDefinition({
+    schemaPolicy: 'strict',
     schema: {
       $schema: DIALECT,
       type: 'object',
@@ -184,6 +185,7 @@ describe('M30 controlled conditional runtime state', () => {
   it('evaluates only accepted new value references', () => {
     const value = { source: 'match', target: 'value' };
     const compiled = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -283,6 +285,7 @@ describe('M30 controlled conditional runtime state', () => {
   it('does not reevaluate for same-reference, baseline, locale, visibility, touched, scope or async transitions', async () => {
     const value = { source: 'show', target: 'value' };
     const compiled = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',

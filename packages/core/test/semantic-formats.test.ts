@@ -17,6 +17,7 @@ describe('M24 semantic string formats', () => {
       'date-time',
     ] as const satisfies readonly StringSemanticFormat[];
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -38,6 +39,7 @@ describe('M24 semantic string formats', () => {
 
   it('propagates formats through nested objects, item templates and local references', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         $defs: {
@@ -85,6 +87,7 @@ describe('M24 semantic string formats', () => {
 
   it('keeps enum precedence data while carrying its format', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -125,6 +128,7 @@ describe('M24 semantic string formats', () => {
       },
     });
     const ignored = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -132,6 +136,7 @@ describe('M24 semantic string formats', () => {
       },
     });
     const invalid = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -177,6 +182,7 @@ describe('M24 semantic string formats', () => {
 
   it('accepts selected manual string formats and rejects other values before validation', () => {
     const compiled = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',

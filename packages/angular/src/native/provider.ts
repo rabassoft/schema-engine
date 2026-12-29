@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import type { EnvironmentProviders } from '@angular/core';
 import type { FieldDefinition, FieldTemplate } from '@rabassoft/schema-engine';
@@ -13,8 +13,18 @@ import { SchemaStringEnumArrayRendererComponent } from './string-enum-array-rend
 import { SchemaPrimitiveArrayRendererComponent } from './primitive-array-renderer.js';
 import { SchemaStringRendererComponent } from './string-renderer.js';
 
+import { SchemaStructuredValueRendererComponent } from './structured-value-renderer.js';
 const nativeRegistrations: readonly AngularRendererRegistration[] =
   Object.freeze([
+    Object.freeze({
+      id: 'native-structured-value',
+      renderer: SchemaStructuredValueRendererComponent,
+      tester: (field: FieldDefinition | FieldTemplate) =>
+        field.kind === 'structured-value' && field.shape.kind !== 'json'
+          ? 30
+          : null,
+      priority: 0,
+    }),
     Object.freeze({
       id: 'native-fixed',
       renderer: SchemaFixedValueRendererComponent,

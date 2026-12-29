@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import {
   ChangeDetectionStrategy,
@@ -22,6 +22,7 @@ import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   FIELD_INSTANCE_CONTEXT,
+  injectSelectedField,
   describedBy,
   fieldDisabled,
   fieldInteractive,
@@ -112,6 +113,7 @@ export class SchemaBooleanRendererComponent implements AngularFieldRenderer {
   private readonly instanceContext = inject(FIELD_INSTANCE_CONTEXT, {
     optional: true,
   });
+  private readonly selectedField = injectSelectedField(this.instanceContext);
   protected readonly controlField = form(this.controlModel, (path) =>
     disabled(path, { when: () => fieldDisabled(this.snapshot()) }),
   );
@@ -150,7 +152,13 @@ export class SchemaBooleanRendererComponent implements AngularFieldRenderer {
 
   protected onChange(event: Event): void {
     if (!fieldInteractive(this.snapshot())) return;
-    this.setValue.emit((event.target as HTMLInputElement).checked);
+    const checked = (event.target as HTMLInputElement).checked;
+    this.setValue.emit(checked);
+    const presence = this.selectedField()?.presence;
+    if (presence && (presence.kind !== 'value' || presence.value !== checked))
+      this.controlField().reset(
+        presence.kind === 'value' && presence.value === true,
+      );
   }
 
   protected onBlur(): void {

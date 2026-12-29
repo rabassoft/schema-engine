@@ -1196,7 +1196,16 @@ test('projects the controlled wizard lifecycle and retained step state', async (
   await expect(wizard.getByRole('tablist')).toHaveCount(0);
   await expect(regions.nth(0)).toBeVisible();
   await expect(regions.nth(1)).toBeHidden();
-  await expect(wizard).toContainText('Additional validation not yet available');
+  const next = wizard.getByRole('button', { name: 'Next' });
+  const resolveStep = async () => {
+    await expect(wizard).toContainText('Additional validation in progress');
+    await expect(next).toBeDisabled();
+    await page
+      .getByRole('button', { name: 'Resolve wizard validation as available' })
+      .click();
+    await expect(next).toBeEnabled();
+  };
+  await resolveStep();
 
   await page.getByTestId('decision-reject').click();
   await wizard.getByRole('button', { name: 'Next' }).click();
@@ -1214,8 +1223,10 @@ test('projects the controlled wizard lifecycle and retained step state', async (
   await retained.fill('Retained browser buffer');
   await wizard.getByRole('button', { name: 'Previous' }).click();
   await expect(regions.nth(1)).toBeHidden();
-  await wizard.getByRole('button', { name: 'Next' }).click();
+  await resolveStep();
+  await next.click();
   await expect(retained).toHaveValue('Retained browser buffer');
+  await resolveStep();
 
   await wizard.getByRole('button', { name: 'Next' }).click();
   await regions
@@ -1227,6 +1238,7 @@ test('projects the controlled wizard lifecycle and retained step state', async (
     .getByRole('button', { name: 'Reject wizard validation request' })
     .click();
   await expect(wizard).toContainText('Additional validation failed');
+  await expect(wizard.getByRole('button', { name: 'Complete' })).toBeDisabled();
   await page.getByRole('button', { name: 'Retry wizard validation' }).click();
   await page
     .getByRole('button', {

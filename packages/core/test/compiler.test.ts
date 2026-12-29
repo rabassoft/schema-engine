@@ -6,6 +6,7 @@ const dialect = 'https://json-schema.org/draft/2020-12/schema';
 describe('compileFormDefinition', () => {
   it('normalizes all primitive field kinds and constraints', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -94,6 +95,7 @@ describe('compileFormDefinition', () => {
 
   it('uses explicit empty UI text values without falling back', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -121,6 +123,7 @@ describe('compileFormDefinition', () => {
 
   it('accepts default metadata without copying it into the definition', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -160,6 +163,7 @@ describe('compileFormDefinition', () => {
 
   it('normalizes an empty root to an empty required presentation forest', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -238,6 +242,7 @@ describe('compileFormDefinition', () => {
     sparseEnum.length = 5;
 
     const accessorResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -245,6 +250,7 @@ describe('compileFormDefinition', () => {
       },
     });
     const entryResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -294,6 +300,7 @@ describe('compileFormDefinition', () => {
     });
 
     const blocked = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -302,6 +309,7 @@ describe('compileFormDefinition', () => {
       uiSchema: { fields: { status: { enumLabels: ignoredLabels } } },
     });
     const missingType = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -330,6 +338,7 @@ describe('compileFormDefinition', () => {
     });
 
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -375,10 +384,12 @@ describe('compileFormDefinition', () => {
     };
 
     const outerResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       uiSchema: { fields: { status: outerAccessor } },
     });
     const memberResult = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       uiSchema: { fields: { status: { enumLabels: memberAccessor } } },
     });
@@ -413,6 +424,7 @@ describe('compileFormDefinition', () => {
 
     expect(() =>
       compileFormDefinition({
+        schemaPolicy: 'strict',
         schema: {
           $schema: dialect,
           type: 'object',
@@ -433,6 +445,7 @@ describe('compileFormDefinition', () => {
 
   it('never returns a partial definition when independent errors exist', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -454,6 +467,7 @@ describe('compileFormDefinition', () => {
 
   it('skips compatibility diagnostics below invalid field schemas', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',
@@ -476,6 +490,7 @@ describe('compileFormDefinition', () => {
 
   it('reports every repeated unknown order entry only as unknown', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: dialect,
         type: 'object',

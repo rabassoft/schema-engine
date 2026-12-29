@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import {
   Injectable,
@@ -14,6 +14,7 @@ import type {
   FormNodeDefinition,
   FormNodeTemplate,
   PresentationAccordionDefinition,
+  PresentationEntryDefinition,
   PresentationGridDefinition,
   PresentationGridItemDefinition,
   PresentationPanelDefinition,
@@ -31,15 +32,26 @@ export type AngularPresentationContainerDefinition =
   | PresentationAccordionDefinition<FormNodeDefinition | FormNodeTemplate>
   | PresentationGridDefinition<FormNodeDefinition | FormNodeTemplate>;
 
+type SectionChild = PresentationEntryDefinition<
+  FormNodeDefinition | FormNodeTemplate
+>;
+export interface SchemaSectionModel {
+  readonly kind: 'section';
+  readonly definition: PresentationSectionDefinition<
+    FormNodeDefinition | FormNodeTemplate
+  >;
+  readonly label: string;
+  readonly legendId: string;
+  readonly columns: 1 | 2 | 3 | 4;
+  readonly items: readonly {
+    readonly definition: SectionChild;
+    readonly child: SectionChild;
+    readonly span: 1 | 2 | 3 | 4;
+    readonly visible: boolean;
+  }[];
+}
 export type AngularPresentationContainerRenderModel =
-  | {
-      readonly kind: 'section';
-      readonly definition: PresentationSectionDefinition<
-        FormNodeDefinition | FormNodeTemplate
-      >;
-      readonly label: string;
-      readonly legendId: string;
-    }
+  | SchemaSectionModel
   | {
       readonly kind: 'tabs';
       readonly definition: PresentationTabsDefinition<
@@ -84,6 +96,7 @@ export type AngularPresentationContainerRenderModel =
           FormNodeDefinition | FormNodeTemplate
         >;
         readonly cellId: string;
+        readonly visible: boolean;
       }[];
     };
 

@@ -10,6 +10,66 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M54
+
+[SPEC-052](../specs/052-json-control-values.md) y [ADR-066](../adrs/066-json-control-values.md) permiten distinguir valores JSON explícitos y borrado en los controles de aplicación de Angular que activen la opción. El dialecto, las operaciones y la validación externa siguen iguales. La herencia de configuraciones queda fuera del adaptador.
+
+### Alcance promovido en M53
+
+[SPEC-051](../specs/051-editable-boundaries.md) y [ADR-065](../adrs/065-editable-boundaries.md) delimitan la comprobación de nombres en D-007. Los mapas y los controles de valor completo conservan su editor. La revisión de M53 separa las claves libres de los registros tipados y comprueba el catálogo conjunto de las composiciones estáticas. Los controles fijos exigen los nombres de las dependencias directas. Se admite la prohibición literal de una propiedad y cuatro anotaciones en las consecuencias. La validación completa del original sigue en la aplicación.
+
+### Alcance promovido en M52
+
+[SPEC-050](../specs/050-external-constraints.md) y [ADR-064](../adrs/064-external-constraints.md) acotan D-007 en el perfil externo. Se comprueban las propiedades de las consecuencias, los literales estructurados y los punteros locales accesibles. Se permiten dos anotaciones de rama. Siguen fuera la composición general, la resolución de recursos externos y la derivación de controles a partir de predicados.
+
+### Alcance promovido en M51
+
+[SPEC-049](../specs/049-editor-stabilization.md) y [ADR-063](../adrs/063-editor-stabilization.md) amplían solo la delegación de restricciones de validación de D-007 en el perfil externo. La evaluación general y la publicación siguen pendientes.
+
+### Alcance promovido en M50
+
+[SPEC-048](../specs/048-release-candidate.md) y [ADR-062](../adrs/062-release-candidate.md) seleccionan MIT para el código actual y activan por defecto el perfil externo existente. La validación completa sigue en la aplicación. D-040 requiere una decisión independiente para publicar.
+
+### Alcance promovido en M49
+
+[SPEC-047](../specs/047-incremental-projection.md) y [ADR-061](../adrs/061-incremental-projection.md) exponen las correcciones de la selección inicial. El guardado del borrador, los temporizadores y las peticiones remotas siguen a cargo de la aplicación.
+
+### Alcance promovido en M48
+
+[SPEC-046](../specs/046-wizard-resume.md) y [ADR-060](../adrs/060-wizard-resume.md) permiten retomar el asistente al crearlo, traducir las incidencias globales y tipar los cinco modelos de Angular. La aplicación conserva el borrador y confirma la navegación posterior. No se habilitan saltos arbitrarios entre pasos.
+
+### Alcance promovido en M47
+
+[SPEC-045](../specs/045-editor-scenarios.md) y [ADR-059](../adrs/059-editor-scenarios.md) habilitan la proyección externa de propiedades opacas, la validación del paso actual, condiciones ampliadas y composición de controles de aplicación. Se conserva la validación externa del documento. Siguen fuera la compilación recursiva, el tercer nivel de colecciones identificadas, las expresiones ejecutables y el borrado implícito.
+
+### Alcance promovido en M46
+
+[SPEC-044](../specs/044-definition-cli.md) y [ADR-058](../adrs/058-definition-cli.md) incorporan el ejecutable de Node al paquete del núcleo y permiten comprobar el esquema sin depender del orden de las claves. La entrada completa conserva el orden. La migración requiere regeneración. Quedan fuera las conversiones automáticas, la publicación y los cambios de validación para reducir tamaño.
+
+### Alcance promovido en M45
+
+[SPEC-043](../specs/043-artifact-freshness.md) y [ADR-057](../adrs/057-artifact-freshness.md) incorporan el aislamiento de la ruta ligera en compilaciones con varias entradas, huellas de los metadatos de origen, carga verificada y comprobación reproducible en Node. La distribución, la autenticación del origen, las migraciones automáticas y los objetivos de producción del consumidor quedan fuera del núcleo.
+
+### Alcance promovido en M44
+
+[SPEC-042](../specs/042-modular-item.md) y [ADR-056](../adrs/056-modular-item.md) habilitan las entradas explícitas de compilación, ejecución y edición de un elemento con controles de aplicación. La definición portátil v1 se limita a metadatos normalizados. La distribución, persistencia, procedencia de metadatos y gestión de versiones entre aplicaciones quedan fuera del motor.
+
+### Alcance promovido en M43
+
+[SPEC-041](../specs/041-compact-sections.md) y [ADR-055](../adrs/055-compact-sections.md) amplían D-011 a apartados con columnas y referencias relativas a campos de objetos estáticos. D-025 admite el registro de un apartado junto a los controles de Angular. Siguen fuera del alcance las rutas entre colecciones, las expresiones y la serialización de definiciones compiladas.
+
+### Alcance promovido en M41
+
+[SPEC-039](../specs/039-item-editor.md) y [ADR-053](../adrs/053-item-editor.md) acotan D-011 y D-018 a la presentación parcial local, las etiquetas y la igualdad explícita dentro del elemento. En D-023 y D-024 se admite el registro de controles Angular con marco de aplicación. Continúan aplazados los motores de expresiones generales y los puentes de validación.
+
+### Alcance promovido en M40
+
+[SPEC-038](../specs/038-visual-structured-drafts.md) y [ADR-052](../adrs/052-visual-structured-drafts.md) autorizan la composición visual de los valores estructurados de M39 y la personalización de controles escalares de borrador en Angular dentro de D-023. Se mantienen los límites de D-002, D-006 a D-009, D-011, D-016, D-019, D-021 y los puentes de D-024.
+
+### Alcance promovido en M39
+
+[PLAN-041](../plans/041-controlled-configuration-fields.md) y [SPEC-037](../specs/037-controlled-configuration-fields.md) promueven únicamente los mapas tipados, listas atómicas, alternativas disjuntas y enums anulables indicados en esa especificación para D-006 a D-009. D-002 sigue aplazado. La confirmación síncrona exige la aceptación explícita de la aplicación.
+
 ## 2. Estados
 
 - **Deferred:** deliberadamente aplazada.
@@ -145,8 +205,8 @@ Cada decisión debe registrar:
 
 ## D-007: Composición y condicionales de JSON Schema
 
-- **Estado:** Promoted and completed only for bounded M28 static object-`allOf`;
-  every unlisted composition, conditional and resource capability remains
+- **Estado:** Promoted for bounded M28 static object-`allOf`, M51 validation-only delegation under SPEC-049 and M52–M53 external constraint checks under SPEC-050 and SPEC-051.
+  Every unlisted composition, conditional and resource capability remains
   Deferred
 - **Incluye:** `$ref`, `allOf`, `anyOf`, `oneOf`, `if/then/else`, `dependentSchemas` y vocabularios.
 - **Motivo:** Exige resolver semántica de evaluación antes de derivar UI.
@@ -672,6 +732,8 @@ Cada decisión debe registrar:
 
 ## D-034: Modelo comercial y licenciamiento
 
+- [ADR-062](../adrs/062-release-candidate.md) sustituye la licencia de ADR-018 por MIT para las fuentes actuales en M50. El historial siguiente describe distribuciones anteriores.
+
 - **Estado:** Promoted
 - **Opciones:** MIT, open core, plugins comerciales, soporte, SaaS o licencias enterprise.
 - **Motivo:** Debe validarse primero el valor técnico y la demanda.
@@ -804,6 +866,8 @@ Cada decisión debe registrar:
   Deferred.
 
 ## D-040: Publicación real de paquetes
+
+- M50 prepara solo los archivos locales de core y Angular 0.5.0-rc.2. La publicación y las etiquetas quedan pendientes de autorización.
 
 - **Estado:** Promoted
 - **Pregunta:** ¿Dónde, con qué visibilidad, licencia, access, provenance,
@@ -1562,3 +1626,7 @@ explícitas.
 | 13-07-2026 | Se propone ADR-009 para delimitar la API pública y su política de estabilidad; D-029 permanece Candidate hasta su aceptación.                          |
 | 13-07-2026 | La selección del dialecto de JSON Schema se promueve a ADR-005 y se elimina de las próximas decisiones pendientes.                                     |
 | 13-07-2026 | Creación del registro con las decisiones aplazadas durante la definición de SPEC-001.                                                                  |
+
+### Alcance promovido en M55
+
+[SPEC-053](../specs/053-item-acceptance.md) y [ADR-067](../adrs/067-item-acceptance.md) añaden la decisión síncrona opcional en ambos editores de elemento de Angular. La aceptación asíncrona y la persistencia siguen fuera del alcance.

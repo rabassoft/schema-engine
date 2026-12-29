@@ -2225,3 +2225,7 @@ paquete, release, publicación o Git.
 The accepted [core delta](../plans/040-core-delta.md) replaces the nested-item-array exclusion only for one additional depth of homogeneous identified inline object collections under identified parent items, including multiple child templates. Third-level collections, primitive arrays in item templates, tuples, arrays of arrays and other unpromoted forms remain excluded. Other accepted dialect rules remain unchanged.
 
 The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.
+
+## Bounded configuration extension
+
+[ADR-051](./051-controlled-configuration-fields.md) and [SPEC-037](../specs/037-controlled-configuration-fields.md) supersede earlier exclusions only with explicit `structuredValues: true` and only for the listed inline shapes. The default dialect and identity requirements remain unchanged.
