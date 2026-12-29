@@ -1189,7 +1189,7 @@ const editorFragments = [
   'MIT',
   'Experimental',
   'schemaPolicy',
-  'producer 11',
+  'producer 12',
   'EXTERNAL_SCHEMA_VALIDATION',
 ];
 const requiredOnboardingFragments = new Map([

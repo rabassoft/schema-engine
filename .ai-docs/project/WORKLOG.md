@@ -6,6 +6,10 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Corrections following PR #35
+
+[Review 402](../reviews/402-integration-corrections.md) closes the compiler and Angular findings from PR #35. Replaced the unpublished 0.5.0 pair, pinned the new checksums and verified the producer 12 migration. The owner authorized protected integration through main and workflow dispatch up to the approval gate. This local review confers no approval or tag change.
+
 ## 2026-12-29 — M58 local commit
 
 After [Review 401](../reviews/401-release-preparation.md), the owner authorized a local commit on develop. All 29 files matched the final rehearsal before this checkpoint update. No push, staging on npm, tag change or publication.

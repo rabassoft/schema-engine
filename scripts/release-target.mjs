@@ -234,11 +234,11 @@ export const M58_RELEASE_DESCRIPTOR = deepFreeze({
       workspacePath: 'packages/core',
       version: '0.5.0',
       file: 'rabassoft-schema-engine-0.5.0.tgz',
-      bytes: 596798,
+      bytes: 597212,
       sha256:
-        'd3868d79ba6a145896a17d70c93c63a1e850838936f9d58dad5e792394a57987',
+        '7f58083bae1510b4e3ce7c70eb24a3b95548408ec1e27480cd26d40393eb0c90',
       sha512:
-        '48623ea3dbc3cce5318d3fa78e9a183676828a4f68a7e59556d849b8a1a32c0bcaf3daf10230d037751ca05204782269a2ae8a761bfe660cc3205692953b2027',
+        '55e18b12816f3556a9d5d687ebf1a990e35de13e2a4957223b4f1805c2815c395f0b47ebb2b9a1dd5a2695ed72cdb2200dc8399b5594b1bda717a7996ef4922e',
       schemaEnginePeers: {},
       schemaEngineSourcePeers: {},
       schemaEngineDevelopment: {},
@@ -275,11 +275,11 @@ export const M58_RELEASE_DESCRIPTOR = deepFreeze({
       workspacePath: 'packages/angular',
       version: '0.5.0',
       file: 'rabassoft-schema-engine-angular-0.5.0.tgz',
-      bytes: 239397,
+      bytes: 240134,
       sha256:
-        '2d7c52ec9a93b2661a8fd6288d10d039c62ebfbe8c36db3f8de02305f2294d7c',
+        'f54751fac91a67098c70a31e1b74347139b08cf00a25c08955777027bb83013e',
       sha512:
-        'f57aabf04f586f46db8f5c8ae10cdf84373012309b6352ffee026a6626099ba6436899b6130f2f3b96e958bc0262bef4766141352458e8fefb57c30bd861612b',
+        'dad4c889ea56a7fe9bd0f1440369b52b1b37073ddfb104388455f266076593d5511cd3068c0fa31ecaf41d99457e4714c8e48e583d4a04b2765ab6146a939807',
       schemaEnginePeers: {
         '@rabassoft/schema-engine': '0.5.0',
       },

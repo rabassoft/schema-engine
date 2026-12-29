@@ -5,7 +5,7 @@ import type { FormDefinition } from '../contracts.js';
 import { isOrdinaryObject, readOwnArrayLength } from './path.js';
 
 // Bump on incompatible normalization or fingerprint changes, independently of wire versions.
-export const producerVersion = 11;
+export const producerVersion = 12;
 export interface ArtifactMetadata {
   readonly producerVersion: number;
   readonly schemaFingerprint: string;

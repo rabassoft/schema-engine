@@ -102,8 +102,8 @@ This small validator implements the example schema only. Keep the validator stab
 ## Upgrading from RC.13
 
 Upgrade both packages together when using Angular. Its exact core peer is `0.5.0`.
-Keep the existing schema, UI, providers and compiler options. Producer 11 definitions
-remain valid for the same inputs. Run `schema-engine compile input.json --check definition.json`
+Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
+with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
 load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the full runtime.
 
@@ -115,7 +115,7 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 - Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
 - Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
 - For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
-- Regenerate v2 artifacts from original inputs with producer 11. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+- Regenerate v2 artifacts from original inputs with producer 12. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
 ## Two-level identified collections in current source
 
@@ -250,8 +250,15 @@ For a selected item, use the decision callback described below.
 
 With the option omitted or false, existing controls keep their clearing
 behavior. Non-JSON shapes ignore the option. This is separate from
-`emptyNull` for nullable scalar controls. RC.8 definitions using producer 11
-remain compatible.
+`emptyNull` for nullable scalar controls. Regenerate RC.8 definitions from the original inputs.
+
+## Selected item typing
+
+Both entries infer the row from a literal collection path. Preserve the tuple
+with `collection: ['table', 'columns'] as const` and `satisfies SchemaItemConfig<Doc>`,
+or declare `SchemaItemConfig<Doc, readonly ['table', 'columns']>`. A widened
+`SchemaItemConfig<Doc>` with multiple collections yields their possible row
+types. Narrow the union before accessing fields specific to one collection.
 
 ## Selected item approval
 
@@ -345,8 +352,8 @@ the package roots for native rendering and dynamic compilation. Use
 
 Generate prepared definitions with the matching core package's
 `schema-engine compile input.json --out definition.json` command.
-Use `--check` in CI. Regenerate producer 1–10 definitions before using
-producer 11. Schema-only checks allow reordered object keys and preserve
+Use `--check` in CI. Regenerate producer 1–11 definitions before using
+producer 12. Schema-only checks allow reordered object keys and preserve
 the compiled presentation. Full input checks also verify source order.
 
 ## Application composition on develop

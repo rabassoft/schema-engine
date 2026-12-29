@@ -46,4 +46,4 @@
 40. [SPEC-053: Synchronous approval of selected item edits](./053-item-acceptance.md) — **Accepted 0.1.0.**
 41. [SPEC-054: Selected runtime distribution](./054-selection-runtime.md) — **Accepted 0.1.0.**
 42. [SPEC-055: Local 0.5.0 distribution](./055-local-final-pair.md) — **Accepted 0.1.0.**
-43. [SPEC-056: Local preparation of the MIT 0.5.0 release](./056-release-preparation.md) — **Accepted 0.1.0.**
+43. [SPEC-056: Local preparation of the MIT 0.5.0 release](./056-release-preparation.md) — **Accepted 0.1.1.**
