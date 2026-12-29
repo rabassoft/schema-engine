@@ -2,11 +2,27 @@
 
 Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies. Install only the first archive for standalone use.
 
-**0.5.0-rc.11** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.13** is an unpublished Experimental candidate under the MIT License.
+
+For a prepared single-item editor, import `loadFormDefinition` and
+`createItemSession` from `@rabassoft/schema-engine/selection`. The neutral
+`createSelectionRuntime` factory receives the projected definition, value,
+baseline and validator from a successful session projection, plus schema,
+formId and locale. It exposes snapshots, subscriptions, external updates,
+focus, blur, visibility, item leaf requests and disposal. Apply proposals
+through the session against the latest whole document. Keep async validators,
+wizard state, root changes, scope administration and structural commands on
+`createControlledFormRuntime`. The selection entry exports
+`SelectionRuntimeOptions<TData>`, `CreateSelectionRuntimeResult<TData>` and
+`SelectionExternalStateUpdate<TData>` for application wrappers. Pass only
+the projected options. TypeScript rejects wizard state and asynchronous
+validators even on variables, and rejects updates containing wizardSelection.
+Angular users can bind `[schemaItem]` directly.
+
 Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.11.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.11.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.13.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.13.tgz
 ```
 
 ```ts
@@ -420,8 +436,9 @@ a version 2 artifact with reference links, a producer revision and fingerprints
 of the schema and the complete compilation request. The producer revision
 tracks normalization compatibility independently of npm prereleases.
 
-In the application import `loadFormDefinition` from
-`@rabassoft/schema-engine/runtime`. Pass the parsed artifact once per
+For selected editors import `loadFormDefinition` from
+`@rabassoft/schema-engine/selection`. Full forms can continue to use
+`@rabassoft/schema-engine/runtime`. Both entries share the same decoder. Pass the parsed artifact once per
 metadata change. On success use the returned frozen `definition` with
 the corresponding schema and validator. Otherwise surface the
 diagnostics and stop. Choose the optional check to match the available metadata.

@@ -4,7 +4,7 @@
   "packages": {
     "core": {
       "name": "@rabassoft/schema-engine",
-      "version": "0.5.0-rc.11",
+      "version": "0.5.0-rc.13",
       "private": false,
       "bin": {
         "schema-engine": "bin/schema-engine.mjs"
@@ -44,7 +44,9 @@
         "operations.ts",
         "portable.ts",
         "runtime-entry.ts",
-        "runtime.ts"
+        "runtime.ts",
+        "selection-entry.ts",
+        "selection-runtime.ts"
       ],
       "rootExports": {
         "values": [
@@ -274,22 +276,52 @@
               "ItemSession"
             ]
           }
+        },
+        "./selection": {
+          "entry": "selection-entry",
+          "rootExports": {
+            "values": [
+              "createItemSession",
+              "createSelectionRuntime",
+              "loadFormDefinition"
+            ],
+            "types": [
+              "CompileFormResult",
+              "ControlledFormRuntimeOptions",
+              "CreateSelectionRuntimeResult",
+              "Diagnostic",
+              "FormDefinition",
+              "FormDefinitionArtifact",
+              "FormDefinitionExpectation",
+              "FormOperation",
+              "ItemApplication",
+              "ItemIssue",
+              "ItemProjection",
+              "ItemSelection",
+              "ItemSession",
+              "SelectionExternalStateUpdate",
+              "SelectionRuntime",
+              "SelectionRuntimeOptions"
+            ]
+          }
         }
       }
     },
     "angular": {
       "name": "@rabassoft/schema-engine-angular",
-      "version": "0.5.0-rc.11",
+      "version": "0.5.0-rc.13",
       "private": false,
       "sourceFiles": [
         "collection-views.ts",
         "controls/application.ts",
         "controls/config.ts",
         "controls/field.ts",
+        "controls/item.ts",
         "controls/native.ts",
         "controls/provide.ts",
         "controls/registration.ts",
         "field-outlet.directive.ts",
+        "field-providers.ts",
         "form-binding.ts",
         "form.directive.ts",
         "full-form-binding.ts",
@@ -297,6 +329,7 @@
         "item-binding.ts",
         "item.directive.ts",
         "item.ts",
+        "native/basic-containers.ts",
         "native/boolean-renderer.ts",
         "native/common.ts",
         "native/fixed-value-renderer.ts",
@@ -402,7 +435,8 @@
               "SchemaPresentationPanelOutletComponent",
               "controlFor",
               "controlName",
-              "provideSchemaControls"
+              "provideSchemaControls",
+              "provideSchemaItemControls"
             ],
             "types": [
               "SchemaCollectionModel",

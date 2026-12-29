@@ -45,16 +45,16 @@ exact implemented boundary.
 
 ## Start here
 
-**0.5.0-rc.11** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.13** is an unpublished Experimental candidate under the MIT License.
 Use the local archives together. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.11.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.11.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.13.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.13.tgz
 ```
 
-Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0-rc.11.md) cover the upgrade. To produce both verified local archives from a frozen install use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0-rc.13.md) cover the upgrade. To produce both verified local archives from a frozen install use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
-RC.11 retains producer 11. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
+RC.13 retains producer 11. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
 
 ## Migrating from 0.4.1
 
@@ -70,7 +70,9 @@ See [project status](.ai-docs/project/STATUS.md) for the current scope and [rele
 
 ## Selected editor transfer size
 
-Run `pnpm size:item` after building. In the 0.5.0-rc.11 packages, esbuild 0.28.2 with minified ES2022 and gzip level 9 measured 139,101 bytes for the root entry with compilation, 115,456 for the item entry with compilation and 76,396 for the item entry with a loaded definition. The selected route alongside a separate full editor measured 79,190 bytes with no compiler in that route. The pilot definition added 7,286 bytes. The subtotal of 86,476 excludes Angular, RxJS, tslib and application controls. Measure the integrated application independently.
+Run `pnpm size:item` after building for the isolated ES2022 graph. Run `pnpm size:routes` for Angular production builds with one and five routes, including Angular Forms. Each measurement counts static chunks once per cold route with gzip level 9. The combined column counts their union. The five-route import model with Angular 22.3.4 measured 92,212 bytes in RC.11 and 77,274 with the RC.13 selection loader and the same controls. These figures exclude application code, metadata and common framework dependencies.
+
+In the mixed rbTable pilot, changing the prepared editor's `loadFormDefinition` import from `@rabassoft/schema-engine/runtime` to `@rabassoft/schema-engine/selection` was necessary to obtain the saving. Keep `provideSchemaControls` from the Angular `/item` entry. With the original import RC.13 measured 100,478 gzip bytes. With the selection loader it measured **81,799 bytes** including the definition and editor-specific application files, down from 97,751 in RC.11. This meets the 85,000-byte budget. Transfer across all five routes grew by 2,275 bytes (0.67%) as the first full form now loads the general runtime. See the [integration results and measurement boundaries](.ai-docs/reviews/397-rbtable-integration.md).
 
 ## Private reference platform
 
@@ -145,7 +147,7 @@ v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
 v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
 v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
 v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1 and SPEC-053 v0.1.0.
+SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0 and SPEC-054 v0.1.0.
 
 ## Branch workflow
 

@@ -28,3 +28,4 @@ export {
   type SchemaWizardModel,
   type SchemaWizardStepModel,
 } from './controls/config.js';
+export { provideSchemaItemControls } from './controls/item.js';

@@ -12,7 +12,7 @@ import {
   type OnChanges,
 } from '@angular/core';
 import { adapterDiagnostic } from './renderer.js';
-import { createItemSession } from '@rabassoft/schema-engine/runtime';
+import { createItemSession } from '@rabassoft/schema-engine/selection';
 import type {
   ItemSelection,
   FormOperation,

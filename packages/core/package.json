@@ -1,6 +1,6 @@
 {
   "name": "@rabassoft/schema-engine",
-  "version": "0.5.0-rc.11",
+  "version": "0.5.0-rc.13",
   "type": "module",
   "sideEffects": false,
   "license": "MIT",
@@ -41,6 +41,11 @@
       "types": "./dist/runtime-entry.d.ts",
       "import": "./dist/runtime-entry.js",
       "default": "./dist/runtime-entry.js"
+    },
+    "./selection": {
+      "types": "./dist/selection-entry.d.ts",
+      "import": "./dist/selection-entry.js",
+      "default": "./dist/selection-entry.js"
     }
   },
   "publishConfig": {

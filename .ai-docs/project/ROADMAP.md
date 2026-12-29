@@ -1215,3 +1215,7 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 ### M55 — Decisión síncrona sobre la edición de una fila y RC.11 — completado en el workspace
 
 [PLAN-057](../plans/057-item-acceptance.md), [SPEC-053](../specs/053-item-acceptance.md) y [ADR-067](../adrs/067-item-acceptance.md) permiten vetar una operación antes de su confirmación con `acceptItemChange`. Se mantiene la aceptación automática por defecto. La [revisión 394](../reviews/394-item-acceptance.md) cubre los dos puntos de entrada, la restauración de controles y la pareja local RC.11. Falta medir la integración en el template.
+
+### M56 — Motor de selección y RC.13 — integración verificada
+
+[PLAN-058](../plans/058-selection-runtime.md), [SPEC-054](../specs/054-selection-runtime.md) y [ADR-068](../adrs/068-selection-runtime.md) separan la carga y edición de una fila del formulario completo. La [revisión 396](../reviews/396-selection-compatibility.md) registra las correcciones de compatibilidad, el coste de las cinco rutas y la verificación de la candidata local. La [revisión 397](../reviews/397-rbtable-integration.md) confirma 81.799 bytes gzip en rbTable con la definición incluida, por debajo del objetivo de 85.000. El conjunto de las cinco rutas crece en 2.275 bytes.

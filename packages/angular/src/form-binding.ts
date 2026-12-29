@@ -13,7 +13,10 @@ import {
   signal,
   type Signal,
 } from '@angular/core';
-import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
+import type {
+  CreateSelectionRuntimeResult,
+  SelectionRuntime,
+} from '@rabassoft/schema-engine/selection';
 import type {
   CollectionItemAddress,
   CollectionNodeAddress,
@@ -224,7 +227,15 @@ export abstract class FormBinding<TData extends object> {
     );
   });
 
-  protected runtime: FormRuntime<TData> | undefined;
+  protected abstract createRuntime(
+    options: ControlledFormRuntimeOptions<TData>,
+  ): CreateSelectionRuntimeResult<TData>;
+  protected runtime: SelectionRuntime<TData> | undefined;
+  protected get fullRuntime(): FormRuntime<TData> | undefined {
+    return this.runtime && isFullRuntime(this.runtime)
+      ? this.runtime
+      : undefined;
+  }
   private lastConfig: AngularControlledFormConfig<TData> | undefined;
   private unsubscribeSnapshot: (() => void) | undefined;
   private unsubscribeOperations: (() => void) | undefined;
@@ -274,25 +285,25 @@ export abstract class FormBinding<TData extends object> {
   getChildCollectionSnapshot(
     address: ChildCollectionAddress,
   ): ChildArrayRuntimeSnapshot | undefined {
-    return this.runtime?.getChildCollectionSnapshot(address);
+    return this.fullRuntime?.getChildCollectionSnapshot(address);
   }
 
   getChildItemSnapshot(
     address: ChildItemAddress,
   ): ChildItemRuntimeSnapshot | undefined {
-    return this.runtime?.getChildItemSnapshot(address);
+    return this.fullRuntime?.getChildItemSnapshot(address);
   }
 
   getChildNodeSnapshot(
     address: ChildNodeAddress,
   ): RuntimeTreeSnapshot | undefined {
-    return this.runtime?.getChildNodeSnapshot(address);
+    return this.fullRuntime?.getChildNodeSnapshot(address);
   }
 
   getLineageValidationSnapshot(
     scope: LineageFormScope,
   ): ValidationSnapshot | undefined {
-    const result = this.runtime?.getLineageValidationSnapshot(scope);
+    const result = this.fullRuntime?.getLineageValidationSnapshot(scope);
     if (result !== undefined) this.reportDiagnostics(result.diagnostics);
     return result;
   }
@@ -341,9 +352,9 @@ export abstract class FormBinding<TData extends object> {
     run: (runtime: FormRuntime<TData>) => RuntimeActionResult,
   ): RuntimeActionResult {
     const result =
-      this.runtime === undefined
+      this.fullRuntime === undefined
         ? unavailableResult(action)
-        : run(this.runtime);
+        : run(this.fullRuntime);
     this.reportDiagnostics(result.diagnostics);
     return result;
   }
@@ -390,7 +401,7 @@ export abstract class FormBinding<TData extends object> {
   }
 
   getValidationSnapshot(scope?: FormScope): ValidationSnapshot | undefined {
-    const result = this.runtime?.getValidationSnapshot(scope);
+    const result = this.fullRuntime?.getValidationSnapshot(scope);
     if (result !== undefined) this.reportDiagnostics(result.diagnostics);
     return result;
   }
@@ -445,7 +456,7 @@ export abstract class FormBinding<TData extends object> {
     // A failed replacement retains the last valid view, but its outstanding
     // initial feedback no longer belongs to the requested draft.
     const generation = ++this.replacementGeneration;
-    const creation = createControlledFormRuntime({ ...config, locale });
+    const creation = this.createRuntime({ ...config, locale });
     this.reportDiagnostics(creation.diagnostics);
     if (!creation.success) return;
 
@@ -465,7 +476,9 @@ export abstract class FormBinding<TData extends object> {
         }
       },
     );
-    const navigation = this.subscribeNavigation?.(creation.runtime);
+    const navigation = isFullRuntime(creation.runtime)
+      ? this.subscribeNavigation?.(creation.runtime)
+      : undefined;
     if (
       !snapshotSubscription.success ||
       !operationSubscription.success ||
@@ -519,10 +532,14 @@ export abstract class FormBinding<TData extends object> {
     let result: RuntimeActionResult;
     switch (action) {
       case 'requestSetValue':
-        result = this.runtime.requestSetValue(first as DataPath, second);
+        result =
+          this.fullRuntime?.requestSetValue(first as DataPath, second) ??
+          unavailableResult(action);
         break;
       case 'requestRemoveValue':
-        result = this.runtime.requestRemoveValue(first as DataPath);
+        result =
+          this.fullRuntime?.requestRemoveValue(first as DataPath) ??
+          unavailableResult(action);
         break;
       case 'requestSetItemValue':
         result = this.runtime.requestSetItemValue(
@@ -542,7 +559,9 @@ export abstract class FormBinding<TData extends object> {
         result = this.runtime.blur(first as DataPath | CollectionNodeAddress);
         break;
       case 'resetTouched':
-        result = this.runtime.resetTouched(first as FormScope | undefined);
+        result =
+          this.fullRuntime?.resetTouched(first as FormScope | undefined) ??
+          unavailableResult(action);
         break;
       case 'setValidationVisibility':
         result = this.runtime.setValidationVisibility(
@@ -550,13 +569,18 @@ export abstract class FormBinding<TData extends object> {
         );
         break;
       case 'showValidationErrors':
-        result = this.runtime.showValidationErrors(first as FormScope);
+        result =
+          this.fullRuntime?.showValidationErrors(first as FormScope) ??
+          unavailableResult(action);
         break;
       case 'hideValidationErrors':
-        result = this.runtime.hideValidationErrors(first as string);
+        result =
+          this.fullRuntime?.hideValidationErrors(first as string) ??
+          unavailableResult(action);
         break;
       case 'retryAsyncValidation':
-        result = this.runtime.retryAsyncValidation();
+        result =
+          this.fullRuntime?.retryAsyncValidation() ?? unavailableResult(action);
         break;
     }
     this.reportDiagnostics(result.diagnostics);
@@ -602,4 +626,10 @@ export function unavailableResult(
     }),
     diagnostics: Object.freeze([diagnostic]),
   });
+}
+
+function isFullRuntime<TData extends object>(
+  runtime: SelectionRuntime<TData>,
+): runtime is FormRuntime<TData> {
+  return 'subscribeWizardIntentions' in runtime;
 }

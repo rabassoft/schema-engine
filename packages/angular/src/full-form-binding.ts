@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
 import { computed, Directive, output } from '@angular/core';
 import type {
   FormRuntime,
@@ -22,6 +23,9 @@ import { FormBinding, unavailableResult } from './form-binding.js';
 export abstract class FullFormBinding<
   TData extends object,
 > extends FormBinding<TData> {
+  declare protected runtime: FormRuntime<TData> | undefined;
+  protected override readonly createRuntime =
+    createControlledFormRuntime<TData>;
   readonly schemaWizardIntention = output<WizardIntention>();
   readonly schemaWizardSelectionCorrected =
     output<NonNullable<WizardRuntimeSnapshot['initialSelectionCorrection']>>();

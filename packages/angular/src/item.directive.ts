@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 
 import { Component } from '@angular/core';
-import { SchemaFormDirective } from './form.directive.js';
+import { SelectedForm } from './selected.directive.js';
 import { ItemBinding, ITEM_TEMPLATE } from './item-binding.js';
 export type { SchemaItemConfig } from './item-binding.js';
 @Component({
   selector: '[schemaItem]',
   standalone: true,
-  imports: [SchemaFormDirective],
+  imports: [SelectedForm],
   template: ITEM_TEMPLATE,
 })
 export class SchemaItemDirective<

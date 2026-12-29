@@ -6,6 +6,7 @@
   "packageManager": "pnpm@10.28.2",
   "scripts": {
     "size:item": "node scripts/measure-selected-editor.mjs",
+    "size:routes": "node scripts/measure-selection-routes.mjs",
     "audit:release": "pnpm build && node scripts/verify-release-security.mjs --release=m23",
     "audit:m18": "node scripts/verify-published-0-3-baseline.mjs && pnpm build && node scripts/verify-release-security.mjs --include-angular-aria --release=m23",
     "build": "pnpm -r --if-present build",

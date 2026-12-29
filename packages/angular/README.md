@@ -1,10 +1,10 @@
 # @rabassoft/schema-engine-angular
 
-**0.5.0-rc.11** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.13** is an unpublished Experimental candidate under the MIT License.
 Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.11.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.11.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.13.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.13.tgz
 ```
 
 Use a standalone Angular application with matching versions of Angular core, common, forms and platform-browser (>=22.0.6 <23). Keep `<app-root></app-root>` in index.html and use this as src/main.ts. Type two characters in the input to see the accepted value below it.
@@ -287,6 +287,30 @@ persistence in the application. The full form continues to use
 
 ## Selected application editor
 
+Both Angular entries render the selected item independently of any
+enclosing wizard. The root entry supports native field renderers.
+Full forms retain navigation and the protected `runtime` member for
+`SchemaFormDirective` subclasses.
+
+For RC.13 use these imports for an editor with prepared definitions.
+
+```ts
+import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
+import {
+  SchemaItemDirective,
+  provideSchemaControls,
+} from '@rabassoft/schema-engine-angular/item';
+```
+
+The existing core `/runtime` loader remains compatible. Importing it in a
+selected route can bring back the full runtime in a multi-page application.
+Use type-only imports for root types. Keep `provideSchemaControls` for all
+standard presentations. Optionally replace it with `provideSchemaItemControls`
+from the same Angular entry for native sections and grids only. Supply custom
+tabs and accordion renderers if needed. Missing renderers produce a diagnostic.
+Measure in production before switching providers because other routes may share
+the same container code.
+
 Import `SchemaItemDirective`, `provideSchemaControls`, `SCHEMA_CONTROL`,
 `SchemaControlOutlet`, section types and presentation entry outlets from
 `@rabassoft/schema-engine-angular/item` for the lightweight editor. Supply
@@ -300,7 +324,7 @@ Both selected editors report blocked forced-blur writes as
 `ITEM_EDIT_DISCARDED` through `schemaDiagnostics`. Cancel asynchronous
 callbacks belonging to the departing item. External validation failures
 without a displayed field appear in the selection summary. Load prepared
-definitions once through `@rabassoft/schema-engine/runtime`, or compile
+definitions once through `@rabassoft/schema-engine/selection`, or compile
 dynamic definitions using `@rabassoft/schema-engine/compiler`.
 
 Keep browser imports on the lightweight paths throughout the selected editor.

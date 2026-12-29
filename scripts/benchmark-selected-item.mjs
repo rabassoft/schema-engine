@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // node --expose-gc scripts/benchmark-selected-item.mjs [packages/core]
 import { performance } from 'node:perf_hooks';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { Session } from 'node:inspector/promises';
 import { resolve } from 'node:path';
@@ -10,6 +11,13 @@ import { pathToFileURL } from 'node:url';
 const core = await import(
   pathToFileURL(resolve(process.argv[2] ?? 'packages/core', 'dist/index.js'))
 );
+const selectionEntry = resolve(
+  process.argv[2] ?? 'packages/core',
+  'dist/selection-entry.js',
+);
+const selectedFactory = existsSync(selectionEntry)
+  ? (await import(pathToFileURL(selectionEntry))).createSelectionRuntime
+  : core.createControlledFormRuntime;
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
@@ -57,7 +65,8 @@ async function bench(count, mode) {
   const state = session
     ? session.project({ definition, collection, itemId, value })
     : { value: single(), baselineValue: single(), validator };
-  const { runtime } = core.createControlledFormRuntime({
+  const create = selected ? selectedFactory : core.createControlledFormRuntime;
+  const { runtime } = create({
     schema,
     definition,
     ...state,

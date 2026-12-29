@@ -6,6 +6,20 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — M56 external integration and local commit
+
+[Review 397](../reviews/397-rbtable-integration.md) records the verified 81,799-byte editor, the 2,275-byte cumulative increase and the mixed-build migration. Recalculated the CSV totals, checked all four dependency graphs and documented the template results. Repeated the workspace build, types, 1,995 tests, package checks and lint. Both rebuilt archives match the tested RC.13 SHA-256 values. The owner authorized only a local commit on develop. No template change, push or publication.
+
+## 2026-12-29 — M56 compatibility follow-up and local RC.13
+
+Reproduced and closed four RC.12 findings. Unified the selected editor inside a wizard, restored protected runtime access and added portable declaration and negative option checks. Corrected the migration and integration instructions. [Review 396](../reviews/396-selection-compatibility.md) records the zero-finding repeat, two identical packs, installed verification on both Angular versions and the repeated 77,274-byte selection model. The real template measurement remains external. No commit or publication.
+
+## 2026-12-29 — M56 selection distribution and local RC.12
+
+Prepared SPEC-054, ADR-068 and PLAN-058 before implementation. RC.11 passed the external comparison at 97,751 bytes. Split the neutral selection runtime and Angular binding, retained standard providers and added an optional section/grid provider. Rechecked the selected and full graphs, rejected edits, wizard separation, artifact compatibility, package consumers and extracted archives.
+
+[Review 395](../reviews/395-selection-runtime.md) records the clean repeat, five-route trade-off and local hashes. The integrated budget and application timing await the template. No commit, push or publication.
+
 ## 2026-12-29 — Local M55 checkpoint on develop
 
 Recorded the owner-authorized M55 checkpoint after [Review 394](../reviews/394-item-acceptance.md). Repeated 97 Angular tests and 11 CLI and inventory checks. Verified both RC.11 package hashes, the ZIP hash, all 77 packaged source files and the included M55 regression suite. Integrated template checks remain pending. No push or publication.

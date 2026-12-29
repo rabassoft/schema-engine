@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import * as compiler from '@rabassoft/schema-engine/compiler';
+import * as selection from '@rabassoft/schema-engine/selection';
 import * as runtime from '@rabassoft/schema-engine/runtime';
 import * as packageRoot from '@rabassoft/schema-engine';
 import {
@@ -34,6 +35,13 @@ assert.deepEqual(Object.keys(packageRoot).sort(), [
   'serializeFormDefinition',
 ]);
 
+assert.deepEqual(Object.keys(selection).sort(), [
+  'createItemSession',
+  'createSelectionRuntime',
+  'loadFormDefinition',
+]);
+assert.equal(selection.loadFormDefinition, runtime.loadFormDefinition);
+assert.equal(selection.createItemSession, runtime.createItemSession);
 const defaultSchema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',

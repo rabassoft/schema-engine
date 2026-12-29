@@ -89,7 +89,7 @@ const json = JSON.stringify(serializeFormDefinition(built.definition));
 Load the artifact once per revision in the browser. The application supplies the matching schema, validator or external issues and trusted metadata. Sending the normalized definition through plain JSON without the serializer loses reference identity. This format carries no document state.
 
 ```ts
-import { loadFormDefinition } from '@rabassoft/schema-engine/runtime';
+import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
 import {
   SchemaItemDirective,
   provideSchemaControls,
@@ -162,9 +162,15 @@ An exact property name wins. Shorthand can descend through ordinary objects with
 
 Pass `section: Card` to `provideSchemaControls` alongside frame and controls. The component receives `readonly section = input.required<SchemaSectionModel>()`. Bind the heading id to legendId, use columns and each span for layout and track items by item.definition. For each item keep a `<schema-presentation-entry-outlet [entry]="item.child" />` inside a wrapper with `[hidden]="!item.visible"`. Import SchemaPresentationEntryOutletComponent. Leave section unset for native rendering. Existing registered renderers can continue to traverse definition.children. Code reading raw UiSectionSchema must narrow children versus items before iterating.
 
+## Selection imports and measurement
+
+Use [SPEC-054](../specs/054-selection-runtime.md) for a dedicated projection. Keep the existing provider when another route uses standard containers. With native sections and grids alone, measure the optional `provideSchemaItemControls` provider from the Angular item entry. Use `pnpm size:routes` to compare the JS graph before repeating the actual integrated measurement. In an application with full forms, change the prepared row editor's loader import from `@rabassoft/schema-engine/runtime` to `@rabassoft/schema-engine/selection`. Keep the full form imports on their own routes and check shared wrappers for runtime imports. If the project lists allowed subpaths in TypeScript path mappings, add the selection entry there too.
+
+The [rbTable integration](../reviews/397-rbtable-integration.md) measured 100,478 gzip bytes with the old loader and 81,799 with the selected loader and standard controls. A standalone rbTable build measured 79,530 with the old import and would have missed the extra full-runtime dependency in the mixed build.
+
 ## Neutral integration
 
-Use one `createItemSession<Document>()` per editor. Call `project` with the selection, full value and external issues. An undefined return disables editing. Supply its definition, value, baselineValue and validator to the regular controlled runtime along with schema, formId, locale and validationVisibility set to all. Use the returned node's item presentation. On external changes project again, update the runtime with the projected state and replace it for a new definition. Dispose the runtime when the session is no longer displayed.
+Use one `createItemSession<Document>()` per editor. Call `project` with the selection, full value and external issues. An undefined return disables editing. Supply its definition, value, baselineValue and validator to `createSelectionRuntime` from the core selection entry along with schema, formId, locale and validationVisibility set to all. Use the returned node's item presentation. On external changes project again, update the runtime with the projected state and replace it for a new definition. Dispose the runtime when the session is no longer displayed.
 
 In the synchronous operation listener call `session.apply(operation, value => runtime.updateExternalState({ value }).success)`. Only a successful result yields a new whole document, local projection and updated item. Omitting the callback accepts a successful application directly and leaves delivery of the returned projection to the caller. The callback must not re-enter the session. The session accepts set and remove intentions for selected item leaves. Structural commands and foreign targets are ignored.
 

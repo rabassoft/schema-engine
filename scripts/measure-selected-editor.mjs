@@ -87,14 +87,22 @@ function checkEditor(mode, inputs, bytes) {
 
 // A second page can turn a root re-export into a shared compiler chunk.
 // Count a cold visit to one page, including each static import only once.
-for (const [mode, controls] of [
+for (const [mode, controls, loader = 'runtime'] of [
   ['split-minimal', 'SchemaItemDirective,provideSchemaControls'],
   ['split-selected', fields],
+  ['selection', fields, 'selection'],
+  [
+    'selection-basic',
+    fields.replace('provideSchemaControls', 'provideSchemaItemControls'),
+    'selection',
+  ],
 ]) {
   const pages = {
     full: `export {compileFormDefinition} from "${core}"; export {SchemaFormDirective,provideSchemaControls} from "${core}-angular";`,
-    selected: `export {loadFormDefinition} from "${core}/runtime"; export {${controls}} from "${core}-angular/item";`,
+    selected: `export {loadFormDefinition} from "${core}/${loader}"; export {${controls}} from "${core}-angular/item";`,
   };
+  if (loader === 'selection')
+    pages.full += `export {applyFormOperation} from "${core}";`;
   const { metafile, outputFiles } = await build({
     ...options,
     splitting: true,
@@ -148,6 +156,17 @@ for (const [mode, controls] of [
     else {
       console.log(mode, bytes, gzip, 'compiler', compiler);
       checkEditor(mode, inputs, gzip);
+      if (loader === 'selection') {
+        assert.ok(
+          [...inputs].some((name) => name.endsWith('/selection-runtime.js')),
+        );
+        for (const name of inputs)
+          assert.doesNotMatch(
+            name,
+            /\/(runtime|operations|child-collection-operation)\.js$/,
+          );
+        assert.ok(gzip <= 66500, 'Isolated selection exceeds its JS allowance');
+      }
     }
   }
 }

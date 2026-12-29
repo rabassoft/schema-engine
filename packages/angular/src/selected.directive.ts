@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { Component, forwardRef } from '@angular/core';
+import { createSelectionRuntime } from '@rabassoft/schema-engine/selection';
 import { AngularTextProjector } from './text.js';
 import { SchemaPresentationOutletComponent } from './node-outlet.js';
 import { FormBinding, ITEM_CONTENT } from './form-binding.js';
@@ -16,7 +17,10 @@ import { ItemBinding, ITEM_TEMPLATE } from './item-binding.js';
   ],
   template: ITEM_CONTENT,
 })
-export class SelectedForm extends FormBinding<object> {}
+export class SelectedForm extends FormBinding<object> {
+  protected override readonly createRuntime: typeof createSelectionRuntime<object> =
+    createSelectionRuntime;
+}
 @Component({
   selector: '[schemaItem]',
   host: { 'data-schema-selected': '' },

@@ -32,6 +32,7 @@ assert.equal(typeof SchemaFormDirective, 'function');
 assert.equal(typeof SchemaFormDirective.ɵcmp, 'object');
 // The abstract binding inherits Angular directive metadata.
 assert.equal(Object.hasOwn(SchemaFormDirective, 'ɵdir'), false);
+assert.equal(typeof light.provideSchemaItemControls, 'function');
 assert.equal(light.SCHEMA_CONTROL, angularApi.SCHEMA_CONTROL);
 assert.equal(typeof light.SchemaItemDirective.ɵcmp, 'object');
 assert.equal(typeof light.provideSchemaControls, 'function');
@@ -291,3 +292,27 @@ assert.equal(
   SchemaStringEnumArrayRendererComponent,
 );
 nativeInjector.destroy();
+
+// Exercise declaration emit, which a noEmit type check does not cover.
+const { default: ts } = await import('typescript');
+const consumer = ts.createProgram(['test/selection.typecheck.ts'], {
+  module: ts.ModuleKind.NodeNext,
+  target: ts.ScriptTarget.ES2022,
+  declaration: true,
+  emitDeclarationOnly: true,
+  strict: true,
+  exactOptionalPropertyTypes: true,
+  skipLibCheck: true,
+});
+let declarations;
+const emitted = consumer.emit(undefined, (file, content) => {
+  if (file.endsWith('selection.typecheck.d.ts')) declarations = content;
+});
+assert.deepEqual(
+  [...consumer.getSemanticDiagnostics(), ...emitted.diagnostics].map((d) =>
+    ts.flattenDiagnosticMessageText(d.messageText, '\n'),
+  ),
+  [],
+);
+assert.ok(declarations);
+assert.doesNotMatch(declarations, /selection-runtime|node_modules/);
