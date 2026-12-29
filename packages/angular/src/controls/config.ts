@@ -71,6 +71,9 @@ export type SchemaInputs = (
 ) => Record<string, unknown>;
 
 export interface SchemaControl {
+  /** For JSON fields, write null and '' literally. Only undefined removes the property. */
+  readonly jsonValues?: boolean;
+
   readonly use?: Type<unknown> | 'input' | 'textarea';
 
   readonly directives?: readonly {

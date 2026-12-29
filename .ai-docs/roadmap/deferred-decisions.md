@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M54
+
+[SPEC-052](../specs/052-json-control-values.md) y [ADR-066](../adrs/066-json-control-values.md) permiten distinguir valores JSON explícitos y borrado en los controles de aplicación de Angular que activen la opción. El dialecto, las operaciones y la validación externa siguen iguales. La herencia de configuraciones queda fuera del adaptador.
+
 ### Alcance promovido en M53
 
 [SPEC-051](../specs/051-editable-boundaries.md) y [ADR-065](../adrs/065-editable-boundaries.md) delimitan la comprobación de nombres en D-007. Los mapas y los controles de valor completo conservan su editor. La revisión de M53 separa las claves libres de los registros tipados y comprueba el catálogo conjunto de las composiciones estáticas. Los controles fijos exigen los nombres de las dependencias directas. Se admite la prohibición literal de una propiedad y cuatro anotaciones en las consecuencias. La validación completa del original sigue en la aplicación.

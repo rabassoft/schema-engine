@@ -45,14 +45,16 @@ exact implemented boundary.
 
 ## Start here
 
-**0.5.0-rc.8** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.10** is an unpublished Experimental candidate under the MIT License.
 Use the local archives together. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.8.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.8.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.10.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.10.tgz
 ```
 
-Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0-rc.8.md) cover the upgrade. To produce both verified local archives from a frozen install use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0-rc.10.md) cover the upgrade. To produce both verified local archives from a frozen install use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+
+RC.10 keeps the producer 11 definitions from RC.8. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
 
 ## Migrating from 0.4.1
 
@@ -68,7 +70,7 @@ See [project status](.ai-docs/project/STATUS.md) for the current scope and [rele
 
 ## Selected editor transfer size
 
-Run `pnpm size:item` after building. In the 0.5.0-rc.8 packages, esbuild 0.28.2 with minified ES2022 and gzip level 9 measured 138,381 bytes for the root entry with compilation, 115,062 for the item entry with compilation and 75,913 for the item entry with a loaded definition. The selected route alongside a separate full editor measured 78,591 bytes with no compiler in that route. The pilot definition added 7,286 bytes. The subtotal of 85,877 excludes Angular, RxJS, tslib and application controls. Measure the integrated application independently.
+Run `pnpm size:item` after building. In the 0.5.0-rc.10 packages, esbuild 0.28.2 with minified ES2022 and gzip level 9 measured 138,641 bytes for the root entry with compilation, 115,333 for the item entry with compilation and 76,184 for the item entry with a loaded definition. The selected route alongside a separate full editor measured 78,924 bytes with no compiler in that route. The pilot definition added 7,286 bytes. The subtotal of 86,210 excludes Angular, RxJS, tslib and application controls. Measure the integrated application independently.
 
 ## Private reference platform
 
@@ -143,7 +145,7 @@ v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
 v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
 v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
 v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1 and SPEC-051 v0.1.1.
+SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1 and SPEC-052 v0.1.1.
 
 ## Branch workflow
 

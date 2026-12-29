@@ -1068,7 +1068,9 @@ for (const [
     fail(`${manifestPath} does not report ${packageTarget.name}`);
   }
   const expectedVersion =
-    packageTarget.role === 'angularAria' ? packageTarget.version : '0.5.0-rc.8';
+    packageTarget.role === 'angularAria'
+      ? packageTarget.version
+      : '0.5.0-rc.10';
   if (manifest.version !== expectedVersion) {
     fail(
       `${manifestPath} reports ${manifest.version}, expected ${expectedVersion}`,
@@ -1183,7 +1185,7 @@ for (const [onboardingPath, packageTargets] of m23SourceOnboarding) {
 }
 
 const rcFragments = [
-  '0.5.0-rc.8',
+  '0.5.0-rc.10',
   '0.4.1',
   'MIT',
   'Experimental',

@@ -14,6 +14,7 @@ import {
   input,
   inputBinding,
   linkedSignal,
+  type OnInit,
   output,
   reflectComponentType,
   signal,
@@ -21,7 +22,7 @@ import {
   ViewContainerRef,
   viewChild,
 } from '@angular/core';
-
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import {
   disabled,
   form,
@@ -135,39 +136,59 @@ export class SchemaGenericField
     }));
   });
 
-  private readonly empty = computed(() => {
+  readonly jsonValues = computed(() => {
+    const field = this.field();
+    return (
+      field.kind === 'structured-value' &&
+      field.shape.kind === 'json' &&
+      this.definition().jsonValues === true
+    );
+  });
+
+  private bufferValue(value: unknown) {
+    if (this.jsonValues() || value != null) return value;
     const field = this.field();
     if (field.kind === 'boolean') return false;
     return field.kind === 'string' && !field.choices?.length ? '' : null;
-  });
+  }
 
   private readonly ownerKey = computed(() => this.snapshot().key);
   private readonly model = linkedSignal<unknown>(() => {
     this.ownerKey();
-    return this.value() ?? this.empty();
+    return this.bufferValue(this.value());
   });
   private readonly resetBuffer = this.model.set.bind(this.model);
-  // Signal Forms writes through this editor-owned buffer. Forward the write
-  // synchronously before another selection can replace its linked value.
+  // JSON and selected items must deliver each write before another signal
+  // change can coalesce it. Only the owner can advance the strict expectation.
+  private readonly immediate = computed(
+    () => this.jsonValues() || !!this.formDirective?.selectedItemMode(),
+  );
   private bindModel() {
     const buffer = this.model;
-    buffer.set = (next) => {
-      if (!untracked(this.enabled)) return;
-      this.resetBuffer(next);
-      untracked(() => {
-        if (!this.formDirective?.selectedItemMode()) return;
-        const field = currentFieldSnapshot(
-          this.formDirective,
-          this.context,
-          this.snapshot(),
-        );
-        if (!field || !fieldInteractive(field)) return;
-        const current =
-          field.presence.kind === 'value' ? field.presence.value : undefined;
-        this.propose(next, current);
-      });
-    };
+    buffer.set = (next) => this.write(() => next);
+    buffer.update = (update) => this.write(update);
     return buffer;
+  }
+
+  private write(update: (value: unknown) => unknown) {
+    untracked(() => {
+      if (!this.enabled()) return;
+      if (!this.immediate()) {
+        this.resetBuffer(update(this.model()));
+        return;
+      }
+      const field = currentFieldSnapshot(
+        this.formDirective,
+        this.context,
+        this.snapshot(),
+      );
+      if (!field || !fieldInteractive(field)) return;
+      const current =
+        field.presence.kind === 'value' ? field.presence.value : undefined;
+      const next = update(this.bufferValue(current));
+      this.resetBuffer(next);
+      this.propose(next, current);
+    });
   }
   readonly enabled = computed(() => fieldInteractive(this.snapshot()));
   sibling(name: string): unknown {
@@ -200,9 +221,9 @@ export class SchemaGenericField
     });
 
     effect(() => {
+      if (this.immediate()) return;
       const next = this.model();
-      if (!this.formDirective?.selectedItemMode())
-        untracked(() => this.propose(next, this.value()));
+      untracked(() => this.propose(next, this.value()));
     });
     let previous: string | undefined;
     effect(() => {
@@ -221,11 +242,11 @@ export class SchemaGenericField
   private readonly injector = inject(Injector);
   private propose(next: unknown, current: unknown) {
     if (!this.enabled()) return;
-    if (Object.is(next, current ?? this.empty())) return;
+    if (Object.is(next, this.bufferValue(current))) return;
     if (
-      next === null ||
       next === undefined ||
-      (next === '' && !this.hasEmptyChoice())
+      (!this.jsonValues() &&
+        (next === null || (next === '' && !this.hasEmptyChoice())))
     )
       this.removeValue.emit();
     else this.setValue.emit(next);
@@ -233,7 +254,7 @@ export class SchemaGenericField
     afterNextRender(
       () => {
         if (key === this.ownerKey() && Object.is(this.model(), next)) {
-          const value = this.value() ?? this.empty();
+          const value = this.bufferValue(this.value());
           if (!Object.is(value, next)) this.resetBuffer(value);
         }
       },
@@ -258,6 +279,20 @@ export class SchemaGenericField
     );
     if (field?.focused && fieldInteractive(field) && this.formField().touched())
       this.fieldBlur.emit();
+  }
+}
+
+// Signal Forms may skip an initial undefined. Let FormField initialize
+// the selected classic accessor after its field input has been bound.
+@Directive()
+class InitializeMissingValue implements OnInit {
+  private readonly binding = inject(FormField);
+  private readonly accessors = inject(NG_VALUE_ACCESSOR, {
+    self: true,
+    optional: true,
+  });
+  ngOnInit() {
+    if (this.accessors?.length) this.binding.reset();
   }
 }
 
@@ -287,13 +322,20 @@ export class SchemaControlOutlet {
         const names = Object.keys(values()).filter(
           (name) => known.has(name) || inputs?.(state)[name] !== undefined,
         );
+        const bindings = bind(names, values);
+        const missing = state.jsonValues() && state.value() === undefined;
+        // A constant binding seeds even a required model before its first read.
+        // Subsequent input changes belong to FormField.
+        if (missing && known.has('value') && !names.includes('value'))
+          bindings.push(inputBinding('value', () => undefined));
         container.createComponent(type, {
-          bindings: bind(names, values),
+          bindings,
           directives: [
             {
               type: FormField,
               bindings: [inputBinding('formField', signal(state.formField))],
             },
+            ...(missing ? [InitializeMissingValue] : []),
             ...directives.map((directive) => {
               const own = computed(() => directive.inputs?.(state) ?? {});
               return {

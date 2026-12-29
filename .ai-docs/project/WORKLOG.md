@@ -6,6 +6,20 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Local M54 checkpoint on develop
+
+Recorded the owner-authorized M54 checkpoint after [Review 393](../reviews/393-m54-corrections.md). Repeated 69 Angular tests and 11 CLI and inventory checks. Verified both RC.10 package hashes, the ZIP hash, all 77 packaged source files and the included M54 regression suite. Integrated template checks remain pending. No push or publication.
+
+## 2026-12-29 — M54 pre-commit corrections and local RC.10
+
+Corrected the three reviewed Angular defects on develop under PLAN-056 revision 1. Opted-in JSON controls receive an initial missing property. Functional writes share interaction checks with direct writes. Consecutive JSON proposals use the latest confirmed presence. Extended the M54 suite to 35 tests.
+
+[Review 393](../reviews/393-m54-corrections.md) records the clean complete repeat, 1,956 workspace tests, 59 reference journeys, 228 extracted tests, temporary compiled-model probes, source rebuilds and matching packs. Five producer 11 definitions match RC.8. The isolated subtotal is 86,210 gzip bytes. Integrated template checks remain pending. No commit, push or publication.
+
+## 2026-12-29 — M54 explicit JSON values and local RC.9
+
+Prepared SPEC-052, ADR-066 and PLAN-056 before implementation. Added the per-control Angular option and 24 regression tests. [Review 392](../reviews/392-json-control-values.md) records the clean repeat, unchanged producer 11 definitions, 217 extracted tests, delivery hashes and the 85,971-byte isolated subtotal. Template integration remains pending. No commit, push or publication.
+
 ## 2026-12-29 — Local M53 checkpoint on develop
 
 Recorded the owner-authorized M53 checkpoint after [Review 391](../reviews/391-m53-corrections.md). The template confirmed 1,260 matching records and measured 97,330 gzip bytes for the integrated editor. Repeated 84 core tests and 11 CLI and inventory checks. Verified both RC.8 package hashes, the ZIP hash and all 77 packaged source files. The existing Angular handling of explicit null and empty strings remains separate. No push or publication.

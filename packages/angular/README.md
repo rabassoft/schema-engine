@@ -1,10 +1,10 @@
 # @rabassoft/schema-engine-angular
 
-**0.5.0-rc.8** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.10** is an unpublished Experimental candidate under the MIT License.
 Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.8.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.8.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.10.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.10.tgz
 ```
 
 Use a standalone Angular application with matching versions of Angular core, common, forms and platform-browser (>=22.0.6 <23). Keep `<app-root></app-root>` in index.html and use this as src/main.ts. Type two characters in the input to see the accepted value below it.
@@ -205,6 +205,42 @@ Grid cells expose `item.visible`. Bind `[hidden]="!item.visible"` on the cell
 and keep its entry outlet mounted. On the outer identified collection UI,
 set any of `showLabel`, `showItemLabel`, `showRemove` and `showMove` to
 false to suppress the corresponding native legends and buttons.
+
+## Explicit JSON values
+
+Opt in per mapped control on either editor. Use the same descriptor for a
+custom name returned by `choose` when needed.
+
+```ts
+provideSchemaControls({
+  frame: Frame,
+  controls: {
+    opaque: { use: JsonEditor, jsonValues: true },
+    json: { use: JsonEditor, jsonValues: true },
+  },
+});
+```
+
+For a structured field with JSON shape, a missing value reaches the control
+as `undefined`. A frame can call `state.formField().value.set(null)` to
+store JSON null, `.set('')` to store the empty string, and `.set(undefined)`
+to remove the property. A mounted component can emit the same values.
+Preserve the distinction in the component, including on external changes.
+For example, use the literal string `null` to display JSON null in a JSON
+editor and reserve an empty input for removal. Validate against the original
+schema in the application, including required properties.
+
+An outlet initializes a missing property as undefined even for a classic
+value accessor or a required Angular model. Allow undefined in its type.
+Both `set` and `update` propose changes synchronously for opted-in JSON.
+On the full form, call `confirmOperation` with each accepted operation
+before the next edit so that consecutive writes see the latest accepted
+value. An ignored proposal is restored from the owner on render.
+
+With the option omitted or false, existing controls keep their clearing
+behavior. Non-JSON shapes ignore the option. This is separate from
+`emptyNull` for nullable scalar controls. RC.8 definitions using producer 11
+remain compatible.
 
 ## Selected application editor
 

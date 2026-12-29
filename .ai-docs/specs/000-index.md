@@ -42,3 +42,4 @@
 36. [SPEC-049: Editor stabilization for RC.4](./049-editor-stabilization.md) — **Accepted 0.1.1.**
 37. [SPEC-050: Consistent external constraints](./050-external-constraints.md) — **Accepted 0.1.1.**
 38. [SPEC-051: External rules at editable boundaries](./051-editable-boundaries.md) — **Accepted 0.1.1.**
+39. [SPEC-052: Explicit JSON values in Angular controls](./052-json-control-values.md) — **Accepted 0.1.1.**

@@ -114,6 +114,10 @@ Regenerate v2 output from producers 1–10 with producer 11 under [SPEC-051](../
 
 Use the same selected config and section model. Import frame, field and section helpers from the same Angular entry. Register every control used on screen. Missing controls emit `NO_RENDERER_MATCH`. Structural collection views emit `COLLECTION_VIEW_UNAVAILABLE`. Maps and lists represented by structured leaf controls still work. For native field fallback or full form navigation use the package root. The lightweight editor shares core runtime semantics including strict operations. A separate producer keeps compiler code out of the application bundle. Dynamic configurations can still be compiled locally through the compiler entry.
 
+## JSON values
+
+Both Angular entries support `jsonValues: true` on a mapped JSON control. The editor uses undefined for an absent property or a removal request. It preserves null and the empty string as values. The outlet passes an initial missing property as undefined. Both `set` and `update` check interaction state and forward selected-item changes synchronously. Existing descriptors keep the previous clearing behavior. See the [control example](../../packages/angular/README.md#explicit-json-values).
+
 ## Local text
 
 Both [schemaForm] and [schemaItem] accept a text function on their config. Return the fallback on a missing key. Update the locale or replace the callback to refresh translations. The callback takes precedence for the form. Omitting it keeps the injected resolver.
