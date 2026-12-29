@@ -196,7 +196,7 @@ it('keeps named items formats and delegates only real array item formats', () =>
     format: 'date',
   });
   const serialized = serializeFormDefinition(r.definition);
-  expect(serialized).toMatchObject({ producerVersion: 9 });
+  expect(serialized).toMatchObject({ producerVersion: 11 });
   expect(
     loadFormDefinition({ ...serialized, producerVersion: 4 }).success,
   ).toBe(false);

@@ -41,3 +41,4 @@
 35. [SPEC-048: Compilation policy and 0.5 candidate](./048-release-candidate.md) — **Accepted 0.1.1.**
 36. [SPEC-049: Editor stabilization for RC.4](./049-editor-stabilization.md) — **Accepted 0.1.1.**
 37. [SPEC-050: Consistent external constraints](./050-external-constraints.md) — **Accepted 0.1.1.**
+38. [SPEC-051: External rules at editable boundaries](./051-editable-boundaries.md) — **Accepted 0.1.1.**

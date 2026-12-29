@@ -91,6 +91,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 52. [ADR 062: MIT source and effective editor defaults](./062-release-candidate.md) — **Accepted revision 0.**
 53. [ADR 063: Separate validation-only conjunction from static composition](./063-editor-stabilization.md) — **Accepted revision 0.**
 54. [ADR 064: Check external constraints against the editable catalog](./064-external-constraints.md) — **Accepted revision 1.**
+55. [ADR 065: Check constraints against the available editor](./065-editable-boundaries.md) — **Accepted revision 1.**
 
 ## 4. ADRs específicos de Angular
 

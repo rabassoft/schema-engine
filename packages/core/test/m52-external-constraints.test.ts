@@ -279,11 +279,11 @@ it('permits string branch annotations without generating fields or delegating me
   ]);
   if (!r.success) return;
   const artifact = serializeFormDefinition(r.definition);
-  expect(artifact).toMatchObject({ version: 2, producerVersion: 9 });
+  expect(artifact).toMatchObject({ version: 2, producerVersion: 11 });
   expect(loadFormDefinition(artifact, { schema: annotated }).success).toBe(
     true,
   );
-  expect(loadFormDefinition({ ...artifact, producerVersion: 8 }).success).toBe(
+  expect(loadFormDefinition({ ...artifact, producerVersion: 10 }).success).toBe(
     false,
   );
   expect(compile({ schema: annotated, schemaPolicy: 'strict' }).success).toBe(

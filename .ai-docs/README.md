@@ -2,6 +2,8 @@
 
 ## Local release candidate
 
+[SPEC-051 v0.1.1](./specs/051-editable-boundaries.md), [ADR-065](./adrs/065-editable-boundaries.md) and [PLAN-055](./plans/055-editable-boundaries.md) cover M53. [Review 391](./reviews/391-m53-corrections.md) records the corrected local pair. The [RC.8 migration guide](./releases/0.5.0-rc.8.md) covers producer 11, static wrappers, opaque recovery, JSON list elements, typed maps and delegated diagnostics.
+
 [SPEC-050 v0.1.1](./specs/050-external-constraints.md), [ADR-064](./adrs/064-external-constraints.md) and [PLAN-054](./plans/054-external-constraints.md) cover M52. [Review 389](./reviews/389-m52-corrections.md) records the verified local pair. The [RC.6 migration guide](./releases/0.5.0-rc.6.md) explains producer 9, composed declarations and local reference checks.
 
 [SPEC-049 v0.1.1](./specs/049-editor-stabilization.md), [ADR-063](./adrs/063-editor-stabilization.md) and [PLAN-053](./plans/053-editor-stabilization.md) cover M51. [Review 387](./reviews/387-m51-corrections.md) records the corrected pair. The [RC.4 migration guide](./releases/0.5.0-rc.4.md) explains producer 7 and the external validation boundary.
@@ -177,6 +179,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 - [PLAN-049: Application editor scenarios](./plans/049-editor-scenarios.md) — Completed after [review 378](./reviews/378-editor-scenarios.md).
 - [PLAN-053: M51 editor stabilization](./plans/053-editor-stabilization.md).
 - [PLAN-054: M52 external constraints](./plans/054-external-constraints.md).
+- [PLAN-055: M53 editable boundaries](./plans/055-editable-boundaries.md).
 - [PLAN-052: Local 0.5 release candidate](./plans/052-release-candidate.md) — [M50 review](./reviews/384-release-candidate.md).
 - [PLAN-051: Incremental projection](./plans/051-incremental-projection.md) — [M49 review](./reviews/382-incremental-projection.md) and [Angular corrections](./reviews/383-incremental-stabilization.md).
 - [PLAN-050: Eighth pilot feedback](./plans/050-wizard-resume.md) — [M48 review](./reviews/380-wizard-resume.md) and [pre-commit corrections](./reviews/381-wizard-stabilization.md).

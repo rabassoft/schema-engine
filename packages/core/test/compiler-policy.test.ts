@@ -43,7 +43,7 @@ it('defaults to the complete editor profile and retains explicit strict semantic
     build({ ...input, schemaPolicy: 'strict', extendedConditions: true }),
   ).toEqual(current);
   const artifact = serializeFormDefinition(current);
-  expect(artifact).toMatchObject({ version: 2, producerVersion: 9 });
+  expect(artifact).toMatchObject({ version: 2, producerVersion: 11 });
   for (const equivalent of [
     explicit,
     { ...input, schemaPolicy: undefined },

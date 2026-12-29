@@ -149,7 +149,7 @@ it('keeps scalar restrictions over boolean declarations without inventing fields
       ['x'],
     );
   }
-  reject(doc({ x: true }, when({ x: { required: ['zip'] } })));
+  fields(doc({ x: true }, when({ x: { required: ['zip'] } })), ['x']);
 });
 it('distinguishes nested predicate-only definitions without relying on a root registry', () => {
   const address = {

@@ -12,12 +12,12 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1 and SPEC-050 v0.1.1
-- **Last implementation plan:** PLAN-054 revision 1, Completed
-- **Last completed implementation plan:** PLAN-054 revision 1
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1 and SPEC-051 v0.1.1
+- **Last implementation plan:** PLAN-055 revision 1, Completed
+- **Last completed implementation plan:** PLAN-055 revision 1
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-064 revision 1
-- **Implemented capability:** M1–M52 and G0
+- **Last accepted ADR:** ADR-065 revision 1
+- **Implemented capability:** M1–M53 and G0
 - **Published packages:** core/base `0.4.1` and pilot `0.2.1` resolve exactly,
   through `next`, `latest` and unqualified installation; all remain Public +
   Experimental + Active
@@ -27,7 +27,7 @@
 
 ## Current objective
 
-Keep the local M52 checkpoint on develop for template testing. Core and Angular 0.5.0-rc.6 remain unpublished.
+Keep the verified M53 checkpoint local on develop. Core and Angular 0.5.0-rc.8 remain unpublished.
 
 ## In progress
 
@@ -35,31 +35,31 @@ None.
 
 ## Latest completed work
 
-- [Review 389](../reviews/389-m52-corrections.md) closed the five M52 review findings on static and discriminated catalogs, boolean schemas, nested predicates and inactive consequences. RC.6 uses producer 9.
-- All five original RC.5 definitions failed freshness checks as intended. The regenerated definitions retained all 1,260 records. The three policy matrices were unchanged.
-- [Review 388](../reviews/388-external-constraints.md) covers the original five external schema corrections in RC.5.
-- [Review 387](../reviews/387-m51-corrections.md) closed the three M51 findings. The template reported successful integration of RC.4.
-- [Review 385](../reviews/385-release-candidate-2.md) covers M50 corrections, MIT source and the default external profile.
+- Template integration confirmed all 1,260 records against RC.6, 193 extracted tests and 93 browser checks across five scenarios. The 8,816 compiler combinations produced no false rejections or missed fields.
+- [Review 391](../reviews/391-m53-corrections.md) verified the five corrections to RC.7. Static compositions check their combined fields. Structural failures respect opaque parents, JSON list elements and typed map records. Moving definitions preserves delegated warning locations.
+- Producer 11 rejected the five original RC.7 definitions and reproduced all 1,260 records from source. The policy matrices remain at 43, 6 and 10 of 45.
+- [Review 390](../reviews/390-editable-boundaries.md) covers the original M53 fixes for whole-value controls, dependencies, prohibitions and annotations.
 
 ## Exact next action
 
-Test the extracted RC.6 pair in a copy of the template. Regenerate v2 definitions from source with producer 9, repeat the five scenarios and measure the production bundles.
+Await the owner's decision on separate Angular work for explicit JSON values before preparing a final release.
 
 ## Blockers and boundaries
 
-- The isolated route and definition total 85,878 gzip bytes against 85,000. The template measured 97,336 bytes on RC.4. The default table projection delegates seven paths.
-- Reference Angular reports 164.18 kB over the initial warning budget and an Ajv CommonJS warning. Standard retains a chunk-size warning. [Review 364](../reviews/364-preexisting-root-operation-proxy.md) remains separate.
+- The isolated route and definition total 85,877 gzip bytes against 85,000. The template measured 97,330 bytes on RC.8. The default table projection delegates seven paths.
+- Custom Angular whole-value controls can discard explicit null and empty strings. The core preserves both. This predates M53.
+- Reference Angular reports 165.94 kB over the initial warning budget and an Ajv CommonJS warning. Standard retains a chunk-size warning. [Review 364](../reviews/364-preexisting-root-operation-proxy.md) remains separate.
 
 ## Open questions
 
-Does the template confirm the RC.6 results and what is its integrated size?
+Should Angular distinguish explicit JSON values from removal before 0.5.0?
 
 ## Latest verification
 
-Frozen installation, builds, types, lint, formatting, 1,887 tests, ten CLI and inventory checks, 42 release tooling tests, 24 public policy tests, package and isolated source verification, 59 reference Chromium journeys, installed browser probes, 161 extracted pilot tests, migrations, docs and diffs passed. [Review 389](../reviews/389-m52-corrections.md) records hashes and limits.
+The local checkpoint repeated 84 core tests and 11 CLI and inventory checks. The ZIP and package hashes matched [Review 391](../reviews/391-m53-corrections.md), as did all 77 packaged source files. That review records the full verification and limits.
 
 ## Task document map
 
-- [SPEC-050](../specs/050-external-constraints.md), [ADR-064](../adrs/064-external-constraints.md), [PLAN-054](../plans/054-external-constraints.md) and [migration](../releases/0.5.0-rc.6.md).
+- [SPEC-051](../specs/051-editable-boundaries.md), [ADR-065](../adrs/065-editable-boundaries.md), [PLAN-055](../plans/055-editable-boundaries.md) and [migration](../releases/0.5.0-rc.8.md).
 - [Compiler and CLI](../../packages/core/README.md), [Angular example](../../packages/angular/README.md), [selected editor](./SELECTED-ITEM.md) and [project purpose](./PROJECT-PHILOSOPHY.md).
 - [Specifications](../specs/000-index.md), [decisions](../adrs/000-index.md), [roadmap](./ROADMAP.md), [work log](./WORKLOG.md), [deferred decisions](../roadmap/deferred-decisions.md).

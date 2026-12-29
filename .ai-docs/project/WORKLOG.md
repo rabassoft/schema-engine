@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Local M53 checkpoint on develop
+
+Recorded the owner-authorized M53 checkpoint after [Review 391](../reviews/391-m53-corrections.md). The template confirmed 1,260 matching records and measured 97,330 gzip bytes for the integrated editor. Repeated 84 core tests and 11 CLI and inventory checks. Verified both RC.8 package hashes, the ZIP hash and all 77 packaged source files. The existing Angular handling of explicit null and empty strings remains separate. No push or publication.
+
+## 2026-12-29 — M53 pre-commit corrections and local RC.8
+
+Reproduced all five review findings on RC.7 and corrected them under SPEC-051 v0.1.1, ADR-065 revision 1 and PLAN-055 revision 1. Added 11 regression tests and advanced the v2 producer to 11. [Review 391](../reviews/391-m53-corrections.md) records the repeated review, the five original definitions, 1,260 matching records and 193 tests from the extracted ZIP. Integrated size and template verification remain pending. No commit, push or publication.
+
+## 2026-12-29 — M53 editor boundaries and local RC.7
+
+Prepared SPEC-051, ADR-065 and PLAN-055 before implementation. Fixed external checks at maps and whole-value fields, including nested controls and shared references. Added literal prohibitions, direct dependency checks and typed consequence annotations. [Review 390](../reviews/390-editable-boundaries.md) records the second complete pass, the 18-case reproduction, all 1,260 regenerated records and 182 tests from the extracted ZIP. The local pair requires producer 10. Integrated size and template testing remain pending. No commit, push or publication.
+
 ## 2026-12-29 — Local M52 checkpoint on develop
 
 Recorded the owner-authorized M52 checkpoint after [Review 389](../reviews/389-m52-corrections.md). Verified the RC.6 archive hashes and all 77 packaged source files against the working tree. Repeated the 50 M52 and portable definition tests and ten CLI and inventory checks. Template integration remains pending. No push or publication.

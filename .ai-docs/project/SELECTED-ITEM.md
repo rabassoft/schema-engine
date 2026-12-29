@@ -110,7 +110,7 @@ schema-engine compile input.json --out definition.json
 schema-engine compile input.json --check definition.json
 ```
 
-Regenerate v2 output from producers 1–8 with producer 9 under [SPEC-050](../specs/050-external-constraints.md). The old revision reports `producer-mismatch` even with no expectation. Serve the matching runtime and definition together.
+Regenerate v2 output from producers 1–10 with producer 11 under [SPEC-051](../specs/051-editable-boundaries.md). The old revision reports `producer-mismatch` even with no expectation. Serve the matching runtime and definition together.
 
 Use the same selected config and section model. Import frame, field and section helpers from the same Angular entry. Register every control used on screen. Missing controls emit `NO_RENDERER_MATCH`. Structural collection views emit `COLLECTION_VIEW_UNAVAILABLE`. Maps and lists represented by structured leaf controls still work. For native field fallback or full form navigation use the package root. The lightweight editor shares core runtime semantics including strict operations. A separate producer keeps compiler code out of the application bundle. Dynamic configurations can still be compiled locally through the compiler entry.
 

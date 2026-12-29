@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M53
+
+[SPEC-051](../specs/051-editable-boundaries.md) y [ADR-065](../adrs/065-editable-boundaries.md) delimitan la comprobación de nombres en D-007. Los mapas y los controles de valor completo conservan su editor. La revisión de M53 separa las claves libres de los registros tipados y comprueba el catálogo conjunto de las composiciones estáticas. Los controles fijos exigen los nombres de las dependencias directas. Se admite la prohibición literal de una propiedad y cuatro anotaciones en las consecuencias. La validación completa del original sigue en la aplicación.
+
 ### Alcance promovido en M52
 
 [SPEC-050](../specs/050-external-constraints.md) y [ADR-064](../adrs/064-external-constraints.md) acotan D-007 en el perfil externo. Se comprueban las propiedades de las consecuencias, los literales estructurados y los punteros locales accesibles. Se permiten dos anotaciones de rama. Siguen fuera la composición general, la resolución de recursos externos y la derivación de controles a partir de predicados.
@@ -197,7 +201,7 @@ Cada decisión debe registrar:
 
 ## D-007: Composición y condicionales de JSON Schema
 
-- **Estado:** Promoted for bounded M28 static object-`allOf`, M51 validation-only delegation under SPEC-049 and M52 external constraint checks under SPEC-050.
+- **Estado:** Promoted for bounded M28 static object-`allOf`, M51 validation-only delegation under SPEC-049 and M52–M53 external constraint checks under SPEC-050 and SPEC-051.
   Every unlisted composition, conditional and resource capability remains
   Deferred
 - **Incluye:** `$ref`, `allOf`, `anyOf`, `oneOf`, `if/then/else`, `dependentSchemas` y vocabularios.

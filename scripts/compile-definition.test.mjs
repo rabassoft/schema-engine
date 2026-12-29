@@ -109,7 +109,7 @@ test('resolves external sources relative to input, preserves them and checks imp
   assert.equal(compiled.status, 0, compiled.stderr);
   assert.equal(compiled.stdout, '');
   const before = readFileSync(file, 'utf8');
-  assert.equal(JSON.parse(before).producerVersion, 9);
+  assert.equal(JSON.parse(before).producerVersion, 11);
   assert.equal(run('compile', input, '--check', file).status, 0);
   write({
     ...spec,
@@ -316,5 +316,53 @@ test('CLI reports external paths and preserves output on broken local references
       assert.match(result.stderr, pattern);
       assert.equal(readFileSync(file, 'utf8'), original);
     }
+  }
+});
+
+test('CLI retains the map and refuses an unreachable dependency without replacing the file', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'editor-rc7-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'definition.json'),
+    input = join(dir, 'input.json');
+  const write = (dependentRequired) =>
+    writeFileSync(
+      input,
+      JSON.stringify({
+        schema: {
+          $schema: 'https://json-schema.org/draft/2020-12/schema',
+          type: 'object',
+          properties: {
+            country: { type: 'string' },
+            address: {
+              type: 'object',
+              additionalProperties: { type: 'string' },
+            },
+          },
+          if: true,
+          then: { properties: { address: { required: ['street'] } } },
+          dependentRequired,
+        },
+      }),
+    );
+  const run = (mode) =>
+    spawnSync(process.execPath, [cli, 'compile', input, mode, file], {
+      encoding: 'utf8',
+    });
+  write({ country: ['address'] });
+  const r = run('--out');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /EXTERNAL_SCHEMA_VALIDATION/);
+  assert.equal(run('--check').status, 0);
+  const original = readFileSync(file, 'utf8');
+  assert.match(original, /"kind":\s*"map"/);
+  write({ country: ['address', 'zip'] });
+  for (const mode of ['--out', '--check']) {
+    const bad = run(mode);
+    assert.equal(bad.status, 1);
+    assert.match(
+      bad.stderr,
+      /INCOMPATIBLE_SCHEMA_COMPOSITION.*dependentRequired.*country.*1.*zip/,
+    );
+    assert.equal(readFileSync(file, 'utf8'), original);
   }
 });

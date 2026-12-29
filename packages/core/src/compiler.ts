@@ -48,7 +48,7 @@ import {
   InvalidEditorCondition,
 } from './internal/compile-editor-rules.js';
 import {
-  recoverExternalProperties,
+  finishExternalProjection,
   projectExternalSchema,
   opaqueSchema,
   opaqueFragments,
@@ -464,7 +464,7 @@ export function compileFormDefinition(
 
 function compileAttempt(
   input: CompileFormDefinitionInput,
-  retry?: NonNullable<ReturnType<typeof recoverExternalProperties>> & {
+  retry?: NonNullable<ReturnType<typeof finishExternalProjection>> & {
     options: Exclude<ReturnType<typeof compilerOptions>, string>;
   },
 ): CompileFormResult {
@@ -684,11 +684,12 @@ function compileAttempt(
     }
   }
 
-  if (external && !retry && hasErrors(diagnostics)) {
-    const recovered = recoverExternalProperties(
+  if (external && !retry) {
+    const recovered = finishExternalProjection(
       rawSchema,
       diagnostics,
       projectionCount,
+      hasErrors(diagnostics),
     );
     if (recovered) return compileAttempt(input, { ...recovered, options });
   }

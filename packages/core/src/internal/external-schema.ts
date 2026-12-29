@@ -147,17 +147,24 @@ const isSchema = (value: unknown) =>
   record(value) || typeof value === 'boolean';
 const annotation = (key: string) => key === '$comment' || key === 'description';
 
+function consequenceMember(key: string, value: unknown) {
+  if (key === 'required' || key === 'properties') return true;
+  if (key === 'examples') return Array.isArray(value);
+  return (key === 'title' || annotation(key)) && typeof value === 'string';
+}
+
 type Mismatch = { path: Path; property?: string };
 function requiredIssue(
   fields: unknown,
   names: unknown,
   at: Path,
+  dynamic = false,
 ): Mismatch | undefined {
   if (!Array.isArray(names) || new Set(names).size !== names.length)
     return { path: at };
   for (const [index, name] of names.entries()) {
     if (typeof name !== 'string') return { path: [...at, index] };
-    if (!record(fields) || !Object.hasOwn(fields, name))
+    if (!dynamic && (!record(fields) || !Object.hasOwn(fields, name)))
       return { path: [...at, index], property: name };
   }
   return;
@@ -193,7 +200,27 @@ function catalogIssue(
     }
     if (typeof base === 'boolean') base = noChildren;
     if (!record(base)) return { path };
+    // Only the structural walk stops here. The independent delegated
+    // inspector still checks local references and unknown keywords.
+    if (
+      base === noChildren ||
+      catalogs.whole.has(base) ||
+      !Object.keys(base).length
+    )
+      continue;
     const fields = fieldsByOwner.get(base) ?? base.properties;
+    // A map accepts arbitrary keys, but each key has the same typed editor.
+    const mapValue =
+      base.type === 'object' &&
+      !('properties' in base) &&
+      record(base.additionalProperties)
+        ? base.additionalProperties
+        : undefined;
+    const declaration = (name: string) =>
+      mapValue ??
+      (record(fields) && Object.hasOwn(fields, name)
+        ? fields[name]
+        : undefined);
     // Literal keys, even "$ref" and "properties", are application data.
     if (literal) {
       if (Array.isArray(rule)) {
@@ -209,10 +236,10 @@ function catalogIssue(
       } else if (record(rule)) {
         for (const [name, value] of Object.entries(rule)) {
           const at = [...path, name];
-          if (!record(fields) || !Object.hasOwn(fields, name))
-            return { path: at, property: name };
+          const declared = declaration(name);
+          if (declared === undefined) return { path: at, property: name };
           pending.push({
-            base: fields[name],
+            base: declared,
             rule: value,
             path: at,
             literal: true,
@@ -248,15 +275,18 @@ function catalogIssue(
         case 'dependentSchemas':
           if (!record(value)) return { path: at };
           for (const [name, child] of Object.entries(value)) {
+            // A prohibition needs no control. 'required' remains independent.
+            if (key === 'properties' && child === false) continue;
             const location = [...at, name];
-            if (!record(fields) || !Object.hasOwn(fields, name))
+            const declared = declaration(name);
+            if (declared === undefined)
               return { path: location, property: name };
             if (key === 'dependentRequired') {
-              const issue = requiredIssue(fields, child, location);
+              const issue = requiredIssue(fields, child, location, !!mapValue);
               if (issue) return issue;
             } else
               pending.push({
-                base: key === 'properties' ? fields[name] : base,
+                base: key === 'properties' ? declared : base,
                 rule: child,
                 path: location,
               });
@@ -292,20 +322,36 @@ function catalogIssue(
             return { path: at };
           break;
         }
+        case 'patternProperties':
+          if (!mapValue || !record(value)) return { path: at };
+          for (const [pattern, child] of Object.entries(value))
+            pending.push({
+              base: mapValue,
+              rule: child,
+              path: [...at, pattern],
+            });
+          break;
         case 'additionalProperties':
         case 'unevaluatedProperties':
+          if (mapValue) pending.push({ base: mapValue, rule: value, path: at });
+          else if (typeof value !== 'boolean') return { path: at };
+          break;
         case 'unevaluatedItems':
           if (typeof value !== 'boolean') return { path: at };
           break;
         case '$dynamicRef':
         case 'prefixItems':
-        case 'patternProperties':
           return { path: at };
       }
     }
     // Prefer the actual property declaration to its required array index.
     if ('required' in rule) {
-      const issue = requiredIssue(fields, rule.required, [...path, 'required']);
+      const issue = requiredIssue(
+        fields,
+        rule.required,
+        [...path, 'required'],
+        !!mapValue,
+      );
       if (issue) return issue;
     }
   }
@@ -334,8 +380,8 @@ function validationConjunction(branches: unknown): branches is Schema[] {
           (key === 'then' || key === 'else') &&
           (typeof child === 'boolean' ||
             (record(child) &&
-              Object.keys(child).every(
-                (k) => k === 'required' || k === 'properties',
+              Object.entries(child).every(([name, member]) =>
+                consequenceMember(name, member),
               )))
         );
       });
@@ -359,13 +405,9 @@ function constraintIssue(
         if (issue) return issue;
       }
     }
-    if ('dependentSchemas' in owner) {
-      const issue = catalogIssue(
-        catalogs,
-        scope,
-        { dependentSchemas: owner.dependentSchemas },
-        path,
-      );
+    for (const key of ['dependentSchemas', 'dependentRequired']) {
+      if (!(key in owner)) continue;
+      const issue = catalogIssue(catalogs, scope, { [key]: owner[key] }, path);
       if (issue) return issue;
     }
     if (branches)
@@ -387,14 +429,14 @@ type EditorCatalogs = ReturnType<typeof editorCatalogs>;
 // and discriminated oneOf branches contribute to the same object. Record
 // each use separately: a referenced branch can occur in multiple wrappers.
 // The normal dialect inspectors still enforce eligibility and uniqueness.
-function editorCatalogs(root: Schema) {
+function editorCatalogs(root: Schema, whole = new WeakSet<Schema>()) {
   const uses = new WeakMap<Schema, Set<Schema>>();
   const fieldsByOwner = new WeakMap<Schema, Schema>();
   const pending = [root];
   const visited = new WeakSet<Schema>();
   while (pending.length) {
     const owner = pending.pop()!;
-    if (visited.has(owner)) continue;
+    if (whole.has(owner) || visited.has(owner)) continue;
     visited.add(owner);
     if ('$ref' in owner) {
       const target = localTarget(root, owner.$ref);
@@ -404,6 +446,7 @@ function editorCatalogs(root: Schema) {
     const branches = [owner];
     while (branches.length) {
       const node = branches.pop()!;
+      if (whole.has(node)) continue;
       let contexts = uses.get(node);
       if (contexts?.has(owner)) continue;
       if (!contexts) {
@@ -447,7 +490,7 @@ function editorCatalogs(root: Schema) {
       }
     }
   }
-  return { root, uses, fieldsByOwner };
+  return { root, uses, fieldsByOwner, whole };
 }
 
 // Walk schema positions only. Defaults and examples are application data.
@@ -498,7 +541,18 @@ function delegatedInspector(root: Schema, reachable: Set<Schema>) {
 }
 
 // Retain the same detached source and visited set across the opaque retry.
-const inspectors = new WeakMap<object, ReturnType<typeof delegatedInspector>>();
+interface PendingConstraint {
+  value: Schema;
+  path: Path;
+  branches: Schema[] | undefined;
+}
+interface Projection {
+  inspectDelegated: ReturnType<typeof delegatedInspector>;
+  whole: WeakSet<Schema>;
+  root: Schema;
+  checks: PendingConstraint[];
+}
+const projections = new WeakMap<object, Projection>();
 
 // Follow only schema-bearing keywords before delegation can hide a reference.
 // Do not interpret examples, defaults, property names or unused definitions.
@@ -578,7 +632,9 @@ export function projectExternalSchema(
     return;
   }
   const inspectDelegated = delegatedInspector(root, reachable);
-  let catalogs: EditorCatalogs | undefined;
+  const whole = new WeakSet<Schema>();
+  const pending = new Map<Schema, PendingConstraint>();
+  let initial: EditorCatalogs | undefined;
   function warn(source: Schema, path: Path, keyword: string) {
     if (!reachable.has(source)) return;
     diagnostics.push(
@@ -608,52 +664,15 @@ export function projectExternalSchema(
     if (!record(value)) return value;
 
     const type = value.type;
-    const catalog =
-      type === 'object' &&
-      record(value.properties) &&
-      ('if' in value || 'dependentSchemas' in value || 'allOf' in value)
-        ? (catalogs ??= editorCatalogs(root))
-        : undefined;
+    const direct = type === 'object' && record(value.properties);
+    // Branch eligibility depends on source uses, never on which properties
+    // have already been projected while traversing the document.
     const branches =
-      catalog?.uses.has(value) && validationConjunction(value.allOf)
+      direct &&
+      validationConjunction(value.allOf) &&
+      (initial ??= editorCatalogs(root)).uses.has(value)
         ? value.allOf
         : undefined;
-    const issue = catalog
-      ? constraintIssue(catalog, value, path, branches)
-      : undefined;
-    if (issue) {
-      inspectDelegated(value, path, diagnostics);
-      const recover =
-        property && path.at(-2) === 'properties' && !('$ref' in value);
-      const reason =
-        issue.property === undefined
-          ? 'unsupported-constraint'
-          : 'undeclared-property';
-      diagnostics.push(
-        diagnostic({
-          code: recover
-            ? 'EXTERNAL_SCHEMA_VALIDATION'
-            : 'INCOMPATIBLE_SCHEMA_COMPOSITION',
-          severity: recover ? 'warning' : 'error',
-          source: 'schema',
-          documentPath: issue.path,
-          parameters: {
-            reason,
-            ...(issue.property !== undefined && { property: issue.property }),
-            ...(recover && { keyword: 'opaque', ownerPath: path }),
-          },
-          fallbackMessage:
-            issue.property === undefined
-              ? 'Cannot establish the editable shape of this constraint.'
-              : 'The constraint refers to undeclared property "' +
-                issue.property +
-                '".',
-        }),
-      );
-      const marker = {};
-      if (recover) opaqueFragments.set(marker, value as StructuredJsonValue);
-      return marker;
-    }
     const result: Schema = {};
     for (const [key, child] of Object.entries(value)) {
       const at = [...path, key];
@@ -744,35 +763,61 @@ export function projectExternalSchema(
           !atom &&
           !('allOf' in value)))
     ) {
+      whole.add(value);
       warn(value, path, 'opaque');
       inspectDelegated(value, path, diagnostics);
       const marker = {};
       opaqueFragments.set(marker, value as StructuredJsonValue);
       return marker;
     }
+    // A list item or map value with only delegated assertions normalizes
+    // to the same JSON editor as an empty schema. Keep typed values reachable.
+    if (!Object.keys(result).length) whole.add(value);
+    if (
+      reachable.has(value) &&
+      (branches ||
+        ((direct || atom || Array.isArray(value.allOf)) &&
+          ('if' in value ||
+            'dependentSchemas' in value ||
+            'dependentRequired' in value)))
+    )
+      pending.set(value, { value, path, branches });
     if (property && !('$ref' in value))
       originals.set(result, value as StructuredJsonValue);
     return result;
   }
   const projected = visit(root, []);
-  if (record(projected)) inspectors.set(projected, inspectDelegated);
+  if (record(projected)) {
+    // The cycle guard finishes children (including reference targets) before
+    // their owners. Use that order even when $defs follows properties.
+    const checks: PendingConstraint[] = [];
+    if (pending.size)
+      for (const node of reachable) {
+        const check = pending.get(node);
+        if (check) checks.push(check);
+      }
+    projections.set(projected, { inspectDelegated, whole, root, checks });
+  }
   return projected;
 }
 
 // A first pass uses the normal dialect. Retry once, preserving the original
 // fragment for application controls when a specific property cannot be
 // represented. The second pass still enforces identities, UI and structure.
-export function recoverExternalProperties(
+export function finishExternalProjection(
   schema: unknown,
   issues: readonly Diagnostic[],
   projectionCount: number,
+  hasDialectErrors: boolean,
 ) {
   // Retain projection warnings only. The retry recreates dialect diagnostics.
-  const inspectDelegated = record(schema) ? inspectors.get(schema) : undefined;
-  if (!inspectDelegated) return;
+  if (!record(schema)) return;
+  const projection = projections.get(schema);
+  if (!projection || (!hasDialectErrors && !projection.checks.length)) return;
+  const { inspectDelegated, whole } = projection;
   const warnings = issues.slice(0, projectionCount);
   const start = warnings.length;
-  for (const issue of issues) {
+  for (const issue of hasDialectErrors ? issues : []) {
     const path = issue.documentPath;
     if (
       !path ||
@@ -808,6 +853,7 @@ export function recoverExternalProperties(
     }
     if (!owner) continue;
     const marker = {};
+    if (record(owner.source)) whole.add(owner.source);
     opaqueFragments.set(marker, owner.source);
     owner.node[owner.key] = marker;
     inspectDelegated(owner.source, owner.path, warnings);
@@ -823,5 +869,107 @@ export function recoverExternalProperties(
       }),
     );
   }
-  return warnings.length > start ? { schema, warnings } : undefined;
+  const changed = warnings.length > start;
+  const constrained = checkProjectedConstraints(schema, projection, warnings);
+  return changed || constrained ? { schema, warnings } : undefined;
+}
+
+// The first dialect pass can turn an unsupported child into an opaque
+// field. Check parent rules after that decision and share its single retry.
+function checkProjectedConstraints(
+  schema: Schema,
+  projection: Projection,
+  warnings: Diagnostic[],
+) {
+  const { root, whole, inspectDelegated, checks } = projection;
+  if (!checks.length) return false;
+  // Recover property owners before reporting permanent failures. An item
+  // or a shared definition may no longer have an editable use afterwards.
+  let catalogs = editorCatalogs(root, whole);
+  const fixed: PendingConstraint[] = [];
+  let changed = false;
+  for (const check of checks) {
+    const { value, path, branches } = check;
+    if (whole.has(value)) continue;
+    const name = path.at(-1);
+    if (
+      typeof name !== 'string' ||
+      path.at(-2) !== 'properties' ||
+      '$ref' in value
+    ) {
+      fixed.push(check);
+      continue;
+    }
+    const issue = constraintIssue(catalogs, value, path, branches);
+    if (!issue) continue;
+    let parent: unknown = schema;
+    for (const key of path.slice(0, -1)) {
+      if (!parent || typeof parent !== 'object') break;
+      parent = Object.getOwnPropertyDescriptor(parent, key)?.value;
+    }
+    if (!record(parent) || !Object.hasOwn(parent, name)) continue;
+    const marker = {};
+    opaqueFragments.set(marker, value as StructuredJsonValue);
+    whole.add(value);
+    parent[name] = marker;
+    report(check, issue, true);
+  }
+  if (changed && fixed.length) catalogs = editorCatalogs(root, whole);
+  for (const check of fixed) {
+    const issue = constraintIssue(
+      catalogs,
+      check.value,
+      check.path,
+      check.branches,
+    );
+    if (issue) report(check, issue, false);
+  }
+  return changed;
+
+  function report(
+    { value, path }: PendingConstraint,
+    issue: Mismatch,
+    recover: boolean,
+  ) {
+    changed = true;
+    inspectDelegated(value, path, warnings);
+    // Supersede the ordinary delegation warnings for this owner only.
+    for (let i = warnings.length - 1; i >= 0; i--) {
+      const warning = warnings[i]!;
+      const at = warning.documentPath;
+      if (
+        warning.code === 'EXTERNAL_SCHEMA_VALIDATION' &&
+        at &&
+        path.every((key, index) => at[index] === key) &&
+        (at.length === path.length + 1 ||
+          (at[path.length] === 'allOf' && at.length === path.length + 3))
+      )
+        warnings.splice(i, 1);
+    }
+    const reason =
+      issue.property === undefined
+        ? 'unsupported-constraint'
+        : 'undeclared-property';
+    warnings.push(
+      diagnostic({
+        code: recover
+          ? 'EXTERNAL_SCHEMA_VALIDATION'
+          : 'INCOMPATIBLE_SCHEMA_COMPOSITION',
+        severity: recover ? 'warning' : 'error',
+        source: 'schema',
+        documentPath: issue.path,
+        parameters: {
+          reason,
+          ...(issue.property !== undefined && { property: issue.property }),
+          ...(recover && { keyword: 'opaque', ownerPath: path }),
+        },
+        fallbackMessage:
+          issue.property === undefined
+            ? 'Cannot establish the editable shape of this constraint.'
+            : 'The constraint refers to undeclared property "' +
+              issue.property +
+              '".',
+      }),
+    );
+  }
 }
