@@ -6,6 +6,50 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local 0.6.0 documentation commit on develop
+
+The owner authorized the local commit of the [release guide](../releases/0.6.0.md) and project records. No packages changed. No push or publication.
+
+## 2026-12-29 — M59 selected for 0.6.0
+
+Ricard selected M59 for publication and reserved M60 for a later version. The [operator guide](../releases/0.6.0.md) covers clean main evidence, stage-only trust, separate 2FA decisions, verification, partial publication, promotion and rollback. Checked the npm commands against local 11.18.0 help and parsed the shell blocks. The ZIP, both archives and package READMEs retained their hashes. A fresh offline install from the ZIP passed the shared-core check and probe. Documentation, formatting, workflow and diff checks passed. No live registry operation, commit or push.
+
+## 2026-12-29 — Local M59 phase A commit on develop
+
+The owner authorized a local commit of the release tooling and checks covered by [Review 407](../reviews/407-m59-release-rehearsal.md). The rehearsal evidence and delivery remain outside Git. No push, npm staging or publication.
+
+## 2026-12-29 — M59 phase A local release rehearsal
+
+Prepared the m59 descriptor, workflow and policy tests for the MIT 0.6.0 pair while preserving historical M58 verification. Both archives rebuilt offline matched the original ZIP byte for byte. [Review 407](../reviews/407-m59-release-rehearsal.md) records the local checks, independent review and null sourceCommit boundary. No commit, push, dispatch, publication, approval or tag change.
+
+## 2026-12-29 — Local 0.6.0 preparation commit on develop
+
+The owner authorized a local commit of the preparation verified in [Review 406](../reviews/406-m59-final-pair.md). The archives and handoff ZIP remain outside Git. No push or publication.
+
+## 2026-12-29 — M59 consumer results and final local 0.6.0 pair
+
+Recorded the [RC.2 integration](../reviews/405-m59-integration.md) with its 1,107-byte margin and current stock verification gap. Prepared core and Angular 0.6.0 with exact peer, unchanged producer 12, an explicit installation check and the [migration guide](../releases/0.6.0.md). Verified three builds, RC.2 parity, clean consumers on both Angular versions and the extracted ZIP. Stabilized the CodeMirror replacement test in the Angular reference app. [Review 406](../reviews/406-m59-final-pair.md) records the results and independent review. The M58 workflow and descriptor remain unchanged. No publication, commit, push or external delivery.
+
+## 2026-12-29 — Local M59 closure commit on develop
+
+The owner authorized a local commit of the changes covered by [Review 404](../reviews/404-m59-closure.md), including the correction for observation 364. The private RC.2 archives remain outside Git. No push or publication.
+
+## 2026-12-29 — M59 closure and private 0.6.0-rc.2
+
+Incorporated the owner's RC.1 results and added the schemaItem template alias to both Angular entries. Covered the binding boundary, identity on return to a previous row and structural dirty state after restoring the last leaf. Reproduced [Review 364](../reviews/364-preexisting-root-operation-proxy.md) and switched root operation path length to a single own descriptor read. [Review 404](../reviews/404-m59-closure.md) records independent closure, 2,029 tests, 59 browser journeys, isolated installations, producer 12 compatibility and the private ZIP. The real RC.2 template measurement remains external. No commit, push or publication.
+
+## 2026-12-29 — Local M59 commit on develop
+
+The owner authorized a local commit of the reviewed M59 changes and the pending PR #41 notes. The private candidate archives stay outside Git. No push or publication.
+
+## 2026-12-29 — M59 individual saved property restoration
+
+Prepared [SPEC-057](../specs/057-field-restoration.md), [ADR-071](../adrs/071-field-restoration.md) and [PLAN-061](../plans/061-field-restoration.md) before implementation. Added saved leaf queries, summaries and identity-aware controlled restoration to core and Angular. Fixed the full-form draft loss identified during independent review. The complete independent repeat found zero issues. [Review 403](../reviews/403-field-restoration.md) records the private 0.6.0-rc.1 ZIP, checksums, 2,019 tests, 59 browser journeys, isolated consumers and unchanged producer 12 definitions. The real template measurement remains external. No commit, push or publication.
+
+## 2026-12-29 — Release records integrated through PR #41
+
+The full review of [PR #41](https://github.com/rabassoft/schema-engine/pull/41) found zero issues in the two project records. [PR CI](https://github.com/rabassoft/schema-engine/actions/runs/52583282636) passed for `1e0b4bc`. The merge at `87dfb35` preserved that tree and [CI on main](https://github.com/rabassoft/schema-engine/actions/runs/52584726775) passed.
+
 ## 2026-12-29 — Post-merge verification for 0.5.0
 
 The [CI run on main](https://github.com/rabassoft/schema-engine/actions/runs/52579058977) and its required `verify` job passed for merge commit `6b5f982087f63b021fb6aa6729c12e37465c1dca`.

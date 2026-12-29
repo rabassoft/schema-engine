@@ -294,9 +294,19 @@ export function evaluateM23NpmWorkflow(workflow) {
 // Protect the whole privileged job, including steps outside the command checks.
 // Review the complete workflow before changing this pin.
 const reviewedWorkflow =
-  'bac008f8198a6727ebf6df78c0f9e37ba939787efe23c663c6e2129900dcea42';
+  'e8e0b761ef3cdcc56ee60101f5820d7fb8c34de3f76fe15fbbe9eeddb913be63';
 export function evaluateNpmWorkflow(workflow) {
   const findings = evaluateStaging(workflow, ACTIVE_RELEASE);
+  const { id, releaseDirectory } = ACTIVE_RELEASE;
+  for (const required of [
+    `options: [${id}]`,
+    `test "$RELEASE_DESCRIPTOR" = "${id}"`,
+    `node scripts/verify-release-security.mjs --release=${id}`,
+    `(cd .release/${releaseDirectory} && sha256sum --check SHA256SUMS)`,
+  ]) {
+    if (occurrenceCount(workflow, required) !== 1)
+      findings.push(`${id}-release-binding-invalid:${required}`);
+  }
   if (createHash('sha256').update(workflow).digest('hex') !== reviewedWorkflow)
     findings.push('unreviewed-release-workflow');
   return findings;

@@ -7,6 +7,7 @@ import { ItemBinding, ITEM_TEMPLATE } from './item-binding.js';
 export type { SchemaItemConfig } from './item-binding.js';
 @Component({
   selector: '[schemaItem]',
+  exportAs: 'schemaItem',
   standalone: true,
   imports: [SelectedForm],
   template: ITEM_TEMPLATE,

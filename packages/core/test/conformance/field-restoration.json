@@ -1,0 +1,8 @@
+[
+  ["name", "", "edited"],
+  ["flag", false, true],
+  ["amount", 0, 7],
+  ["option", null, "yes"],
+  ["map", {}, { "key": "value" }],
+  ["list", [], ["x", "x"]]
+]

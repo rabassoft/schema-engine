@@ -1,10 +1,13 @@
 # @rabassoft/schema-engine-angular
 
-**0.5.0** · MIT License · Experimental API.
+**0.6.0** · MIT License · Experimental API.
+
+For local verification install the supplied archives together in Angular applications. The registry commands below require 0.6.0 to be available on npm.
+
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine-angular@0.5.0
+npm install --save-exact @rabassoft/schema-engine@0.6.0 @rabassoft/schema-engine-angular@0.6.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -99,9 +102,13 @@ bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });
 
 This small validator implements the example schema only. Keep the validator stable across edits. Confirm each accepted value synchronously in the operation callback to preserve rapid input. Replace native providers with `provideSchemaControls` for your own design system.
 
+## Upgrading from 0.5.0 or 0.6.0-rc.2
+
+Keep one shared core. Angular 0.6.0 requires exactly core 0.6.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. Restoring saved fields is optional. No control registration or schema change is required.
+
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.5.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.6.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -309,7 +316,7 @@ enclosing wizard. The root entry supports native field renderers.
 Full forms retain navigation and the protected `runtime` member for
 `SchemaFormDirective` subclasses.
 
-For 0.5.0 use these imports for an editor with prepared definitions.
+For 0.6.0 use these imports for an editor with prepared definitions.
 
 ```ts
 import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
@@ -478,3 +485,51 @@ row state in wrappers.
 ## License and source
 
 See `LICENSE`, `NOTICE.md` and `SOURCE.md` for rights and reproducible build instructions.
+
+## Restoring a saved property
+
+Pass an immutable `baselineValue` containing the saved document alongside `value`. For an item editor, keep that baseline stable across edits and selection changes. Without it, a fresh external item projection uses its current value as the reference.
+
+Add a button to the existing application frame. Both Angular entries expose the same signals. This example uses the lightweight entry.
+
+```ts
+import { Component, inject } from '@angular/core';
+import {
+  SCHEMA_CONTROL,
+  SchemaControlOutlet,
+} from '@rabassoft/schema-engine-angular/item';
+
+@Component({
+  imports: [SchemaControlOutlet],
+  template: `
+    <label [for]="state.id">{{ state.label() }}</label>
+    <ng-container schemaControl />
+    @if (state.canRestore()) {
+      <button type="button" (click)="state.restore()">
+        Restore saved {{ state.label() }}
+      </button>
+    }
+  `,
+})
+export class PropertyFrame {
+  readonly state = inject(SCHEMA_CONTROL);
+}
+```
+
+Use `state.dirty()` for a changed indicator and `state.baselinePresence()` to describe the saved state. An unmatched row has no saved presence. Keep validation messages in your existing frame. The button goes through the normal owner decision, including `acceptItemChange` when supplied.
+
+In either the root or `/item` entry, use a template reference to display the selected count without a view query. Import one version of `SchemaItemDirective` in the host.
+
+```html
+<form
+  #editor="schemaItem"
+  [schemaItem]="config()"
+  (itemChange)="replaceById($event)"
+></form>
+<output>{{ editor.changedFields().length }}</output>
+```
+
+- Apply the emitted row by its own identity, even when the owner has already requested a new selection. A captured `const restoreA = state.restore` can still restore A after the owner requests B and before Angular applies the new binding. Once B is bound, the old function does nothing, even on return to A. Reading `state.restore` again from a reused control targets its current field. If the frame returns focus to a numeric input, wait for the accepted value to render first and only restore lost focus if the user has not moved to another control.
+- Pass the actual saved document to each form. A placeholder `{}` describes an empty saved document and can turn restoration into removal. Replace the baseline when the owner accepts a new saved state.
+- Read `changedFields()` on the form for all managed changes or on the item for the selected row. Hidden, disabled and omitted leaves count. Reordering alone does not count, but edited order properties do. Filter technical paths in the application if needed. Removing the last leaf can leave an empty parent and zero changed fields while the document remains dirty.
+- Keep saving, inheritance, defaults and history in the application. Existing registrations need no change. Structural mocks of `SchemaControlState` must provide the three signals and the restore function.

@@ -92,6 +92,9 @@ export abstract class ItemBinding<
   readonly itemChange = output<DocumentItem<TData, TPath>>();
   readonly schemaDiagnostics = output<readonly Diagnostic[]>();
   private readonly editor = viewChild(FormBinding);
+  readonly changedFields = computed(
+    () => this.editor()?.changedFields() ?? Object.freeze([]),
+  );
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly session = createItemSession<TData>();
   private readonly id = 'schema-item-' + nextId++;

@@ -15,11 +15,11 @@ const check = fileURLToPath(
 const core = '@rabassoft/schema-engine';
 const angular = core + '-angular';
 
-function fixture(t) {
+function fixture(t, expected = '0.5.0') {
   const cwd = mkdtempSync(join(tmpdir(), 'schema-engine-consumer-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   writeFileSync(join(cwd, 'package.json'), '{}');
-  function install(name, parent = cwd, version = '0.5.0') {
+  function install(name, parent = cwd, version = expected) {
     const dir = join(parent, 'node_modules', name);
     const entries =
       name === core ? ['', 'compiler', 'runtime', 'selection'] : ['', 'item'];
@@ -40,13 +40,13 @@ function fixture(t) {
       mkdirSync(join(dir, 'bin'), { recursive: true });
       writeFileSync(join(dir, manifest.bin['schema-engine']), '');
     } else {
-      manifest.peerDependencies = { [core]: '0.5.0' };
+      manifest.peerDependencies = { [core]: expected };
     }
     writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
     return dir;
   }
-  const run = () =>
-    spawnSync(process.execPath, [check], { cwd, encoding: 'utf8' });
+  const run = (...args) =>
+    spawnSync(process.execPath, [check, ...args], { cwd, encoding: 'utf8' });
   return { install, run, engine: install(core), adapter: install(angular) };
 }
 
@@ -82,3 +82,20 @@ for (const missing of [
     assert.ok(result.stderr.includes(missing), result.stderr);
   });
 }
+
+test('requires explicit selection of the shared 0.6.0 pair', (t) => {
+  const { run, install, adapter } = fixture(t, '0.6.0');
+  const flag = '--version=0.6.0';
+  assert.equal(run().status, 1);
+  assert.equal(run(flag).status, 0);
+  assert.equal(run(flag, flag).status, 1);
+  assert.equal(run('--version=0.6.0-rc.2').status, 1);
+  for (const version of ['0.6.0-rc.2', '0.5.0', '0.6.0']) {
+    install(core, adapter, version);
+    assert.equal(run(flag).status, 1);
+  }
+});
+
+test('rejects a shared 0.5.0 installation for the 0.6.0 check', (t) => {
+  assert.equal(fixture(t).run('--version=0.6.0').status, 1);
+});

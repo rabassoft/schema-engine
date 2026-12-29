@@ -1,5 +1,11 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
+import {
+  createSelectionRuntime,
+  getChangedFields,
+  getFieldChange,
+  requestFieldRestore,
+} from '../src/selection-entry.js';
 import { it, expect } from 'vitest';
 import {
   compileFormDefinition,
@@ -328,4 +334,34 @@ it('uses the original document for extended item conditions without exposing oth
   expect(runtime.getCollectionNodeSnapshot(target)).toMatchObject({
     visible: true,
   });
+});
+
+it('restores only first-level item leaves in the selection runtime', () => {
+  const built = createSelectionRuntime<object>({
+    schema,
+    definition,
+    formId: 'restore',
+    locale: 'en',
+    value: { title: 'draft', rows: [b, a] },
+    baselineValue: { title: 'saved', rows: [a, { id: 'b', name: 'saved' }] },
+    validator: { validate: () => ({ valid: true, issues: [] }) },
+  });
+  if (!built.success) throw Error(JSON.stringify(built.diagnostics));
+  const { runtime } = built;
+  const edits: FormOperation[] = [];
+  runtime.subscribeOperations((op) => edits.push(op));
+  const fields = getChangedFields(runtime.getSnapshot());
+  expect(fields.map((f) => getFieldChange(f).canRestore)).toEqual([
+    false,
+    true,
+  ]);
+  for (const f of fields) requestFieldRestore(runtime, f);
+  expect(edits).toMatchObject([
+    { type: 'set-item-value', target, value: 'saved' },
+  ]);
+  runtime.updateExternalState({
+    baselineValue: { title: 'draft', rows: [{ id: 'b' }, a] },
+  });
+  requestFieldRestore(runtime, getChangedFields(runtime.getSnapshot())[0]!);
+  expect(edits[1]).toMatchObject({ type: 'remove-item-value', target });
 });

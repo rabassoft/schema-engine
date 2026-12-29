@@ -24,7 +24,15 @@ export {
 export type {
   CompileFormResult,
   FormDefinition,
+  FieldPresence,
+  FieldRuntimeSnapshot,
   FormOperation,
   ControlledFormRuntimeOptions,
   Diagnostic,
 } from './contracts.js';
+export {
+  getFieldChange,
+  getChangedFields,
+  requestFieldRestore,
+  type FieldChange,
+} from './internal/field-restoration.js';
