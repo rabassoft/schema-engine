@@ -43,3 +43,4 @@
 37. [SPEC-050: Consistent external constraints](./050-external-constraints.md) — **Accepted 0.1.1.**
 38. [SPEC-051: External rules at editable boundaries](./051-editable-boundaries.md) — **Accepted 0.1.1.**
 39. [SPEC-052: Explicit JSON values in Angular controls](./052-json-control-values.md) — **Accepted 0.1.1.**
+40. [SPEC-053: Synchronous approval of selected item edits](./053-item-acceptance.md) — **Accepted 0.1.0.**

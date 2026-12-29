@@ -22,6 +22,7 @@ import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   FIELD_INSTANCE_CONTEXT,
+  injectSelectedField,
   describedBy,
   fieldDisabled,
   fieldInteractive,
@@ -114,6 +115,7 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
   private readonly instanceContext = inject(FIELD_INSTANCE_CONTEXT, {
     optional: true,
   });
+  private readonly selectedField = injectSelectedField(this.instanceContext);
   protected readonly controlField = form(this.controlModel, (path) =>
     disabled(path, { when: () => fieldDisabled(this.snapshot()) }),
   );
@@ -161,7 +163,15 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
 
   protected onInput(event: Event): void {
     if (!fieldInteractive(this.snapshot())) return;
-    this.setValue.emit((event.target as HTMLInputElement).value);
+    const value = (event.target as HTMLInputElement).value;
+    this.setValue.emit(value);
+    const presence = this.selectedField()?.presence;
+    if (presence && (presence.kind !== 'value' || presence.value !== value))
+      this.controlField().reset(
+        presence.kind === 'value' && typeof presence.value === 'string'
+          ? presence.value
+          : '',
+      );
   }
 
   protected onBlur(): void {

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { inject, InjectionToken, type Signal } from '@angular/core';
 import type {
   CollectionNodeAddress,
   ChildNodeAddress,
@@ -9,7 +10,7 @@ import type {
   FieldTemplate,
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
-import type { FormBinding } from '../form-binding.js';
+import { FormBinding } from '../form-binding.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 
 export interface FieldIds {
@@ -60,6 +61,16 @@ export function currentFieldSnapshot(
   return node?.nodeKind === 'field' && node.key === rendered.key
     ? node
     : undefined;
+}
+
+// A selected editor decides synchronously. Read its confirmed field after
+// dispatch, even if the leaf inputs still describe the previous render.
+export function injectSelectedField(context: FieldInstanceContext | null) {
+  const form = inject(FormBinding, { optional: true });
+  return () =>
+    context && form?.selectedItemMode()
+      ? currentFieldSnapshot(form, context, context.snapshot())
+      : undefined;
 }
 
 export function nodeIdBase(formId: string, path: DataPath): string {
@@ -161,4 +172,3 @@ export function describedBy(
   ];
   return values.length === 0 ? null : values.join(' ');
 }
-import { InjectionToken, type Signal } from '@angular/core';

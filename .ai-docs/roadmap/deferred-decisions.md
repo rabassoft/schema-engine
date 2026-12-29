@@ -1626,3 +1626,7 @@ explícitas.
 | 13-07-2026 | Se propone ADR-009 para delimitar la API pública y su política de estabilidad; D-029 permanece Candidate hasta su aceptación.                          |
 | 13-07-2026 | La selección del dialecto de JSON Schema se promueve a ADR-005 y se elimina de las próximas decisiones pendientes.                                     |
 | 13-07-2026 | Creación del registro con las decisiones aplazadas durante la definición de SPEC-001.                                                                  |
+
+### Alcance promovido en M55
+
+[SPEC-053](../specs/053-item-acceptance.md) y [ADR-067](../adrs/067-item-acceptance.md) añaden la decisión síncrona opcional en ambos editores de elemento de Angular. La aceptación asíncrona y la persistencia siguen fuera del alcance.

@@ -93,6 +93,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 54. [ADR 064: Check external constraints against the editable catalog](./064-external-constraints.md) — **Accepted revision 1.**
 55. [ADR 065: Check constraints against the available editor](./065-editable-boundaries.md) — **Accepted revision 1.**
 56. [ADR 066: Preserve JSON presence in mapped Angular controls](./066-json-control-values.md) — **Accepted revision 1.**
+57. [ADR 067: Decide selected edits before confirmation](./067-item-acceptance.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

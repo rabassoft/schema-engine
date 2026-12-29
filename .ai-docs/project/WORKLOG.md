@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Local M55 checkpoint on develop
+
+Recorded the owner-authorized M55 checkpoint after [Review 394](../reviews/394-item-acceptance.md). Repeated 97 Angular tests and 11 CLI and inventory checks. Verified both RC.11 package hashes, the ZIP hash, all 77 packaged source files and the included M55 regression suite. Integrated template checks remain pending. No push or publication.
+
+## 2026-12-29 — M55 selected item approval and local RC.11
+
+Prepared SPEC-053, ADR-067 and PLAN-057 before implementing the optional synchronous decision on both Angular entries. Preserved automatic acceptance and producer 11. Corrected explicit undefined typing and numeric restoration after independent review. The complete repeat found zero unresolved findings.
+
+[Review 394](../reviews/394-item-acceptance.md) records 28 new tests, 1,984 workspace tests, 59 reference Chromium journeys, identical local packs and 256 extracted tests. The isolated subtotal is 86,476 gzip bytes. Integrated template checks remain pending. No commit, push or publication.
+
 ## 2026-12-29 — Local M54 checkpoint on develop
 
 Recorded the owner-authorized M54 checkpoint after [Review 393](../reviews/393-m54-corrections.md). Repeated 69 Angular tests and 11 CLI and inventory checks. Verified both RC.10 package hashes, the ZIP hash, all 77 packaged source files and the included M54 regression suite. Integrated template checks remain pending. No push or publication.

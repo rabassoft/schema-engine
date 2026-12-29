@@ -2,6 +2,8 @@
 
 ## Local release candidate
 
+[SPEC-053 v0.1.0](./specs/053-item-acceptance.md), [ADR-067](./adrs/067-item-acceptance.md) and [PLAN-057](./plans/057-item-acceptance.md) cover M55. [Review 394](./reviews/394-item-acceptance.md) records the independent repeat and local verification. The [RC.11 migration guide](./releases/0.5.0-rc.11.md) explains synchronous selected item approval.
+
 [SPEC-052 v0.1.1](./specs/052-json-control-values.md), [ADR-066](./adrs/066-json-control-values.md) and [PLAN-056](./plans/056-json-control-values.md) cover M54. [Review 392](./reviews/392-json-control-values.md) covers RC.9 and [Review 393](./reviews/393-m54-corrections.md) covers the follow-up. The [RC.10 migration guide](./releases/0.5.0-rc.10.md) explains the Angular control option and continued producer 11 compatibility.
 
 [SPEC-051 v0.1.1](./specs/051-editable-boundaries.md), [ADR-065](./adrs/065-editable-boundaries.md) and [PLAN-055](./plans/055-editable-boundaries.md) cover M53. [Review 391](./reviews/391-m53-corrections.md) records the corrected local pair. The [RC.8 migration guide](./releases/0.5.0-rc.8.md) covers producer 11, static wrappers, opaque recovery, JSON list elements, typed maps and delegated diagnostics.
@@ -182,6 +184,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 - [PLAN-053: M51 editor stabilization](./plans/053-editor-stabilization.md).
 - [PLAN-054: M52 external constraints](./plans/054-external-constraints.md).
 - [PLAN-055: M53 editable boundaries](./plans/055-editable-boundaries.md).
+- [PLAN-057: M55 selected item approval](./plans/057-item-acceptance.md).
 - [PLAN-056: M54 JSON control values](./plans/056-json-control-values.md).
 - [PLAN-052: Local 0.5 release candidate](./plans/052-release-candidate.md) — [M50 review](./reviews/384-release-candidate.md).
 - [PLAN-051: Incremental projection](./plans/051-incremental-projection.md) — [M49 review](./reviews/382-incremental-projection.md) and [Angular corrections](./reviews/383-incremental-stabilization.md).

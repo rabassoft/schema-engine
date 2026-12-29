@@ -2,11 +2,11 @@
 
 Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies. Install only the first archive for standalone use.
 
-**0.5.0-rc.10** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.11** is an unpublished Experimental candidate under the MIT License.
 Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.10.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.10.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.11.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.11.tgz
 ```
 
 ```ts

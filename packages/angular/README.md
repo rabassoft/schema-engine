@@ -1,10 +1,10 @@
 # @rabassoft/schema-engine-angular
 
-**0.5.0-rc.10** is an unpublished Experimental candidate under the MIT License.
+**0.5.0-rc.11** is an unpublished Experimental candidate under the MIT License.
 Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.10.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.10.tgz
+npm install ./rabassoft-schema-engine-0.5.0-rc.11.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.11.tgz
 ```
 
 Use a standalone Angular application with matching versions of Angular core, common, forms and platform-browser (>=22.0.6 <23). Keep `<app-root></app-root>` in index.html and use this as src/main.ts. Type two characters in the input to see the accepted value below it.
@@ -235,12 +235,55 @@ value accessor or a required Angular model. Allow undefined in its type.
 Both `set` and `update` propose changes synchronously for opted-in JSON.
 On the full form, call `confirmOperation` with each accepted operation
 before the next edit so that consecutive writes see the latest accepted
-value. An ignored proposal is restored from the owner on render.
+value. On the full form, an ignored proposal is restored from the owner on render.
+For a selected item, use the decision callback described below.
 
 With the option omitted or false, existing controls keep their clearing
 behavior. Non-JSON shapes ignore the option. This is separate from
 `emptyNull` for nullable scalar controls. RC.8 definitions using producer 11
 remain compatible.
+
+## Selected item approval
+
+Both Angular entries accept an optional synchronous `acceptItemChange`
+callback in `SchemaItemConfig`. By default the editor accepts each successful
+edit automatically. In both modes `itemChange` delivers an **already accepted**
+row. Always replace the matching row by identity in the owner document and
+recompute issues. Ignoring that output can carry the edit into the next row
+notification. Replacing the list later cannot protect two edits before render.
+
+For example, reject a specific country while accepting other fields.
+
+```ts
+import type { SchemaItemConfig } from '@rabassoft/schema-engine-angular/item';
+
+type Table = { rows: { id: string; country?: string; extra?: unknown }[] };
+
+const acceptItemChange: NonNullable<
+  SchemaItemConfig<Table>['acceptItemChange']
+> = (op) =>
+  !(
+    op.type === 'set-item-value' &&
+    op.target.relativePath.length === 1 &&
+    op.target.relativePath[0] === 'country' &&
+    op.value === 'NO'
+  );
+```
+
+Include `acceptItemChange` in the configuration bound to `[schemaItem]`.
+The operation carries the item identity, path and expected presence. Return
+`true` to allow confirmation and `false` to reject a set or removal without
+emitting a row. A rejected edit leaves the previous confirmed state in place
+even before the next render. Controls must follow external bindings.
+A thrown exception or a non-boolean answer rejects with
+`ITEM_DECISION_FAILED` on `schemaDiagnostics`. Omit the callback or supply
+undefined for automatic acceptance.
+
+Keep the decision synchronous and free of side effects. Do not edit the
+selection inside it or return a Promise. Check any newer owner state in the
+callback if Angular has yet to supply it. Keep asynchronous validation and
+persistence in the application. The full form continues to use
+`schemaOperation` and `confirmOperation`.
 
 ## Selected application editor
 

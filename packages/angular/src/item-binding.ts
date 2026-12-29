@@ -7,6 +7,7 @@ import {
   inject,
   input,
   output,
+  untracked,
   viewChild,
   type OnChanges,
 } from '@angular/core';
@@ -15,6 +16,8 @@ import { createItemSession } from '@rabassoft/schema-engine/runtime';
 import type {
   ItemSelection,
   FormOperation,
+  SetItemValueOperation,
+  RemoveItemValueOperation,
   Diagnostic,
 } from '@rabassoft/schema-engine';
 import {
@@ -38,6 +41,10 @@ type DocumentItem<T> = Extract<
 export interface SchemaItemConfig<
   TData extends object,
 > extends ItemSelection<TData> {
+  /** Return true synchronously to confirm an edit before itemChange. Omit for automatic acceptance. */
+  readonly acceptItemChange?:
+    | ((operation: SetItemValueOperation | RemoveItemValueOperation) => boolean)
+    | undefined;
   readonly schema: unknown;
   readonly formId?: string;
   readonly locale?: string;
@@ -134,14 +141,52 @@ export abstract class ItemBinding<TData extends object> implements OnChanges {
       }
       return;
     }
-    if (!editor) return;
-    const result = this.session.apply(
-      operation,
-      (projection) => editor.confirmOperation(operation, projection).success,
-    );
+    if (
+      !editor ||
+      (operation.type !== 'set-item-value' &&
+        operation.type !== 'remove-item-value')
+    )
+      return;
+    const input = this.schemaItem();
+    const result = this.session.apply(operation, (projection) => {
+      if (!this.accepts(input, operation)) return false;
+      return (
+        input === this.schemaItem() &&
+        editor === this.editor() &&
+        editor.confirmOperation(operation, projection).success
+      );
+    });
     if (result.success)
       this.itemChange.emit(result.item as DocumentItem<TData>);
     else if (result.diagnostics.length)
       this.schemaDiagnostics.emit(result.diagnostics);
+  }
+
+  private accepts(
+    input: SchemaItemConfig<TData>,
+    operation: SetItemValueOperation | RemoveItemValueOperation,
+  ): boolean {
+    try {
+      const decide = input.acceptItemChange;
+      if (decide === undefined) return true;
+      const decision: unknown = untracked(() => decide(operation));
+      if (typeof decision === 'boolean') return decision;
+      if (decision instanceof Promise) void decision.catch(() => undefined);
+    } catch {
+      // Keep user exceptions and private data out of diagnostics.
+    }
+    const { itemId, collectionPath, relativePath } = operation.target;
+    this.schemaDiagnostics.emit(
+      Object.freeze([
+        adapterDiagnostic(
+          'ITEM_DECISION_FAILED',
+          'error',
+          { itemId, collectionPath: Object.freeze([...collectionPath]) },
+          'The item decision must return a boolean synchronously.',
+          relativePath,
+        ),
+      ]),
+    );
+    return false;
   }
 }
