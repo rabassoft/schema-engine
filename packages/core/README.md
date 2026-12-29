@@ -1,6 +1,6 @@
 # @rabassoft/schema-engine
 
-Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies. Install only the first archive for standalone use.
+Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies.
 
 **0.5.0** · MIT License · Experimental API.
 
@@ -19,11 +19,19 @@ the projected options. TypeScript rejects wizard state and asynchronous
 validators even on variables, and rejects updates containing wizardSelection.
 Angular users can bind `[schemaItem]` directly.
 
-Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
+For framework-neutral use, install core alone.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0.tgz ./rabassoft-schema-engine-angular-0.5.0.tgz
+npm install --save-exact @rabassoft/schema-engine@0.5.0
 ```
+
+For Angular, install the matching pair together.
+
+```sh
+npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine-angular@0.5.0
+```
+
+Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
 ```ts
 import { compileFormDefinition } from '@rabassoft/schema-engine';
@@ -40,7 +48,7 @@ console.log(result.definition.fields, result.diagnostics);
 
 ## Upgrading from RC.13
 
-Replace both archives together when using Angular. Its exact core peer is now `0.5.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.5.0`.
 Keep the existing schema, UI, providers and compiler options. Producer 11 definitions
 remain valid for the same inputs. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,

@@ -153,10 +153,11 @@ it('keeps reference and keyword diagnostics behind an open boundary', () => {
   }
 });
 it('checks fixed children even alongside a map and inside list records', () => {
+  const list = { type: 'array', items: street } as const;
   for (const [address, rule] of [
     [street, { required: ['zip'] }],
-    [{ type: 'array', items: street }, { contains: { required: ['zip'] } }],
-    [{ type: 'array', items: street }, { const: [{ zip: '1' }] }],
+    [list, { contains: { required: ['zip'] } }],
+    [list, { const: [{ zip: '1' }] }],
     [text, { const: { zip: 1 } }],
   ] as const) {
     const r = compile({ schema: { ...root, ...invoice(address, rule) } });

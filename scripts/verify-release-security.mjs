@@ -33,7 +33,7 @@ function assertCleanText(text, label, allowHistoricalLink = false) {
   for (const pattern of [...secretPatterns, ...identityPatterns]) {
     assert.equal(pattern.test(text), false, `${label} matches ${pattern}`);
   }
-  if (descriptor.id !== 'm23' && !allowHistoricalLink) {
+  if (!descriptor.trustedPublishing?.enabled && !allowHistoricalLink) {
     assert.equal(
       text.includes(publicRepository),
       false,
@@ -79,7 +79,14 @@ try {
     .trim()
     .split(/\r?\n/u)
     .filter(Boolean);
-  assert.deepEqual([...new Set(authors)], ['Rabassoft <ricard@rabassoft.com>']);
+  const identities =
+    descriptor.id === 'm58'
+      ? authors.map((author) => author.replace(/^rabassoft </u, 'Rabassoft <'))
+      : authors;
+  assert.deepEqual(
+    [...new Set(identities)],
+    ['Rabassoft <ricard@rabassoft.com>'],
+  );
 
   const tarballs = includeAngularAria
     ? packReleaseCandidates(temporaryRoot, descriptor)

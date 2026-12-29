@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: Accepted future release descriptor identifier
+        description: Approved release descriptor
         required: true
-        type: string
+        type: choice
+        options: [m58]
       source_commit:
         description: Exact protected main commit (40 lowercase hex characters)
         required: true
@@ -14,6 +15,8 @@ on:
 
 permissions:
   contents: read
+
+concurrency: npm-publish
 
 jobs:
   verify:
@@ -25,14 +28,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Use the trusted-publishing runtime
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22.23.1
       - name: Verify the protected source identity
         env:
+          RELEASE_DESCRIPTOR: ${{ inputs.release }}
           REQUESTED_SOURCE: ${{ inputs.source_commit }}
         run: |
+          test "$RELEASE_DESCRIPTOR" = "m58"
           test "$GITHUB_REF" = "refs/heads/main"
           test "$GITHUB_SHA" = "$REQUESTED_SOURCE"
           test "$(printf '%s' "$REQUESTED_SOURCE" | wc -c | tr -d ' ')" = "40"
@@ -61,6 +67,9 @@ jobs:
           pnpm reference:test:boundaries
           pnpm reference:test:unit
           pnpm reference:standard:test:unit
+          pnpm verify:workflows
+          pnpm test:artifacts:plan040
+          node scripts/verify-release-security.mjs --release=m58
 
   stage:
     name: stage
@@ -97,10 +106,10 @@ jobs:
           pnpm build
           pnpm test:package
           pnpm test:source
-      - name: Prepare deterministic M23 candidates
-        run: node scripts/prepare-public-candidates.mjs --release=m23
+      - name: Prepare verified MIT pair
+        run: node scripts/prepare-public-candidates.mjs --release=m58
       - name: Stage the reviewed dependency-first tarball sequence
         run: |
-          npm stage publish .release/0.4.1/rabassoft-schema-engine-0.4.1.tgz --access public --tag next
-          npm stage publish .release/0.4.1/rabassoft-schema-engine-angular-0.4.1.tgz --access public --tag next
-          npm stage publish .release/0.4.1/rabassoft-schema-engine-angular-aria-0.2.1.tgz --access public --tag next
+          (cd .release/0.5.0 && sha256sum --check SHA256SUMS)
+          npm stage publish .release/0.5.0/rabassoft-schema-engine-0.5.0.tgz --access public --tag next
+          npm stage publish .release/0.5.0/rabassoft-schema-engine-angular-0.5.0.tgz --access public --tag next

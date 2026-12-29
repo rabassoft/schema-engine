@@ -1220,6 +1220,10 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 
 [PLAN-058](../plans/058-selection-runtime.md), [SPEC-054](../specs/054-selection-runtime.md) y [ADR-068](../adrs/068-selection-runtime.md) separan la carga y edición de una fila del formulario completo. La [revisión 396](../reviews/396-selection-compatibility.md) registra las correcciones de compatibilidad, el coste de las cinco rutas y la verificación de la candidata local. La [revisión 397](../reviews/397-rbtable-integration.md) confirma 81.799 bytes gzip en rbTable con la definición incluida, por debajo del objetivo de 85.000. El conjunto de las cinco rutas crece en 2.275 bytes.
 
-### M57 — Versión local 0.5.0 — preparada para verificación externa
+### M57 — Versión local 0.5.0 — integración verificada
 
-[PLAN-059](../plans/059-local-final-pair.md), [SPEC-055](../specs/055-local-final-pair.md) y [ADR-069](../adrs/069-local-final-pair.md) conservan la implementación de la RC.13 y el productor 11. La [revisión 398](../reviews/398-local-final-pair.md) verifica los paquetes definitivos, la instalación y las cinco definiciones. Falta repetir la integración con estos archivos en una copia del template. La publicación y la etiqueta requieren una decisión posterior.
+[PLAN-059](../plans/059-local-final-pair.md), [SPEC-055](../specs/055-local-final-pair.md) y [ADR-069](../adrs/069-local-final-pair.md) conservan la implementación de la RC.13 y el productor 11. La [revisión 398](../reviews/398-local-final-pair.md) verifica los paquetes definitivos, la instalación y las cinco definiciones. La [revisión 400](../reviews/400-final-integration.md) confirma la integración en el template con 81.804 bytes gzip en rbTable.
+
+### M58 — Preparación local de la publicación de 0.5.0 — verificada
+
+[PLAN-060](../plans/060-release-preparation.md), [SPEC-056](../specs/056-release-preparation.md) y [ADR-070](../adrs/070-release-preparation.md) limitan la entrega a core y Angular. La [revisión 401](../reviews/401-release-preparation.md) verifica las dos guías empaquetadas, las huellas reproducibles, los consumidores y el ensayo local. La [guía operativa](../releases/0.5.0.md) recoge los controles pendientes en main, las aprobaciones por paquete con next y la decisión posterior sobre latest.

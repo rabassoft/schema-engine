@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { workspaceRoot } from './release-candidate-utils.mjs';
@@ -214,16 +215,125 @@ export const M23_RELEASE_DESCRIPTOR = deepFreeze({
   ],
 });
 
+// Exact archive identities are selected in review, never learned during staging.
+export const M58_RELEASE_DESCRIPTOR = deepFreeze({
+  id: 'm58',
+  releaseDirectory: '0.5.0',
+  distTag: 'next',
+  provenance: true,
+  npmVersion: '11.18.0',
+  consumerModes: ['candidate', 'exact', 'next', 'latest', 'unqualified'],
+  stageOrder: ['core', 'angular'],
+  approvalOrder: ['core', 'angular'],
+  latestOrder: ['angular', 'core'],
+  trustedPublishing: M23_RELEASE_DESCRIPTOR.trustedPublishing,
+  packages: [
+    {
+      role: 'core',
+      name: '@rabassoft/schema-engine',
+      workspacePath: 'packages/core',
+      version: '0.5.0',
+      file: 'rabassoft-schema-engine-0.5.0.tgz',
+      bytes: 596798,
+      sha256:
+        'd3868d79ba6a145896a17d70c93c63a1e850838936f9d58dad5e792394a57987',
+      sha512:
+        '48623ea3dbc3cce5318d3fa78e9a183676828a4f68a7e59556d849b8a1a32c0bcaf3daf10230d037751ca05204782269a2ae8a761bfe660cc3205692953b2027',
+      schemaEnginePeers: {},
+      schemaEngineSourcePeers: {},
+      schemaEngineDevelopment: {},
+      runtimeDependencies: {},
+      frameworkPeers: {},
+      frameworkDevelopment: {},
+      exports: {
+        '.': {
+          types: './dist/index.d.ts',
+          import: './dist/index.js',
+          default: './dist/index.js',
+        },
+        './compiler': {
+          types: './dist/compiler-entry.d.ts',
+          import: './dist/compiler-entry.js',
+          default: './dist/compiler-entry.js',
+        },
+        './runtime': {
+          types: './dist/runtime-entry.d.ts',
+          import: './dist/runtime-entry.js',
+          default: './dist/runtime-entry.js',
+        },
+        './selection': {
+          types: './dist/selection-entry.d.ts',
+          import: './dist/selection-entry.js',
+          default: './dist/selection-entry.js',
+        },
+      },
+      sideEffects: false,
+    },
+    {
+      role: 'angular',
+      name: '@rabassoft/schema-engine-angular',
+      workspacePath: 'packages/angular',
+      version: '0.5.0',
+      file: 'rabassoft-schema-engine-angular-0.5.0.tgz',
+      bytes: 239397,
+      sha256:
+        '2d7c52ec9a93b2661a8fd6288d10d039c62ebfbe8c36db3f8de02305f2294d7c',
+      sha512:
+        'f57aabf04f586f46db8f5c8ae10cdf84373012309b6352ffee026a6626099ba6436899b6130f2f3b96e958bc0262bef4766141352458e8fefb57c30bd861612b',
+      schemaEnginePeers: {
+        '@rabassoft/schema-engine': '0.5.0',
+      },
+      schemaEngineSourcePeers: {
+        '@rabassoft/schema-engine': 'workspace:*',
+      },
+      schemaEngineDevelopment: {
+        '@rabassoft/schema-engine': '0.5.0',
+      },
+      runtimeDependencies: {
+        tslib: '^2.8.1',
+      },
+      frameworkPeers: {
+        '@angular/common': '>=22.0.6 <23.0.0',
+        '@angular/core': '>=22.0.6 <23.0.0',
+        '@angular/forms': '>=22.0.6 <23.0.0',
+      },
+      frameworkDevelopment: {},
+      exports: {
+        '.': {
+          types: './dist/index.d.ts',
+          import: './dist/index.js',
+          default: './dist/index.js',
+        },
+        './item': {
+          types: './dist/item.d.ts',
+          import: './dist/item.js',
+          default: './dist/item.js',
+        },
+      },
+      sideEffects: false,
+    },
+  ],
+});
+
+export const ACTIVE_RELEASE = M58_RELEASE_DESCRIPTOR;
+
 export const RELEASE_DESCRIPTORS = deepFreeze({
+  m58: M58_RELEASE_DESCRIPTOR,
   m19: M19_RELEASE_DESCRIPTOR,
   m21: M21_RELEASE_DESCRIPTOR,
   m23: M23_RELEASE_DESCRIPTOR,
 });
 
 export function argumentValue(args, name) {
-  return args
-    .find((argument) => argument.startsWith(`--${name}=`))
-    ?.slice(name.length + 3);
+  const flag = '--' + name;
+  const matches = args.filter(
+    (arg) => arg === flag || arg.startsWith(flag + '='),
+  );
+  assert.ok(matches.length <= 1, 'Duplicate option ' + flag);
+  if (!matches.length) return undefined;
+  const value = matches[0].slice(flag.length + 1);
+  assert.ok(value, 'Missing value for ' + flag);
+  return value;
 }
 
 export function assertCoordinatedReleaseVersion(expected, core, angular) {
@@ -362,6 +472,11 @@ export function assertM23ReleaseDescriptor(descriptor, manifests = undefined) {
   assert.equal(new Set(names).size, names.length, 'Duplicate package name');
   assert.equal(new Set(files).size, files.length, 'Duplicate candidate file');
 
+  return assertTrustedManifests(descriptor, manifests);
+}
+
+function assertTrustedManifests(descriptor, manifests) {
+  const roles = descriptor.packages.map(({ role }) => role);
   if (manifests !== undefined) {
     assert.deepEqual(
       Object.keys(manifests),
@@ -439,7 +554,36 @@ export function assertM23ReleaseDescriptor(descriptor, manifests = undefined) {
   return descriptor;
 }
 
+export function assertPairManifest(target, manifest, packed) {
+  assert.equal(manifest.license, 'MIT');
+  assert.equal(manifest.private, undefined);
+  assert.deepEqual(manifest.publishConfig, { access: 'public', tag: 'next' });
+  assert.deepEqual(
+    manifest.bin,
+    target.role === 'core'
+      ? { 'schema-engine': 'bin/schema-engine.mjs' }
+      : undefined,
+  );
+  assert.deepEqual(manifest.peerDependencies ?? {}, {
+    ...target.frameworkPeers,
+    ...(packed ? target.schemaEnginePeers : target.schemaEngineSourcePeers),
+  });
+  assert.deepEqual(
+    manifest.devDependencies ?? {},
+    packed ? target.schemaEngineDevelopment : target.schemaEngineSourcePeers,
+  );
+  if (packed) assert.doesNotMatch(JSON.stringify(manifest), /workspace:/u);
+}
+
 export function assertReleaseDescriptor(descriptor, manifests = undefined) {
+  if (descriptor.id === M58_RELEASE_DESCRIPTOR.id) {
+    assert.deepEqual(descriptor, M58_RELEASE_DESCRIPTOR);
+    assertTrustedManifests(descriptor, manifests);
+    if (manifests)
+      for (const target of descriptor.packages)
+        assertPairManifest(target, manifests[target.role], false);
+    return descriptor;
+  }
   if (descriptor.id === M19_RELEASE_DESCRIPTOR.id) {
     return assertM19ReleaseDescriptor(descriptor, manifests);
   }
@@ -514,11 +658,57 @@ export function assertReleaseCandidateEvidence(evidence, descriptor) {
       'sha512',
       'integrity',
     ]);
+    if (descriptor.id === M58_RELEASE_DESCRIPTOR.id) {
+      const target = descriptor.packages.find(
+        ({ role }) => role === candidate.role,
+      );
+      assert.equal(evidence.node, '22.23.1');
+      assert.equal(candidate.bytes, target.bytes);
+      assert.equal(candidate.sha512, target.sha512);
+      assert.equal(
+        candidate.integrity,
+        'sha512-' + Buffer.from(target.sha512, 'hex').toString('base64'),
+      );
+    }
     assert.ok(Number.isSafeInteger(candidate.bytes) && candidate.bytes > 0);
     assert.match(candidate.sha512, /^[0-9a-f]{128}$/u);
     assert.match(candidate.integrity, /^sha512-[A-Za-z0-9+/]+={0,2}$/u);
   }
   return evidence;
+}
+
+export function assertReviewedSource(evidence, args) {
+  const sha = argumentValue(args, 'source-commit');
+  assert.match(sha ?? '', /^[0-9a-f]{40}$/u, 'Pass the reviewed main commit');
+  assert.equal(
+    evidence.sourceCommit,
+    sha,
+    'Use evidence from the reviewed clean source',
+  );
+}
+
+// A partial check only applies between the two independent npm approvals.
+// It still requires complete evidence for the approved pair.
+export function liveCandidates(descriptor, evidence, args, tagMode) {
+  assertReleaseCandidateEvidence(evidence, descriptor);
+  const selection = args.filter(
+    (arg) => arg === '--core-only' || arg.startsWith('--core-only='),
+  );
+  const partial = selection.length > 0;
+  if (partial) {
+    assert.deepEqual(
+      selection,
+      ['--core-only'],
+      'Expected a single --core-only flag',
+    );
+    assert.equal(descriptor, ACTIVE_RELEASE);
+    assert.equal(tagMode, 'next', 'Only next can be checked between approvals');
+  }
+  if (descriptor === ACTIVE_RELEASE) {
+    assertReviewedSource(evidence, args);
+    assert.deepEqual(descriptor.stageOrder, ['core', 'angular']);
+  }
+  return partial ? evidence.candidates.slice(0, 1) : evidence.candidates;
 }
 
 export function m19PackageSpecifier(
@@ -573,14 +763,16 @@ export function releaseCandidateDryRunArgs(
   assertReleaseDescriptor(descriptor);
   assert.ok(packageSpecifier, 'Candidate package specifier is required');
   return [
-    ...(descriptor.id === 'm23' ? ['stage', 'publish'] : ['publish']),
+    ...(descriptor.trustedPublishing?.enabled
+      ? ['stage', 'publish']
+      : ['publish']),
     neutral ? `./${packageSpecifier}` : packageSpecifier,
     '--dry-run',
     '--access',
     'public',
     '--tag',
     descriptor.distTag,
-    ...(descriptor.id === 'm23'
+    ...(descriptor.trustedPublishing?.enabled
       ? []
       : [`--provenance=${descriptor.provenance}`]),
   ];
@@ -588,9 +780,17 @@ export function releaseCandidateDryRunArgs(
 
 export function m23StagePublishArgs(descriptor, packageTarget) {
   assertM23ReleaseDescriptor(descriptor);
+  return stagePublishArgs(descriptor, packageTarget);
+}
+
+export function stagePublishArgs(descriptor, packageTarget) {
+  assertReleaseDescriptor(descriptor);
+  assert.deepEqual(descriptor.trustedPublishing?.allowedActions, [
+    'stage-publish',
+  ]);
   assert.ok(
     descriptor.packages.includes(packageTarget),
-    'Unknown M23 package target',
+    'Unknown ' + descriptor.id.toUpperCase() + ' package target',
   );
   return [
     'stage',
@@ -706,10 +906,11 @@ export function loadM19ReleaseTarget(args = process.argv.slice(2)) {
 
 export function loadReleaseDescriptor(args = process.argv.slice(2)) {
   const release = argumentValue(args, 'release');
-  const descriptor = RELEASE_DESCRIPTORS[release];
+  const descriptor =
+    Object.hasOwn(RELEASE_DESCRIPTORS, release) && RELEASE_DESCRIPTORS[release];
   assert.ok(
     descriptor,
-    'Pass exactly --release=m19, --release=m21 or --release=m23',
+    'Pass exactly --release=m19, --release=m21, --release=m23 or --release=m58',
   );
   return descriptor;
 }

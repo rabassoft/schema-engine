@@ -1,11 +1,13 @@
 # @rabassoft/schema-engine-angular
 
 **0.5.0** · MIT License · Experimental API.
-Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
+For Angular, install the matching pair together.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0.tgz ./rabassoft-schema-engine-angular-0.5.0.tgz
+npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine-angular@0.5.0
 ```
+
+Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
 Use a standalone Angular application with matching versions of Angular core, common, forms and platform-browser (>=22.0.6 <23). Keep `<app-root></app-root>` in index.html and use this as src/main.ts. Type two characters in the input to see the accepted value below it.
 
@@ -99,7 +101,7 @@ This small validator implements the example schema only. Keep the validator stab
 
 ## Upgrading from RC.13
 
-Replace both archives together when using Angular. Its exact core peer is now `0.5.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.5.0`.
 Keep the existing schema, UI, providers and compiler options. Producer 11 definitions
 remain valid for the same inputs. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -119,7 +121,7 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 
 The PLAN-040 source projects an identified child object collection inside an
 identified parent item. The application supplies the parent and child
-`collectionPolicies` described in the [core example](../core/README.md#two-levels-of-identified-collections-in-current-source).
+`collectionPolicies` described in the “Two levels of identified collections” section of the [core 0.5.0 README](https://www.npmjs.com/package/@rabassoft/schema-engine/v/0.5.0).
 A child address names the parent collection path and ID, the child-relative
 collection path, and, for an item or leaf, its child ID and relative node path.
 IDs are application-owned, stable and unique within each concrete list.

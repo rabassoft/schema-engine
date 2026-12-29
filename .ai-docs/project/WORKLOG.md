@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — M58 local commit
+
+After [Review 401](../reviews/401-release-preparation.md), the owner authorized a local commit on develop. All 29 files matched the final rehearsal before this checkpoint update. No push, staging on npm, tag change or publication.
+
+## 2026-12-29 — M58 local preparation of 0.5.0
+
+Recorded [template integration](../reviews/400-final-integration.md) and completed [PLAN-060](../plans/060-release-preparation.md) on develop at de113ca. Replaced package installation examples and the monorepo link. Only those README files changed in the tarballs. Bound local preparation and the manual workflow to the exact MIT pair, preserving historical targets and requiring separate future approvals.
+
+[Review 401](../reviews/401-release-preparation.md) records the reproducible offline rehearsal, package comparisons, workspace, consumer and browser checks. Corrected the intermediate core check, distinction between metadata and verified provenance, and ambiguous arguments. The full independent repeat found zero unresolved findings. Local evidence remains in .release/0.5.0 with a null sourceCommit. No remote action, commit or push.
+
 ## 2026-12-29 — M57 local commit
 
 After [Review 399](../reviews/399-final-handoff.md), the owner authorized a local commit on develop. The revised ZIP and both package checksums match the reviewed delivery. External integration remains pending. No push, tag change or publication.
