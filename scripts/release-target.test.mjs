@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { URL } from 'node:url';
 import { assertCandidateFile, assertJsonNoDrift } from './release-evidence.mjs';
+import { readWorkspacePackage } from './release-candidate-utils.mjs';
 import {
   argumentValue,
   assertCoordinatedReleaseVersion,
@@ -121,12 +123,61 @@ test('accepts the exact M23 stage, approval and latest orders', () => {
   assert.equal('sourceCommit' in descriptor.trustedPublishing, false);
 });
 
-test('accepts current package manifests only for the active M23 source line', () => {
+test('keeps the local 0.5.0 pair outside historical publication targets', () => {
+  const manifest = (name) =>
+    JSON.parse(
+      readFileSync(
+        new URL('../packages/' + name + '/package.json', import.meta.url),
+        'utf8',
+      ),
+    );
+  const core = manifest('core'),
+    angular = manifest('angular');
+  assert.equal(core.version, '0.5.0');
+  assert.equal(angular.version, core.version);
+  assert.equal(angular.peerDependencies[core.name], 'workspace:*');
+  for (const entry of [core, angular]) {
+    assert.equal(entry.license, 'MIT');
+    assert.deepEqual(entry.publishConfig, { access: 'public', tag: 'next' });
+  }
   assert.equal(
-    loadCoordinatedReleaseTarget(['--release=m23']).descriptor,
+    loadReleaseDescriptor(['--release=m23']),
     M23_RELEASE_DESCRIPTOR,
   );
-  assert.throws(() => loadCoordinatedReleaseTarget(['--release=m21']));
+  for (const id of ['m19', 'm21', 'm23'])
+    assert.throws(() => loadCoordinatedReleaseTarget(['--release=' + id]), {
+      code: 'ERR_ASSERTION',
+    });
+});
+
+test('isolates current local checks from historical M23 and M21 aliases', () => {
+  const scripts = readWorkspacePackage().scripts;
+  for (const name of ['prepare:release', 'audit:release']) {
+    assert.match(scripts[name], /--release=m58$/u, name);
+    assert.doesNotMatch(scripts[name], /--release=m(?:19|21|23)/u, name);
+  }
+  for (const name of [
+    'audit:m18',
+    'prepare:release:m23',
+    'test:artifacts:m18',
+    'test:consumer:m18:lower',
+    'test:consumer:m18:latest',
+    'test:consumer:m20:lower',
+    'test:consumer:m20:latest',
+    'test:source:m18',
+  ]) {
+    assert.match(scripts[name], /--release=m23/u, name);
+    assert.doesNotMatch(scripts[name], /--release=m21/u, name);
+  }
+  for (const name of [
+    'test:live:m21:exact',
+    'test:live:m21:next',
+    'test:live:m21:latest',
+    'test:live:m21:unqualified',
+  ]) {
+    assert.match(scripts[name], /--release=m21/u, name);
+    assert.doesNotMatch(scripts[name], /--release=m23/u, name);
+  }
 });
 
 function m23ManifestFixtures() {

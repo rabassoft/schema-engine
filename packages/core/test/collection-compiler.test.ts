@@ -40,6 +40,7 @@ function policy(path: readonly string[] = ['rows']) {
 describe('M10 collection compiler', () => {
   it('builds an immutable array definition and ordered item template without projecting identity globally', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: policy(),
       uiSchema: {
@@ -110,7 +111,10 @@ describe('M10 collection compiler', () => {
   });
 
   it('reports missing, unused, and incompatible policies with exact envelopes', () => {
-    const missing = compileFormDefinition({ schema: collectionSchema() });
+    const missing = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema: collectionSchema(),
+    });
     expect(missing.success).toBe(false);
     expect(missing.diagnostics).toContainEqual(
       expect.objectContaining({
@@ -121,6 +125,7 @@ describe('M10 collection compiler', () => {
     );
 
     const unused = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: policy(['other']),
     });
@@ -132,6 +137,7 @@ describe('M10 collection compiler', () => {
     const schema = collectionSchema();
     schema.properties.rows.items.required = ['name'];
     const incompatible = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: policy(),
     });
@@ -164,6 +170,7 @@ describe('M10 collection compiler', () => {
       value: 'id',
     });
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: [entry as never],
     });
@@ -190,6 +197,7 @@ describe('M10 collection compiler', () => {
       },
     } as never;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: policy(),
     });
@@ -219,6 +227,7 @@ describe('M10 collection compiler', () => {
     const schema = collectionSchema();
     schema.properties.rows.items = null as never;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: policy(),
     });
@@ -227,26 +236,40 @@ describe('M10 collection compiler', () => {
     ]);
   });
 
-  it('orders item-root shape diagnostics before incompatible members', () => {
+  it('classifies direct string items as the atomic M31 family before item members', () => {
     const schema = collectionSchema();
     schema.properties.rows.items = {
       title: 'Not allowed',
       type: 'string',
+      enum: ['a'],
       properties: null,
     } as never;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema,
       collectionPolicies: policy(),
     });
-    expect(result.diagnostics.slice(0, 3).map(({ code }) => code)).toEqual([
-      'UNSUPPORTED_FIELD_TYPE',
-      'INVALID_SCHEMA_PROPERTIES',
-      'INCOMPATIBLE_SCHEMA_KEYWORD',
+    expect(result.diagnostics.slice(0, 3)).toMatchObject([
+      {
+        code: 'INVALID_SCHEMA_KEYWORD_VALUE',
+        documentPath: ['properties', 'rows', 'uniqueItems'],
+      },
+      {
+        code: 'INCOMPATIBLE_SCHEMA_KEYWORD',
+        documentPath: ['properties', 'rows', 'items', 'title'],
+        parameters: { fieldType: 'string-enum-array-item' },
+      },
+      {
+        code: 'INCOMPATIBLE_SCHEMA_KEYWORD',
+        documentPath: ['properties', 'rows', 'items', 'properties'],
+        parameters: { fieldType: 'string-enum-array-item' },
+      },
     ]);
   });
 
   it('classifies items on non-array nodes as incompatible', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -273,6 +296,7 @@ describe('M10 collection compiler', () => {
   it('compiles independent arrays at root and below an ordinary object', () => {
     const item = collectionSchema().properties.rows.items;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -310,6 +334,7 @@ describe('M10 collection compiler', () => {
       };
     }
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: {
         $schema: DIALECT,
         type: 'object',
@@ -334,6 +359,7 @@ describe('M10 collection compiler', () => {
 
   it('rejects identity UI entries and preserves template diagnostic paths', () => {
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: policy(),
       uiSchema: {
@@ -378,6 +404,7 @@ describe('M10 collection compiler', () => {
     const arrayUi: Record<string, unknown> = {};
     arrayUi.item = arrayUi;
     const result = compileFormDefinition({
+      schemaPolicy: 'strict',
       schema: collectionSchema(),
       collectionPolicies: policy(),
       uiSchema: { fields: { rows: arrayUi } },
@@ -390,5 +417,431 @@ describe('M10 collection compiler', () => {
         parameters: { firstDocumentPath: ['fields', 'rows'] },
       }),
     );
+  });
+});
+
+describe('two-level identified collection compiler', () => {
+  it('compiles a child collection with separate immutable item projections', () => {
+    const schema = {
+      $schema: DIALECT,
+      type: 'object',
+      properties: {
+        sections: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              title: { type: 'string' },
+              content: {
+                type: 'object',
+                properties: {
+                  fields: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        key: { type: 'string' },
+                        label: { type: 'string' },
+                      },
+                      required: ['key'],
+                    },
+                  },
+                },
+              },
+            },
+            required: ['id'],
+          },
+        },
+      },
+    };
+    const result = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema,
+      uiSchema: {
+        fields: {
+          sections: {
+            item: {
+              fields: {
+                content: {
+                  fields: {
+                    fields: {
+                      label: 'Fields',
+                      item: { fields: { label: { label: 'Field label' } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      collectionPolicies: [
+        { path: ['sections'], itemIdentityProperty: 'id' },
+        {
+          kind: 'child',
+          parentCollectionPath: ['sections'],
+          relativePath: ['content', 'fields'],
+          itemIdentityProperty: 'key',
+        },
+      ] as never,
+    });
+    expect(result.success, JSON.stringify(result.diagnostics)).toBe(true);
+    if (!result.success) return;
+    const section = result.definition.nodes[0] as ArrayNodeDefinition;
+    expect(section.item.fields.map((field) => field.relativePath)).toEqual([
+      ['title'],
+    ]);
+    const content = section.item.children.find(
+      (node) => node.name === 'content',
+    );
+    expect(content?.kind).toBe('object');
+    if (content?.kind !== 'object') return;
+    const fields = content.children[0] as unknown as {
+      kind: string;
+      key: string;
+      label: string;
+      identity: { property: string };
+      item: {
+        fields: readonly {
+          key: string;
+          label: string;
+          relativePath: readonly string[];
+        }[];
+      };
+    };
+    expect(fields.kind).toBe('array');
+    expect(fields.label).toBe('Fields');
+    expect(fields.item.fields[0]?.label).toBe('Field label');
+    expect(fields.key).toBe(
+      JSON.stringify(['template', ['sections'], ['content', 'fields']]),
+    );
+    expect(fields.identity.property).toBe('key');
+    expect(fields.item.fields).toHaveLength(1);
+    expect(fields.item.fields[0]).toMatchObject({
+      key: JSON.stringify([
+        'child-template',
+        ['sections'],
+        ['content', 'fields'],
+        ['label'],
+      ]),
+      relativePath: ['label'],
+    });
+    expect(Object.isFrozen(fields.item.fields)).toBe(true);
+    expect(validateCollectionFormDefinition(result.definition)).toEqual({
+      success: true,
+    });
+  });
+});
+
+describe('child collection policy boundaries', () => {
+  const childPolicy = {
+    kind: 'child',
+    parentCollectionPath: ['rows'],
+    relativePath: ['details', 'children'],
+    itemIdentityProperty: 'key',
+  } as const;
+  function input() {
+    const schema = collectionSchema();
+    schema.properties.rows.items.properties.details = {
+      type: 'object',
+      properties: {
+        children: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { key: { type: 'string' }, label: { type: 'string' } },
+            required: ['key'],
+          },
+        },
+      },
+    } as never;
+    return schema;
+  }
+  it('reports a missing child policy with its separate template address', () => {
+    const result = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema: input(),
+      collectionPolicies: policy(),
+    });
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({
+        code: 'MISSING_COLLECTION_POLICY',
+        parameters: {
+          parentCollectionPath: ['rows'],
+          relativePath: ['details', 'children'],
+          templatePath: ['details', 'children'],
+        },
+      }),
+    );
+  });
+  it('rejects duplicate child policies and leaves legacy policies with extra kind as M10', () => {
+    const result = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema: input(),
+      collectionPolicies: [
+        { path: ['rows'], itemIdentityProperty: 'id', kind: 'child' },
+        childPolicy,
+        childPolicy,
+      ] as never,
+    });
+    expect(result.diagnostics[0]).toMatchObject({
+      code: 'INVALID_COLLECTION_POLICY',
+      parameters: {
+        reason: 'duplicate-array-path',
+        firstPolicyIndex: 1,
+        policyIndex: 2,
+      },
+    });
+  });
+  it('rejects a child item third collection without inspecting its items', () => {
+    const schema = input();
+    const child = (
+      schema.properties.rows.items.properties.details as unknown as {
+        properties: {
+          children: {
+            items: { properties: Record<string, unknown>; required: string[] };
+          };
+        };
+      }
+    ).properties.children;
+    let executed = false;
+    child.items.properties.third = {
+      type: 'array',
+      get items() {
+        executed = true;
+        return {};
+      },
+    };
+    const result = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema,
+      collectionPolicies: [...policy(), childPolicy] as never,
+    });
+    expect(executed).toBe(false);
+    expect(
+      result.diagnostics.find(({ code }) => code === 'UNSUPPORTED_FIELD_TYPE')
+        ?.parameters,
+    ).toMatchObject({
+      reason: 'nested-array-not-supported',
+      templatePath: ['details', 'children'],
+      childTemplatePath: ['third'],
+    });
+  });
+  it('diagnoses a child items accessor without invoking it or marking its policy unused', () => {
+    const schema = input();
+    const child = (
+      schema.properties.rows.items.properties.details as unknown as {
+        properties: {
+          children: {
+            items: { properties: Record<string, unknown>; required: string[] };
+          };
+        };
+      }
+    ).properties.children;
+    let called = false;
+    Object.defineProperty(child, 'items', {
+      enumerable: true,
+      get() {
+        called = true;
+        return {};
+      },
+    });
+    const result = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema,
+      collectionPolicies: [...policy(), childPolicy] as never,
+    });
+    expect(called).toBe(false);
+    expect(result.diagnostics.map(({ code }) => code)).toContain(
+      'INVALID_SCHEMA_KEYWORD_VALUE',
+    );
+    expect(result.diagnostics.map(({ code }) => code)).not.toContain(
+      'UNUSED_COLLECTION_POLICY',
+    );
+  });
+  it('never coerces a hostile child item type while classifying it', () => {
+    const schema = input();
+    const child = (
+      schema.properties.rows.items.properties.details as unknown as {
+        properties: { children: { items: { type: unknown } } };
+      }
+    ).properties.children;
+    let called = false;
+    child.items.type = {
+      toString() {
+        called = true;
+        throw new Error('must not coerce');
+      },
+    };
+    const result = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema,
+      collectionPolicies: [...policy(), childPolicy] as never,
+    });
+    expect(called).toBe(false);
+    expect(result.success).toBe(false);
+  });
+  it('rejects a child identity not required', () => {
+    const schema = input();
+    (
+      schema.properties.rows.items.properties.details as unknown as {
+        properties: {
+          children: {
+            items: { properties: Record<string, unknown>; required: string[] };
+          };
+        };
+      }
+    ).properties.children.items.required = [];
+    const result = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema,
+      collectionPolicies: [...policy(), childPolicy] as never,
+    });
+    expect(
+      result.diagnostics.find(
+        ({ code }) => code === 'INVALID_COLLECTION_POLICY',
+      )?.parameters,
+    ).toMatchObject({
+      reason: 'identity-property-not-required',
+      templatePath: ['details', 'children'],
+    });
+  });
+});
+
+describe('child manual definition validation', () => {
+  it('reports the child location for an inconsistent leaf projection', () => {
+    const result = compileFormDefinition({
+      schemaPolicy: 'strict',
+      schema: {
+        $schema: DIALECT,
+        type: 'object',
+        properties: {
+          rows: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                fields: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      key: { type: 'string' },
+                      label: { type: 'string' },
+                    },
+                    required: ['key'],
+                  },
+                },
+              },
+              required: ['id'],
+            },
+          },
+        },
+      },
+      collectionPolicies: [
+        { path: ['rows'], itemIdentityProperty: 'id' },
+        {
+          kind: 'child',
+          parentCollectionPath: ['rows'],
+          relativePath: ['fields'],
+          itemIdentityProperty: 'key',
+        },
+      ] as never,
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    const parent = result.definition.nodes[0] as ArrayNodeDefinition;
+    const child = parent.item.children[0];
+    if (child?.kind !== 'array') throw new Error('Expected child array');
+    const malformed = {
+      ...result.definition,
+      nodes: [
+        {
+          ...parent,
+          item: {
+            ...parent.item,
+            children: [{ ...child, item: { ...child.item, fields: [] } }],
+          },
+        },
+      ],
+    };
+    expect(validateCollectionFormDefinition(malformed)).toMatchObject({
+      success: false,
+      defect: {
+        reason: 'inconsistent-template-leaf-projection',
+        path: ['rows'],
+        relativePath: ['fields'],
+        templateIndexPath: [0],
+        childTemplateIndexPath: [0],
+      },
+    });
+    const childWithoutPresentation = {
+      ...child,
+      item: { ...child.item, presentation: [] },
+    };
+    const parentWithoutPresentation = {
+      ...parent,
+      item: {
+        ...parent.item,
+        children: [childWithoutPresentation],
+        presentation: [
+          { kind: 'form-node' as const, node: childWithoutPresentation },
+        ],
+      },
+    };
+    const missingPresentation = {
+      ...result.definition,
+      nodes: [parentWithoutPresentation],
+      presentation: [
+        { kind: 'form-node' as const, node: parentWithoutPresentation },
+      ],
+    };
+    expect(validateCollectionFormDefinition(missingPresentation)).toMatchObject(
+      {
+        success: false,
+        defect: { reason: 'missing-presented-node' },
+      },
+    );
+    const third = {
+      ...child,
+      relativePath: ['third'],
+      name: 'third',
+      key: JSON.stringify(['child-template', ['rows'], ['fields'], ['third']]),
+    };
+    const childWithThird = {
+      ...child,
+      item: {
+        ...child.item,
+        children: [third],
+        fields: [],
+        presentation: [{ kind: 'form-node' as const, node: third }],
+      },
+    };
+    const parentWithThird = {
+      ...parent,
+      item: {
+        ...parent.item,
+        children: [childWithThird],
+        presentation: [{ kind: 'form-node' as const, node: childWithThird }],
+      },
+    };
+    expect(
+      validateCollectionFormDefinition({
+        ...result.definition,
+        nodes: [parentWithThird],
+        presentation: [{ kind: 'form-node' as const, node: parentWithThird }],
+      }),
+    ).toMatchObject({
+      success: false,
+      defect: {
+        reason: 'nested-array-template',
+        templateIndexPath: [0],
+        childTemplateIndexPath: [0],
+        relativePath: ['fields'],
+        childRelativePath: ['third'],
+      },
+    });
   });
 });

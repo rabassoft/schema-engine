@@ -1,5 +1,10 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
+import {
+  captureStructured,
+  readStructuredShape,
+} from './internal/structured-fields.js';
+import type { StructuredShape } from './contracts.js';
 
 import type {
   ApplyOperationResult,
@@ -7,6 +12,10 @@ import type {
   FormDefinition,
   FormOperation,
 } from './contracts.js';
+import {
+  createDefinitionView,
+  sharedPreparation,
+} from './internal/definition-view.js';
 import { diagnostic } from './internal/diagnostics.js';
 import {
   collectCollectionFormDefinitionDefects,
@@ -14,11 +23,18 @@ import {
 } from './internal/nested-definition.js';
 import {
   canonicalDataPathKey,
+  copyOwnArray,
   copyStringDataPath,
   isOrdinaryObject,
   readOwnDataMember,
 } from './internal/path.js';
 import { actualType, describeActualValue } from './internal/value.js';
+import {
+  inspectDenseStringArray,
+  inspectPrimitiveArray,
+  orderedPrimitiveArraysEqual,
+  orderedDenseStringArraysEqual,
+} from './internal/string-enum-array.js';
 import {
   applyCollectionOperation,
   isCollectionOperation,
@@ -27,6 +43,12 @@ import {
 type ParsedExpectation =
   | { readonly kind: 'missing' }
   | { readonly kind: 'value'; readonly value: unknown };
+
+import {
+  applyChildCollectionOperation,
+  childCollectionOperationType,
+  operationTypeMember,
+} from './internal/child-collection-operation.js';
 
 interface ParsedOperation {
   readonly type: 'set-value' | 'remove-value';
@@ -37,16 +59,34 @@ interface ParsedOperation {
 
 interface ManagedField {
   readonly name: string;
-  readonly type: 'string' | 'number' | 'integer' | 'boolean';
+  readonly type:
+    | 'string'
+    | 'number'
+    | 'integer'
+    | 'boolean'
+    | 'string-enum-array'
+    | 'primitive-array'
+    | 'structured-value';
+  readonly shape?: StructuredShape | undefined;
+  readonly itemType?: 'string' | 'number' | undefined;
   readonly nullable: boolean;
 }
 
 interface ValidatedDefinition {
   readonly fields: ReadonlyMap<string, ManagedField>;
   readonly objectKeys: ReadonlySet<string>;
+  readonly alternativeOwners: ReadonlyMap<string, AlternativeOwner>;
 }
 
-const EMPTY_DIAGNOSTICS: readonly [] = Object.freeze([]);
+interface AlternativeOwner {
+  readonly childName: string;
+  readonly ownerPath: readonly string[];
+  readonly discriminator: string;
+  readonly discriminatorValues: readonly string[];
+  readonly alternativeIndex: number;
+}
+
+export const EMPTY_DIAGNOSTICS: readonly [] = Object.freeze([]);
 
 export function applyOperation<TData extends object>(
   currentValue: Readonly<TData>,
@@ -55,20 +95,48 @@ export function applyOperation<TData extends object>(
   return apply(undefined, currentValue, operation);
 }
 
+// Keep the immutable read version with the proposal, never the shared definition.
+// A transported or hand-built operation must supply that version explicitly.
+export const cleanupSources = new WeakMap<FormOperation, object>();
+
 export function applyFormOperation<TData extends object>(
   definition: FormDefinition,
   currentValue: Readonly<TData>,
   operation: FormOperation,
+  options?: {
+    readonly inactiveAlternative?: 'remove';
+    readonly expectedDocument?: object;
+  },
 ): ApplyOperationResult<TData> {
-  return apply(definition, currentValue, operation);
+  const remove =
+    options != null &&
+    Object.getOwnPropertyDescriptor(options, 'inactiveAlternative')?.value ===
+      'remove';
+  const source: unknown = remove
+    ? (cleanupSources.get(operation) ??
+      Object.getOwnPropertyDescriptor(options, 'expectedDocument')?.value)
+    : undefined;
+  return apply(definition, currentValue, operation, remove, source);
 }
 
 function apply<TData extends object>(
   definition: FormDefinition | undefined,
   currentValue: Readonly<TData>,
   operation: FormOperation,
+  removeOutgoing = false,
+  source?: unknown,
 ): ApplyOperationResult<TData> {
-  if (isCollectionOperation(operation)) {
+  const typeMember = operationTypeMember(operation);
+  const childType = childCollectionOperationType(operation, typeMember);
+  if (childType !== undefined) {
+    return applyChildCollectionOperation(
+      definition,
+      currentValue,
+      operation,
+      childType,
+    );
+  }
+  if (isCollectionOperation(operation, typeMember)) {
     return applyCollectionOperation(definition, currentValue, operation);
   }
   const targetDiagnostic = validateTarget(currentValue);
@@ -82,8 +150,28 @@ function apply<TData extends object>(
   }
 
   const parsedOperation = parsed.operation;
+  let managedField: ManagedField | undefined;
+  let owners: ReadonlyMap<string, AlternativeOwner> | undefined;
   if (definition !== undefined) {
-    const validated = validateDefinition(definition, parsedOperation.path);
+    let validated: ReturnType<typeof validateDefinition>;
+    try {
+      const view = createDefinitionView(definition);
+      const fields = preparedFields(view.definition);
+      if (fields.index)
+        validated = { definition: fields.index, diagnostics: [] };
+      else {
+        validated = validateDefinition(view.definition, parsedOperation.path);
+        if (validated.definition && !validated.diagnostics.length)
+          fields.index = validated.definition;
+      }
+    } catch {
+      return failure(currentValue, [
+        nestedFormDiagnostic(
+          { reason: 'inspection-failed' },
+          parsedOperation.path,
+        ),
+      ]);
+    }
     if (
       validated.diagnostics.length > 0 ||
       validated.definition === undefined
@@ -112,7 +200,34 @@ function apply<TData extends object>(
         ),
       ]);
     }
-    if (parsedOperation.type === 'set-value') {
+    managedField = managed;
+    if (removeOutgoing) owners = validated.definition.alternativeOwners;
+    const ownership = validated.definition.alternativeOwners.get(pathKey);
+    if (ownership !== undefined) {
+      const selection = inspectAlternativeSelection(currentValue, ownership);
+      if (selection.kind === 'accessor') {
+        return failure(currentValue, [
+          unsupportedProperty(selection.property, selection.path),
+        ]);
+      }
+      const activeAlternativeIndex =
+        selection.kind === 'active' ? selection.alternativeIndex : undefined;
+      if (activeAlternativeIndex !== ownership.alternativeIndex) {
+        return failure(currentValue, [
+          inactiveObjectAlternativeDiagnostic(
+            parsedOperation.path,
+            ownership,
+            activeAlternativeIndex,
+          ),
+        ]);
+      }
+    }
+    if (
+      parsedOperation.type === 'set-value' &&
+      managed.type !== 'string-enum-array' &&
+      managed.type !== 'primitive-array' &&
+      managed.type !== 'structured-value'
+    ) {
       const compatibility = validateCompatibleValue(
         managed,
         parsedOperation.value,
@@ -141,15 +256,108 @@ function apply<TData extends object>(
   }
 
   if (parsedOperation.type === 'set-value') {
-    if (present && Object.is(actual, parsedOperation.value)) {
+    let replacement = parsedOperation.value;
+    if (managedField?.type === 'structured-value') {
+      const captured =
+        managedField.shape &&
+        captureStructured(managedField.shape, replacement);
+      if (!captured)
+        return failure(currentValue, [
+          runtimeDiagnostic(
+            'INCOMPATIBLE_OPERATION_VALUE',
+            { field: managedField.name, fieldType: managedField.type },
+            'Invalid structured value.',
+            parsedOperation.path,
+          ),
+        ]);
+      replacement = captured.value;
+    }
+    if (
+      managedField?.type === 'string-enum-array' ||
+      managedField?.type === 'primitive-array'
+    ) {
+      const compatibility = validateCompatibleValue(
+        managedField,
+        parsedOperation.value,
+        parsedOperation.path,
+      );
+      if (compatibility !== undefined) {
+        return failure(currentValue, [compatibility]);
+      }
+    }
+    if (
+      present &&
+      (Object.is(actual, parsedOperation.value) ||
+        (managedField?.type === 'string-enum-array' &&
+          orderedDenseStringArraysEqual(actual, parsedOperation.value)) ||
+        (managedField?.type === 'primitive-array' &&
+          orderedPrimitiveArraysEqual(
+            actual,
+            parsedOperation.value,
+            managedField.itemType!,
+          )))
+    ) {
       return success(currentValue, false);
+    }
+    const discard = new Set<string>();
+    if (
+      owners &&
+      present &&
+      typeof actual === 'string' &&
+      typeof replacement === 'string'
+    ) {
+      const retained = new Set<string>();
+      for (const owner of owners.values()) {
+        if (
+          canonicalDataPathKey([...owner.ownerPath, owner.discriminator]) !==
+            canonicalDataPathKey(parsedOperation.path) ||
+          !owner.discriminatorValues.includes(replacement)
+        )
+          continue;
+        if (owner.discriminatorValues[owner.alternativeIndex] === actual)
+          discard.add(owner.childName);
+        else retained.add(owner.childName);
+      }
+      for (const name of retained) discard.delete(name);
+      if (discard.size) {
+        const original = isOrdinaryObject(source)
+          ? traverseOperationPath(source, parsedOperation)
+          : undefined;
+        if (
+          !original?.success ||
+          !original.present ||
+          !Object.is(original.actual, actual)
+        ) {
+          return failure(currentValue, [
+            runtimeDiagnostic(
+              'STALE_OPERATION',
+              { reason: 'missing-or-mismatched-cleanup-source' },
+              'Expected the original document for alternative cleanup.',
+              parsedOperation.path,
+            ),
+          ]);
+        }
+        for (const name of discard) {
+          const path = [...parsedOperation.path.slice(0, -1), name];
+          const before = readOwnDataMember(original.parents.at(-1)!, name);
+          const now = readOwnDataMember(traversal.parents.at(-1)!, name);
+          if (before.kind === 'accessor' || now.kind === 'accessor')
+            return failure(currentValue, [unsupportedProperty(name, path)]);
+          const value = now.kind === 'value' ? now.value : undefined;
+          if (!expectationMatches(before, now.kind === 'value', value))
+            return failure(currentValue, [
+              staleDiagnostic(before, now.kind === 'value', value, path),
+            ]);
+        }
+      }
     }
     return success(
       rebuildOperationPath(
         traversal.parents,
         parsedOperation.path,
-        parsedOperation.value,
+        replacement,
         false,
+        discard,
       ) as Readonly<TData>,
       true,
     );
@@ -256,6 +464,7 @@ function rebuildOperationPath(
   path: readonly string[],
   value: unknown,
   remove: boolean,
+  discard?: ReadonlySet<string>,
 ): object {
   const terminalIndex = path.length - 1;
   let next = remove
@@ -269,6 +478,9 @@ function rebuildOperationPath(
         value,
       );
 
+  if (discard)
+    for (const key of discard)
+      if (Object.hasOwn(next, key)) next = cloneWithout(next, key);
   for (let index = terminalIndex - 1; index >= 0; index -= 1) {
     next = cloneWithSet(parents[index] as object, path[index] as string, next);
   }
@@ -504,6 +716,10 @@ function validateExpectation(
   return { kind: 'value', value: expectedValue.value };
 }
 
+const preparedFields = sharedPreparation(
+  (): { index?: ValidatedDefinition } => ({}),
+);
+
 function validateDefinition(
   definition: unknown,
   dataPath: readonly string[],
@@ -519,6 +735,34 @@ function validateDefinition(
     return { diagnostics: [formDiagnostic('fields-not-array', dataPath)] };
   }
   const diagnostics: Diagnostic[] = [];
+  let containsStringEnumArray = false;
+  for (let index = 0; index < fieldsMember.value.length; index += 1) {
+    const field = member(fieldsMember.value, String(index));
+    if (field.kind !== 'value' || !isObject(field.value)) continue;
+    const kind = member(field.value, 'kind');
+    if (
+      kind.kind === 'value' &&
+      (kind.value === 'string-enum-array' ||
+        kind.value === 'primitive-array' ||
+        kind.value === 'structured-value')
+    ) {
+      containsStringEnumArray = true;
+      break;
+    }
+  }
+  if (containsStringEnumArray) {
+    const nestedDefects = collectCollectionFormDefinitionDefects(definition);
+    if (nestedDefects.length > 0) {
+      const selectedDefects = definitionContainsDiscriminatedObject(definition)
+        ? nestedDefects.slice(0, 1)
+        : nestedDefects;
+      return {
+        diagnostics: selectedDefects.map((defect) =>
+          nestedFormDiagnostic(defect, dataPath),
+        ),
+      };
+    }
+  }
   const fields = new Map<string, ManagedField>();
   for (let index = 0; index < fieldsMember.value.length; index += 1) {
     const fieldMember = member(fieldsMember.value, String(index));
@@ -547,7 +791,10 @@ function validateDefinition(
       kind.kind !== 'value' ||
       (kind.value !== 'string' &&
         kind.value !== 'number' &&
-        kind.value !== 'boolean')
+        kind.value !== 'boolean' &&
+        kind.value !== 'string-enum-array' &&
+        kind.value !== 'primitive-array' &&
+        kind.value !== 'structured-value')
     ) {
       diagnostics.push(
         formDiagnostic('unsupported-field-kind', dataPath, index),
@@ -572,6 +819,22 @@ function validateDefinition(
     fields.set(key, {
       name: path.at(-1) as string,
       type: fieldType,
+      ...(kind.value === 'structured-value'
+        ? { shape: readStructuredShape(fieldMember.value) }
+        : {}),
+      ...(kind.value === 'primitive-array'
+        ? {
+            itemType:
+              member(fieldMember.value, 'itemType').kind === 'value'
+                ? (
+                    member(fieldMember.value, 'itemType') as {
+                      kind: 'value';
+                      value: 'string' | 'number';
+                    }
+                  ).value
+                : undefined,
+          }
+        : {}),
       nullable: nullable.kind === 'value' && nullable.value === true,
     });
   }
@@ -579,18 +842,56 @@ function validateDefinition(
 
   const nestedDefects = collectCollectionFormDefinitionDefects(definition);
   if (nestedDefects.length > 0) {
+    const selectedDefects = definitionContainsDiscriminatedObject(definition)
+      ? nestedDefects.slice(0, 1)
+      : nestedDefects;
     return {
-      diagnostics: nestedDefects.map((defect) =>
+      diagnostics: selectedDefects.map((defect) =>
         nestedFormDiagnostic(defect, dataPath),
       ),
     };
   }
 
   const objectKeys = collectObjectKeys(definition);
+  const alternativeOwners = collectAlternativeOwners(definition);
   return {
-    definition: { fields, objectKeys },
+    definition: { fields, objectKeys, alternativeOwners },
     diagnostics,
   };
+}
+
+function definitionContainsDiscriminatedObject(definition: object): boolean {
+  const nodes = readOwnDataMember(definition, 'nodes');
+  if (nodes.kind !== 'value' || !Array.isArray(nodes.value)) return false;
+  const stack: unknown[] = [];
+  const seen = new Set<object>();
+  for (let index = nodes.value.length - 1; index >= 0; index -= 1) {
+    const node = readOwnDataMember(nodes.value, String(index));
+    if (node.kind === 'value') stack.push(node.value);
+  }
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!isOrdinaryObject(node)) continue;
+    if (seen.has(node)) continue;
+    seen.add(node);
+    const kind = readOwnDataMember(node, 'kind');
+    if (kind.kind === 'value' && kind.value === 'discriminated-object') {
+      return true;
+    }
+    if (
+      kind.kind !== 'value' ||
+      (kind.value !== 'object' && kind.value !== 'discriminated-object')
+    ) {
+      continue;
+    }
+    const children = readOwnDataMember(node, 'children');
+    if (children.kind !== 'value' || !Array.isArray(children.value)) continue;
+    for (let index = children.value.length - 1; index >= 0; index -= 1) {
+      const child = readOwnDataMember(children.value, String(index));
+      if (child.kind === 'value') stack.push(child.value);
+    }
+  }
+  return false;
 }
 
 function collectObjectKeys(definition: object): ReadonlySet<string> {
@@ -607,7 +908,11 @@ function collectObjectKeys(definition: object): ReadonlySet<string> {
     if (!isOrdinaryObject(node)) continue;
     const kind = readOwnDataMember(node, 'kind');
     const path = readOwnDataMember(node, 'path');
-    if (kind.kind !== 'value' || kind.value !== 'object') continue;
+    if (
+      kind.kind !== 'value' ||
+      (kind.value !== 'object' && kind.value !== 'discriminated-object')
+    )
+      continue;
     const copiedPath =
       path.kind === 'value' ? copyStringDataPath(path.value) : undefined;
     if (copiedPath !== undefined) {
@@ -618,6 +923,137 @@ function collectObjectKeys(definition: object): ReadonlySet<string> {
     for (let index = children.value.length - 1; index >= 0; index -= 1) {
       const child = readOwnDataMember(children.value, String(index));
       if (child.kind === 'value') stack.push(child.value);
+    }
+  }
+  return result;
+}
+
+function collectAlternativeOwners(
+  definition: object,
+): ReadonlyMap<string, AlternativeOwner> {
+  const result = new Map<string, AlternativeOwner>();
+  const nodes = readOwnDataMember(definition, 'nodes');
+  if (nodes.kind !== 'value' || !Array.isArray(nodes.value)) return result;
+  const stack: unknown[] = [];
+  for (let index = nodes.value.length - 1; index >= 0; index -= 1) {
+    const node = readOwnDataMember(nodes.value, String(index));
+    if (node.kind === 'value') stack.push(node.value);
+  }
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!isOrdinaryObject(node)) continue;
+    const kind = readOwnDataMember(node, 'kind');
+    const children = readOwnDataMember(node, 'children');
+    if (children.kind !== 'value' || !Array.isArray(children.value)) continue;
+    for (let index = children.value.length - 1; index >= 0; index -= 1) {
+      const child = readOwnDataMember(children.value, String(index));
+      if (child.kind === 'value') stack.push(child.value);
+    }
+    if (kind.kind !== 'value' || kind.value !== 'discriminated-object') {
+      continue;
+    }
+    const path = readOwnDataMember(node, 'path');
+    const discriminator = readOwnDataMember(node, 'discriminator');
+    const alternatives = readOwnDataMember(node, 'alternatives');
+    const ownerPath =
+      path.kind === 'value' ? copyStringDataPath(path.value) : undefined;
+    if (
+      ownerPath === undefined ||
+      discriminator.kind !== 'value' ||
+      typeof discriminator.value !== 'string' ||
+      alternatives.kind !== 'value' ||
+      !Array.isArray(alternatives.value)
+    ) {
+      continue;
+    }
+    const childByName = new Map<string, object>();
+    for (let index = 0; index < children.value.length; index += 1) {
+      const child = readOwnDataMember(children.value, String(index));
+      if (child.kind !== 'value' || !isOrdinaryObject(child.value)) continue;
+      const name = readOwnDataMember(child.value, 'name');
+      if (name.kind === 'value' && typeof name.value === 'string') {
+        childByName.set(name.value, child.value);
+      }
+    }
+    const discriminatorValues: string[] = [];
+    const alternativeChildren: string[][] = [];
+    for (let index = 0; index < alternatives.value.length; index += 1) {
+      const alternative = readOwnDataMember(alternatives.value, String(index));
+      if (
+        alternative.kind !== 'value' ||
+        !isOrdinaryObject(alternative.value)
+      ) {
+        continue;
+      }
+      const value = readOwnDataMember(alternative.value, 'discriminatorValue');
+      const names = readOwnDataMember(alternative.value, 'children');
+      if (
+        value.kind !== 'value' ||
+        typeof value.value !== 'string' ||
+        names.kind !== 'value' ||
+        !Array.isArray(names.value)
+      ) {
+        continue;
+      }
+      discriminatorValues.push(value.value);
+      alternativeChildren.push(
+        copyOwnArray(names.value).filter(
+          (name): name is string => typeof name === 'string',
+        ),
+      );
+    }
+    for (
+      let alternativeIndex = 0;
+      alternativeIndex < alternativeChildren.length;
+      alternativeIndex += 1
+    ) {
+      for (const childName of alternativeChildren[alternativeIndex] ?? []) {
+        const child = childByName.get(childName);
+        if (child === undefined) continue;
+        const childStack: object[] = [child];
+        while (childStack.length > 0) {
+          const descendant = childStack.pop();
+          if (descendant === undefined) break;
+          const descendantPath = readOwnDataMember(descendant, 'path');
+          const copiedPath =
+            descendantPath.kind === 'value'
+              ? copyStringDataPath(descendantPath.value)
+              : undefined;
+          if (copiedPath !== undefined) {
+            result.set(canonicalDataPathKey(copiedPath), {
+              childName,
+              ownerPath,
+              discriminator: discriminator.value,
+              discriminatorValues,
+              alternativeIndex,
+            });
+          }
+          const descendantKind = readOwnDataMember(descendant, 'kind');
+          if (
+            descendantKind.kind !== 'value' ||
+            descendantKind.value !== 'object'
+          ) {
+            continue;
+          }
+          const descendants = readOwnDataMember(descendant, 'children');
+          if (
+            descendants.kind !== 'value' ||
+            !Array.isArray(descendants.value)
+          ) {
+            continue;
+          }
+          for (
+            let index = descendants.value.length - 1;
+            index >= 0;
+            index -= 1
+          ) {
+            const next = readOwnDataMember(descendants.value, String(index));
+            if (next.kind === 'value' && isOrdinaryObject(next.value)) {
+              childStack.push(next.value);
+            }
+          }
+        }
+      }
     }
   }
   return result;
@@ -634,6 +1070,12 @@ function nestedFormDiagnostic(
       ...(defect.nodeIndexPath === undefined
         ? {}
         : { nodeIndexPath: [...defect.nodeIndexPath] }),
+      ...(defect.alternativeIndex === undefined
+        ? {}
+        : { alternativeIndex: defect.alternativeIndex }),
+      ...(defect.childIndex === undefined
+        ? {}
+        : { childIndex: defect.childIndex }),
       ...(defect.firstNodeIndexPath === undefined
         ? {}
         : { firstNodeIndexPath: [...defect.firstNodeIndexPath] }),
@@ -643,6 +1085,12 @@ function nestedFormDiagnostic(
       ...(defect.firstTemplateIndexPath === undefined
         ? {}
         : { firstTemplateIndexPath: [...defect.firstTemplateIndexPath] }),
+      ...(defect.childTemplateIndexPath === undefined
+        ? {}
+        : { childTemplateIndexPath: [...defect.childTemplateIndexPath] }),
+      ...(defect.childRelativePath === undefined
+        ? {}
+        : { childRelativePath: [...defect.childRelativePath] }),
       ...(defect.fieldIndex === undefined
         ? {}
         : { fieldIndex: defect.fieldIndex }),
@@ -665,13 +1113,143 @@ function nestedFormDiagnostic(
             presentationTemplatePath: [...defect.presentationTemplatePath],
           }),
       ...(defect.member === undefined ? {} : { member: defect.member }),
+      ...(defect.expected === undefined ? {} : { expected: defect.expected }),
       ...(defect.actualType === undefined
         ? {}
         : { actualType: defect.actualType }),
+      ...(Object.hasOwn(defect, 'actualValue')
+        ? { actualValue: defect.actualValue }
+        : {}),
       ...(defect.members === undefined ? {} : { members: [...defect.members] }),
+      ...(defect.conditionMember === undefined
+        ? {}
+        : { conditionMember: defect.conditionMember }),
+      ...(defect.conditionReason === undefined
+        ? {}
+        : { conditionReason: defect.conditionReason }),
+      ...(defect.conditionGroupReason === undefined
+        ? {}
+        : { conditionGroupReason: defect.conditionGroupReason }),
+      ...(defect.conditionDetailMember === undefined
+        ? {}
+        : { member: defect.conditionDetailMember }),
+      ...(defect.conditionExpected === undefined
+        ? {}
+        : { expected: defect.conditionExpected }),
+      ...(defect.conditionActualType === undefined
+        ? {}
+        : { actualType: defect.conditionActualType }),
+      ...(defect.conditionActualLength === undefined
+        ? {}
+        : { actualLength: defect.conditionActualLength }),
+      ...(defect.conditionActualOperator === undefined
+        ? {}
+        : { conditionActualOperator: defect.conditionActualOperator }),
+      ...(defect.conditionIndex === undefined
+        ? {}
+        : { index: defect.conditionIndex }),
+      ...(defect.conditionPathKey === undefined
+        ? {}
+        : { pathKey: defect.conditionPathKey }),
+      ...(defect.conditionGroupIndex === undefined
+        ? {}
+        : { conditionGroupIndex: defect.conditionGroupIndex }),
+      ...(defect.conditionGroupKey === undefined
+        ? {}
+        : { conditionGroupKey: defect.conditionGroupKey }),
+      ...(defect.sourcePath === undefined
+        ? {}
+        : { sourcePath: [...defect.sourcePath] }),
+      ...(defect.sourceReason === undefined
+        ? {}
+        : { sourceReason: defect.sourceReason }),
+      ...(defect.sourceKind === undefined
+        ? {}
+        : { sourceKind: defect.sourceKind }),
+      ...(defect.sourceNullable === undefined
+        ? {}
+        : { sourceNullable: defect.sourceNullable }),
+      ...(defect.conditionTargetCapability === undefined
+        ? {}
+        : { targetCapability: defect.conditionTargetCapability }),
+      ...(defect.conditionLocation === undefined
+        ? {}
+        : { location: defect.conditionLocation }),
     },
     'Form definition is invalid.',
     dataPath,
+  );
+}
+
+function inspectAlternativeSelection(
+  root: object,
+  ownership: AlternativeOwner,
+):
+  | { readonly kind: 'none' }
+  | { readonly kind: 'active'; readonly alternativeIndex: number }
+  | {
+      readonly kind: 'accessor';
+      readonly property: string;
+      readonly path: readonly string[];
+    } {
+  let current = root;
+  for (let index = 0; index < ownership.ownerPath.length; index += 1) {
+    const segment = ownership.ownerPath[index] as string;
+    const entry = readOwnDataMember(current, segment);
+    if (entry.kind === 'accessor') {
+      return {
+        kind: 'accessor',
+        property: segment,
+        path: ownership.ownerPath.slice(0, index + 1),
+      };
+    }
+    if (entry.kind !== 'value' || !isOrdinaryObject(entry.value)) {
+      return { kind: 'none' };
+    }
+    current = entry.value;
+  }
+  const discriminator = readOwnDataMember(current, ownership.discriminator);
+  if (discriminator.kind === 'accessor') {
+    return {
+      kind: 'accessor',
+      property: ownership.discriminator,
+      path: [...ownership.ownerPath, ownership.discriminator],
+    };
+  }
+  if (
+    discriminator.kind !== 'value' ||
+    typeof discriminator.value !== 'string'
+  ) {
+    return { kind: 'none' };
+  }
+  const index = ownership.discriminatorValues.indexOf(discriminator.value);
+  return index < 0
+    ? { kind: 'none' }
+    : { kind: 'active', alternativeIndex: index };
+}
+
+function inactiveObjectAlternativeDiagnostic(
+  targetPath: readonly string[],
+  ownership: AlternativeOwner,
+  activeAlternativeIndex: number | undefined,
+): Diagnostic {
+  return runtimeDiagnostic(
+    'INACTIVE_OBJECT_ALTERNATIVE_TARGET',
+    {
+      action: 'applyFormOperation',
+      ownerPath: Object.freeze([...ownership.ownerPath]),
+      discriminatorPath: Object.freeze([
+        ...ownership.ownerPath,
+        ownership.discriminator,
+      ]),
+      requiredAlternativeIndex: ownership.alternativeIndex,
+      selection: activeAlternativeIndex === undefined ? 'none' : 'different',
+      ...(activeAlternativeIndex === undefined
+        ? {}
+        : { activeAlternativeIndex }),
+    },
+    'Runtime target belongs to an inactive object alternative.',
+    targetPath,
   );
 }
 
@@ -680,6 +1258,24 @@ function validateCompatibleValue(
   value: unknown,
   dataPath: readonly string[],
 ): Diagnostic | undefined {
+  if (field.type === 'string-enum-array' || field.type === 'primitive-array') {
+    const inspection =
+      field.type === 'primitive-array'
+        ? inspectPrimitiveArray(value, field.itemType!)
+        : inspectDenseStringArray(value);
+    if (inspection.success) return undefined;
+    return runtimeDiagnostic(
+      'INCOMPATIBLE_OPERATION_VALUE',
+      {
+        field: field.name,
+        fieldType: field.type,
+        ...describeActualValue(value),
+        ...(inspection.defect ?? {}),
+      },
+      `Operation value is incompatible with field "${field.name}".`,
+      dataPath,
+    );
+  }
   const compatible =
     (field.nullable && value === null) ||
     (field.type === 'string' && typeof value === 'string') ||

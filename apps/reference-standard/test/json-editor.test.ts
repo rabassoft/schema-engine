@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -24,6 +24,12 @@ describe('StandardJsonEditor', () => {
         ?.getAttribute('aria-label'),
     ).toBe('JSON Schema editor');
     expect(host.querySelector('.cm-lineNumbers')).not.toBeNull();
+    expect(
+      Array.from(host.querySelectorAll('.cm-content span')).some(
+        ({ className, textContent }) =>
+          className.length > 0 && textContent === '"type"',
+      ),
+    ).toBe(true);
 
     editor.setValue('{}');
     expect(editor.getValue()).toBe('{}');

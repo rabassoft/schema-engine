@@ -1,13 +1,16 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
+import { inject, InjectionToken, type Signal } from '@angular/core';
 import type {
   CollectionNodeAddress,
+  ChildNodeAddress,
   DataPath,
   FieldDefinition,
   FieldTemplate,
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
+import { FormBinding } from '../form-binding.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 
 export interface FieldIds {
@@ -16,6 +19,8 @@ export interface FieldIds {
   readonly clear: string;
   readonly setNull: string;
   readonly nullValue: string;
+  readonly fixedValue: string;
+  readonly status: string;
   readonly description: string;
   readonly hint: string;
   readonly tooltip: string;
@@ -25,13 +30,48 @@ export interface FieldIds {
 /** @internal */
 export interface FieldInstanceContext {
   readonly snapshot: Signal<FieldRuntimeSnapshot>;
-  readonly address: Signal<CollectionNodeAddress | undefined>;
+  readonly address: Signal<
+    CollectionNodeAddress | ChildNodeAddress | undefined
+  >;
 }
 
 /** @internal */
 export const FIELD_INSTANCE_CONTEXT = new InjectionToken<FieldInstanceContext>(
   'FIELD_INSTANCE_CONTEXT',
 );
+
+// The owner can confirm a write before Angular refreshes the leaf inputs.
+// Track the form signal even for item lookups and never fall back to a
+// rendered item once its identity has disappeared from the runtime.
+export function currentFieldSnapshot(
+  form: FormBinding<object> | null,
+  context: FieldInstanceContext | null,
+  rendered: FieldRuntimeSnapshot,
+): FieldRuntimeSnapshot | undefined {
+  if (!form) return rendered;
+  const snapshot = form.snapshot();
+  if (!snapshot) return;
+  const address = context?.address();
+  if (!address)
+    return snapshot.fields.find((field) => field.key === rendered.key);
+  const node =
+    'kind' in address
+      ? form.getChildNodeSnapshot(address)
+      : form.getCollectionNodeSnapshot(address);
+  return node?.nodeKind === 'field' && node.key === rendered.key
+    ? node
+    : undefined;
+}
+
+// A selected editor decides synchronously. Read its confirmed field after
+// dispatch, even if the leaf inputs still describe the previous render.
+export function injectSelectedField(context: FieldInstanceContext | null) {
+  const form = inject(FormBinding, { optional: true });
+  return () =>
+    context && form?.selectedItemMode()
+      ? currentFieldSnapshot(form, context, context.snapshot())
+      : undefined;
+}
 
 export function nodeIdBase(formId: string, path: DataPath): string {
   return `se-${encodeURIComponent(JSON.stringify([formId, path]))}`;
@@ -48,26 +88,48 @@ export function itemNodeIdBase(
   )}`;
 }
 
+export function childItemNodeIdBase(
+  formId: string,
+  address: ChildNodeAddress,
+): string {
+  const collection = address.item.collection;
+  return `se-${encodeURIComponent(
+    JSON.stringify([
+      formId,
+      'child-item',
+      collection.parentCollectionPath,
+      collection.parentItemId,
+      collection.relativePath,
+      address.item.itemId,
+      address.relativePath,
+    ]),
+  )}`;
+}
+
 export function fieldIds(
   formId: string,
   field: FieldDefinition | FieldTemplate,
-  address?: CollectionNodeAddress,
+  address?: CollectionNodeAddress | ChildNodeAddress,
 ): FieldIds {
   const base =
     address === undefined
       ? nodeIdBase(formId, (field as FieldDefinition).path)
-      : itemNodeIdBase(
-          formId,
-          address.collectionPath,
-          address.itemId,
-          address.relativePath,
-        );
+      : 'kind' in address && address.kind === 'child-node'
+        ? childItemNodeIdBase(formId, address)
+        : itemNodeIdBase(
+            formId,
+            (address as CollectionNodeAddress).collectionPath,
+            (address as CollectionNodeAddress).itemId,
+            address.relativePath,
+          );
   return Object.freeze({
     control: base,
     label: `${base}-label`,
     clear: `${base}-clear`,
     setNull: `${base}-set-null`,
     nullValue: `${base}-null-value`,
+    fixedValue: `${base}-fixed-value`,
+    status: `${base}-status`,
     description: `${base}-description`,
     hint: `${base}-hint`,
     tooltip: `${base}-tooltip`,
@@ -76,10 +138,18 @@ export function fieldIds(
 }
 
 export function fieldDisabled(snapshot: FieldRuntimeSnapshot): boolean {
+  return !snapshot.enabled || fieldUnavailable(snapshot);
+}
+
+export function fieldUnavailable(snapshot: FieldRuntimeSnapshot): boolean {
   return (
     snapshot.presence.kind === 'blocked' &&
     snapshot.presence.reason === 'incompatible-ancestor'
   );
+}
+
+export function fieldInteractive(snapshot: FieldRuntimeSnapshot): boolean {
+  return snapshot.visible && !fieldDisabled(snapshot);
 }
 
 export function describedBy(
@@ -102,4 +172,3 @@ export function describedBy(
   ];
   return values.length === 0 ? null : values.join(' ');
 }
-import { InjectionToken, type Signal } from '@angular/core';

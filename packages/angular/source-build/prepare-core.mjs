@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
+// SPDX-License-Identifier: MIT
+
 import assert from 'node:assert/strict';
 import {
   cpSync,

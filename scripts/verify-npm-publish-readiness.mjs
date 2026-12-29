@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import {
+  ACTIVE_RELEASE,
   argumentValue,
   loadCoordinatedReleaseTarget,
 } from './release-target.mjs';
@@ -6,6 +8,7 @@ import { evaluateNpmPublishReadiness } from './npm-publish-readiness.mjs';
 
 const args = process.argv.slice(2);
 const target = loadCoordinatedReleaseTarget(args);
+assert.equal(target.descriptor, ACTIVE_RELEASE);
 const findings = evaluateNpmPublishReadiness({
   ...target,
   sourceCommit: argumentValue(args, 'source-commit'),

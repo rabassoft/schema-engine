@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  ACTIVE_RELEASE,
+  assertReviewedSource,
   argumentValue,
   assertReleaseCandidateEvidence,
-  RELEASE_DESCRIPTORS,
+  loadReleaseDescriptor,
 } from './release-target.mjs';
 import { assertCandidateFile, assertJsonNoDrift } from './release-evidence.mjs';
 
@@ -16,11 +18,10 @@ function readJson(argument) {
 }
 
 if (mode === 'tarball') {
-  const release = argumentValue(args, 'release');
-  const descriptor = RELEASE_DESCRIPTORS[release];
-  assert.ok(descriptor, 'Unknown --release');
+  const descriptor = loadReleaseDescriptor(args);
   const evidence = readJson(argumentValue(args, 'evidence'));
   assertReleaseCandidateEvidence(evidence, descriptor);
+  if (descriptor === ACTIVE_RELEASE) assertReviewedSource(evidence, args);
   assertCandidateFile(
     evidence,
     argumentValue(args, 'role'),

@@ -1,83 +1,100 @@
 # Schema Engine
 
-Framework-agnostic metadata-driven UI ecosystem. The first increment focuses on a controlled dynamic-form runtime using JSON Schema and UI Schema, with Angular and native HTML controls as the reference adapter.
+Schema Engine is a framework-neutral ecosystem for compiling metadata into
+validated, normalized user-interface definitions and executing them through
+controlled runtimes. Its first implemented vertical is a dynamic-form runtime
+using JSON Schema and UI Schema, with Angular as its first reference adapter.
+The source tree also includes a private client-rendered React adapter and an
+independent Standard/DOM reference.
+
+## What is Schema Engine?
+
+Schema Engine addresses the point at which copying forms, tables or property
+panels—or replacing that copying with application-specific configuration—no
+longer scales across products. It aims to provide shared contracts that can:
+
+- validate configuration and report deterministic diagnostics before a target
+  renderer interprets it;
+- normalize domain and presentation metadata into framework-neutral
+  definitions;
+- let applications project the same data model differently according to a
+  view's purpose, an application-selected operating variant and effective
+  authorization context;
+- preserve the application as the source of truth for data, accepted
+  operations, persistence and business authorization; and
+- let framework and design-system adapters render normalized definitions
+  without owning portable domain behavior.
+
+This is a long-term product direction, not a claim that every view family is
+implemented today. Forms, tables and property inspectors have different
+runtime semantics; they may share metadata, paths, diagnostics, validation and
+extension seams without being forced into one universal UI grammar. The
+current Public + Experimental boundary implements controlled forms only.
+Tables, property-inspector products, remote metadata, general expression evaluation
+and authorization-aware projection remain inactive until their own
+SPEC, ADR, review and plan gates promote them; this future boundary is recorded
+as [D-048](.ai-docs/roadmap/deferred-decisions.md#d-048-proyección-multi-vista-validada-y-contextual).
+
+Schema Engine can consume metadata and data that an application obtained in
+one response, but transport is not the engine's responsibility. Likewise, a
+validated presentation can reflect permissions supplied by the application;
+it never replaces server-side authorization. See the
+[project philosophy](.ai-docs/project/PROJECT-PHILOSOPHY.md) for the complete
+product model and [current project status](.ai-docs/project/STATUS.md) for the
+exact implemented boundary.
 
 ## Start here
 
-- [`AGENTS.md`](./AGENTS.md): persistent instructions for coding agents.
-- [Current project status](./.ai-docs/project/STATUS.md): canonical checkpoint,
-  active objective, exact next action, and blockers.
-- [`HANDOFF.md`](./HANDOFF.md): stable context-recovery procedure.
-- [`PROJECT-PHILOSOPHY.md`](.ai-docs/project/PROJECT-PHILOSOPHY.md): Project Philosophy
-- [Architecture documentation](./.ai-docs/README.md).
-- [Security reporting](./SECURITY.md),
-  [contribution policy](./CONTRIBUTING.md) and
-  [Code of Conduct](./CODE_OF_CONDUCT.md).
+**0.5.0** · MIT License · Experimental API.
+The following registry commands apply after publication. For local verification, use the [release guide](.ai-docs/releases/0.5.0.md).
 
-The repository contains the completed M1-M22 controlled-form ecosystem,
-verified public Experimental packages and the sanitized public history,
-governance and protected controls completed by PLAN-024. Its G0 review passed;
-SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003 v0.1.2, SPEC-004 v0.1.1, SPEC-005
-v0.1.1, SPEC-006 v0.1.1 and SPEC-007 v0.1.0 are Accepted. SPEC-007 defines the
-private M17 reusable synchronous Ajv-validator contract. The source checkout implements the M14 contract
-under completed PLAN-014. PLAN-015 published and verified byte-identical core
-and Angular `0.2.0` packages under both `next` and `latest`. M15 completed a
-private reference platform without changing those Public packages. M18 and
-PLAN-020 revision 0 are complete after final review 113 repeated all fourteen
-areas and all 22 SPEC-008 rows with zero findings. SPEC-008 v0.1.0 is Accepted.
-SPEC-009 v0.1.0 and completed PLAN-022 extend those static sections, tabs,
-accordions and logical grids to direct nested-object and collection-item
-template owners. Independent Standard and native Angular projection, the
-Angular presentation-container SPI and Angular Aria 22 pilot pass final review
-144 across all 27 rows. Broader layout, theming and other targets remain
-Deferred.
-M19 and PLAN-021 revision 0 are complete after final review 132 repeated the
-full workspace, artifact, source, security, registry, consumer and SPEC-008
-matrix with zero findings. Core/base `0.3.0` and the Angular Aria pilot `0.1.0`
-remain available as the coordinated exact M19 line.
-Completed PLAN-023 has published and byte-verified core/base Angular
-`0.4.0` plus pilot `0.2.0` under both `next` and `latest`. Exact, `next`,
-`latest` and unqualified lower/latest-compatible native/pilot consumers pass;
-the aliases remain Experimental routing and do not imply Stable. All three
-public artifacts are identical to the clean candidates from private source commit
-`07755b4cbe31098f86099db38c65930d52772fb5`.
-The live checkpoint is recorded in
-[project status](./.ai-docs/project/STATUS.md).
+For framework-neutral use, install core alone.
 
-## Current implementation
+```sh
+npm install --save-exact @rabassoft/schema-engine@0.5.0
+```
 
-`packages/core` exposes the framework-neutral `@rabassoft/schema-engine` API:
-compiler, immutable deep operations, controlled runtime, validation contracts,
-recursive object/collection/item/leaf snapshots, stable collection operations,
-scopes, diagnostics, and text contracts.
+For Angular, install the matching pair together.
 
-`packages/angular` exposes the Angular 22 headless adapter and accessible native
-HTML renderers for string, number/integer, boolean, and string enum fields. It
-recursively projects normalized inline object groups with semantic fieldsets,
-fixed homogeneous collection/item groups and static root sections, tabs,
-accordions and logical grids, with canonical stable IDs and localized text. Its
-native presentation hosts are replaceable through the Experimental Angular SPI;
-the separate Angular Aria pilot replaces only supported container projection.
-Its private
-primitive-leaf control buffers use Angular Signal Forms
-without moving controlled state, validation, identity, or operations out of
-the core/application boundary.
+```sh
+npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine-angular@0.5.0
+```
 
-The implemented boundary is the root object, recursively nested objects,
-primitive leaves and SPEC-003 homogeneous arrays of object items with
-application-owned stable string identity. The SPEC-004 subset resolves static
-same-document fragment-only `$ref` values into root `$defs` at supported
-non-root schema positions. Static presentation forests are supported at the
-root and on direct nested-object and collection-item template owners.
-External/dynamic references, anchors, arrays of
-primitives, arrays inside collection item templates, tuples, composition,
-generated identity, async validation, persistence, wizards, workflow,
-controlled layout state, custom
-collection renderers and other deferred decisions are not active.
+Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
-`packages/validator-ajv` is a completed private, unpublished integration package that
-implements the replaceable validation port with Ajv Draft 2020-12. It is used
-by the reference shells and does not make Ajv a core dependency.
+Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0.md) cover the upgrade. To produce both verified local archives from a frozen install use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+
+Version 0.5.0 retains producer 11. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
+
+## Upgrading from RC.13
+
+Upgrade both packages together when using Angular. Its exact core peer is `0.5.0`.
+From the consuming project, run the [installation check](scripts/verify-050-installation.mjs)
+with Node to verify the two versions and the shared core instance.
+Keep the existing schema, UI, providers and compiler options. Producer 11 definitions
+remain valid for the same inputs. Run `schema-engine compile input.json --check definition.json`
+with the installed CLI to verify them. For prepared item editors in mixed applications,
+load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the full runtime.
+
+## Migrating from 0.4.1
+
+- Rebuild adapters against the matching core. Review exhaustive switches for structured fields, collection addresses, operations and visible/enabled state. Preserve stable item identities and handle rejected operations. The application owns the current and saved values.
+- Compilation now defaults to `schemaPolicy: 'external'`, `structuredValues: true` and `extendedConditions: true`. Conditions can move from field predicates to `definition.editorRules`. Render runtime flags. To retain the earlier strict profile choose `schemaPolicy: 'strict'`. Both flags then default to false and can be enabled separately. Only strict accepts `structuredValues: false`.
+- Validate the **complete original schema** in the application, including omitted fields. Compilation determines what can be edited. Review each `EXTERNAL_SCHEMA_VALIDATION` warning and its path. A constraint such as `multipleOf` may be delegated. Use a matching validator such as Ajv 2020 for general schemas. Check the original document before saving.
+- Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
+- Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
+- For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
+- Regenerate v2 artifacts from original inputs with producer 11. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+
+See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages. The 0.5.0 archives are local and unpublished. Registry tags remain unchanged.
+
+## Selected editor transfer size
+
+The [0.5.0 template verification](.ai-docs/reviews/400-final-integration.md) measured **81,804 gzip bytes** for the integrated editor with its definition. This leaves 3,196 bytes in the 85,000-byte budget. The five-route total was 342,731 bytes excluding startup.
+
+Run `pnpm size:item` after building for the isolated ES2022 graph. Run `pnpm size:routes` for Angular production builds with one and five routes, including Angular Forms. Each measurement counts static chunks once per cold route with gzip level 9. The combined column counts their union. The five-route import model with Angular 22.3.4 measured 92,212 bytes in RC.11 and 77,274 with the selection loader and the same controls in both RC.13 and 0.5.0. These figures exclude application code, metadata and common framework dependencies.
+
+In the mixed rbTable pilot, changing the prepared editor's `loadFormDefinition` import from `@rabassoft/schema-engine/runtime` to `@rabassoft/schema-engine/selection` was necessary to obtain the saving. Keep `provideSchemaControls` from the Angular `/item` entry. With the original import RC.13 measured 100,478 gzip bytes. With the selection loader it measured **81,799 bytes** including the definition and editor-specific application files, down from 97,751 in RC.11. This meets the 85,000-byte budget. Transfer across all five routes grew by 2,275 bytes (0.67%) as the first full form now loads the general runtime. See the [integration results and measurement boundaries](.ai-docs/reviews/397-rbtable-integration.md).
 
 ## Private reference platform
 
@@ -115,81 +132,49 @@ target and neither substitutes for the other.
 
 This reference workspace is not a Public package, hosted product, compatibility
 matrix, exhaustive conformance suite, visual baseline or accessibility
-certification. React, Vue and legacy-Angular shells remain deferred and must be
-delivered independently when promoted.
+certification. The independent React shell runs with `pnpm reference:react:dev`. Vue and legacy Angular shells remain deferred.
 
 Primitive leaves may additionally use the exact JSON Schema type array
 `[primitive, "null"]` or `["null", primitive]`. This remains a closed nullable
 leaf capability, not a general union or nullable-container feature. Native
 string, number/integer and boolean renderers expose an explicit localized null
-intention and confirmed-null status; string enum remains excluded.
+intention and confirmed-null status. Current workspace source extends this behavior to the string-enum select under SPEC-023.
 
 Source consumers moving from the published `0.1.0` boundary must make two
 coordinated Experimental migrations: every manually authored primitive
 definition/template supplies the required boolean `nullable`, and every
 manually authored `AngularFieldTextSnapshot` supplies `setNullLabel` and
-`nullValueLabel`; exhaustive `FieldTextMember` handling also adds `set-null`
-and `null-value`. Schema-compiled consumers do not manually add definition
-members. The live `0.1.0` packages remain the immutable pre-M14 release and
-must not be treated as containing these source changes.
+`nullValueLabel`, `fixedMissingLabel`, `fixedUnavailableLabel` and
+`fixedIncompatibleLabel`, plus `missingSelectionLabel` and
+`emptySelectionLabel`; exhaustive `FieldTextMember` handling also includes
+their corresponding members. Manually authored field definitions may now need
+to handle `StringEnumArrayFieldDefinition` and `PrimitiveArrayFieldDefinition` in exhaustive `FieldDefinition`
+switches. Exhaustive `FormNodeDefinition`/`ObjectNodeDefinition` readers must
+also handle `kind: 'discriminated-object'`, and exhaustive
+`NodeRuntimeSnapshot` readers must handle
+`nodeKind: 'discriminated-object'` plus its none/active `selection`. Manually
+authored discriminated definitions must provide the complete static child,
+field and alternative ownership projections; schema-compiled consumers do not
+manually add definition members.
+The local 0.5.0 pair includes these changes. Previously distributed archives
+remain unchanged.
+
+## Accepted contracts
+
+See the [specification index](.ai-docs/specs/000-index.md) for each document's scope.
+
+SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003
+v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
+v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
+v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
+v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
+SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0 and SPEC-056 v0.1.0.
 
 ## Branch workflow
 
 - `main` represents the stable, deployment-ready line.
 - `develop` is the integration branch for ongoing development.
 
-## Experimental packages and licensing
+## Licensing and feedback
 
-`@rabassoft/schema-engine@0.4.0`,
-`@rabassoft/schema-engine-angular@0.4.0` and
-`@rabassoft/schema-engine-angular-aria@0.2.0` are public and verified on npm.
-All three `next` aliases resolve to those M21 versions. Core/base `latest`
-and unqualified resolution now select `0.4.0`, while pilot `latest` and
-unqualified resolution select `0.2.0`. This is the verified coordinated
-Experimental line; registry routing does not promote any API to Stable.
-
-Install the verified M21 line from the Experimental channel:
-
-```sh
-npm install @rabassoft/schema-engine@next @rabassoft/schema-engine-angular@next @rabassoft/schema-engine-angular-aria@next
-```
-
-The coordinated M19 three-package line remains available through explicit
-versions:
-
-```sh
-npm install @rabassoft/schema-engine@0.3.0 @rabassoft/schema-engine-angular@0.3.0 @rabassoft/schema-engine-angular-aria@0.1.0
-```
-
-For M21, prefer exact versions for reproducible installs; coordinated `@next`,
-`@latest` and unqualified installs resolve the same reviewed line. Every
-package remains Public + Experimental + Active with no support SLA.
-
-The workspace manifests contain M21 source versions `0.4.0`, `0.4.0` and
-`0.2.0`; all are public and verified exactly, under `next`/`latest` and through
-unqualified resolution. See the
-[M21 release notes](./.ai-docs/releases/0.4.0.md) for migration, compatibility
-and immutable recovery.
-
-All three packages are available under GNU AGPL v3 only (`AGPL-3.0-only`), including
-commercial use under its conditions. A separate paid commercial license may be
-available for organizations that do not want to comply with AGPL; contact
-`ricard@rabassoft.com`. No final commercial terms or support SLA are currently
-offered.
-
-The sanitized source repository is public at
-[`rabassoft/schema-engine`](https://github.com/rabassoft/schema-engine). PLAN-024
-has completed its GitHub controls and fail-closed secure-release preparation.
-Each package carries its preferred TypeScript source, frozen build harness,
-license and notices so its existing release can be rebuilt independently.
-Existing M19/M21 versions do not claim repository-backed npm provenance; a
-future release must separately prove OIDC publication from the sanitized public
-source. The workspace now prepares metadata-only M23 source versions core/base
-`0.4.1` and pilot `0.2.1`, exact package repository directories and a
-stage-only workflow. They are not generated, staged or public; verified M21
-remains the installable line.
-
-Issues may be used for non-code feedback. External code contributions are not
-accepted until a separately reviewed rights policy exists; see
-[CONTRIBUTING.md](./CONTRIBUTING.md). Security reports follow
-[SECURITY.md](./SECURITY.md) and must not be opened publicly.
+See [LICENSE](./LICENSE) for current source rights. Previous distributions retain the terms included with them. Report issues under the [code of conduct](./CODE_OF_CONDUCT.md). External code contributions remain closed under [CONTRIBUTING.md](./CONTRIBUTING.md). Use [SECURITY.md](./SECURITY.md) for confidential reports.

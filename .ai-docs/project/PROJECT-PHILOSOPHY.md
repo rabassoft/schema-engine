@@ -6,13 +6,128 @@ It is **non-normative**. Its purpose is to guide architectural reasoning and pro
 
 ## 1. Project Purpose
 
-The `@rabassoft/schema-engine` ecosystem is primarily an educational project and an environment for architectural experimentation.
+### 1.1 Short answer
 
-Its purpose extends beyond building a functional system for generating metadata-driven user interfaces. The repository is intended to serve as a software engineering laboratory in which advanced design principles, architectural patterns, extensibility mechanisms, and framework integration strategies can be explored, validated, and documented.
+Schema Engine is a framework-neutral ecosystem for compiling metadata into
+validated, normalized user-interface definitions and executing those
+definitions through controlled runtimes.
 
-Although learning is a primary objective, the project aims to meet production-grade standards of correctness, maintainability, testability, accessibility, and developer experience.
+Its first implemented vertical is a dynamic-form runtime. The broader product
+purpose is to reduce repeated, application-specific implementation of data
+interfaces—such as forms, tables and property inspectors—when their structure
+or behavior must vary across products, use cases, operating modes or effective
+authorization contexts.
 
-The educational nature of the project must not be used as a justification for incomplete contracts, avoidable complexity, or low-quality implementation.
+The project does not promise that configuration eliminates every possible
+error. It aims to move preventable structural and compatibility errors into a
+deterministic compilation boundary, produce actionable diagnostics and keep
+renderers from interpreting unsupported raw metadata independently.
+
+### 1.2 The problem being addressed
+
+Teams commonly start by implementing each form, table or data panel directly.
+As repetition grows, they introduce reusable components driven by local
+configuration. That improves one application but usually leaves the
+configuration grammar, validation, state behavior and renderer contracts tied
+to that codebase.
+
+Schema Engine explores the next boundary: definitions may be authored,
+versioned or delivered independently from a particular frontend and then
+consumed consistently by multiple applications. The application may obtain a
+definition and its data together, but network transport, storage and remote
+metadata lifecycle remain outside the engine unless a future promoted product
+explicitly owns them.
+
+This approach is valuable when definitions change independently of frontend
+deployments, the same model has several projections, multiple applications
+need consistent behavior or an actor other than the rendering component owns
+the definition. A static, bespoke interface known at build time may remain
+simpler and more appropriate; metadata-driven rendering is not a universal
+replacement for ordinary application code.
+
+### 1.3 Conceptual layers
+
+The long-term model distinguishes five responsibilities:
+
+1. **Domain metadata** describes the data shape and validation assertions.
+2. **View metadata** describes the selected projection and presentation intent
+   for a particular view family.
+3. **Application context** supplies data, locale, operating mode or variant and
+   any effective permissions relevant to presentation.
+4. **Compilation and runtime contracts** validate supported input, normalize it
+   into immutable framework-neutral definitions, expose snapshots and emit
+   strict operations.
+5. **Target adapters and renderers** project normalized definitions through a
+   framework and design system without reinterpreting raw domain metadata.
+
+These layers are directional rather than a commitment to one future public
+type or pipeline. Any new model for variants, permissions, view definitions or
+render plans requires its own promoted and reviewed contract.
+
+### 1.4 Controlled ownership and authorization boundary
+
+The application remains the source of truth for business data, baselines,
+accepted operations, persistence and business authorization. Schema Engine may
+eventually help a view reflect an application-provided effective authorization
+context—for example, projecting a field as hidden, readonly or editable—but it
+must not derive organizational roles, grant authority or be treated as a
+security enforcement boundary.
+
+Server-side and application policy must validate every protected operation
+independently. Hiding a control is presentation, not authorization. This
+distinction also prevents metadata from silently acquiring authority that
+belongs to the consuming application.
+
+### 1.5 Related view families without a universal grammar
+
+Forms, tables and property inspectors can share domain metadata, canonical
+paths, normalized field semantics, text resolution, diagnostics, validation
+ports and renderer-extension principles. They do not necessarily share one
+runtime or one UI grammar:
+
+- a form owns interaction, dirty state, validation visibility and edit
+  intentions;
+- a table introduces columns, rows, sorting, filtering, selection, pagination
+  and potentially remote query concerns; and
+- a property inspector combines selection context, compact grouped projection
+  and often immediate editing behavior.
+
+The project should generalize only what at least two implemented verticals
+prove to be common. It must not design a universal metadata language in
+advance or make the initial form runtime carry hypothetical table and inspector
+semantics.
+
+### 1.6 Current boundary versus product direction
+
+The distinction between vision and implemented behavior is mandatory:
+
+- Accepted SPECs and ADRs define the active contract.
+- `STATUS.md` records the exact implemented and published boundary.
+- `deferred-decisions.md` records candidate capabilities that remain inactive.
+- A long-term example in this document does not promote a capability, public
+  API, package or compatibility claim.
+
+At the current boundary, Schema Engine implements controlled forms and their
+accepted framework-neutral contracts. Tables, property-inspector products,
+remote metadata, dynamic expression/permission projection and generalized
+variants remain future candidates. Each must be validated through a concrete
+consumer and promoted through the normal SPEC, ADR, review and plan gates. The
+non-normative shared direction and its relationships to existing deferred work
+are recorded as
+[D-048](../roadmap/deferred-decisions.md#d-048-proyección-multi-vista-validada-y-contextual).
+
+### 1.7 Engineering laboratory
+
+The repository is also an educational project and an environment for
+architectural experimentation. It serves as a software engineering laboratory
+in which advanced design principles, extensibility mechanisms and framework
+integration strategies can be explored, validated and documented.
+
+Learning is an important objective, but it is secondary to a coherent product
+problem and must not be used to justify speculative abstraction, incomplete
+contracts, avoidable complexity or low-quality implementation. The project
+still aims to meet production-grade standards of correctness,
+maintainability, testability, accessibility and developer experience.
 
 ## 2. The Guiding Rule: Understand the “Why” Before Implementing the “What”
 

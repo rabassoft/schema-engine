@@ -1,0 +1,11 @@
+# ADR-062 — MIT source and effective editor defaults
+
+Accepted revision 0 for M50 on develop. [SPEC-048](../specs/048-release-candidate.md) replaces the prospective licensing decision of ADR-018 and licensing references in ADR-026 for current source. Existing versions, historical release checks, provenance and separate authorization for publication stay intact.
+
+The owner authorized MIT and the local RC pair. The non-shallow local history up to M49 contains 154 commits under Rabassoft, rabassoft and Ricard Rabassó. The personal-name commit changes only project documentation. No external co-author trailer was found. ADR-018 records the holder. A history and source attribution scan identified selected validators adapted from ajv-formats 3.0.1 in the private Ajv package. Retain the upstream MIT grant and attribution there. Neither RC includes those validators. Git attribution cannot independently prove the origin of unmarked material. Retain package-local source builds for verification. Keep the contribution policy separate.
+
+For new editors choose the existing explicit external profile by default. This changes acceptance and conditional definition shape. Preserve explicit strict compilation for consumers depending on the previous grammar. Resolve options once per request using descriptors and share the decision with artifact metadata. A contradictory explicit request is a diagnostic. Incompatible normalized output requires a new producer even for callers omitting expectations. This refines ADR-005, 057–059 and 061. Never infer data validity from projection. Keep application validation, warning paths and strict operation checks.
+
+Use the existing public package pair with the exact RC peer and declare the Angular common import directly. Preserve the lightweight runtime boundary. Keep previous private candidates and historical release targets immutable. Preparing a local package confers no authority to publish.
+
+RC.2 applies the existing producer rule. A property named `items` can now retain a semantic format that producer 4 dropped for identical inputs. Producer 5 invalidates previous v2 output without changing the wire format. Historical publication targets still reject the current manifests.

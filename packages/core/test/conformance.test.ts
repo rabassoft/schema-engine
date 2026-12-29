@@ -40,6 +40,7 @@ describe('compiler conformance fixtures', async () => {
 
     expect(
       compileFormDefinition({
+        schemaPolicy: 'strict',
         schema,
         uiSchema,
         ...(collectionPolicies === undefined

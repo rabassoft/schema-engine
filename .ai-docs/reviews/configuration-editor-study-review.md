@@ -1,0 +1,22 @@
+# Revisión independiente del estudio de editores de configuración
+
+**10 de diciembre de 2026.** Un revisor distinto del autor examinó el [estudio](../project/CONFIGURATION-EDITOR-STUDY.md) en modo de solo lectura. El encargo abarca exactitud, evidencia de consumo, alternativas más sencillas, límites de los contratos públicos y pruebas capaces de detectar pérdida de datos.
+
+## Primera pasada
+
+| Hallazgo                                                                     | Evidencia e impacto                                                                                                                        | Corrección incorporada                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| La demostración plana no decide si se necesita un cambio en el core.         | M10 ya edita una colección en la raíz de un objeto. El grupo seleccionado puede servir como raíz de un segundo inspector.                  | Comparar la composición de dos runtimes públicos sobre el mismo ejemplo anidado. Medir si conserva direccionamiento, validación y baseline, y exigir un fallo reproducible o código por propiedad antes de promover otro contrato. |
+| Un valor esperado coincidente no protege frente a un cambio de selección.    | Si A y B tienen el mismo texto inicial, una intención dirigida a la selección actual puede modificar a B.                                  | Capturar destino y expectativa al emitir. Probar reselección, reordenación, cambio concurrente y desaparición del destino.                                                                                                         |
+| La cobertura propuesta omitía una tercera lista y una regla del consumidor.  | El constructor recorre validadores sin identidad estable declarada y reúne los controles de los grupos por nombre en un único diccionario. | Reconocer la lista sin cubrir. Separar la prueba de identidades locales del motor de la prueba de nombres únicos que requiere esa aplicación.                                                                                      |
+| El borrador incluía etiquetas de coordinación ajenas al repositorio público. | Esas etiquetas carecen de significado para quien consulta el estudio.                                                                      | Retirarlas del documento público y conservar ejemplos neutrales.                                                                                                                                                                   |
+
+El revisor contrastó las ramas y sus documentos, las fronteras de las SPEC de colecciones, null, condiciones y alternativas y los archivos permitidos del consumidor. Reprodujo de forma independiente las 13 sondas del compilador del árbol `0cda685`: tres controles aceptados y diez casos rechazados.
+
+## Segunda pasada completa
+
+El revisor releyó el estudio corregido frente al encargo, las dos ramas y los contratos examinados. Repitió la matriz de compilación y ejerció las operaciones desde la entrada pública de core de `0cda685`. Tras reordenar dos elementos con el mismo texto inicial, el destino original aceptó una cadena vacía y preservó la entrada, los hermanos y los datos fuera de la ruta. Un valor obsoleto produjo `STALE_OPERATION`. La desaparición o duplicación de la identidad produjo `STALE_COLLECTION_OPERATION`. Cada rechazo devolvió la raíz original.
+
+**Dictamen del estudio: cero hallazgos y ninguna solicitud de cambio pendiente.** El ensayo de dos inspectores asigna al host la selección, la resolución del padre, la reintegración, los errores y el baseline. La necesidad de ampliar el core depende del resultado de ese ensayo.
+
+Quedan sin ejecución la interacción DOM Angular, la composición efectiva de dos runtimes y la comparación de generadores. La publicación se contrastó solo mediante evidencia local. La revisión cierra la documentación del estudio; una decisión arquitectónica e implementación siguen requiriendo aprobación.

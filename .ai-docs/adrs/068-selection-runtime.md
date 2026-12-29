@@ -1,0 +1,7 @@
+# ADR-068 — Separate selected execution from full form actions
+
+Accepted revision 0 for M56 under [SPEC-054](../specs/054-selection-runtime.md). The owner authorized the distribution change on develop.
+
+RC.11 passed the template integration but cost 97,751 gzip bytes. With other routes importing applyFormOperation a shorter call alone saved one byte in a five-route model. A shared module can retain full actions even with named exports. Extend ADR-056 and ADR-057 with an explicit core /selection path and separate implementation modules. Route the verified item leaf proposal to the same strict collection applicator. Keep the existing session confirmation boundary. Share definition preparation, validation, snapshots and identity under ADR-054 and preserve the decision order of ADR-067. Keep full-only actions behind a full implementation. Type the adapter against available capabilities and use the appropriate factory at the concrete binding.
+
+Keep Angular Signal Forms. Supply an optional section and grid registration without weakening existing registrations. Preserve the public allowlists and explicitly add only the selected entry and provider. Use the same portable decoder with all admission checks. Reducing the payload by accepting unchecked definitions, hiding bytes in startup or duplicating the full runtime would invalidate the comparison. Track full-route costs and cumulative transfer alongside selection. No new framework dependency, release, deeper lists, schema extension or promotion of deferred products.

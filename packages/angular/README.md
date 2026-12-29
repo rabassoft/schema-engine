@@ -1,110 +1,473 @@
 # @rabassoft/schema-engine-angular
 
-Angular 22 headless adapter and accessible native HTML renderers for Schema
-Engine.
-
-## Release status
-
-- Public verified Experimental `0.4.0` is available exactly and under both
-  `next` and `latest` during coordinated delivery.
-- Source package manifest: proposed metadata-only `0.4.1`; it is not generated,
-  staged or public. Verified public `0.4.0` remains the installable line and is
-  identical to the clean candidate selected from commit `07755b4c`.
-- Required core `0.4.0` is likewise public and verified under `next`.
-- API classification: Public + Experimental + Active.
-- Installing or versioning this package does not promote any API to Stable.
-- Recommended channel: an explicit version, `next` or `latest`. The observed
-  aliases resolve the same Experimental `0.4.0` and do not imply stability.
-- Experimental incompatible changes require at least a MINOR release and an
-  approved contract; no support SLA is provided.
-
-The following commands install the verified public Experimental `0.4.0` pair:
+**0.5.0** · MIT License · Experimental API.
+For Angular, install the matching pair together.
 
 ```sh
-npm install @rabassoft/schema-engine@next
-npm install @rabassoft/schema-engine-angular@next
+npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine-angular@0.5.0
 ```
 
-## Installation contract
+Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
-Consumers install both Schema Engine packages and aligned Angular peers:
+Use a standalone Angular application with matching versions of Angular core, common, forms and platform-browser (>=22.0.6 <23). Keep `<app-root></app-root>` in index.html and use this as src/main.ts. Type two characters in the input to see the accepted value below it.
 
-```text
-@rabassoft/schema-engine-angular 0.4.x
-@rabassoft/schema-engine ^0.4.0
-@angular/core >=22.0.6 <23.0.0
-@angular/forms >=22.0.6 <23.0.0
+```ts
+import { Component, ViewChild, signal } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+import {
+  compileFormDefinition,
+  applyFormOperation,
+  type FormOperation,
+  type SchemaValidator,
+} from '@rabassoft/schema-engine';
+import {
+  SchemaFormDirective,
+  provideSchemaEngineAngularNative,
+} from '@rabassoft/schema-engine-angular';
+
+const schema = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  required: ['name'],
+  properties: { name: { type: 'string', minLength: 1 } },
+};
+const built = compileFormDefinition({ schema });
+if (!built.success) throw Error(JSON.stringify(built.diagnostics));
+const definition = built.definition;
+const baselineValue = { name: 'Ada' };
+const validator: SchemaValidator = {
+  validate(_schema, value) {
+    const valid =
+      !!value &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      'name' in value &&
+      typeof value.name === 'string' &&
+      value.name.length > 0;
+    return {
+      valid,
+      issues: valid
+        ? []
+        : [
+            {
+              code: 'name',
+              path: ['name'],
+              parameters: {},
+              fallbackMessage: 'Enter a name.',
+            },
+          ],
+    };
+  },
+};
+
+@Component({
+  selector: 'app-root',
+  imports: [SchemaFormDirective],
+  template: `<form
+      [schemaForm]="config()"
+      (schemaOperation)="apply($event)"
+    ></form>
+    <p>{{ config().value.name }}</p>`,
+})
+export class App {
+  @ViewChild(SchemaFormDirective) form!: SchemaFormDirective<
+    typeof baselineValue
+  >;
+  readonly config = signal({
+    formId: 'profile',
+    locale: 'en',
+    schema,
+    definition,
+    value: baselineValue,
+    baselineValue,
+    validator,
+  });
+  apply(operation: FormOperation) {
+    const result = applyFormOperation(
+      definition,
+      this.config().value,
+      operation,
+    );
+    if (!result.success) return console.warn(result.diagnostics);
+    this.config.update((current) => ({ ...current, value: result.value }));
+    const confirmation = this.form.confirmOperation(operation, result.value);
+    if (confirmation.diagnostics.length) console.warn(confirmation.diagnostics);
+  }
+}
+bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });
 ```
 
-`@angular/core` and `@angular/forms` must resolve to the same exact Angular
-version. Supporting Angular packages used by an application must use that same
-version.
+This small validator implements the example schema only. Keep the validator stable across edits. Confirm each accepted value synchronously in the operation callback to preserve rapid input. Replace native providers with `provideSchemaControls` for your own design system.
 
-| Adapter | Core     | Angular core/forms | Build Angular | Tested Angular endpoints | Status                       |
-| ------- | -------- | ------------------ | ------------- | ------------------------ | ---------------------------- |
-| `0.3.x` | `^0.3.0` | `>=22.0.6 <23.0.0` | `22.0.6`      | `22.0.6` / `22.0.7`      | Public Experimental verified |
-| `0.4.x` | `^0.4.0` | `>=22.0.6 <23.0.0` | `22.0.6`      | `22.0.6` / `22.0.7`      | Public Experimental verified |
+## Upgrading from RC.13
 
-The latest compatible endpoint verified for public `0.4.0` is Angular
-`22.0.7`. Later patches require fresh evidence and do not change the lower
-bound.
+Upgrade both packages together when using Angular. Its exact core peer is `0.5.0`.
+Keep the existing schema, UI, providers and compiler options. Producer 11 definitions
+remain valid for the same inputs. Run `schema-engine compile input.json --check definition.json`
+with the installed CLI to verify them. For prepared item editors in mixed applications,
+load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the full runtime.
 
-## Supported import and boundary
+## Migrating from 0.4.1
 
-> Exact base Angular `0.4.0`, `next`, `latest` and unqualified consumers are
-> verified with public core `0.4.0`.
+- Rebuild adapters against the matching core. Review exhaustive switches for structured fields, collection addresses, operations and visible/enabled state. Preserve stable item identities and handle rejected operations. The application owns the current and saved values.
+- Compilation now defaults to `schemaPolicy: 'external'`, `structuredValues: true` and `extendedConditions: true`. Conditions can move from field predicates to `definition.editorRules`. Render runtime flags. To retain the earlier strict profile choose `schemaPolicy: 'strict'`. Both flags then default to false and can be enabled separately. Only strict accepts `structuredValues: false`.
+- Validate the **complete original schema** in the application, including omitted fields. Compilation determines what can be edited. Review each `EXTERNAL_SCHEMA_VALIDATION` warning and its path. A constraint such as `multipleOf` may be delegated. Use a matching validator such as Ajv 2020 for general schemas. Check the original document before saving.
+- Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
+- Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
+- For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
+- Regenerate v2 artifacts from original inputs with producer 11. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
-Import only from `@rabassoft/schema-engine-angular`. Deep imports into `dist`,
-`src`, or other physical paths are unsupported.
+## Two-level identified collections in current source
 
-The package provides the Angular 22 adapter, renderer extension contract, and
-native HTML renderers for the SPEC-001/SPEC-002/SPEC-003 subset.
-`SchemaFormDirective` projects normalized inline object groups, fixed
-homogeneous collection/item groups and primitive leaves recursively; an
-application supplies one controlled config and applies emitted deep or stable
-collection operations:
+The PLAN-040 source projects an identified child object collection inside an
+identified parent item. The application supplies the parent and child
+`collectionPolicies` described in the “Two levels of identified collections” section of the [core 0.5.0 README](https://www.npmjs.com/package/@rabassoft/schema-engine/v/0.5.0).
+A child address names the parent collection path and ID, the child-relative
+collection path, and, for an item or leaf, its child ID and relative node path.
+IDs are application-owned, stable and unique within each concrete list.
+
+`SchemaFormDirective` exposes `requestInsertItem` for a parent and
+`requestInsertChildItem` for a child; the host supplies the ID, item and
+placement. It also forwards child reads, set/remove/move and focus actions, plus
+lineage validation and touched-state methods. For example, with a directive
+reference named `form`:
+
+```ts
+form.requestInsertChildItem(
+  {
+    kind: 'child-collection',
+    parentCollectionPath: ['sections'],
+    parentItemId: 'billing',
+    relativePath: ['fields'],
+  },
+  'summary',
+  { id: 'summary', label: 'Summary' },
+  { kind: 'end' },
+);
+```
+
+## Visual structured controls in the development build
+
+The adapter includes an editor through
+`provideSchemaEngineAngularNative()` when core compiles a field as
+`structured-value`. Use `structuredValues: true` at compilation. Public
+0.4.1 predates this feature. Nested records, maps, list items and type
+choices are generated from the normalized definition. Confirm proposes
+one controlled change. Cancel discards local inputs. External replacement
+blocks confirmation until the editor is reopened.
+
+Use `provideStructuredControls` alongside the native provider to customize
+scalar leaves and labels within drafts. The resolver can inspect the owner
+field, relative segment path, selected shape, label and locale.
+
+```ts
+provideStructuredControls(({ field, path, shape }) => {
+  if (field.name !== 'commands') return undefined;
+  if (!path.length) return { labelProperty: 'caption' };
+  if (path.at(-1) === 'icon' && shape.kind === 'string') {
+    return { label: 'Icon', component: IconPicker };
+  }
+  return undefined;
+});
+```
+
+Implement `StructuredScalarControl` with Angular inputs `context` and
+`value` and an output `valueChange` carrying a string, number or boolean.
+Use `context.label` for the accessible name. The editor checks each
+emission against the current scalar type. Use `keyLabel` to customize
+map key captions. Existing `provideSchemaRenderer` registrations select
+top-level fields and can still replace the whole structured renderer.
+
+## Application controls in the development build
+
+Import `provideSchemaControls`, `SchemaControlOutlet` and `SCHEMA_CONTROL`
+from the Angular package root. The provider includes native fallback renderers.
+
+```ts
+provideSchemaControls({
+  frame: FieldFrame,
+  controls: {
+    text: { use: 'input' },
+    number: NumberInput,
+    select: {
+      use: SelectInput,
+      inputs: (state) => ({ items: state.options() }),
+    },
+    boolean: Toggle,
+    union: SizeInput,
+    map: ColorMapInput,
+  },
+});
+```
+
+The frame injects `SCHEMA_CONTROL` and imports `SchemaControlOutlet` to
+place `<ng-container schemaControl />`. Use the same token for label, help,
+errors and accessible IDs. The control connects through Angular FormField.
+A frame may bind its own control to `state.formField` instead. A per-control
+`frame`, extra `directives`, custom `inputs` and a provider-level `choose`
+are optional. Selecting a declared empty string choice writes that value.
+Use null or undefined to clear a selection. Empty free text requests removal.
+Showing validation errors leaves focus and interaction state unchanged.
+Nullable fields keep the native renderer unless `emptyNull: true` is set.
+Fixed fields retain their existing renderers. Custom controls receive conditional enablement through the form field and `state.enabled()`.
+
+Grid cells expose `item.visible`. Bind `[hidden]="!item.visible"` on the cell
+and keep its entry outlet mounted. On the outer identified collection UI,
+set any of `showLabel`, `showItemLabel`, `showRemove` and `showMove` to
+false to suppress the corresponding native legends and buttons.
+
+## Explicit JSON values
+
+Opt in per mapped control on either editor. Use the same descriptor for a
+custom name returned by `choose` when needed.
+
+```ts
+provideSchemaControls({
+  frame: Frame,
+  controls: {
+    opaque: { use: JsonEditor, jsonValues: true },
+    json: { use: JsonEditor, jsonValues: true },
+  },
+});
+```
+
+For a structured field with JSON shape, a missing value reaches the control
+as `undefined`. A frame can call `state.formField().value.set(null)` to
+store JSON null, `.set('')` to store the empty string, and `.set(undefined)`
+to remove the property. A mounted component can emit the same values.
+Preserve the distinction in the component, including on external changes.
+For example, use the literal string `null` to display JSON null in a JSON
+editor and reserve an empty input for removal. Validate against the original
+schema in the application, including required properties.
+
+An outlet initializes a missing property as undefined even for a classic
+value accessor or a required Angular model. Allow undefined in its type.
+Both `set` and `update` propose changes synchronously for opted-in JSON.
+On the full form, call `confirmOperation` with each accepted operation
+before the next edit so that consecutive writes see the latest accepted
+value. On the full form, an ignored proposal is restored from the owner on render.
+For a selected item, use the decision callback described below.
+
+With the option omitted or false, existing controls keep their clearing
+behavior. Non-JSON shapes ignore the option. This is separate from
+`emptyNull` for nullable scalar controls. RC.8 definitions using producer 11
+remain compatible.
+
+## Selected item approval
+
+Both Angular entries accept an optional synchronous `acceptItemChange`
+callback in `SchemaItemConfig`. By default the editor accepts each successful
+edit automatically. In both modes `itemChange` delivers an **already accepted**
+row. Always replace the matching row by identity in the owner document and
+recompute issues. Ignoring that output can carry the edit into the next row
+notification. Replacing the list later cannot protect two edits before render.
+
+For example, reject a specific country while accepting other fields.
+
+```ts
+import type { SchemaItemConfig } from '@rabassoft/schema-engine-angular/item';
+
+type Table = { rows: { id: string; country?: string; extra?: unknown }[] };
+
+const acceptItemChange: NonNullable<
+  SchemaItemConfig<Table>['acceptItemChange']
+> = (op) =>
+  !(
+    op.type === 'set-item-value' &&
+    op.target.relativePath.length === 1 &&
+    op.target.relativePath[0] === 'country' &&
+    op.value === 'NO'
+  );
+```
+
+Include `acceptItemChange` in the configuration bound to `[schemaItem]`.
+The operation carries the item identity, path and expected presence. Return
+`true` to allow confirmation and `false` to reject a set or removal without
+emitting a row. A rejected edit leaves the previous confirmed state in place
+even before the next render. Controls must follow external bindings.
+A thrown exception or a non-boolean answer rejects with
+`ITEM_DECISION_FAILED` on `schemaDiagnostics`. Omit the callback or supply
+undefined for automatic acceptance.
+
+Keep the decision synchronous and free of side effects. Do not edit the
+selection inside it or return a Promise. Check any newer owner state in the
+callback if Angular has yet to supply it. Keep asynchronous validation and
+persistence in the application. The full form continues to use
+`schemaOperation` and `confirmOperation`.
+
+## Selected application editor
+
+Both Angular entries render the selected item independently of any
+enclosing wizard. The root entry supports native field renderers.
+Full forms retain navigation and the protected `runtime` member for
+`SchemaFormDirective` subclasses.
+
+For 0.5.0 use these imports for an editor with prepared definitions.
+
+```ts
+import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
+import {
+  SchemaItemDirective,
+  provideSchemaControls,
+} from '@rabassoft/schema-engine-angular/item';
+```
+
+The existing core `/runtime` loader remains compatible. Importing it in a
+selected route can bring back the full runtime in a multi-page application.
+Use type-only imports for root types. Keep `provideSchemaControls` for all
+standard presentations. Optionally replace it with `provideSchemaItemControls`
+from the same Angular entry for native sections and grids only. Supply custom
+tabs and accordion renderers if needed. Missing renderers produce a diagnostic.
+Measure in production before switching providers because other routes may share
+the same container code.
+
+Import `SchemaItemDirective`, `provideSchemaControls`, `SCHEMA_CONTROL`,
+`SchemaControlOutlet`, section types and presentation entry outlets from
+`@rabassoft/schema-engine-angular/item` for the lightweight editor. Supply
+every required control including structured ones. This entry omits native
+field fallback, list management views and wizard navigation. Use the root
+for built-in renderers, including fields requiring native fallback such as
+fixed values or nullable fields without `emptyNull`.
+The original controlled form and selected editor remain available there.
+
+Both selected editors report blocked forced-blur writes as
+`ITEM_EDIT_DISCARDED` through `schemaDiagnostics`. Cancel asynchronous
+callbacks belonging to the departing item. External validation failures
+without a displayed field appear in the selection summary. Load prepared
+definitions once through `@rabassoft/schema-engine/selection`, or compile
+dynamic definitions using `@rabassoft/schema-engine/compiler`.
+
+Keep browser imports on the lightweight paths throughout the selected editor.
+Use `loadFormDefinition(artifact, { schema })` on each metadata revision and
+check the complete input during the build. A separate page can still import
+the package roots for native rendering and dynamic compilation. Use
+`import type` for types from a root entry to avoid emitting an empty import.
+
+Generate prepared definitions with the matching core package's
+`schema-engine compile input.json --out definition.json` command.
+Use `--check` in CI. Regenerate producer 1–10 definitions before using
+producer 11. Schema-only checks allow reordered object keys and preserve
+the compiled presentation. Full input checks also verify source order.
+
+## Application composition on develop
+
+Register `opaque` for externally validated JSON fields or use `choose(field)`
+to inspect the normalized shape. A frame reads `state.sibling('kind')`
+reactively from the same parent and writes through `state.formField`.
+Treat returned values as read-only. Missing siblings return undefined.
+`state.options()` includes the choices of `string-enum-array`.
+Bind `state.enabled()` for controls that implement their own interaction.
+Use the directive snapshot for wizard validation status.
+
+With `provideSchemaControls`, optional `tabs` and `accordion` components
+receive `presentation`. Mount one `SchemaPresentationPanelOutletComponent`
+per panel using `[panel]="panel.definition"`. Keep inactive panels mounted.
+The existing `section` input and entry outlet are unchanged.
+
+The full Angular entry supports `object`, `collection`, `item`, `wizard` and `wizardStep` component
+types. Each receives `model` and `content`. Render the latter exactly once
+using `NgTemplateOutlet`. Keep it mounted and provide accessible headings,
+actions, validation and status messages. The framework owns the projected
+fields, nested rows and step outlets.
+
+- Objects expose `definition`, `snapshot`, `texts` and `disabled`. Keep their
+  content inside a disabled fieldset when required.
+- Wizard steps expose `definition`, `snapshot`, `label` and `headingId`. Assign
+  that ID and `tabindex="-1"` to the heading to preserve focus management.
+- Collections expose `definition`, `snapshot`, `texts` and `insert(id, item)`
+  at both levels. Supply a complete item with a unique matching identity.
+  Render identity errors, visible issues and an add button inside the wrapper.
+- Rows expose those data inputs, `remove()`, `moveEarlier()`, `moveLater()`,
+  `previousItemId` and `nextItemId`. Respect the list visibility settings.
+- Wizards expose `definition`, `snapshot`, `label`, `steps`, `texts`, `previous()`,
+  `next()` and `complete()`. Use `snapshot.controls` and render each step's
+  progress and validation at `step.statusId`. Navigation stays controlled.
+
+Local `text(key, fallback)` receives wizard and step labels as keys. Other
+wizard keys use `wizard.` plus previous, next, complete, position, unvisited,
+visited, error, completed, provisional-validation, pending-validation or
+failed-validation. Position supports `{position}` and `{count}`. Identified
+collections use the path plus `.item`, `.remove-item`, `.move-item-earlier`
+or `.move-item-later` with one-based `{index}`. Primitive lists use the path
+plus `.list-add`, `.list-remove`, `.list-move-earlier`, `.list-move-later`,
+`.list-item`, `.list-empty`, `.list-initialize` or `.list-unavailable`.
+Issue keys use `issue.<code>`. Return the fallback for unknown keys.
+
+### Typed wrappers and global wizard messages on develop
+
+Import the following types from `@rabassoft/schema-engine-angular` and replace
+local declarations of the corresponding `model` input. Both Angular entry
+points export these types. Use the full entry to render a wizard.
+
+| Registration | Required model type     |
+| ------------ | ----------------------- |
+| `object`     | `SchemaObjectModel`     |
+| `collection` | `SchemaCollectionModel` |
+| `item`       | `SchemaItemModel`       |
+| `wizard`     | `SchemaWizardModel`     |
+| `wizardStep` | `SchemaWizardStepModel` |
+
+For example, declare `readonly model = input.required<SchemaWizardModel>()`
+or a public `@Input({required: true}) model!: SchemaWizardModel`. Components
+with missing or incompatible models now fail type checking at registration.
+A collection or row wrapper must accept both levels. Pass the object directly
+to `provideSchemaControls` or use `const config = { ... } satisfies SchemaControls`.
+An explicit `: SchemaControls` annotation can erase the concrete input type
+before the provider checks it. Keep the `content` input and project it once. Registered wizards now own the global
+summary. Include this fragment in their template when using a signal input.
 
 ```html
-<form [schemaForm]="config()" (schemaOperation)="applyOperation($event)"></form>
+@if (model().globalIssues.length) {
+<div role="alert">
+  @for (issue of model().globalIssues; track $index) {
+  <p>{{ issue.message }}</p>
+  }
+</div>
+}
 ```
 
-Object/collection/item groups use semantic fieldsets, localized text and
-collision-safe canonical IDs. Item views and leaf intentions follow stable item
-identity across movement; remove/move actions are fixed and accessible, while
-insertion remains application-owned. Native leaves remain replaceable through
-the renderer extension contract. The adapter does not own domain data,
-identity, validation, persistence, submit flows, or runtime behavior.
+The list is empty until completion exposes global issues. Each entry keeps
+the validation issue and adds a message resolved by the local
+`text('issue.' + code, fallback)` callback. The fallback is the supplied
+`fallbackMessage` or the code. The built-in wizard places this summary after
+the current step. A focus change or unrelated edit preserves the current
+message. A locale, text callback or fallback change refreshes it. Provide a saved `wizardState.selectedStepId` when creating
+the form to request draft resumption. Read the actual selection from the
+wizard snapshot and keep confirming subsequent navigation.
 
-Native string, number/integer and boolean renderers expose a localized explicit
-set-null intention and a visible confirmed-null status for accepted nullable
-leaves. String enum remains excluded. Manually authored
-`AngularFieldTextSnapshot` values must supply the required `setNullLabel` and
-`nullValueLabel` strings in addition to `clearLabel`; this is a coordinated
-Experimental source migration with core's required `nullable` member.
+### Corrected wizard starts on develop
 
-The current source projects static sections, tabs, accordions and logical grids
-at the root and on direct nested-object and collection-item template owners
-through the Public Experimental container SPI with mandatory native fallback.
-Published `0.3.x` artifacts remain the earlier root-only historical contract.
-Published `0.4.0` includes these local forests and is available by exact
-version, `next` or `latest`. Arrays of primitives, arrays inside
-collection item templates, tuples, external references, composition, workflow,
-generated identity, implicit Add controls and custom collection renderers remain
-outside the supported boundary.
+The full form emits `schemaWizardSelectionCorrected` after installing each
+corrected initial snapshot. Read both IDs even if a service may later move
+the selection earlier. A valid start, ordinary edits and navigation produce
+no such event. Handle navigation through the existing intention channel.
+
+```html
+<form
+  [schemaForm]="config()"
+  (schemaWizardSelectionCorrected)="draftStep.set($event.effectiveStepId)"
+></form>
+```
+
+Keep the creation configuration stable when recording a draft. Use a separate
+signal for storage and create a fresh form when opening another draft.
+If replacement fails, the last accepted form stays visible. Its outstanding
+validation can no longer emit a correction for the requested draft. Handle
+the configuration error via `schemaDiagnostics`.
+The core guide covers initial and remote corrections and an application-owned
+debounce example.
+
+### Nested collection updates
+
+Use immutable replacements for edited rows and retain their siblings by
+reference. Keep validators and local text callbacks stable. Unaffected child
+rows can keep the same model and resolved text across edits. A custom
+`TextResolver` can read other items in the instance and is still evaluated
+when that instance changes. A parent label can depend on the item's fields
+and signals read during resolution. Replacing the local text callback also
+refreshes existing list and row errors at the same locale. Avoid duplicating
+row state in wrappers.
 
 ## License and source
 
-This package is licensed under GNU AGPL v3 only (`AGPL-3.0-only`), including
-commercial use under its conditions. A separate paid commercial license may be
-available; contact `ricard@rabassoft.com`. No final commercial agreement or
-support SLA is represented by this package.
-
-The sanitized development repository is public at
-`https://github.com/rabassoft/schema-engine`. Preferred TypeScript source and a
-frozen package-local build harness are included; see `SOURCE.md`.
-
-The proposed `0.4.1` source metadata names that repository, but npm provenance
-is not claimed until a later stage-only trusted publication is approved and
-verified. Existing `0.4.0` has no retroactive repository/provenance claim.
-Issues may be used for non-code feedback; external code contributions are not
-currently accepted.
+See `LICENSE`, `NOTICE.md` and `SOURCE.md` for rights and reproducible build instructions.

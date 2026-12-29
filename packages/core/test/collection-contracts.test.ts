@@ -146,7 +146,7 @@ describe('M10 public contract foundations', () => {
     expect(snapshot.items[0]).toBe(tree);
     expect(context.collection).toBe(collection);
     expectTypeOf<FormNodeTemplate>().toMatchTypeOf<
-      FieldTemplate | { readonly kind: 'object' }
+      FieldTemplate | { readonly kind: 'object' | 'array' }
     >();
   });
 });
@@ -281,7 +281,7 @@ describe('collection definition validation foundations', () => {
       validateCollectionFormDefinition({ nodes: [nested], fields: [] }),
     ).toMatchObject({
       success: false,
-      defect: { reason: 'nested-array-template', templateIndexPath: [0] },
+      defect: { reason: 'invalid-array-node', templateIndexPath: [0] },
     });
 
     const cyclic = {

@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 export const REFERENCE_DIALECT = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -95,20 +95,26 @@ export const SHARED_FIELD_KEYWORDS = new Set([
 
 export const STRING_FIELD_KEYWORDS = new Set([
   ...SHARED_FIELD_KEYWORDS,
+  'const',
   'minLength',
   'maxLength',
   'pattern',
   'enum',
+  'format',
 ]);
 
 export const NUMBER_FIELD_KEYWORDS = new Set([
   ...SHARED_FIELD_KEYWORDS,
+  'const',
   'minimum',
   'maximum',
   'multipleOf',
 ]);
 
-export const BOOLEAN_FIELD_KEYWORDS = SHARED_FIELD_KEYWORDS;
+export const BOOLEAN_FIELD_KEYWORDS = new Set([
+  ...SHARED_FIELD_KEYWORDS,
+  'const',
+]);
 
 export const COMPILER_SUPPORTED_KEYWORDS = new Set([
   ...[...ROOT_SUPPORTED_KEYWORDS].filter(

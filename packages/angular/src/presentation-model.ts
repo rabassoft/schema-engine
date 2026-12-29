@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import type { Diagnostic } from '@rabassoft/schema-engine';
 import type {
@@ -16,6 +16,7 @@ export function projectPresentationContainer(
   locale: string,
   projector: AngularTextProjector,
   owner: PresentationProjectionOwner = { kind: 'root' },
+  visibility: readonly boolean[] = [],
 ): {
   readonly model: AngularPresentationContainerRenderModel;
   readonly diagnostics: readonly Diagnostic[];
@@ -26,6 +27,17 @@ export function projectPresentationContainer(
       model: Object.freeze({
         kind: 'section',
         definition,
+        columns: definition.columns ?? 1,
+        items: Object.freeze(
+          definition.children.map((child, index) =>
+            Object.freeze({
+              definition: child,
+              child,
+              span: definition.spans?.[index] ?? 1,
+              visible: visibility[index] ?? true,
+            }),
+          ),
+        ),
         label: label.text,
         legendId: `${sectionIdBase(
           formId,
@@ -130,6 +142,7 @@ export function projectPresentationContainer(
         definition.items.map((item, index) =>
           Object.freeze({
             definition: item,
+            visible: visibility[index] ?? true,
             cellId: `${gridItemIdBase(
               formId,
               definition.id,

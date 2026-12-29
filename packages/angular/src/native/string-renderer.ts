@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import {
   ChangeDetectionStrategy,
@@ -22,8 +22,11 @@ import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   FIELD_INSTANCE_CONTEXT,
+  injectSelectedField,
   describedBy,
   fieldDisabled,
+  fieldInteractive,
+  fieldUnavailable,
   fieldIds,
 } from './common.js';
 
@@ -50,7 +53,7 @@ import {
         </details>
       }
       <input
-        type="text"
+        [type]="inputType()"
         [id]="ids().control"
         [formField]="controlField"
         [placeholder]="texts().placeholder ?? ''"
@@ -58,13 +61,14 @@ import {
         [attr.aria-invalid]="ariaInvalid()"
         [attr.aria-required]="field().required ? 'true' : null"
         (input)="onInput($event)"
-        (focus)="fieldFocus.emit()"
+        (focus)="onFocus()"
         (blur)="onBlur()"
       />
       @if (canSetNull()) {
         <button
           type="button"
           [id]="ids().setNull"
+          [disabled]="disabled()"
           [attr.aria-labelledby]="ids().setNull + ' ' + ids().label"
           (click)="onSetNull()"
         >
@@ -78,6 +82,7 @@ import {
         <button
           type="button"
           [id]="ids().clear"
+          [disabled]="disabled()"
           [attr.aria-labelledby]="ids().clear + ' ' + ids().label"
           (click)="onClear()"
         >
@@ -110,9 +115,11 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
   private readonly instanceContext = inject(FIELD_INSTANCE_CONTEXT, {
     optional: true,
   });
+  private readonly selectedField = injectSelectedField(this.instanceContext);
   protected readonly controlField = form(this.controlModel, (path) =>
     disabled(path, { when: () => fieldDisabled(this.snapshot()) }),
   );
+  protected readonly disabled = computed(() => fieldDisabled(this.snapshot()));
   protected readonly ids = computed(() =>
     fieldIds(this.formId(), this.field(), this.instanceContext?.address()),
   );
@@ -122,6 +129,13 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
   protected readonly ariaInvalid = computed(() =>
     this.snapshot().showIssues && !this.snapshot().valid ? 'true' : null,
   );
+  protected readonly inputType = computed(() => {
+    const field = this.field();
+    if (field.kind !== 'string') return 'text';
+    if (field.format === 'email') return 'email';
+    if (field.format === 'date') return 'date';
+    return 'text';
+  });
   protected readonly confirmedNull = computed(() => {
     const presence = this.snapshot().presence;
     return (
@@ -133,7 +147,7 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
   protected readonly canSetNull = computed(
     () =>
       this.field().nullable &&
-      !fieldDisabled(this.snapshot()) &&
+      !fieldUnavailable(this.snapshot()) &&
       !this.confirmedNull(),
   );
   private readonly confirmedText = computed(() => {
@@ -148,20 +162,36 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
   }
 
   protected onInput(event: Event): void {
-    this.setValue.emit((event.target as HTMLInputElement).value);
+    if (!fieldInteractive(this.snapshot())) return;
+    const value = (event.target as HTMLInputElement).value;
+    this.setValue.emit(value);
+    const presence = this.selectedField()?.presence;
+    if (presence && (presence.kind !== 'value' || presence.value !== value))
+      this.controlField().reset(
+        presence.kind === 'value' && typeof presence.value === 'string'
+          ? presence.value
+          : '',
+      );
   }
 
   protected onBlur(): void {
     this.controlField().reset(this.confirmedText());
+    if (!fieldInteractive(this.snapshot())) return;
     this.fieldBlur.emit();
   }
 
+  protected onFocus(): void {
+    if (fieldInteractive(this.snapshot())) this.fieldFocus.emit();
+  }
+
   protected onClear(): void {
+    if (!fieldInteractive(this.snapshot())) return;
     this.controlField().focusBoundControl();
     this.removeValue.emit();
   }
 
   protected onSetNull(): void {
+    if (!fieldInteractive(this.snapshot())) return;
     try {
       this.controlField().focusBoundControl();
     } finally {

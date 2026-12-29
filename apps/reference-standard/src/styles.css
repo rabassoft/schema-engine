@@ -28,6 +28,11 @@
   --warning-soft: light-dark(#fffbeb, #3a2c16);
   --danger: light-dark(#b42318, #fda4af);
   --danger-soft: light-dark(#fff1f2, #3b1d25);
+  --editor-selection: light-dark(#c7d2fe, #2b3852);
+  --code-selection: #2b3852;
+  --syntax-string: light-dark(#216e39, #7ee787);
+  --syntax-literal: light-dark(#0550ae, #79c0ff);
+  --syntax-property: light-dark(#953800, #ffa657);
   --radius-small: 0.35rem;
   --radius-medium: 0.55rem;
   --radius-large: 0.75rem;
@@ -160,12 +165,27 @@ button:disabled {
   box-shadow: var(--shadow-surface);
 }
 
-.eyebrow {
+.reference-region > .region-disclosure {
   margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.region-summary {
   padding: 0.75rem 1rem;
   border-block-end: 1px solid var(--border);
   background: var(--surface-muted);
   color: var(--primary-strong);
+}
+
+.region-disclosure:not([open]) > .region-summary {
+  border-block-end: 0;
+}
+
+.eyebrow {
+  display: inline;
+  margin: 0;
+  color: currentColor;
   font-size: 0.78rem;
   font-weight: 750;
   letter-spacing: 0.09em;
@@ -248,6 +268,10 @@ button:disabled {
   color: var(--muted);
 }
 
+.integration-snippet > h4 {
+  margin: 0 0 0.75rem;
+}
+
 button[aria-pressed='true'] {
   border-color: var(--primary);
   background: var(--primary-soft);
@@ -277,6 +301,13 @@ button[aria-pressed='true'] {
   display: grid;
   gap: 0.8rem;
   padding: 0.85rem;
+}
+
+.control-legend {
+  margin: 0;
+  padding-left: 1.3rem;
+  color: var(--muted);
+  font-size: 0.88rem;
 }
 
 .field-grid {
@@ -367,6 +398,10 @@ pre {
   tab-size: 2;
 }
 
+pre ::selection {
+  background: var(--code-selection);
+}
+
 code {
   display: block;
   min-width: max-content;
@@ -384,17 +419,17 @@ code {
 
 .tok-string,
 .tok-regexp {
-  color: light-dark(#216e39, #7ee787);
+  color: var(--syntax-string);
 }
 
 .tok-number {
-  color: light-dark(#0550ae, #79c0ff);
+  color: var(--syntax-literal);
 }
 
 .tok-propertyName,
 .tok-variableName,
 .tok-definition {
-  color: light-dark(#953800, #ffa657);
+  color: var(--syntax-property);
 }
 
 .tok-typeName,
@@ -426,6 +461,16 @@ code {
 [data-testid='schema-editor'] .cm-scroller,
 [data-testid='ui-schema-editor'] .cm-scroller {
   overflow: auto;
+}
+
+[data-testid='schema-editor'] .cm-selectionBackground,
+[data-testid='ui-schema-editor'] .cm-selectionBackground {
+  background: var(--editor-selection) !important;
+}
+
+[data-testid='schema-editor'] .cm-content ::selection,
+[data-testid='ui-schema-editor'] .cm-content ::selection {
+  background: var(--editor-selection);
 }
 
 .standard-form,
@@ -470,7 +515,39 @@ code {
 }
 
 .presentation-accordion > [id$='--trigger'] {
-  justify-self: start;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.presentation-accordion {
+  gap: 0;
+}
+
+.presentation-accordion > [id$='--trigger']:not(:first-child) {
+  margin-top: 0.8rem;
+}
+
+.presentation-accordion > [id$='--trigger'][aria-expanded='true'] {
+  border-color: var(--primary);
+  border-radius: var(--radius-small) var(--radius-small) 0 0;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.presentation-accordion-indicator {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.presentation-accordion > [id$='--trigger'] + [role='region'] {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-small) var(--radius-small);
+  background: var(--surface-muted);
 }
 
 .presentation-grid {
@@ -495,12 +572,85 @@ code {
 
 .form-field {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.25rem;
+  margin-block-end: 0.4rem;
+}
+
+.form-field:not(.boolean-field):not(.fixed-field) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.55rem;
+  align-items: end;
+}
+
+.form-field:not(.boolean-field):not(.fixed-field)
+  > :is(label, .field-label, .supporting-text, .presence-state, .field-issues) {
+  grid-column: 1 / -1;
+}
+
+.form-field:not(.boolean-field):not(.fixed-field) > .field-actions {
+  grid-column: 2;
+  justify-self: end;
+}
+
+.boolean-field {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.4rem 0.55rem;
+  align-items: center;
+}
+
+.boolean-field > input[type='checkbox'] {
+  grid-column: 1;
+  grid-row: 1;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+.boolean-field > label {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.boolean-field > .field-actions {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.boolean-field > :is(.supporting-text, .presence-state, .field-issues) {
+  grid-column: 1 / -1;
 }
 
 .form-field > label,
+.form-field > .field-label,
 .object-group > legend {
   font-weight: 650;
+}
+
+.fixed-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fixed-field {
+  grid-template-columns: minmax(9rem, 0.7fr) minmax(0, 1fr);
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.fixed-field > :is(.supporting-text, .field-issues) {
+  grid-column: 1 / -1;
+}
+
+.fixed-field > .fixed-value {
+  min-width: 0;
+  padding: 0.2rem 0.45rem;
+  border-radius: var(--radius-small);
+  background: var(--secondary-soft);
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
 }
 
 .form-field input:not([type='checkbox']),
@@ -537,6 +687,18 @@ code {
   color: var(--danger);
 }
 
+.form-field:has(.field-issues:not([hidden]))
+  :is(input, select)[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
+.form-field:has(.field-issues:not([hidden]))
+  input[type='checkbox'][aria-invalid='true'] {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
 @media (max-width: 62rem) {
   .consumer-workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -558,6 +720,10 @@ code {
 
   .configuration-actions > button {
     flex: 1 1 11rem;
+  }
+
+  .fixed-field {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

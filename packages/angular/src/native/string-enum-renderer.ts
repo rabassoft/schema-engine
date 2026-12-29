@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import {
   ChangeDetectionStrategy,
@@ -25,6 +25,8 @@ import {
   FIELD_INSTANCE_CONTEXT,
   describedBy,
   fieldDisabled,
+  fieldInteractive,
+  fieldUnavailable,
   fieldIds,
 } from './common.js';
 
@@ -60,7 +62,7 @@ const choiceTokenPrefix = 'choice:';
         [attr.aria-invalid]="ariaInvalid()"
         [attr.aria-required]="field().required ? 'true' : null"
         (change)="onChange($event)"
-        (focus)="fieldFocus.emit()"
+        (focus)="onFocus()"
         (blur)="onBlur()"
       >
         <option value="" disabled>
@@ -72,10 +74,25 @@ const choiceTokenPrefix = 'choice:';
           </option>
         }
       </select>
+      @if (canSetNull()) {
+        <button
+          type="button"
+          [id]="ids().setNull"
+          [disabled]="disabled()"
+          [attr.aria-labelledby]="ids().setNull + ' ' + ids().label"
+          (click)="onSetNull()"
+        >
+          {{ texts().setNullLabel }}
+        </button>
+      }
+      @if (confirmedNull()) {
+        <span [id]="ids().nullValue">{{ texts().nullValueLabel }}</span>
+      }
       @if (snapshot().presence.kind === 'value') {
         <button
           type="button"
           [id]="ids().clear"
+          [disabled]="disabled()"
           [attr.aria-labelledby]="ids().clear + ' ' + ids().label"
           (click)="onClear()"
         >
@@ -111,6 +128,7 @@ export class SchemaStringEnumRendererComponent implements AngularFieldRenderer {
   protected readonly controlField = form(this.controlModel, (path) =>
     disabled(path, { when: () => fieldDisabled(this.snapshot()) }),
   );
+  protected readonly disabled = computed(() => fieldDisabled(this.snapshot()));
   protected readonly choices = computed(() => ownChoices(this.field()));
   protected readonly ids = computed(() =>
     fieldIds(this.formId(), this.field(), this.instanceContext?.address()),
@@ -120,6 +138,20 @@ export class SchemaStringEnumRendererComponent implements AngularFieldRenderer {
   );
   protected readonly ariaInvalid = computed(() =>
     this.snapshot().showIssues && !this.snapshot().valid ? 'true' : null,
+  );
+  protected readonly confirmedNull = computed(() => {
+    const presence = this.snapshot().presence;
+    return (
+      this.field().nullable &&
+      presence.kind === 'value' &&
+      presence.value === null
+    );
+  });
+  protected readonly canSetNull = computed(
+    () =>
+      this.field().nullable &&
+      !fieldUnavailable(this.snapshot()) &&
+      !this.confirmedNull(),
   );
   private readonly confirmedToken = computed(() => {
     const presence = this.snapshot().presence;
@@ -138,20 +170,41 @@ export class SchemaStringEnumRendererComponent implements AngularFieldRenderer {
   }
 
   protected onChange(event: Event): void {
-    const token = (event.target as HTMLSelectElement).value;
-    const index = choiceIndex(token, this.choices().length);
-    if (index === undefined) return;
-    this.setValue.emit(this.choices()[index]!.value);
+    const select = event.target as HTMLSelectElement;
+    const confirmed = this.confirmedToken();
+    try {
+      if (!fieldInteractive(this.snapshot())) return;
+      const index = choiceIndex(select.value, this.choices().length);
+      if (index !== undefined) this.setValue.emit(this.choices()[index]!.value);
+    } finally {
+      this.controlField().reset(confirmed);
+      select.value = confirmed;
+    }
   }
 
   protected onBlur(): void {
     this.controlField().reset(this.confirmedToken());
+    if (!fieldInteractive(this.snapshot())) return;
     this.fieldBlur.emit();
   }
 
+  protected onFocus(): void {
+    if (fieldInteractive(this.snapshot())) this.fieldFocus.emit();
+  }
+
   protected onClear(): void {
+    if (!fieldInteractive(this.snapshot())) return;
     this.controlField().focusBoundControl();
     this.removeValue.emit();
+  }
+
+  protected onSetNull(): void {
+    if (!fieldInteractive(this.snapshot())) return;
+    try {
+      this.controlField().focusBoundControl();
+    } finally {
+      this.setValue.emit(null);
+    }
   }
 
   focus(options?: FocusOptions): void {

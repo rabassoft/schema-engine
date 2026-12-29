@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import {
   InjectionToken,
@@ -8,11 +8,14 @@ import {
 } from '@angular/core';
 import type {
   CollectionItemAddress,
+  ChildItemAddress,
+  ChildItemRuntimeSnapshot,
   FormDefinition,
   FormNodeDefinition,
   FormNodeTemplate,
   FormRuntimeSnapshot,
   ItemRuntimeSnapshot,
+  NodeRuntimeSnapshot,
   ObjectFieldDefinition,
   ObjectItemTemplateDefinition,
   ObjectNodeTemplate,
@@ -33,7 +36,40 @@ export type PresentationOwnerDefinition =
 
 /** @internal */
 export type PresentationOwnerSnapshot =
-  FormRuntimeSnapshot<object> | ItemRuntimeSnapshot | ObjectRuntimeSnapshot;
+  | FormRuntimeSnapshot<object>
+  | ItemRuntimeSnapshot
+  | ChildItemRuntimeSnapshot
+  | ObjectRuntimeSnapshot;
+
+// A compact layout can reference a field below a static object. Follow its
+// exact definition, preserving the selected item's concrete snapshot.
+export function presentationNodeSnapshot(
+  definition: PresentationOwnerDefinition,
+  snapshot: PresentationOwnerSnapshot,
+  node: AngularPresentationNode,
+): NodeRuntimeSnapshot {
+  let definitions: readonly AngularPresentationNode[] =
+    'nodes' in definition ? definition.nodes : definition.children;
+  let children: readonly NodeRuntimeSnapshot[] =
+    'nodes' in snapshot ? snapshot.nodes : snapshot.children;
+  const path = 'relativePath' in node ? node.relativePath : node.path;
+  while (definitions.length) {
+    const direct = definitions.indexOf(node);
+    if (direct >= 0 && children[direct]) return children[direct];
+    const first = definitions[0]!;
+    const depth =
+      ('relativePath' in first ? first.relativePath : first.path).length - 1;
+    const index = definitions.findIndex(
+      (candidate) => candidate.name === path[depth],
+    );
+    const parent = definitions[index];
+    const current = children[index];
+    if (parent?.kind !== 'object' || current?.nodeKind !== 'object') break;
+    definitions = parent.children;
+    children = current.children;
+  }
+  throw new Error('Presentation node snapshot is unavailable.');
+}
 
 /** @internal */
 export type PresentationProjectionOwner =
@@ -52,6 +88,15 @@ export type PresentationProjectionOwner =
       readonly address: CollectionItemAddress;
       readonly staticOwner: readonly ['item-template', readonly string[]];
       readonly ownerInstance: readonly ['item', readonly string[], string];
+    }
+  | {
+      readonly kind: 'child-item' | 'child-template-object';
+      readonly ownerPath: readonly string[];
+      readonly templatePath: readonly string[];
+      readonly itemId: string;
+      readonly address: ChildItemAddress;
+      readonly staticOwner: readonly unknown[];
+      readonly ownerInstance: readonly unknown[];
     }
   | {
       readonly kind: 'template-object';

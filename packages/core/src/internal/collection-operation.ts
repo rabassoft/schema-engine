@@ -1,5 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
+import { captureStructured, readStructuredShape } from './structured-fields.js';
+import type { StructuredShape } from '../contracts.js';
 
 import type {
   ApplyOperationResult,
@@ -7,9 +9,10 @@ import type {
   FormDefinition,
   FormOperation,
 } from '../contracts.js';
+import { createDefinitionView, sharedPreparation } from './definition-view.js';
 import { diagnostic } from './diagnostics.js';
 import {
-  collectCollectionFormDefinitionDefects,
+  inspectCollectionDefinition,
   type NestedDefinitionDefect,
 } from './nested-definition.js';
 import {
@@ -17,6 +20,7 @@ import {
   copyStringDataPath,
   isOrdinaryObject,
   readOwnDataMember,
+  readOwnArrayLength,
 } from './path.js';
 import { actualType, describeActualValue } from './value.js';
 
@@ -87,7 +91,9 @@ interface ManagedCollection {
 
 interface ManagedTemplateField {
   readonly name: string;
-  readonly type: 'string' | 'number' | 'integer' | 'boolean';
+  readonly type:
+    'string' | 'number' | 'integer' | 'boolean' | 'structured-value';
+  readonly shape?: StructuredShape | undefined;
   readonly nullable: boolean;
 }
 
@@ -105,9 +111,12 @@ const TYPES = new Set<unknown>([
 ]);
 const EMPTY_DIAGNOSTICS: readonly [] = Object.freeze([]);
 
-export function isCollectionOperation(value: unknown): boolean {
+export function isCollectionOperation(
+  value: unknown,
+  knownType?: Member,
+): boolean {
   if (!isObject(value)) return false;
-  const type = ownMember(value, 'type');
+  const type = knownType ?? ownMember(value, 'type');
   return type.kind === 'value' && TYPES.has(type.value);
 }
 
@@ -136,16 +145,29 @@ export function applyCollectionOperation<TData extends object>(
   let managed: ManagedCollection | undefined;
   let managedField: ManagedTemplateField | undefined;
   if (definition !== undefined) {
-    const defects = collectCollectionFormDefinitionDefects(definition);
-    if (defects.length > 0) {
-      return failure(
-        currentValue,
-        defects.map((defect) =>
-          definitionDiagnostic(defect, operation.collectionPath),
-        ),
+    try {
+      const view = createDefinitionView(definition);
+      const defects = inspectCollectionDefinition(view.definition);
+      if (defects.length > 0) {
+        return failure(
+          currentValue,
+          defects.map((defect) =>
+            definitionDiagnostic(defect, operation.collectionPath),
+          ),
+        );
+      }
+      managed = findManagedCollection(
+        view.definition,
+        operation.collectionPath,
       );
+    } catch {
+      return failure(currentValue, [
+        definitionDiagnostic(
+          { reason: 'inspection-failed' },
+          operation.collectionPath,
+        ),
+      ]);
     }
-    managed = findManagedCollection(definition, operation.collectionPath);
     if (managed === undefined) {
       return failure(currentValue, [notManaged(operation)]);
     }
@@ -201,7 +223,9 @@ export function applyCollectionOperation<TData extends object>(
     if (index === undefined) {
       return failure(currentValue, [stale(operation, 'item-not-found')]);
     }
-    const item = collection[index] as object;
+    const itemMember = readOwnDataMember(collection, String(index));
+    const item =
+      itemMember.kind === 'value' ? (itemMember.value as object) : {};
     const leaf = traverseLeaf(
       item,
       operation.relativePath,
@@ -218,7 +242,34 @@ export function applyCollectionOperation<TData extends object>(
         ]),
       ]);
     }
-    if (operation.type === 'set-item-value' && managedField !== undefined) {
+    let replacement =
+      operation.type === 'set-item-value' ? operation.value : undefined;
+    if (
+      operation.type === 'set-item-value' &&
+      managedField?.type === 'structured-value'
+    ) {
+      const captured =
+        managedField.shape &&
+        captureStructured(managedField.shape, replacement);
+      if (!captured)
+        return failure(currentValue, [
+          runtimeDiagnostic(
+            'INCOMPATIBLE_COLLECTION_OPERATION_VALUE',
+            {
+              operationType: operation.type,
+              reason: 'leaf-type',
+              field: managedField.name,
+              fieldType: managedField.type,
+            },
+            'Invalid structured value.',
+            [...operation.collectionPath, index, ...operation.relativePath],
+          ),
+        ]);
+      replacement = captured.value;
+    } else if (
+      operation.type === 'set-item-value' &&
+      managedField !== undefined
+    ) {
       const incompatible = incompatibleLeaf(operation, managedField, [
         ...operation.collectionPath,
         index,
@@ -237,7 +288,7 @@ export function applyCollectionOperation<TData extends object>(
     const nextItem = rebuildLeaf(
       leaf.parents,
       operation.relativePath,
-      operation.type === 'set-item-value' ? operation.value : undefined,
+      replacement,
       operation.type === 'remove-item-value',
     );
     const nextCollection = replaceArrayItem(collection, index, nextItem);
@@ -260,7 +311,7 @@ export function applyCollectionOperation<TData extends object>(
     const insertionIndex = resolvePlacement(
       operation,
       scan.indices,
-      collection.length,
+      readOwnArrayLength(collection) ?? 0,
     );
     if (typeof insertionIndex !== 'number')
       return failure(currentValue, [insertionIndex]);
@@ -300,13 +351,14 @@ export function applyCollectionOperation<TData extends object>(
   const placementIndex = resolvePlacement(
     operation,
     scan.indices,
-    collection.length,
+    readOwnArrayLength(collection) ?? 0,
   );
   if (typeof placementIndex !== 'number')
     return failure(currentValue, [placementIndex]);
   const adjusted = placementIndex > index ? placementIndex - 1 : placementIndex;
   if (adjusted === index) return success(currentValue, false);
-  const item = collection[index];
+  const itemMember = readOwnDataMember(collection, String(index));
+  const item = itemMember.kind === 'value' ? itemMember.value : undefined;
   const removed = spliceArray(collection, index, 1);
   const nextCollection = spliceArray(removed, adjusted, 0, item);
   return success(
@@ -331,8 +383,8 @@ function parseOperation(value: unknown): {
       : undefined;
   if (type === undefined) return { diagnostics: [] };
   const diagnostics: Diagnostic[] = [];
-  validateMetadata(ownMember(value, 'metadata'), diagnostics);
-  validateLiteral(value, 'source', 'user', diagnostics);
+  validateCollectionMetadata(ownMember(value, 'metadata'), diagnostics);
+  validateCollectionSource(ownMember(value, 'source'), diagnostics);
 
   if (type === 'set-item-value' || type === 'remove-item-value') {
     const target = ownMember(value, 'target');
@@ -396,7 +448,7 @@ function parseOperation(value: unknown): {
       diagnostics,
       collectionPath,
     );
-    const expected = validateExpectation(
+    const expected = validateCollectionExpectation(
       ownMember(value, 'expected'),
       type === 'remove-item-value',
       diagnostics,
@@ -626,7 +678,14 @@ function validateStringPath(
     );
     return undefined;
   }
-  if (nonEmpty && entry.value.length === 0) {
+  const length = readOwnDataMember(entry.value, 'length');
+  if (
+    length.kind !== 'value' ||
+    typeof length.value !== 'number' ||
+    !Number.isSafeInteger(length.value) ||
+    length.value < 0 ||
+    (nonEmpty && length.value === 0)
+  ) {
     diagnostics.push(
       invalidCollection(
         type,
@@ -640,7 +699,7 @@ function validateStringPath(
     return undefined;
   }
   const result: string[] = [];
-  for (let index = 0; index < entry.value.length; index += 1) {
+  for (let index = 0; index < length.value; index += 1) {
     const part = ownMember(entry.value, String(index));
     if (part.kind !== 'value') {
       diagnostics.push(
@@ -799,7 +858,7 @@ function validatePlacement(
   return Object.freeze({ kind: kind.value, itemId: anchor });
 }
 
-function validateExpectation(
+export function validateCollectionExpectation(
   entry: Member,
   requireValue: boolean,
   diagnostics: Diagnostic[],
@@ -848,7 +907,10 @@ function validateExpectation(
   return Object.freeze({ kind: 'value', value: expectedValue.value });
 }
 
-function validateMetadata(entry: Member, diagnostics: Diagnostic[]): void {
+export function validateCollectionMetadata(
+  entry: Member,
+  diagnostics: Diagnostic[],
+): void {
   if (entry.kind !== 'value') {
     diagnostics.push(
       baseInvalidDescriptor('metadata', 'metadata object', entry.kind),
@@ -881,20 +943,33 @@ function validateMetadata(entry: Member, diagnostics: Diagnostic[]): void {
     );
 }
 
-function validateLiteral(
-  object: object,
-  key: string,
-  expected: string,
+export function validateCollectionSource(
+  entry: Member,
   diagnostics: Diagnostic[],
 ): void {
-  const entry = ownMember(object, key);
   if (entry.kind !== 'value')
-    diagnostics.push(baseInvalidDescriptor(key, expected, entry.kind));
-  else if (entry.value !== expected)
-    diagnostics.push(baseInvalid(key, expected, entry.value));
+    diagnostics.push(baseInvalidDescriptor('source', 'user', entry.kind));
+  else if (entry.value !== 'user')
+    diagnostics.push(baseInvalid('source', 'user', entry.value));
 }
 
+const collectionIndexes = sharedPreparation(
+  () => new Map<string, ManagedCollection>(),
+);
 function findManagedCollection(
+  definition: FormDefinition,
+  path: readonly string[],
+): ManagedCollection | undefined {
+  const index = collectionIndexes(definition);
+  const key = canonicalDataPathKey(path);
+  const result = index.get(key);
+  if (result) return result;
+  const managed = inspectManagedCollection(definition, path);
+  if (managed) index.set(key, managed);
+  return managed;
+}
+
+function inspectManagedCollection(
   definition: object,
   path: readonly string[],
 ): ManagedCollection | undefined {
@@ -943,7 +1018,11 @@ function findManagedCollection(
             const fieldKind = readOwnDataMember(field, 'kind');
             if (fieldPath === undefined || fieldKind.kind !== 'value') continue;
             let fieldType: ManagedTemplateField['type'] | undefined;
-            if (fieldKind.value === 'string' || fieldKind.value === 'boolean')
+            if (
+              fieldKind.value === 'structured-value' ||
+              fieldKind.value === 'string' ||
+              fieldKind.value === 'boolean'
+            )
               fieldType = fieldKind.value;
             else if (fieldKind.value === 'number') {
               const numeric = readOwnDataMember(field, 'numericType');
@@ -958,6 +1037,9 @@ function findManagedCollection(
               fields.set(canonicalDataPathKey(fieldPath), {
                 name: fieldPath.at(-1) as string,
                 type: fieldType,
+                ...(fieldType === 'structured-value'
+                  ? { shape: readStructuredShape(field) }
+                  : {}),
                 nullable: nullable.kind === 'value' && nullable.value === true,
               });
             }
@@ -1048,7 +1130,8 @@ function scanIdentities(
   | { readonly success: true; readonly indices: ReadonlyMap<string, number> }
   | { readonly success: false; readonly diagnostic: Diagnostic } {
   const indices = new Map<string, number>();
-  for (let index = 0; index < collection.length; index += 1) {
+  const length = readOwnArrayLength(collection) ?? 0;
+  for (let index = 0; index < length; index += 1) {
     const slot = readOwnDataMember(collection, String(index));
     if (slot.kind !== 'value' || !isOrdinaryObject(slot.value))
       return {
@@ -1237,7 +1320,8 @@ function spliceArray(
   item?: unknown,
 ): unknown[] {
   const inserting = arguments.length === 4;
-  const nextLength = value.length - deleteCount + (inserting ? 1 : 0);
+  const nextLength =
+    (readOwnArrayLength(value) ?? 0) - deleteCount + (inserting ? 1 : 0);
   const result = new Array<unknown>(nextLength);
   for (let targetIndex = 0; targetIndex < nextLength; targetIndex += 1) {
     if (inserting && targetIndex === start) {
@@ -1505,7 +1589,7 @@ function descriptorReason(
   return kind === 'missing' ? 'missing-member' : 'accessor-member';
 }
 
-function definitionDiagnostic(
+export function definitionDiagnostic(
   defect: NestedDefinitionDefect,
   path: readonly string[],
 ): Diagnostic {
@@ -1525,6 +1609,12 @@ function definitionDiagnostic(
       ...(defect.firstTemplateIndexPath === undefined
         ? {}
         : { firstTemplateIndexPath: [...defect.firstTemplateIndexPath] }),
+      ...(defect.childTemplateIndexPath === undefined
+        ? {}
+        : { childTemplateIndexPath: [...defect.childTemplateIndexPath] }),
+      ...(defect.childRelativePath === undefined
+        ? {}
+        : { childRelativePath: [...defect.childRelativePath] }),
       ...(defect.fieldIndex === undefined
         ? {}
         : { fieldIndex: defect.fieldIndex }),
@@ -1547,10 +1637,56 @@ function definitionDiagnostic(
             presentationTemplatePath: [...defect.presentationTemplatePath],
           }),
       ...(defect.member === undefined ? {} : { member: defect.member }),
+      ...(defect.expected === undefined ? {} : { expected: defect.expected }),
       ...(defect.actualType === undefined
         ? {}
         : { actualType: defect.actualType }),
+      ...(Object.hasOwn(defect, 'actualValue')
+        ? { actualValue: defect.actualValue }
+        : {}),
       ...(defect.members === undefined ? {} : { members: [...defect.members] }),
+      ...(defect.conditionMember === undefined
+        ? {}
+        : { conditionMember: defect.conditionMember }),
+      ...(defect.conditionReason === undefined
+        ? {}
+        : { conditionReason: defect.conditionReason }),
+      ...(defect.conditionDetailMember === undefined
+        ? {}
+        : { member: defect.conditionDetailMember }),
+      ...(defect.conditionExpected === undefined
+        ? {}
+        : { expected: defect.conditionExpected }),
+      ...(defect.conditionActualType === undefined
+        ? {}
+        : { actualType: defect.conditionActualType }),
+      ...(defect.conditionActualLength === undefined
+        ? {}
+        : { actualLength: defect.conditionActualLength }),
+      ...(defect.conditionIndex === undefined
+        ? {}
+        : { index: defect.conditionIndex }),
+      ...(defect.conditionPathKey === undefined
+        ? {}
+        : { pathKey: defect.conditionPathKey }),
+      ...(defect.sourcePath === undefined
+        ? {}
+        : { sourcePath: [...defect.sourcePath] }),
+      ...(defect.sourceReason === undefined
+        ? {}
+        : { sourceReason: defect.sourceReason }),
+      ...(defect.sourceKind === undefined
+        ? {}
+        : { sourceKind: defect.sourceKind }),
+      ...(defect.sourceNullable === undefined
+        ? {}
+        : { sourceNullable: defect.sourceNullable }),
+      ...(defect.conditionTargetCapability === undefined
+        ? {}
+        : { targetCapability: defect.conditionTargetCapability }),
+      ...(defect.conditionLocation === undefined
+        ? {}
+        : { location: defect.conditionLocation }),
     },
     'Form definition is invalid.',
     path,

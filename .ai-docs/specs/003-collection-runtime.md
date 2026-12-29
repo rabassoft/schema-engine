@@ -1106,3 +1106,9 @@ approve the plan or authorize implementation/publication.
 | 0.1.2   | 14-07-2026 | Closed F-007 after ADR-015 revision 4 acceptance.                   |
 | 0.1.1   | 14-07-2026 | Corrected six cycle-1 findings after ADR-015 revision 3 acceptance. |
 | 0.1.0   | 14-07-2026 | Initial Draft after acceptance of ADR-015 and ADR-005 revision 2.   |
+
+## 21. Accepted bounded extension — two identified collection levels
+
+The accepted [core delta](../plans/040-core-delta.md), [projection delta](../plans/040-projection-delta.md), [baseline delta](../plans/040-baseline-scope-delta.md) and [Public inventory](../plans/040-public-inventory-delta.md) replace the nested-array exclusion only for one additional depth of homogeneous identified object collections inside an identified parent item, including multiple child templates at that depth. They specify exact declarations, operations, snapshots, diagnostics and conformance. Existing M10 shapes, keys and identity lifetime remain as specified; third collection levels, cross-parent moves and other unlisted forms remain deferred.
+
+The bounded extension and PLAN-040 passed [complete review 360 cycle 5](../reviews/360-plan-040-contract-review-cycle-5.md) with zero findings and were authorized by the owner on 10 December 2026. M38 implements PLAN-040 and passed [final integration review 366](../reviews/366-plan-040-integration-review.md). This acceptance does not authorize commit, release or publication.

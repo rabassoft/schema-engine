@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import {
+  signal,
   Injectable,
   InjectionToken,
   inject,
@@ -9,8 +10,12 @@ import {
 } from '@angular/core';
 import type {
   ArrayNodeDefinition,
+  ArrayNodeTemplate,
   AdvancedPresentationLabelDefinition,
   ArrayRuntimeSnapshot,
+  ChildArrayRuntimeSnapshot,
+  ChildItemRuntimeSnapshot,
+  ChildCollectionTextResolutionContext,
   CollectionTextMember,
   Diagnostic,
   FieldDefinition,
@@ -19,8 +24,10 @@ import type {
   FormNodeTemplate,
   FieldRuntimeSnapshot,
   FieldTextMember,
-  ObjectFieldDefinition,
+  PrimitiveArrayTextResolutionContext,
+  ObjectNodeDefinition,
   ObjectRuntimeSnapshot,
+  DiscriminatedObjectRuntimeSnapshot,
   ObjectTextMember,
   ItemRuntimeSnapshot,
   PresentationEntryDefinition,
@@ -28,6 +35,7 @@ import type {
   StringChoiceDefinition,
   TextResolutionContext,
   TextResolver,
+  WizardTextResolutionContext,
 } from '@rabassoft/schema-engine';
 import { adapterDiagnostic } from './renderer.js';
 
@@ -61,7 +69,12 @@ export interface AngularFieldTextSnapshot {
   readonly clearLabel: string;
   readonly setNullLabel: string;
   readonly nullValueLabel: string;
+  readonly fixedMissingLabel: string;
+  readonly fixedUnavailableLabel: string;
+  readonly fixedIncompatibleLabel: string;
   readonly choiceLabels: readonly string[];
+  readonly missingSelectionLabel: string;
+  readonly emptySelectionLabel: string;
   readonly issueMessages: readonly string[];
 }
 
@@ -142,14 +155,187 @@ export interface SectionTextProjectionResult {
   readonly diagnostics: readonly Diagnostic[];
 }
 
+/** @internal */
+export interface WizardTextProjectionResult extends SectionTextProjectionResult {
+  readonly identity: string;
+}
+
+export type SchemaText = (key: string, fallback: string) => string;
+
+function localText(
+  resolve: SchemaText,
+  source: string,
+  context: TextResolutionContext,
+): string {
+  let key = source;
+  let index: number | undefined;
+  const path = (
+    node:
+      | { path: readonly (string | number)[] }
+      | { relativePath: readonly string[] },
+  ) => ('relativePath' in node ? node.relativePath : node.path).join('.');
+  if (context.member === 'issue') key = 'issue.' + context.issue.code;
+  else if ('wizard' in context) {
+    if (context.member !== 'label') key = 'wizard.' + context.member;
+    index = context.position;
+  } else if ('field' in context) {
+    const name = path(context.field);
+    key =
+      context.member === 'label'
+        ? name
+        : name +
+          '.' +
+          (context.member === 'choice'
+            ? context.choice.value
+            : context.member === 'hint'
+              ? 'help'
+              : context.member);
+    if ('position' in context) index = context.position;
+  } else if ('node' in context) {
+    key =
+      path(context.node) +
+      (context.member === 'label' ? '' : '.' + context.member);
+  } else if ('collection' in context) {
+    key =
+      path(context.collection) +
+      (context.member === 'item-label' ? '.item' : '.' + context.member);
+    if ('item' in context) index = context.item.index + 1;
+  }
+  let result = resolve(key, source);
+  if (typeof result !== 'string' || !result.trim()) return source;
+  if (index !== undefined)
+    result = result
+      .replaceAll('{index}', String(index))
+      .replaceAll('{position}', String(index));
+  if ('count' in context && context.count !== undefined)
+    result = result.replaceAll('{count}', String(context.count));
+  return result;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AngularTextProjector {
   private readonly candidate: unknown = inject(SCHEMA_TEXT_RESOLVER);
-  private readonly parsed = parseResolver(this.candidate);
-  private readonly presentationLabels = new WeakMap<
+  private readonly global = parseResolver(this.candidate);
+  private parsed = this.global;
+  private callback: SchemaText | undefined;
+  readonly revision = signal(0);
+  configure(text: SchemaText | undefined): void {
+    if (this.callback === text) return;
+    this.callback = text;
+    this.parsed = text
+      ? {
+          diagnostics: [],
+          resolver: (source, context) => localText(text, source, context),
+        }
+      : this.global;
+    this.presentationLabels = new WeakMap();
+    this.wizardTexts = new WeakMap();
+    this.revision.update((n) => n + 1);
+  }
+  private presentationLabels = new WeakMap<
     object,
     Map<string, SectionTextProjectionResult>
   >();
+  private wizardTexts = new WeakMap<
+    object,
+    Map<string, WizardTextProjectionResult>
+  >();
+
+  /** @internal */
+  projectGlobalIssue(
+    code: string,
+    fallbackMessage: string | undefined,
+  ): SectionTextProjectionResult {
+    this.revision();
+    const source = fallbackMessage?.trim() ? fallbackMessage : code;
+    try {
+      const localized = this.callback?.('issue.' + code, source);
+      return {
+        text:
+          typeof localized === 'string' && localized.trim()
+            ? localized
+            : source,
+        diagnostics: [],
+      };
+    } catch {
+      return {
+        text: source,
+        diagnostics: [
+          adapterDiagnostic(
+            'TEXT_RESOLUTION_FAILED',
+            'warning',
+            { member: 'issue', issueCode: code, reason: 'exception' },
+            'Wizard issue resolution failed.',
+          ),
+        ],
+      };
+    }
+  }
+
+  /** @internal */
+  projectWizard(
+    source: string,
+    context: WizardTextResolutionContext,
+  ): WizardTextProjectionResult {
+    const identity = JSON.stringify([
+      this.revision(),
+      context.formId,
+      context.locale,
+      context.member,
+      context.step?.key,
+      context.position,
+      context.count,
+    ]);
+    const cached = this.wizardTexts.get(context.wizard)?.get(identity);
+    if (cached !== undefined) return cached;
+    const diagnostics: Diagnostic[] = [...this.parsed.diagnostics];
+    let result: unknown;
+    let reason:
+      'exception' | 'non-string-result' | 'blank-string-result' | undefined;
+    try {
+      result = this.parsed.resolver(source, context);
+    } catch {
+      reason = 'exception';
+    }
+    if (reason === undefined && typeof result !== 'string')
+      reason = 'non-string-result';
+    if (
+      reason === undefined &&
+      typeof result === 'string' &&
+      result.trim().length === 0
+    )
+      reason = 'blank-string-result';
+    if (reason !== undefined) {
+      diagnostics.push(
+        adapterDiagnostic(
+          'TEXT_RESOLUTION_FAILED',
+          'warning',
+          {
+            wizardKey: context.wizard.key,
+            ...(context.step === undefined
+              ? {}
+              : { stepKey: context.step.key }),
+            member: context.member,
+            reason,
+          },
+          'Wizard text resolution failed.',
+        ),
+      );
+      result = source;
+    }
+    const projection = Object.freeze({
+      text: result as string,
+      diagnostics: Object.freeze(diagnostics),
+      identity,
+    });
+    let texts = this.wizardTexts.get(context.wizard);
+    if (texts === undefined) {
+      texts = new Map();
+      this.wizardTexts.set(context.wizard, texts);
+    }
+    texts.set(identity, projection);
+    return projection;
+  }
 
   /** @internal */
   projectSection(
@@ -340,18 +526,41 @@ export class AngularTextProjector {
         ? undefined
         : resolve(field.description, 'description');
     const hint =
-      field.hint === undefined ? undefined : resolve(field.hint, 'hint');
+      field.hint === undefined
+        ? this.callback
+          ? resolve('', 'hint') || undefined
+          : undefined
+        : resolve(field.hint, 'hint');
     const tooltip =
       field.tooltip === undefined
         ? undefined
         : resolve(field.tooltip, 'tooltip');
     const placeholder =
-      field.placeholder === undefined
+      !('placeholder' in field) || field.placeholder === undefined
         ? undefined
         : resolve(field.placeholder, 'placeholder');
     const clearLabel = resolve('Clear', 'clear', true);
     const setNullLabel = resolve('Set null', 'set-null', true);
     const nullValueLabel = resolve('Null value', 'null-value', true);
+    const fixedLabels = hasOwnFixedValue(field)
+      ? {
+          fixedMissingLabel: resolve('Missing value', 'fixed-missing', true),
+          fixedUnavailableLabel: resolve(
+            'Unavailable value',
+            'fixed-unavailable',
+            true,
+          ),
+          fixedIncompatibleLabel: resolve(
+            'Incompatible value',
+            'fixed-incompatible',
+            true,
+          ),
+        }
+      : {
+          fixedMissingLabel: 'Missing value',
+          fixedUnavailableLabel: 'Unavailable value',
+          fixedIncompatibleLabel: 'Incompatible value',
+        };
     const choiceLabels = ownChoices(field).map((choice) =>
       resolveText(
         this.parsed.resolver,
@@ -361,6 +570,16 @@ export class AngularTextProjector {
         snapshot.path,
         true,
       ),
+    );
+    const missingSelectionLabel = resolve(
+      'No value provided.',
+      'missing-selection',
+      true,
+    );
+    const emptySelectionLabel = resolve(
+      'No values selected.',
+      'empty-selection',
+      true,
     );
     const issueMessages = snapshot.issues.map((issue) =>
       resolveText(
@@ -381,7 +600,10 @@ export class AngularTextProjector {
         clearLabel,
         setNullLabel,
         nullValueLabel,
+        ...fixedLabels,
         choiceLabels: Object.freeze(choiceLabels),
+        missingSelectionLabel,
+        emptySelectionLabel,
         issueMessages: Object.freeze(issueMessages),
       }),
       diagnostics: Object.freeze(diagnostics),
@@ -389,8 +611,8 @@ export class AngularTextProjector {
   }
 
   projectObject(
-    node: ObjectFieldDefinition,
-    snapshot: ObjectRuntimeSnapshot,
+    node: ObjectNodeDefinition,
+    snapshot: ObjectRuntimeSnapshot | DiscriminatedObjectRuntimeSnapshot,
     formId: string,
     locale: string,
   ): ObjectTextProjectionResult {
@@ -531,6 +753,24 @@ export class AngularTextProjector {
   }
 
   /** @internal */
+  projectPrimitiveArrayText(
+    context: PrimitiveArrayTextResolutionContext,
+    source: string,
+  ): SectionTextProjectionResult {
+    this.revision();
+    const diagnostics: Diagnostic[] = [];
+    const text = resolveText(
+      this.parsed.resolver,
+      source,
+      context,
+      diagnostics,
+      context.field.path,
+      true,
+    );
+    return { text, diagnostics: Object.freeze(diagnostics) };
+  }
+
+  /** @internal */
   projectItemActions(
     collection: ArrayNodeDefinition,
     item: ItemRuntimeSnapshot,
@@ -593,6 +833,151 @@ export class AngularTextProjector {
       diagnostics: Object.freeze(diagnostics),
     });
   }
+
+  /** @internal */
+  projectChildCollection(
+    collection: ArrayNodeTemplate,
+    instance: ChildArrayRuntimeSnapshot,
+    formId: string,
+    locale: string,
+  ): CollectionNodeTextProjectionResult {
+    const diagnostics: Diagnostic[] = [...this.parsed.diagnostics];
+    const common = {
+      contextKind: 'child-collection-node' as const,
+      formId,
+      locale,
+      node: collection,
+      instance,
+    };
+    const text = (
+      source: string,
+      member: Exclude<ObjectTextMember, 'issue'>,
+      rejectBlank = false,
+    ) =>
+      resolveText(
+        this.parsed.resolver,
+        source,
+        { ...common, member },
+        diagnostics,
+        instance.path,
+        rejectBlank,
+      );
+    const label = text(collection.label, 'label', true);
+    const description =
+      collection.description === undefined
+        ? undefined
+        : text(collection.description, 'description');
+    const hint =
+      collection.hint === undefined ? undefined : text(collection.hint, 'hint');
+    const tooltip =
+      collection.tooltip === undefined
+        ? undefined
+        : text(collection.tooltip, 'tooltip');
+    const identityError =
+      instance.identityState.kind === 'invalid'
+        ? resolveText(
+            this.parsed.resolver,
+            'Collection items have invalid identity.',
+            {
+              contextKind: 'child-collection',
+              formId,
+              locale,
+              collection,
+              instance,
+              member: 'identity-error',
+            },
+            diagnostics,
+            instance.path,
+            true,
+          )
+        : undefined;
+    const issueMessages = instance.issues.map((issue) =>
+      resolveText(
+        this.parsed.resolver,
+        issue.fallbackMessage ?? issue.code,
+        { ...common, member: 'issue', issue },
+        diagnostics,
+        instance.path,
+      ),
+    );
+    return Object.freeze({
+      texts: Object.freeze({
+        label,
+        ...(description === undefined ? {} : { description }),
+        ...(hint === undefined ? {} : { hint }),
+        ...(tooltip === undefined ? {} : { tooltip }),
+        ...(identityError === undefined ? {} : { identityError }),
+        issueMessages: Object.freeze(issueMessages),
+      }),
+      diagnostics: Object.freeze(diagnostics),
+    });
+  }
+
+  /** @internal Only the full resolver receives the collection instance. */
+  get usesChildInstance(): boolean {
+    return !this.callback && this.candidate !== identityResolver;
+  }
+
+  /** @internal */
+  projectChildItem(
+    collection: ArrayNodeTemplate,
+    instance: ChildArrayRuntimeSnapshot,
+    item: ChildItemRuntimeSnapshot,
+    formId: string,
+    locale: string,
+  ): {
+    readonly texts: AngularItemTextSnapshot;
+    readonly diagnostics: readonly Diagnostic[];
+  } {
+    const diagnostics: Diagnostic[] = [...this.parsed.diagnostics];
+    const common = {
+      contextKind: 'child-collection' as const,
+      formId,
+      locale,
+      collection,
+      instance,
+      item,
+    };
+    const text = (
+      source: string,
+      member: Exclude<CollectionTextMember, 'identity-error' | 'issue'>,
+    ) =>
+      resolveText(
+        this.parsed.resolver,
+        source,
+        { ...common, member },
+        diagnostics,
+        instance.path,
+        true,
+      );
+    const position = item.index + 1;
+    const label = text(`Item ${position}`, 'item-label');
+    const remove = text(`Remove item ${position}`, 'remove-item');
+    const moveEarlier = text(
+      `Move item ${position} earlier`,
+      'move-item-earlier',
+    );
+    const moveLater = text(`Move item ${position} later`, 'move-item-later');
+    const issueMessages = item.issues.map((issue) =>
+      resolveText(
+        this.parsed.resolver,
+        issue.fallbackMessage ?? issue.code,
+        { ...common, member: 'issue', issue },
+        diagnostics,
+        instance.path,
+      ),
+    );
+    return Object.freeze({
+      texts: Object.freeze({
+        label,
+        remove,
+        moveEarlier,
+        moveLater,
+        issueMessages: Object.freeze(issueMessages),
+      }),
+      diagnostics: Object.freeze(diagnostics),
+    });
+  }
 }
 
 function parseResolver(candidate: unknown): {
@@ -636,8 +1021,10 @@ function resolveText(
   source: string,
   context:
     | FieldTextResolutionContext
+    | PrimitiveArrayTextResolutionContext
     | ObjectTextResolutionContext
-    | CollectionTextResolutionContext,
+    | CollectionTextResolutionContext
+    | ChildCollectionTextResolutionContext,
   diagnostics: Diagnostic[],
   diagnosticPath?: readonly (string | number)[],
   rejectBlank = false,
@@ -667,11 +1054,38 @@ function resolveText(
 function textDiagnostic(
   context:
     | FieldTextResolutionContext
+    | PrimitiveArrayTextResolutionContext
     | ObjectTextResolutionContext
-    | CollectionTextResolutionContext,
+    | CollectionTextResolutionContext
+    | ChildCollectionTextResolutionContext,
   reason: string,
   diagnosticPath?: readonly (string | number)[],
 ): Diagnostic {
+  if (
+    'contextKind' in context &&
+    (context.contextKind === 'child-collection' ||
+      context.contextKind === 'child-collection-node')
+  ) {
+    const collection =
+      'collection' in context ? context.collection : context.node;
+    const item = 'item' in context ? context.item : undefined;
+    return adapterDiagnostic(
+      'TEXT_RESOLUTION_FAILED',
+      'warning',
+      {
+        node: collection.name,
+        nodeKind: 'array',
+        member: context.member,
+        ...(item === undefined ? {} : { itemId: item.address.itemId }),
+        ...(context.member === 'issue'
+          ? { issueCode: context.issue.code }
+          : {}),
+        reason,
+      },
+      `Text resolution failed for collection "${collection.name}".`,
+      context.instance.path,
+    );
+  }
   if ('collection' in context) {
     const itemId = context.item?.address.itemId;
     return adapterDiagnostic(
@@ -733,13 +1147,23 @@ function textDiagnostic(
 function ownChoices(
   field: FieldDefinition | FieldTemplate,
 ): readonly StringChoiceDefinition[] {
-  if (field.kind !== 'string') return [];
+  if (
+    field.kind !== 'string' &&
+    field.kind !== 'string-enum-array' &&
+    field.kind !== 'structured-value'
+  )
+    return [];
   const descriptor = Object.getOwnPropertyDescriptor(field, 'choices');
   return descriptor !== undefined &&
     'value' in descriptor &&
     Array.isArray(descriptor.value)
     ? (descriptor.value as readonly StringChoiceDefinition[])
     : [];
+}
+
+function hasOwnFixedValue(field: FieldDefinition | FieldTemplate): boolean {
+  const descriptor = Object.getOwnPropertyDescriptor(field, 'fixedValue');
+  return descriptor !== undefined && 'value' in descriptor;
 }
 
 function findDescriptor(
@@ -774,7 +1198,12 @@ export function emptyTextSnapshot(): AngularFieldTextSnapshot {
     clearLabel: 'Clear',
     setNullLabel: 'Set null',
     nullValueLabel: 'Null value',
+    fixedMissingLabel: 'Missing value',
+    fixedUnavailableLabel: 'Unavailable value',
+    fixedIncompatibleLabel: 'Incompatible value',
     choiceLabels: Object.freeze([]),
+    missingSelectionLabel: 'No value provided.',
+    emptySelectionLabel: 'No values selected.',
     issueMessages: Object.freeze([]),
   });
 }
