@@ -46,7 +46,7 @@ exact implemented boundary.
 ## Start here
 
 **0.5.0** · MIT License · Experimental API.
-The following registry commands apply after publication. For local verification, use the [release guide](.ai-docs/releases/0.5.0.md).
+Core and Angular install as `0.5.0` by default on npm. Both `latest` and `next` point to this version. See the [release guide](.ai-docs/releases/0.5.0.md) for verification.
 
 For framework-neutral use, install core alone.
 
@@ -86,7 +86,7 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 - For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
 - Regenerate v2 artifacts from original inputs with producer 12. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
-See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages. The 0.5.0 archives are local and unpublished. Registry tags remain unchanged.
+See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages.
 
 ## Selected editor transfer size
 
@@ -156,7 +156,7 @@ also handle `kind: 'discriminated-object'`, and exhaustive
 authored discriminated definitions must provide the complete static child,
 field and alternative ownership projections; schema-compiled consumers do not
 manually add definition members.
-The local 0.5.0 pair includes these changes. Previously distributed archives
+The published 0.5.0 pair includes these changes. Previously distributed archives
 remain unchanged.
 
 ## Accepted contracts
