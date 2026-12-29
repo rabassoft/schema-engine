@@ -1068,9 +1068,7 @@ for (const [
     fail(`${manifestPath} does not report ${packageTarget.name}`);
   }
   const expectedVersion =
-    packageTarget.role === 'angularAria'
-      ? packageTarget.version
-      : '0.5.0-rc.13';
+    packageTarget.role === 'angularAria' ? packageTarget.version : '0.5.0';
   if (manifest.version !== expectedVersion) {
     fail(
       `${manifestPath} reports ${manifest.version}, expected ${expectedVersion}`,
@@ -1184,8 +1182,9 @@ for (const [onboardingPath, packageTargets] of m23SourceOnboarding) {
   }
 }
 
-const rcFragments = [
-  '0.5.0-rc.13',
+const editorFragments = [
+  '**0.5.0**',
+  'Upgrading from RC.13',
   '0.4.1',
   'MIT',
   'Experimental',
@@ -1196,12 +1195,16 @@ const rcFragments = [
 const requiredOnboardingFragments = new Map([
   [
     'README.md',
-    [...rcFragments, 'packages/angular/README.md', 'packages/core/README.md'],
+    [
+      ...editorFragments,
+      'packages/angular/README.md',
+      'packages/core/README.md',
+    ],
   ],
   [
     'packages/core/README.md',
     [
-      ...rcFragments,
+      ...editorFragments,
       'compileFormDefinition({ schema })',
       'structuredValues',
       'extendedConditions',
@@ -1210,7 +1213,7 @@ const requiredOnboardingFragments = new Map([
   [
     'packages/angular/README.md',
     [
-      ...rcFragments,
+      ...editorFragments,
       'compileFormDefinition({ schema })',
       'provideSchemaControls',
       'confirmOperation',

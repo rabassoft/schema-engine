@@ -1,10 +1,10 @@
 # @rabassoft/schema-engine-angular
 
-**0.5.0-rc.13** is an unpublished Experimental candidate under the MIT License.
+**0.5.0** · MIT License · Experimental API.
 Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.13.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.13.tgz
+npm install ./rabassoft-schema-engine-0.5.0.tgz ./rabassoft-schema-engine-angular-0.5.0.tgz
 ```
 
 Use a standalone Angular application with matching versions of Angular core, common, forms and platform-browser (>=22.0.6 <23). Keep `<app-root></app-root>` in index.html and use this as src/main.ts. Type two characters in the input to see the accepted value below it.
@@ -96,6 +96,14 @@ bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });
 ```
 
 This small validator implements the example schema only. Keep the validator stable across edits. Confirm each accepted value synchronously in the operation callback to preserve rapid input. Replace native providers with `provideSchemaControls` for your own design system.
+
+## Upgrading from RC.13
+
+Replace both archives together when using Angular. Its exact core peer is now `0.5.0`.
+Keep the existing schema, UI, providers and compiler options. Producer 11 definitions
+remain valid for the same inputs. Run `schema-engine compile input.json --check definition.json`
+with the installed CLI to verify them. For prepared item editors in mixed applications,
+load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the full runtime.
 
 ## Migrating from 0.4.1
 
@@ -292,7 +300,7 @@ enclosing wizard. The root entry supports native field renderers.
 Full forms retain navigation and the protected `runtime` member for
 `SchemaFormDirective` subclasses.
 
-For RC.13 use these imports for an editor with prepared definitions.
+For 0.5.0 use these imports for an editor with prepared definitions.
 
 ```ts
 import { loadFormDefinition } from '@rabassoft/schema-engine/selection';

@@ -123,7 +123,7 @@ test('accepts the exact M23 stage, approval and latest orders', () => {
   assert.equal('sourceCommit' in descriptor.trustedPublishing, false);
 });
 
-test('keeps current MIT candidates outside historical publication targets', () => {
+test('keeps the local 0.5.0 pair outside historical publication targets', () => {
   const manifest = (name) =>
     JSON.parse(
       readFileSync(
@@ -133,10 +133,13 @@ test('keeps current MIT candidates outside historical publication targets', () =
     );
   const core = manifest('core'),
     angular = manifest('angular');
-  assert.match(core.version, /^0\.5\.0-rc\.[1-9]\d*$/u);
+  assert.equal(core.version, '0.5.0');
   assert.equal(angular.version, core.version);
   assert.equal(angular.peerDependencies[core.name], 'workspace:*');
-  for (const entry of [core, angular]) assert.equal(entry.license, 'MIT');
+  for (const entry of [core, angular]) {
+    assert.equal(entry.license, 'MIT');
+    assert.deepEqual(entry.publishConfig, { access: 'public', tag: 'next' });
+  }
   assert.equal(
     loadReleaseDescriptor(['--release=m23']),
     M23_RELEASE_DESCRIPTOR,

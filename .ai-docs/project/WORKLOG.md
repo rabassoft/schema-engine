@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — M57 local commit
+
+After [Review 399](../reviews/399-final-handoff.md), the owner authorized a local commit on develop. The revised ZIP and both package checksums match the reviewed delivery. External integration remains pending. No push, tag change or publication.
+
+## 2026-12-29 — M57 consumer review and revised ZIP
+
+[Review 399](../reviews/399-final-handoff.md) records the installation and stock false positives, npm reporting issue, missing selection probe and six installation regression tests. Rebuilt and compared both packages, repeated the extracted consumer checks and consolidated the owner’s handoff in PARA-CLAUDE.md. The revised ZIP supersedes the first ZIP with unchanged tarballs. No external delivery, publication or commit.
+
+## 2026-12-29 — M57 local 0.5.0 pair
+
+Prepared [SPEC-055](../specs/055-local-final-pair.md), [ADR-069](../adrs/069-local-final-pair.md) and [PLAN-059](../plans/059-local-final-pair.md) before implementation. Aligned version metadata and the checks for local archives. Added an installed-version check after pnpm accepted a mixed prerelease peer. [Review 398](../reviews/398-local-final-pair.md) records the reproducible archives, unchanged implementation, final ZIP, browser tests and local size measurements. The next check is integration in a template copy. No commit, push, publication, tag change or external delivery.
+
 ## 2026-12-29 — M56 external integration and local commit
 
 [Review 397](../reviews/397-rbtable-integration.md) records the verified 81,799-byte editor, the 2,275-byte cumulative increase and the mixed-build migration. Recalculated the CSV totals, checked all four dependency graphs and documented the template results. Repeated the workspace build, types, 1,995 tests, package checks and lint. Both rebuilt archives match the tested RC.13 SHA-256 values. The owner authorized only a local commit on develop. No template change, push or publication.

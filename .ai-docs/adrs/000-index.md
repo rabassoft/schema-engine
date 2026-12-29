@@ -95,6 +95,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 56. [ADR 066: Preserve JSON presence in mapped Angular controls](./066-json-control-values.md) — **Accepted revision 1.**
 57. [ADR 067: Decide selected edits before confirmation](./067-item-acceptance.md) — **Accepted revision 0.**
 58. [ADR 068: Separate selected execution from full form actions](./068-selection-runtime.md) — **Accepted revision 0.**
+59. [ADR 069: Freeze the verified RC.13 implementation for 0.5.0](./069-local-final-pair.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

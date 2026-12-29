@@ -1,6 +1,8 @@
 # Architecture Documentation
 
-## Local release candidate
+## Local 0.5.0 verification
+
+[SPEC-055 v0.1.0](./specs/055-local-final-pair.md), [ADR-069](./adrs/069-local-final-pair.md) and [PLAN-059](./plans/059-local-final-pair.md) cover M57. The [migration guide](./releases/0.5.0.md) covers both RC.13 and 0.4.1. [Review 398](./reviews/398-local-final-pair.md) records the verified local archives. [Review 399](./reviews/399-final-handoff.md) identifies the revised ZIP and the remaining integration check.
 
 [SPEC-054 v0.1.0](./specs/054-selection-runtime.md), [ADR-068](./adrs/068-selection-runtime.md) and [PLAN-058](./plans/058-selection-runtime.md) cover M56. See [RC.13 migration](./releases/0.5.0-rc.13.md) for the selection import and [Review 397](./reviews/397-rbtable-integration.md) for the integrated comparison.
 
@@ -188,6 +190,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 - [PLAN-055: M53 editable boundaries](./plans/055-editable-boundaries.md).
 - [PLAN-057: M55 selected item approval](./plans/057-item-acceptance.md).
 - [PLAN-058: M56 selected runtime distribution](./plans/058-selection-runtime.md).
+- [PLAN-059: M57 final 0.5.0 verification and handoff](./plans/059-local-final-pair.md).
 - [PLAN-056: M54 JSON control values](./plans/056-json-control-values.md).
 - [PLAN-052: Local 0.5 release candidate](./plans/052-release-candidate.md) — [M50 review](./reviews/384-release-candidate.md).
 - [PLAN-051: Incremental projection](./plans/051-incremental-projection.md) — [M49 review](./reviews/382-incremental-projection.md) and [Angular corrections](./reviews/383-incremental-stabilization.md).

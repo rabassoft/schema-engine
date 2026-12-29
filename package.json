@@ -65,7 +65,7 @@
     "test:package": "pnpm build && pnpm -r --if-present test:package",
     "test:publication-tools": "node scripts/verify-publication-tools.mjs",
     "test:public-repository": "node --test scripts/public-repository-policy.test.mjs scripts/npm-publish-readiness.test.mjs scripts/workflow-policy.test.mjs",
-    "test:release:tooling": "node --test scripts/release-target.test.mjs scripts/release-candidate-utils.test.mjs",
+    "test:release:tooling": "node --test scripts/release-target.test.mjs scripts/release-candidate-utils.test.mjs scripts/verify-050-installation.test.mjs",
     "test:source": "pnpm build && node scripts/verify-source-packages.mjs",
     "test:source:m18": "node scripts/verify-published-0-3-baseline.mjs && pnpm build && node scripts/verify-source-packages.mjs --include-angular-aria --offline --release=m23",
     "test:source:angular-candidate": "pnpm build && node scripts/verify-source-packages.mjs --core-tarball=.release/0.2.0/rabassoft-schema-engine-0.2.0.tgz --angular-tarball=.release/0.2.0/rabassoft-schema-engine-angular-0.2.0.tgz",

@@ -45,3 +45,4 @@
 39. [SPEC-052: Explicit JSON values in Angular controls](./052-json-control-values.md) — **Accepted 0.1.1.**
 40. [SPEC-053: Synchronous approval of selected item edits](./053-item-acceptance.md) — **Accepted 0.1.0.**
 41. [SPEC-054: Selected runtime distribution](./054-selection-runtime.md) — **Accepted 0.1.0.**
+42. [SPEC-055: Local 0.5.0 distribution](./055-local-final-pair.md) — **Accepted 0.1.0.**

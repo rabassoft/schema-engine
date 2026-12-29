@@ -2,7 +2,7 @@
 
 Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies. Install only the first archive for standalone use.
 
-**0.5.0-rc.13** is an unpublished Experimental candidate under the MIT License.
+**0.5.0** · MIT License · Experimental API.
 
 For a prepared single-item editor, import `loadFormDefinition` and
 `createItemSession` from `@rabassoft/schema-engine/selection`. The neutral
@@ -22,7 +22,7 @@ Angular users can bind `[schemaItem]` directly.
 Install both local archives for Angular. The published 0.4.1 line and its terms are unchanged.
 
 ```sh
-npm install ./rabassoft-schema-engine-0.5.0-rc.13.tgz ./rabassoft-schema-engine-angular-0.5.0-rc.13.tgz
+npm install ./rabassoft-schema-engine-0.5.0.tgz ./rabassoft-schema-engine-angular-0.5.0.tgz
 ```
 
 ```ts
@@ -37,6 +37,14 @@ const result = compileFormDefinition({ schema });
 if (!result.success) throw Error(JSON.stringify(result.diagnostics));
 console.log(result.definition.fields, result.diagnostics);
 ```
+
+## Upgrading from RC.13
+
+Replace both archives together when using Angular. Its exact core peer is now `0.5.0`.
+Keep the existing schema, UI, providers and compiler options. Producer 11 definitions
+remain valid for the same inputs. Run `schema-engine compile input.json --check definition.json`
+with the installed CLI to verify them. For prepared item editors in mixed applications,
+load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the full runtime.
 
 ## Migrating from 0.4.1
 
