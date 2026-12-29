@@ -347,10 +347,10 @@ describe('artifact freshness', () => {
       diagnostics: [{ parameters: { reason: 'schema-mismatch' } }],
     });
   });
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])(
     'requires regeneration of producer %i even without an expectation',
     (producerVersion) => {
-      expect(artifact).toMatchObject({ version: 2, producerVersion: 11 });
+      expect(artifact).toMatchObject({ version: 2, producerVersion: 12 });
       for (const expected of [undefined, { schema }, { input: request }]) {
         expect(
           loadFormDefinition({ ...artifact, producerVersion }, expected),

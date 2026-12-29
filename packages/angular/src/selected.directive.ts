@@ -30,4 +30,5 @@ export class SelectedForm extends FormBinding<object> {
 })
 export class SchemaItemDirective<
   TData extends object,
-> extends ItemBinding<TData> {}
+  const TPath extends readonly string[] = readonly string[],
+> extends ItemBinding<TData, TPath> {}

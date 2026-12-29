@@ -153,6 +153,14 @@ function consequenceMember(key: string, value: unknown) {
   return (key === 'title' || annotation(key)) && typeof value === 'string';
 }
 
+function hasObjectCatalog(value: Schema) {
+  return (
+    Array.isArray(value.allOf) ||
+    (value.type === 'object' &&
+      (record(value.properties) || record(value.additionalProperties)))
+  );
+}
+
 type Mismatch = { path: Path; property?: string };
 function requiredIssue(
   fields: unknown,
@@ -200,6 +208,10 @@ function catalogIssue(
     }
     if (typeof base === 'boolean') base = noChildren;
     if (!record(base)) return { path };
+    // Match the inline check. A reference does not turn a scalar or
+    // list editor into an object with a fixed set of editable names.
+    if (task.base === owner && '$ref' in owner && !hasObjectCatalog(base))
+      continue;
     // Only the structural walk stops here. The independent delegated
     // inspector still checks local references and unknown keywords.
     if (
@@ -438,11 +450,6 @@ function editorCatalogs(root: Schema, whole = new WeakSet<Schema>()) {
     const owner = pending.pop()!;
     if (whole.has(owner) || visited.has(owner)) continue;
     visited.add(owner);
-    if ('$ref' in owner) {
-      const target = localTarget(root, owner.$ref);
-      if (target) pending.push(target.schema);
-      continue;
-    }
     const branches = [owner];
     while (branches.length) {
       const node = branches.pop()!;
@@ -456,7 +463,9 @@ function editorCatalogs(root: Schema, whole = new WeakSet<Schema>()) {
       contexts.add(owner);
       if ('$ref' in node) {
         const target = localTarget(root, node.$ref);
-        if (target) branches.push(target.schema);
+        // A standalone reference keeps its own sibling rules, but the
+        // target starts a fresh catalog. A branch shares the wrapper's fields.
+        if (target) (node === owner ? pending : branches).push(target.schema);
         continue;
       }
       if (record(node.properties)) {
@@ -776,7 +785,7 @@ export function projectExternalSchema(
     if (
       reachable.has(value) &&
       (branches ||
-        ((direct || atom || Array.isArray(value.allOf)) &&
+        ((hasObjectCatalog(value) || '$ref' in value) &&
           ('if' in value ||
             'dependentSchemas' in value ||
             'dependentRequired' in value)))

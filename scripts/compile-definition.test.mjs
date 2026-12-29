@@ -109,7 +109,25 @@ test('resolves external sources relative to input, preserves them and checks imp
   assert.equal(compiled.status, 0, compiled.stderr);
   assert.equal(compiled.stdout, '');
   const before = readFileSync(file, 'utf8');
-  assert.equal(JSON.parse(before).producerVersion, 11);
+  assert.equal(JSON.parse(before).producerVersion, 12);
+  write({
+    schema: {
+      type: 'object',
+      $defs: { Address: { type: 'object', properties: { street: a } } },
+      properties: {
+        address: {
+          $ref: '#/$defs/Address',
+          dependentRequired: { street: ['zip'] },
+        },
+      },
+    },
+  });
+  const blocked = run('compile', input, '--out', file);
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /INCOMPATIBLE_SCHEMA_COMPOSITION/);
+  assert.match(blocked.stderr, /zip/);
+  assert.equal(readFileSync(file, 'utf8'), before);
+  write(spec);
   assert.equal(run('compile', input, '--check', file).status, 0);
   write({
     ...spec,
