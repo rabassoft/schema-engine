@@ -18,16 +18,12 @@
 - **Active implementation task:** None
 - **Last accepted ADR:** ADR-070 revision 0
 - **Implemented capability:** M1–M58 and G0
-- **Last verified published packages:** core/base `0.4.1` and pilot `0.2.1` resolve exactly,
-  through `next`, `latest` and unqualified installation; all remain Public +
-  Experimental + Active
-- **Selected M23 source:** protected
-  `main@028a98cfb1c96c821b6233c82f688a416e987656`; all live packages are
-  byte-identical to its selected clean candidates
+- **Last verified published packages:** core and Angular `0.5.0` by exact version, `next`, `latest` and unqualified installation. Aria pilot stays on the 0.4.x adapter line.
+- **Selected pair source:** protected `main@493b27cb11c6bdd6c969d223adf7b877080b233d`, verified against [run 52567980216](https://github.com/rabassoft/schema-engine/actions/runs/52567980216).
 
 ## Current objective
 
-Integrate the corrected 0.5.0 MIT pair through protected branches. Producer 12 replaces producer 11. Keep approvals and tags pending.
+The coordinated 0.5.0 release is complete. Both packages install by default from npm.
 
 ## In progress
 
@@ -35,27 +31,29 @@ None.
 
 ## Latest completed work
 
+- Angular then core moved to latest after separate tag checks. An unqualified installation resolved both packages to 0.5.0 with one shared core.
+- Core and Angular 0.5.0 are live under next after separate approvals. Both clean installs passed signature, provenance and shared core checks.
+- [Run 52567980216](https://github.com/rabassoft/schema-engine/actions/runs/52567980216) completed after the authorized GitHub environment approval. Both 0.5.0 archives reached staging with next as the proposed tag.
 - [Review 402](../reviews/402-integration-corrections.md) corrected reference sibling constraints and Angular selected output inference after PR #35. The replacement digests supersede Review 401.
 - [Review 401](../reviews/401-release-preparation.md) verified the local release rehearsal and the independent repeat after three corrections. Only the two packaged README files changed since M57.
-- [Review 400](../reviews/400-final-integration.md) confirmed 81,804 gzip bytes for the integrated editor including its definition, 3,196 below budget. The five routes totalled 342,731 bytes excluding startup.
-- [Review 399](../reviews/399-final-handoff.md) corrected the installation, stock and freshness checks and verified the revised handoff.
-- [Review 398](../reviews/398-local-final-pair.md) verified reproducible 0.5.0 packages, the installed suite and parity with RC.13.
 
 ## Exact next action
 
-Verify the corrected pair against the exact clean main SHA after integration. Follow the [release guide](../releases/0.5.0.md) for trusted publisher checks and authorized dispatch. Stop before environment approval.
+Keep the release documentation on local develop until the owner authorizes a push. No npm action remains for this pair.
 
 ## Blockers and boundaries
 
-- No local M58 blocker remains. The local evidence has a null sourceCommit. Repeat from the exact clean main SHA and check the protected workflow and both trusted publishers before any authorized staging. Aria stays on the 0.4.x adapter line.
+- Use the clean main evidence for 493b27c, never the dirty rehearsal with a null sourceCommit. Aria stays on the 0.4.x adapter line.
 - Run the [installation check](../../scripts/verify-050-installation.mjs) from the consumer. pnpm 10.28.2 accepted a local RC.13 peer even with strict peer checks.
 - Reference Angular reports 167.77 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning. [Review 364](../reviews/364-preexisting-root-operation-proxy.md) remains separate.
 
 ## Open questions
 
-When will the owner approve each release gate and later decide on latest?
+None for the 0.5.0 release.
 
 ## Latest verification
+
+On 2026-12-29 both public archives matched clean main. The live verifier passed with both tags. A fresh-cache unqualified installation shared one core 0.5.0 with the adapter and passed registry signature and provenance checks. Exact (Angular 22.0.6), next (22.3.4) and default (22.3.4) Angular consumers passed lock integrity, six entry imports, strict template compilation and producer 12 round trips. Both verified SLSA v1 statements matched the SHA-512 subjects, repository, workflow, branch, commit and run attempt.
 
 [Review 402](../reviews/402-integration-corrections.md) records 1,999 tests, 59 Chromium journeys, package and isolated source checks, 267 consumer tests per Angular version, five regenerated definitions, matching archives and a complete review repeat with zero open local findings.
 

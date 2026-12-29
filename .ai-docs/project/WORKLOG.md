@@ -6,6 +6,40 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-29 — Publication documentation for 0.5.0
+
+Reviewed the README, release guide, project status and publication log for the local develop commit. The documentation records the verified npm defaults and installation commands. The owner requested no push.
+
+## 2026-12-29 — Angular and core 0.5.0 promoted to latest
+
+The owner authorized both latest updates in dependent-first order. The first registry read after each change briefly returned the previous value. Rechecked the tags, default versions and registry metadata without repeating either write. Angular resolved to 0.5.0 while core still resolved to 0.4.1 before the core change. Both latest and next then resolved to 0.5.0. The live verifier passed with both tags and the reviewed main archives.
+
+In an empty project with a fresh cache, `npm install @rabassoft/schema-engine @rabassoft/schema-engine-angular` installed both at 0.5.0 with a single core and Angular 22.3.4. npm verified ten registry signatures and four attestations. A second consumer passed strict peer resolution, six imports, producer 12 round trips and strict Angular template compilation. Both consumers matched the archive integrity values and verified the SLSA subjects and [authorized build](https://github.com/rabassoft/schema-engine/actions/runs/52567980216/attempts/1). Aria and next were unchanged.
+
+## 2026-12-29 — Angular 0.5.0 published and the pair verified under next
+
+The owner authorized Angular stage `84939133-0f6e-43cd-8e4e-3aad5df9f447`. Before approval the downloaded 240,134 bytes matched the clean main candidate, including the exact core peer. After interactive authentication npm published Angular at 2026-12-29T17:26:14.693Z. The live verifier matched both published archives. Both verified SLSA v1 subjects matched the reviewed SHA-512 digests and identified [run 52567980216, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52567980216/attempts/1) of npm-publish.yml on refs/heads/main at `493b27cb11c6bdd6c969d223adf7b877080b233d`.
+
+Two clean consumers resolved one shared core 0.5.0. The exact install with Angular 22.0.6 verified 72 registry signatures and 34 attestations. The next install with Angular 22.3.4 verified 70 signatures and 33 attestations. Both included core and Angular and passed lock integrity, six imports, strict ngc templates and producer 12 round trips. Both stage lists were empty. Both next tags resolved to 0.5.0 and both latest tags remained at 0.4.1.
+
+## 2026-12-29 — Core 0.5.0 published under next
+
+The owner authorized only core stage `fb2b2e2f-c131-4bfb-bc8c-1a31532a5eac`. Rechecked the download and exact protected main before approval. After interactive authentication npm published the core at 2026-12-29T17:21:23.660Z. Public bytes matched the reviewed 597,212-byte archive. The exact and next consumers each verified the registry signature and attestation, lock integrity, four imports and producer 12. The verified SLSA v1 subject and build matched [run 52567980216, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52567980216/attempts/1), npm-publish.yml on refs/heads/main and commit `493b27cb11c6bdd6c969d223adf7b877080b233d`.
+
+The core stage list is empty. Angular stage `84939133-0f6e-43cd-8e4e-3aad5df9f447` remains pending. Both latest tags and Angular next remain at 0.4.1. No separate tag mutation or Angular approval occurred.
+
+## 2026-12-29 — GitHub environment approved and 0.5.0 staged
+
+The owner authorized approval of only the GitHub npm-publish environment. [Run 52567980216](https://github.com/rabassoft/schema-engine/actions/runs/52567980216) completed job 162656903600 for protected main `493b27cb11c6bdd6c969d223adf7b877080b233d`. npm confirmed core stage `fb2b2e2f-c131-4bfb-bc8c-1a31532a5eac` and Angular stage `84939133-0f6e-43cd-8e4e-3aad5df9f447`, both public candidates for next from GitHub Actions. The two displayed SHASUMs matched the clean main archives and the job log.
+
+The initial CLI downloads returned HTTP 401. After owner sign-in, npm stage view confirmed both IDs with status staged. Both downloads passed verify-release-evidence and byte comparison against the exact clean main archives. Sizes were 597,212 bytes for core and 240,134 for Angular. SHA-256, SHA-512 and integrity matched. Both manifests use MIT and Angular requires core 0.5.0 exactly. The npm web view showed both awaiting approval. Neither package was approved or published. Both public tags still resolve to 0.4.1 on each package.
+
+## 2026-12-29 — Protected 0.5.0 workflow awaits environment approval
+
+PRs #36 and #37 integrated the [reviewed corrections](../reviews/402-integration-corrections.md). The clean main build reproduced both pinned archives. Both valid npm trust records bind rabassoft/schema-engine, npm-publish.yml and npm-publish with only the stage permission. The npm web interface provided this evidence after CLI authentication returned HTTP 401.
+
+The owner authorized dispatch of [run 52567980216](https://github.com/rabassoft/schema-engine/actions/runs/52567980216) with release m58 and source_commit `493b27cb11c6bdd6c969d223adf7b877080b233d`. Job 162652252763 passed verification. Job 162656903600 awaits approval of the protected npm-publish environment. No stage upload, approval, publication or tag change occurred. Core and Angular still have next and latest at 0.4.1.
+
 ## 2026-12-29 — Corrections following PR #35
 
 [Review 402](../reviews/402-integration-corrections.md) closes the compiler and Angular findings from PR #35. Replaced the unpublished 0.5.0 pair, pinned the new checksums and verified the producer 12 migration. The owner authorized protected integration through main and workflow dispatch up to the approval gate. This local review confers no approval or tag change.
