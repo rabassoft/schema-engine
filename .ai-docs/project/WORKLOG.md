@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — M60 local commit on develop
+
+The owner authorized a local commit of the reviewed M60 changes and the pending PR #45 notes. The private 0.7.0-rc.1 delivery stays outside Git. No push or publication was authorized.
+
+## 2026-12-30 — M60 private 0.7.0-rc.1 comparison query
+
+Prepared [SPEC-058](../specs/058-form-changes.md), [ADR-072](../adrs/072-form-changes.md) and [PLAN-062](../plans/062-form-changes.md) before implementation. Added getFormChanges in three core entries for full saved and draft documents. Kept producer 12, the Angular contract and the published pair unchanged. Fixed stack depth, shared references, diagnostic fields and error priority after independent review. The next complete independent pass had zero findings. [Review 408](../reviews/408-form-changes.md) records the local checks, two reproducible packages, stock comparisons and remaining transfer and integration gates. The owner has a private ZIP and message. No commit, push, publication or external transmission.
+
+## 2026-12-30 — 0.6.0 publication documentation merged into main
+
+[PR #44](https://github.com/rabassoft/schema-engine/pull/44) integrated the release documentation into protected develop. The full review of [PR #45](https://github.com/rabassoft/schema-engine/pull/45) at `0441d3ab6e2320f01138dedeeddd87b8372858a1` found zero issues in the seven Markdown changes and no outstanding review threads. The live npm tags and archives matched the release evidence. The three installation records matched the documented package versions, shared core and signed provenance. Documentation, formatting, workflow policy, public tree checks, diff checks and all 59 release tooling tests passed. [Develop CI](https://github.com/rabassoft/schema-engine/actions/runs/52647907988) and [PR CI](https://github.com/rabassoft/schema-engine/actions/runs/52647947015) passed before the owner-authorized merge. Main at `d9804185f9e034d58f1fa36a726f0b1c42a2d72a` preserved the reviewed tree and [post-merge CI](https://github.com/rabassoft/schema-engine/actions/runs/52648971586) passed.
+
 ## 2026-12-30 — M59 core and Angular 0.6.0 promoted to latest
 
 The owner authorized promotion. Angular moved first, followed by core after verifying the Angular tags. The first public metadata check still returned 0.5.0. After propagation, both registry metadata formats and the full live verifier confirmed latest and next at 0.6.0 for both packages. A new consumer with an empty cache installed the unqualified pair with strict peers and resolved one shared core. The installation check and M59 and 364 probes passed. npm verified ten registry signatures and four attested packages. Both release packages’ publication and provenance statements matched the candidate digests and [run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1) on the approved main commit. The [release guide](../releases/0.6.0.md) records the verified default installation.

@@ -12,6 +12,7 @@ export function inspectStructuredValueJson(
   value: unknown,
   maxObjectDepth = Infinity,
   metadata?: WeakMap<object, StructuredJsonValue>,
+  copies?: Map<object, StructuredJsonValue | undefined>,
 ):
   | { readonly success: true; readonly value: StructuredJsonValue }
   | { readonly success: false; readonly defect: StructuredJsonDefect } {
@@ -29,7 +30,9 @@ export function inspectStructuredValueJson(
     readonly path: Link | undefined;
     index: number;
   };
-  const active = new Set<object>();
+  // Never reuse a shallow copy across different remaining depth budgets.
+  if (maxObjectDepth !== Infinity) copies = undefined;
+  const active = copies ?? new Map<object, StructuredJsonValue | undefined>();
   const stack: Frame[] = [];
   let defect: StructuredJsonDefect = {
     reason: 'non-json',
@@ -62,7 +65,8 @@ export function inspectStructuredValueJson(
       return Number.isFinite(input) ? input : fail('non-json', path, 'number');
     if (typeof input !== 'object') return fail('non-json', path, typeof input);
     if (stack.length >= maxObjectDepth) return fail('non-json', path, 'object');
-    if (active.has(input)) return fail('cycle', path, 'object');
+    if (active.has(input))
+      return active.get(input) ?? fail('cycle', path, 'object');
     const array = Array.isArray(input);
     const proto: unknown = Object.getPrototypeOf(input);
     if (
@@ -77,30 +81,18 @@ export function inspectStructuredValueJson(
       return fail('non-json', path, 'array');
     const keys = Reflect.ownKeys(input);
     if (array) {
-      const indices = keys
-        .filter(
-          (key): key is string =>
-            typeof key === 'string' &&
-            /^(0|[1-9]\d*)$/.test(key) &&
-            Number(key) < length,
-        )
-        .map(Number)
-        .sort((a, b) => a - b);
-      for (let i = 0; i < indices.length; i++)
-        if (indices[i] !== i)
+      // Only canonical index keys count. Stop at the first hole even for
+      // a sparse array with a very large declared length.
+      // Own array indices are enumerated first, in increasing order.
+      for (let i = 0; i < length; i++)
+        if (keys[i] !== String(i))
           return fail('sparse-array', { parent: path, key: i }, 'missing');
-      if (indices.length !== length)
-        return fail(
-          'sparse-array',
-          { parent: path, key: indices.length },
-          'missing',
-        );
     }
     const target: Record<string, StructuredJsonValue> | StructuredJsonValue[] =
       array ? [] : (Object.create(null) as Record<string, StructuredJsonValue>);
     const fragment = metadata?.get(input);
     if (fragment !== undefined) metadata!.set(target, fragment);
-    active.add(input);
+    active.set(input, undefined);
     stack.push({
       source: input,
       target,
@@ -119,7 +111,8 @@ export function inspectStructuredValueJson(
       const frame = stack[stack.length - 1]!;
       if (frame.index === frame.keys.length) {
         Object.freeze(frame.target);
-        active.delete(frame.source);
+        if (copies) copies.set(frame.source, frame.target);
+        else active.delete(frame.source);
         stack.pop();
         continue;
       }
@@ -127,37 +120,38 @@ export function inspectStructuredValueJson(
       if (frame.array && key === 'length') continue;
       if (typeof key !== 'string') {
         fail('non-json', frame.path, 'object');
-        return { success: false, defect };
+        break;
       }
+      const index = frame.array && /^(0|[1-9]\d*)$/.test(key);
       const childPath = {
         parent: frame.path,
-        key: frame.array && /^(0|[1-9]\d*)$/.test(key) ? Number(key) : key,
+        key: index ? Number(key) : key,
       };
-      if (
-        frame.array &&
-        (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= frame.length)
-      ) {
+      if (frame.array && (!index || Number(key) >= frame.length)) {
         fail('non-json', childPath, 'array');
-        return { success: false, defect };
+        break;
       }
       const descriptor = Object.getOwnPropertyDescriptor(frame.source, key);
       if (!descriptor?.enumerable) {
         fail('non-json', childPath, 'missing');
-        return { success: false, defect };
+        break;
       }
       if (!('value' in descriptor)) {
         fail('accessor', childPath, 'accessor');
-        return { success: false, defect };
+        break;
       }
       const child = make(descriptor.value, childPath);
-      if (child === undefined) return { success: false, defect };
-      Object.defineProperty(frame.target, key, {
-        value: child,
-        enumerable: true,
-        configurable: false,
-        writable: false,
-      });
+      if (child === undefined) break;
+      // Records have no prototype and are frozen on exit. Arrays need own
+      // definitions even if their prototype has indexed setters.
+      if (Array.isArray(frame.target))
+        Object.defineProperty(frame.target, key, {
+          value: child,
+          enumerable: true,
+        });
+      else frame.target[key] = child;
     }
+    if (stack.length) return { success: false, defect };
     return { success: true, value: result };
   } catch {
     return {

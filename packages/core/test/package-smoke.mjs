@@ -32,6 +32,7 @@ assert.deepEqual(Object.keys(packageRoot).sort(), [
   'deriveSchemaDefaultCandidate',
   'getChangedFields',
   'getFieldChange',
+  'getFormChanges',
   'inspectStructuredValue',
   'loadFormDefinition',
   'requestFieldRestore',
@@ -43,11 +44,13 @@ assert.deepEqual(Object.keys(selection).sort(), [
   'createSelectionRuntime',
   'getChangedFields',
   'getFieldChange',
+  'getFormChanges',
   'loadFormDefinition',
   'requestFieldRestore',
 ]);
 for (const name of [
   'getFieldChange',
+  'getFormChanges',
   'getChangedFields',
   'requestFieldRestore',
 ]) {

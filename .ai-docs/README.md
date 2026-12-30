@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## Workspace M60
+
+[SPEC-058 v0.1.0](./specs/058-form-changes.md), [ADR-072](./adrs/072-form-changes.md) and [PLAN-062](./plans/062-form-changes.md) cover the standalone comparison of two complete documents. The [core guide](../packages/core/README.md#whole-document-changes) covers the experimental API in the private 0.7.0-rc.1 candidate. [Review 408](./reviews/408-form-changes.md) records the private delivery and the outstanding consumer measurements. The published npm pair remains 0.6.0.
+
 ## Workspace M59
 
 [SPEC-057 v0.1.1](./specs/057-field-restoration.md), [ADR-071](./adrs/071-field-restoration.md) and [PLAN-061](./plans/061-field-restoration.md) cover individual saved property restoration. [Review 403](./reviews/403-field-restoration.md) records RC.1. [Review 404](./reviews/404-m59-closure.md) covers the schemaItem template alias, the separate root path correction and private RC.2 verification. The [RC.2 integration](./reviews/405-m59-integration.md) and [local 0.6.0 verification](./reviews/406-m59-final-pair.md) are separate. See the [0.6.0 migration and rehearsal guide](./releases/0.6.0.md) and [Phase A verification](./reviews/407-m59-release-rehearsal.md). Both npm packages resolve to 0.6.0 by default and via `next`.
@@ -199,6 +203,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 - [PLAN-059: M57 final 0.5.0 verification and handoff](./plans/059-local-final-pair.md).
 - [PLAN-060: M58 local release rehearsal](./plans/060-release-preparation.md).
 - [PLAN-061: M59 individual field restoration](./plans/061-field-restoration.md).
+- [PLAN-062: M60 whole-document changes](./plans/062-form-changes.md).
 - [PLAN-056: M54 JSON control values](./plans/056-json-control-values.md).
 - [PLAN-052: Local 0.5 release candidate](./plans/052-release-candidate.md) — [M50 review](./reviews/384-release-candidate.md).
 - [PLAN-051: Incremental projection](./plans/051-incremental-projection.md) — [M49 review](./reviews/382-incremental-projection.md) and [Angular corrections](./reviews/383-incremental-stabilization.md).

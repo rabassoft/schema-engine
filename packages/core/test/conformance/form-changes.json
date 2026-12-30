@@ -1,0 +1,24 @@
+[
+  [{}, { "label": "" }, "changedFields"],
+  [{ "label": null }, {}, "changedFields"],
+  [{ "label": false }, { "label": 0 }, "changedFields"],
+  [{ "extra": {} }, { "extra": [] }, "unmanagedChanges"],
+  [{ "extra": { "v": 1 } }, { "extra": { "v": 2 } }, "unmanagedChanges"],
+  [{}, { "config": {} }, "structuralChanges"],
+  [{ "columns": [] }, {}, "structuralChanges"],
+  [
+    { "columns": [{ "field": "a" }] },
+    { "columns": [{ "field": "b" }, { "field": "a" }] },
+    "addedItems"
+  ],
+  [
+    { "columns": [{ "field": "b" }, { "field": "a" }] },
+    { "columns": [{ "field": "b" }] },
+    "removedItems"
+  ],
+  [
+    { "columns": [{ "field": "a" }, { "field": "b" }] },
+    { "columns": [{ "field": "b" }, { "field": "a" }] },
+    "reorderedCollections"
+  ]
+]

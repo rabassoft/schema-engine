@@ -709,3 +709,38 @@ function restore<T extends object>(
 Use the actual field from the current snapshot. The array is frozen and its length counts changed managed leaves, including omitted, hidden and disabled fields. It excludes structural changes and unmatched rows. The key identifies a leaf across reordering. The path describes its current position. Read `baselinePresence` to distinguish a saved value (including null) from missing and blocked states. An undefined presence means no saved match. A blocked missing ancestor counts as absence. An incompatible ancestor prevents restoration. Structured values count once and compare by JSON content, so this indicator can differ from the existing reference-based snapshot dirty flag.
 
 A stale or unavailable request returns undefined. Otherwise the result describes the ordinary set or remove request. Keep the existing operation listener, validation and strict application against the latest document. A saved absence removes only the leaf. For example, restoring `details.title` in `{ details: { title: 'draft' } }` against `{}` leaves `{ details: {} }`. The changed field count drops to zero while the document remains structurally dirty. Unmanaged properties are also outside this count. Do not use the count as a document equality or save check. The owner still supplies the accepted value and controls when to replace the baseline. Use the full runtime for root and child actions. Keep a single installed core shared by the adapter and the owner.
+
+## Whole-document changes
+
+M60 adds `getFormChanges` to the private 0.7.0-rc.1 candidate, available from the package root, `/runtime` or `/selection`. The published 0.6.0 exports only the earlier field queries. Use the complete immutable documents, including other rows and application extensions, with a compiled or loaded definition. This query requires no runtime.
+
+```ts
+import {
+  getFormChanges,
+  type FormDefinition,
+} from '@rabassoft/schema-engine/selection';
+
+export function inspectDraft(
+  definition: FormDefinition,
+  saved: object,
+  draft: object,
+) {
+  const report = getFormChanges({
+    definition,
+    baselineValue: saved,
+    value: draft,
+  });
+  if (!report.complete)
+    return { warnOnExit: true, diagnostics: report.diagnostics };
+  return { warnOnExit: report.hasChanges, report };
+}
+```
+
+Check `complete` before using any list. On invalid JSON, an incompatible container or an ambiguous identity the report has `complete: false`, `hasChanges: true`, empty change lists and a diagnostic with `side`, `reason` and `path`. JSON defects can point to an array position. Identity defects identify the collection and include the offending `index`, plus `firstIndex` for duplicates. Keep the draft and resolve the problem. A complete report can still contain invalid field values. Validate the entire document separately.
+
+- `changedFields` counts managed leaves including hidden and unlisted ones. Structured values and unkeyed arrays are atomic. `unmanagedChanges` records a whole subtree at the first key outside the definition.
+- `structuralChanges` includes the presence of declared containers, even empty ones. Children of a newly present object can also appear as changed fields. A report describes differences and cannot be replayed as a sequence of operations.
+- `addedItems` and `removedItems` include whole rows. A change of ID is removal and addition. `reorderedCollections` exposes the before and after ID sequences only when the relative order of common IDs changed. Application order fields like `listOrder` are ordinary leaves.
+- Each entry carries `path`, `before` and `after`. For example, `['columns', { itemId: 'price' }, 'label']` survives moves. Nested lists add a second item segment under their parent. Compare paths by segment. An absent value is `undefined`. A present value can be null, false, zero or an empty string. Compare JSON by content. The report uses immutable copies with null-prototype records.
+
+To compare simultaneous edits, compute two reports against the same saved document. Compare paths including parent identities, ancestor changes, membership and order. The application owns conflict resolution. A selected editor can compute this report from the owner while continuing to use `getChangedFields` for the selected row. Import the function only where needed.
