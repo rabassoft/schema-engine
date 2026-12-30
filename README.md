@@ -45,33 +45,33 @@ exact implemented boundary.
 
 ## Start here
 
-**0.7.0** · Local release preparation · MIT License · Experimental API.
+**0.7.0** · Published on npm · MIT License · Experimental API.
 
-The [local 0.7.0 pair](.ai-docs/releases/0.7.0.md) includes [whole-document change reports](packages/core/README.md#whole-document-changes) and [effective field visibility](packages/angular/README.md#effective-field-visibility). Both build on [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property).
+The [0.7.0 release](.ai-docs/releases/0.7.0.md) includes [whole-document change reports](packages/core/README.md#whole-document-changes) and [effective field visibility](packages/angular/README.md#effective-field-visibility). Both build on [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property).
 
-The last verified npm pair is **0.6.0** under both `latest` and `next`. The registry commands below install this published version. Use local archives for 0.7.0 until publication. See the [reviewed package hashes](.ai-docs/reviews/414-m61-release-rehearsal.md).
+Both `latest` and `next` resolve to **0.7.0**. The commands below pin that version. See the [reviewed package hashes](.ai-docs/reviews/414-m61-release-rehearsal.md).
 
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.6.0
+npm install --save-exact @rabassoft/schema-engine@0.7.0
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.6.0 @rabassoft/schema-engine-angular@0.6.0
+npm install --save-exact @rabassoft/schema-engine@0.7.0 @rabassoft/schema-engine-angular@0.7.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
-Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.6.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `e7464e8`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.7.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `4294362`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
-Version 0.6.0 retains producer 12 from 0.5.0. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
+Version 0.7.0 retains producer 12 from 0.5.0 and 0.6.0. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
 
-## Verifying 0.7.0 from 0.6.0 or 0.7.0-rc.2
+## Upgrading to 0.7.0 from 0.6.0 or 0.7.0-rc.2
 
-Follow the [local installation and migration guide](.ai-docs/releases/0.7.0.md#migration). Angular 0.7.0 needs core 0.7.0. Existing producer-12 definitions remain compatible. Mocks implementing `SchemaControlState` need a `visible` signal. The wizard keeps inactive steps mounted, so their controls can still be conditionally visible.
+Follow the [migration guide](.ai-docs/releases/0.7.0.md#migration). Angular 0.7.0 needs core 0.7.0. Existing producer-12 definitions remain compatible. Mocks implementing `SchemaControlState` need a `visible` signal. The wizard keeps inactive steps mounted, so their controls can still be conditionally visible.
 
 ## Upgrading from 0.5.0 or 0.6.0-rc.2
 
@@ -79,9 +79,9 @@ Upgrade core and Angular together. Check existing definitions with the installed
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.6.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.7.0`.
 From the consuming project, run the [installation check](scripts/verify-050-installation.mjs)
-with Node and `--version=0.6.0` to verify the two versions and the shared core instance.
+with Node and `--version=0.7.0` to verify the two versions and the shared core instance.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,

@@ -6,6 +6,29 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local 0.7.0 publication documentation commit
+
+Reviewed the seven documentation files for the npm release. The owner
+authorized a local commit on develop only. No push or further registry changes.
+
+## 2026-12-30 — Published core and Angular 0.7.0
+
+PRs #46 and #47 integrated M60 and M61. The clean build from
+`main@42943626a80aea8164076e8c3882bc9e92eacce2` matched
+[Phase A](../reviews/414-m61-release-rehearsal.md) byte for byte.
+[Run 52760512559, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52760512559/attempts/1)
+staged both reviewed archives through the protected environment. Separate
+approvals published core first and Angular second under `next`.
+
+After exact and `@next` checks, the owner authorized promotion of `latest`
+on Angular followed by core. Both tags resolved to 0.7.0 on both packages.
+A third clean install used an empty cache and no version specifiers. All
+three installs resolved one shared core with Angular 22.3.4 and passed
+the installation verifier, probe and signature audit. The public bytes
+matched staging and the provenance identified the approved workflow, main
+commit and attempt. Updated the [release guide](../releases/0.7.0.md),
+historical 0.6.0 instructions, onboarding and project state on develop.
+
 ## 2026-12-30 — Final consumer verdict and 0.7.0 release guide
 
 Recorded [Claude's acceptance of the Phase A pair](../releases/0.7.0.md#final-consumer-verdict). Clarified which archives to compare from a fresh main clone and how to recover if core alone reaches staging. The owner authorized a local documentation commit on develop. Packages and workflow remain unchanged. No push or publication.
