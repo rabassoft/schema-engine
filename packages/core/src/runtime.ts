@@ -81,7 +81,6 @@ import {
 import {
   EMPTY,
   type AsyncGenerationRecord,
-  type DetachedRuntimeFieldConditions,
   constructRuntime,
   invalidOption,
   SelectionRuntimeBase,
@@ -103,7 +102,7 @@ import {
   copyPath,
   effectiveAssignedIssueKey,
   assignedIssueKey,
-  collectScopeTree,
+  staticNodes,
   sameArray,
   type ParsedScope,
   actionSuccess,
@@ -113,6 +112,7 @@ import {
   runtimeDiagnostic,
   freezeDiagnostics,
 } from './selection-runtime.js';
+import type { DetachedRuntimeFieldConditions } from './internal/nested-definition.js';
 export function createControlledFormRuntime<TData extends object>(
   options: ControlledFormRuntimeOptions<TData>,
 ): CreateControlledFormRuntimeResult<TData> {
@@ -125,6 +125,20 @@ class ControlledRuntime<TData extends object>
   extends SelectionRuntimeBase<TData>
   implements FormRuntime<TData>
 {
+  private readonly forcedScopes = new Map<string, ReadonlySet<string>>();
+  private readonly wizardForcedKeys = new Set<string>();
+  private readonly wizardIntentionListeners =
+    new Set<WizardIntentionListener>();
+
+  protected override forcedKeys(): ReadonlySet<string> {
+    if (!this.forcedScopes.size) return this.wizardForcedKeys;
+    const result = new Set(this.wizardForcedKeys);
+    for (const keys of this.forcedScopes.values()) {
+      for (const key of keys) result.add(key);
+    }
+    return result;
+  }
+
   private readonly asyncValidator: AsyncSchemaValidator | undefined;
   private readonly asyncGenerations = new AsyncGenerationCounter();
   private activeAsync: AsyncGenerationRecord | undefined;
@@ -317,6 +331,9 @@ class ControlledRuntime<TData extends object>
     this.wizardVisited.fill(false);
     this.wizardAttempted.fill(false);
     this.wizardPassed.fill(false);
+    this.wizardIntentionListeners.clear();
+    this.forcedScopes.clear();
+    this.wizardForcedKeys.clear();
     this.wizardCompletionAttempted = false;
     this.wizardShowGlobalIssues = false;
   }
@@ -926,7 +943,12 @@ class ControlledRuntime<TData extends object>
   subscribeWizardIntentions(
     listener: WizardIntentionListener,
   ): SubscribeResult {
-    return this.addListener(listener, 'wizard-intention');
+    return this.addListener(
+      listener,
+      this.wizardIntentionListeners,
+      'wizard-intention',
+      'subscribeWizardIntentions',
+    );
   }
 
   requestSetValue(path: DataPath, value: unknown): RuntimeActionResult {
@@ -2125,6 +2147,36 @@ class ControlledRuntime<TData extends object>
     this.notifySnapshots();
   }
 
+  protected override pruneScopes(
+    previous: ReadonlyMap<string, RuntimeTreeSnapshot>,
+  ): boolean {
+    if (!this.forcedScopes.size && !this.wizardForcedKeys.size) return false;
+    let interactionChanged = false;
+    const previousDynamicKeys = new Set<string>();
+    const ignoredFields = new Set<string>();
+    for (const snapshot of previous.values()) {
+      if (snapshot.nodeKind === 'item')
+        collectScopeTree(snapshot, previousDynamicKeys, ignoredFields);
+    }
+    for (const [id, keys] of this.forcedScopes) {
+      const retained = new Set(
+        [...keys].filter(
+          (key) => !previousDynamicKeys.has(key) || this.snapshotByKey.has(key),
+        ),
+      );
+      if (retained.size !== keys.size) {
+        this.forcedScopes.set(id, retained);
+        interactionChanged = true;
+      }
+    }
+    for (const key of [...this.wizardForcedKeys]) {
+      if (previousDynamicKeys.has(key) && !this.snapshotByKey.has(key)) {
+        this.wizardForcedKeys.delete(key);
+        interactionChanged = true;
+      }
+    }
+    return interactionChanged;
+  }
   private fieldNames(): ReadonlySet<string> {
     const result = new Set(this.fieldByKey.keys());
     for (const snapshot of this.snapshotByKey.values()) {
@@ -2134,13 +2186,7 @@ class ControlledRuntime<TData extends object>
   }
 
   private parseScope(scope: unknown): ParsedScope {
-    return parseScope(
-      scope,
-      this.nodeByKey,
-      this.descendantNodeKeys,
-      this.descendantFieldKeys,
-      this.snapshotByKey,
-    );
+    return parseScope(scope, this.nodeByKey, this.snapshotByKey);
   }
 }
 
@@ -2483,11 +2529,33 @@ function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   return a.size === b.size && [...a].every((value) => b.has(value));
 }
 
+function collectScopeTree(
+  root: RuntimeTreeSnapshot,
+  nodeKeys: Set<string>,
+  fieldKeys: Set<string>,
+): void {
+  const stack: RuntimeTreeSnapshot[] = [root];
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (node === undefined) break;
+    nodeKeys.add(node.key);
+    if (node.nodeKind === 'field') {
+      fieldKeys.add(node.key);
+    } else if (node.nodeKind === 'array' || node.nodeKind === 'child-array') {
+      for (let index = node.items.length - 1; index >= 0; index -= 1) {
+        stack.push(node.items[index] as RuntimeTreeSnapshot);
+      }
+    } else {
+      for (let index = node.children.length - 1; index >= 0; index -= 1) {
+        stack.push(node.children[index] as RuntimeTreeSnapshot);
+      }
+    }
+  }
+}
+
 function parseScope(
   scope: unknown,
   nodes: ReadonlyMap<string, FormNodeDefinition>,
-  descendantNodes: ReadonlyMap<string, ReadonlySet<string>>,
-  descendantFields: ReadonlyMap<string, ReadonlySet<string>>,
   runtimeSnapshots: ReadonlyMap<string, RuntimeTreeSnapshot>,
 ): ParsedScope {
   if (!isRecord(scope))
@@ -2590,18 +2658,18 @@ function parseScope(
       );
     else if (stableNode !== undefined) {
       collectScopeTree(stableNode, nodeKeys, fieldKeys);
-    } else if (
-      staticRuntime?.nodeKind === 'array' ||
-      staticRuntime?.nodeKind === 'object' ||
-      staticRuntime?.nodeKind === 'discriminated-object'
-    ) {
+    } else if (staticRuntime) {
       collectScopeTree(staticRuntime, nodeKeys, fieldKeys);
     } else if (staticKey !== undefined) {
-      for (const descendant of descendantNodes.get(staticKey) ?? EMPTY) {
-        nodeKeys.add(descendant);
-      }
-      for (const descendant of descendantFields.get(staticKey) ?? EMPTY) {
-        fieldKeys.add(descendant);
+      // Preserve scope membership for inactive alternatives with no live snapshot.
+      for (const node of staticNodes([nodes.get(staticKey)!])) {
+        nodeKeys.add(node.key);
+        if (
+          node.kind !== 'object' &&
+          node.kind !== 'discriminated-object' &&
+          node.kind !== 'array'
+        )
+          fieldKeys.add(node.key);
       }
     }
   }

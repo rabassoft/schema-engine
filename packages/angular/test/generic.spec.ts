@@ -408,10 +408,14 @@ describe('Application control bridge', () => {
     const name = fixture.debugElement
       .query(By.directive(Frame))
       .injector.get(Frame).state;
+    expect(form.unrepresentedIssues()).toMatchObject([
+      { reason: 'hidden', path: ['name'] },
+    ]);
     expect(name.visible()).toBe(false);
     expect(name.errors()).toHaveLength(1);
     page.value.set({ active: true });
     await fixture.whenStable();
+    expect(form.unrepresentedIssues()).toEqual([]);
     expect(name.visible()).toBe(true);
     // The owner sets validationVisibility back to 'touched' on each update.
     expect(

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { reviewedArchives } from './reviewed-archives.mjs';
 import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -27,6 +28,7 @@ import {
 
 const { descriptor } = loadCoordinatedReleaseTarget();
 const current = descriptor === ACTIVE_RELEASE;
+const copyReviewed = reviewedArchives(descriptor, process.argv.slice(2));
 const output = join(workspaceRoot, '.release', descriptor.releaseDirectory);
 const npmVersion = execFileSync('npm', ['--version'], {
   encoding: 'utf8',
@@ -46,7 +48,9 @@ if (current) {
   rmSync(output, { recursive: true, force: true });
   mkdirSync(output, { recursive: true });
 }
-const tarballs = packReleaseCandidates(output, descriptor);
+const tarballs = copyReviewed
+  ? copyReviewed(output)
+  : packReleaseCandidates(output, descriptor);
 const scratch = mkdtempSync(join(tmpdir(), 'schema-engine-npm-dry-run-'));
 const emptyUserConfig = join(scratch, 'empty-user.npmrc');
 writeFileSync(emptyUserConfig, '');
@@ -156,7 +160,7 @@ try {
     npm: npmVersion,
     pnpm: pnpmVersion,
     baseCommit,
-    sourceCommit: treeState === '' ? baseCommit : null,
+    sourceCommit: !copyReviewed && treeState === '' ? baseCommit : null,
     distTag: descriptor.distTag,
     provenance: descriptor.provenance,
     neutralDryRun: true,

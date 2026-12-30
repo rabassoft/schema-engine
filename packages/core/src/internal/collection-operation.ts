@@ -552,14 +552,8 @@ function validateStringPath(
     );
     return undefined;
   }
-  const length = readOwnDataMember(entry.value, 'length');
-  if (
-    length.kind !== 'value' ||
-    typeof length.value !== 'number' ||
-    !Number.isSafeInteger(length.value) ||
-    length.value < 0 ||
-    (nonEmpty && length.value === 0)
-  ) {
+  const length = readOwnArrayLength(entry.value);
+  if (length === undefined || (nonEmpty && length === 0)) {
     diagnostics.push(
       invalidCollection(
         type,
@@ -573,7 +567,7 @@ function validateStringPath(
     return undefined;
   }
   const result: string[] = [];
-  for (let index = 0; index < length.value; index += 1) {
+  for (let index = 0; index < length; index += 1) {
     const part = readOwnDataMember(entry.value, String(index));
     if (part.kind !== 'value') {
       diagnostics.push(

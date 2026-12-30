@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { selectedIssueSummary } from './selected-issues.js';
 import {
   DestroyRef,
   Directive,
@@ -13,20 +14,17 @@ import {
   signal,
   type Signal,
 } from '@angular/core';
-import { getChangedFields } from '@rabassoft/schema-engine/selection';
+import {
+  getChangedFields,
+  getUnrepresentedIssues,
+} from '@rabassoft/schema-engine/selection';
 import type {
   CreateSelectionRuntimeResult,
   SelectionRuntime,
 } from '@rabassoft/schema-engine/selection';
 import type {
-  CollectionItemAddress,
   CollectionNodeAddress,
-  ChildCollectionAddress,
-  ChildItemAddress,
   ChildNodeAddress,
-  ChildArrayRuntimeSnapshot,
-  ChildItemRuntimeSnapshot,
-  LineageFormScope,
   ControlledFormRuntimeOptions,
   DataPath,
   Diagnostic,
@@ -34,15 +32,11 @@ import type {
   ArrayNodeDefinition,
   PresentationEntryDefinition,
   FormRuntime,
+  FormDefinition,
   FormRuntimeSnapshot,
-  FormScope,
-  ItemRuntimeSnapshot,
   RuntimeTreeSnapshot,
   RuntimeActionResult,
-  ValidationSnapshot,
-  ValidationVisibility,
 } from '@rabassoft/schema-engine';
-import { selectedIssueSummary } from './selected-issues.js';
 import { AngularPresentationContainerResolver } from './presentation-container.js';
 import { AngularTextProjector, type SchemaText } from './text.js';
 import type {
@@ -53,6 +47,10 @@ import type {
 } from './presentation-context.js';
 
 export const SELECTED_ITEM = Symbol('selected item');
+export interface SelectedPresentation {
+  readonly node: ArrayNodeDefinition;
+  readonly applicationSummary: boolean;
+}
 
 export type AngularControlledFormConfig<TData extends object> = Omit<
   ControlledFormRuntimeOptions<TData>,
@@ -60,16 +58,13 @@ export type AngularControlledFormConfig<TData extends object> = Omit<
 > & { readonly locale?: string; readonly text?: SchemaText };
 
 type RuntimeContext = Readonly<{ formId: string }>;
-interface ProjectedPresentation {
+export interface ProjectedPresentation {
   readonly entry: PresentationEntryDefinition<AngularPresentationNode>;
   readonly definition: PresentationOwnerDefinition;
   readonly snapshot: PresentationOwnerSnapshot;
   readonly owner: PresentationProjectionOwner;
   readonly locale: string;
 }
-const ROOT_PRESENTATION_OWNER: PresentationProjectionOwner = Object.freeze({
-  kind: 'root',
-});
 const runtimeContexts = new WeakMap<
   object,
   Signal<RuntimeContext | undefined>
@@ -108,9 +103,10 @@ export abstract class FormBinding<TData extends object> {
   readonly schemaForm = input.required<AngularControlledFormConfig<TData>>();
   readonly schemaOperation = output<FormOperation>();
   private readonly projector = inject(AngularTextProjector);
-  private readonly selectedNode = signal<ArrayNodeDefinition | undefined>(
+  private readonly selection = signal<SelectedPresentation | undefined>(
     undefined,
   );
+  private readonly selectedNode = computed(() => this.selection()?.node);
   /** @internal */
   readonly selectedItemMode = computed(() => !!this.selectedNode());
   private pendingOperation: FormOperation | undefined;
@@ -176,12 +172,14 @@ export abstract class FormBinding<TData extends object> {
       : this.snapshot();
     return snapshot ? getChangedFields(snapshot) : Object.freeze([]);
   });
+  readonly unrepresentedIssues = computed(() => {
+    const snapshot = this.snapshot();
+    return snapshot ? getUnrepresentedIssues(snapshot) : Object.freeze([]);
+  });
   protected readonly selectedIssues = computed(() => {
     const item = this.selectedSnapshot();
-    const selected = this.selectedNode();
-    return item && selected && !item.valid
-      ? selectedIssueSummary(selected.item, item)
-      : [];
+    if (!item || item.valid || this.selection()?.applicationSummary) return [];
+    return selectedIssueSummary(item, this.unrepresentedIssues());
   });
   protected readonly projectedPresentation = computed<
     readonly ProjectedPresentation[]
@@ -217,22 +215,12 @@ export abstract class FormBinding<TData extends object> {
         locale: snapshot.locale,
       }));
     }
-    return Object.freeze(
-      definition.presentation.flatMap((entry) =>
-        entry.kind === 'wizard'
-          ? []
-          : [
-              Object.freeze({
-                entry,
-                definition,
-                snapshot,
-                owner: ROOT_PRESENTATION_OWNER,
-                locale: snapshot.locale,
-              }),
-            ],
-      ),
-    );
+    return this.projectRoot?.(definition, snapshot) ?? [];
   });
+  protected projectRoot?(
+    definition: FormDefinition,
+    snapshot: FormRuntimeSnapshot<TData>,
+  ): readonly ProjectedPresentation[];
 
   protected abstract createRuntime(
     options: ControlledFormRuntimeOptions<TData>,
@@ -270,17 +258,17 @@ export abstract class FormBinding<TData extends object> {
   }
 
   requestSetValue(path: DataPath, value: unknown): RuntimeActionResult {
-    return this.runAction('requestSetValue', path, value);
+    return this.finishAction(
+      'requestSetValue',
+      this.fullRuntime?.requestSetValue(path, value),
+    );
   }
 
   requestRemoveValue(path: DataPath): RuntimeActionResult {
-    return this.runAction('requestRemoveValue', path);
-  }
-
-  getItemSnapshot(
-    address: CollectionItemAddress,
-  ): ItemRuntimeSnapshot | undefined {
-    return this.runtime?.getItemSnapshot(address);
+    return this.finishAction(
+      'requestRemoveValue',
+      this.fullRuntime?.requestRemoveValue(path),
+    );
   }
 
   getCollectionNodeSnapshot(
@@ -289,30 +277,10 @@ export abstract class FormBinding<TData extends object> {
     return this.runtime?.getCollectionNodeSnapshot(address);
   }
 
-  getChildCollectionSnapshot(
-    address: ChildCollectionAddress,
-  ): ChildArrayRuntimeSnapshot | undefined {
-    return this.fullRuntime?.getChildCollectionSnapshot(address);
-  }
-
-  getChildItemSnapshot(
-    address: ChildItemAddress,
-  ): ChildItemRuntimeSnapshot | undefined {
-    return this.fullRuntime?.getChildItemSnapshot(address);
-  }
-
   getChildNodeSnapshot(
     address: ChildNodeAddress,
   ): RuntimeTreeSnapshot | undefined {
     return this.fullRuntime?.getChildNodeSnapshot(address);
-  }
-
-  getLineageValidationSnapshot(
-    scope: LineageFormScope,
-  ): ValidationSnapshot | undefined {
-    const result = this.fullRuntime?.getLineageValidationSnapshot(scope);
-    if (result !== undefined) this.reportDiagnostics(result.diagnostics);
-    return result;
   }
 
   requestSetChildItemValue(
@@ -342,26 +310,19 @@ export abstract class FormBinding<TData extends object> {
     );
   }
 
-  showLineageValidationErrors(scope: LineageFormScope): RuntimeActionResult {
-    return this.runBoundAction('showLineageValidationErrors', (runtime) =>
-      runtime.showLineageValidationErrors(scope),
-    );
-  }
-
-  resetLineageTouched(scope: LineageFormScope): RuntimeActionResult {
-    return this.runBoundAction('resetLineageTouched', (runtime) =>
-      runtime.resetLineageTouched(scope),
-    );
-  }
-
   protected runBoundAction(
     action: string,
     run: (runtime: FormRuntime<TData>) => RuntimeActionResult,
   ): RuntimeActionResult {
-    const result =
-      this.fullRuntime === undefined
-        ? unavailableResult(action)
-        : run(this.fullRuntime);
+    const runtime = this.fullRuntime;
+    return this.finishAction(action, runtime && run(runtime));
+  }
+
+  protected finishAction(
+    action: string,
+    outcome: RuntimeActionResult | undefined,
+  ): RuntimeActionResult {
+    const result = outcome ?? unavailableResult(action);
     this.reportDiagnostics(result.diagnostics);
     return result;
   }
@@ -370,47 +331,25 @@ export abstract class FormBinding<TData extends object> {
     target: CollectionNodeAddress,
     value: unknown,
   ): RuntimeActionResult {
-    return this.runAction('requestSetItemValue', target, value);
+    return this.finishAction(
+      'requestSetItemValue',
+      this.runtime?.requestSetItemValue(target, value),
+    );
   }
 
   requestRemoveItemValue(target: CollectionNodeAddress): RuntimeActionResult {
-    return this.runAction('requestRemoveItemValue', target);
+    return this.finishAction(
+      'requestRemoveItemValue',
+      this.runtime?.requestRemoveItemValue(target),
+    );
   }
 
   focus(target: DataPath | CollectionNodeAddress): RuntimeActionResult {
-    return this.runAction('focus', target);
+    return this.finishAction('focus', this.runtime?.focus(target));
   }
 
   blur(target: DataPath | CollectionNodeAddress): RuntimeActionResult {
-    return this.runAction('blur', target);
-  }
-
-  resetTouched(scope?: FormScope): RuntimeActionResult {
-    return this.runAction('resetTouched', scope);
-  }
-
-  setValidationVisibility(
-    visibility: ValidationVisibility,
-  ): RuntimeActionResult {
-    return this.runAction('setValidationVisibility', visibility);
-  }
-
-  showValidationErrors(scope: FormScope): RuntimeActionResult {
-    return this.runAction('showValidationErrors', scope);
-  }
-
-  hideValidationErrors(scopeId: string): RuntimeActionResult {
-    return this.runAction('hideValidationErrors', scopeId);
-  }
-
-  retryAsyncValidation(): RuntimeActionResult {
-    return this.runAction('retryAsyncValidation');
-  }
-
-  getValidationSnapshot(scope?: FormScope): ValidationSnapshot | undefined {
-    const result = this.fullRuntime?.getValidationSnapshot(scope);
-    if (result !== undefined) this.reportDiagnostics(result.diagnostics);
-    return result;
+    return this.finishAction('blur', this.runtime?.blur(target));
   }
 
   reportDiagnostics(diagnostics: readonly Diagnostic[]): void {
@@ -419,8 +358,8 @@ export abstract class FormBinding<TData extends object> {
 
   private synchronize(config: AngularControlledFormConfig<TData>): void {
     this.projector.configure(config.text);
-    this.selectedNode.set(
-      (config as { [SELECTED_ITEM]?: ArrayNodeDefinition })[SELECTED_ITEM],
+    this.selection.set(
+      (config as { [SELECTED_ITEM]?: SelectedPresentation })[SELECTED_ITEM],
     );
     const locale = config.locale ?? this.defaultLocale;
     const previous = this.lastConfig;
@@ -513,85 +452,6 @@ export abstract class FormBinding<TData extends object> {
     this.snapshotState.set(creation.runtime.getSnapshot());
     this.runtimeContextState.set(Object.freeze({ formId: config.formId }));
     this.onSnapshotInstalled?.(creation.runtime.getSnapshot());
-  }
-
-  private runAction(
-    action:
-      | 'requestSetValue'
-      | 'requestRemoveValue'
-      | 'requestSetItemValue'
-      | 'requestRemoveItemValue'
-      | 'focus'
-      | 'blur'
-      | 'resetTouched'
-      | 'setValidationVisibility'
-      | 'showValidationErrors'
-      | 'hideValidationErrors'
-      | 'retryAsyncValidation',
-    first?: unknown,
-    second?: unknown,
-  ): RuntimeActionResult {
-    if (this.runtime === undefined) {
-      const result = unavailableResult(action);
-      this.reportDiagnostics(result.diagnostics);
-      return result;
-    }
-    let result: RuntimeActionResult;
-    switch (action) {
-      case 'requestSetValue':
-        result =
-          this.fullRuntime?.requestSetValue(first as DataPath, second) ??
-          unavailableResult(action);
-        break;
-      case 'requestRemoveValue':
-        result =
-          this.fullRuntime?.requestRemoveValue(first as DataPath) ??
-          unavailableResult(action);
-        break;
-      case 'requestSetItemValue':
-        result = this.runtime.requestSetItemValue(
-          first as CollectionNodeAddress,
-          second,
-        );
-        break;
-      case 'requestRemoveItemValue':
-        result = this.runtime.requestRemoveItemValue(
-          first as CollectionNodeAddress,
-        );
-        break;
-      case 'focus':
-        result = this.runtime.focus(first as DataPath | CollectionNodeAddress);
-        break;
-      case 'blur':
-        result = this.runtime.blur(first as DataPath | CollectionNodeAddress);
-        break;
-      case 'resetTouched':
-        result =
-          this.fullRuntime?.resetTouched(first as FormScope | undefined) ??
-          unavailableResult(action);
-        break;
-      case 'setValidationVisibility':
-        result = this.runtime.setValidationVisibility(
-          first as ValidationVisibility,
-        );
-        break;
-      case 'showValidationErrors':
-        result =
-          this.fullRuntime?.showValidationErrors(first as FormScope) ??
-          unavailableResult(action);
-        break;
-      case 'hideValidationErrors':
-        result =
-          this.fullRuntime?.hideValidationErrors(first as string) ??
-          unavailableResult(action);
-        break;
-      case 'retryAsyncValidation':
-        result =
-          this.fullRuntime?.retryAsyncValidation() ?? unavailableResult(action);
-        break;
-    }
-    this.reportDiagnostics(result.diagnostics);
-    return result;
   }
 
   private destroyRuntime(): void {

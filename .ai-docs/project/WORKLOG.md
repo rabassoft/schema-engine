@@ -6,6 +6,40 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local commit of 0.8.0 Phase A
+
+Compared all 17 files with the reviewed rehearsal clone before recording this checkpoint. Verified the original ZIP and both archives against [Review 419](../reviews/419-m62-final-pair.md) and the workflow and local evidence against [Review 420](../reviews/420-m62-release-rehearsal.md). The owner authorized the commit on develop only. No repacking, push or registry action.
+
+## 2026-12-30 — M62 Phase A rehearsal without repacking
+
+Pinned the two [Review 419](../reviews/419-m62-final-pair.md) artifacts and switched the local workflow to M62. Verified the original bytes, offline stage simulations, clean installs and rejection paths in [Review 420](../reviews/420-m62-release-rehearsal.md). Updated the [operator guide](../releases/0.8.0.md) for fresh output directories, partial publication, rollback and the post-promotion README. No commit, push or live action.
+
+## 2026-12-30 — Local commit of the 0.8.0 preparation
+
+Rebuilt both archives offline before the owner-authorized commit on develop. They matched the handoff byte for byte. The ZIP and package hashes matched [Review 419](../reviews/419-m62-final-pair.md) and all 65 release tooling tests passed. The archives remain outside Git. No push or registry action.
+
+## 2026-12-30 — M62 final 0.8.0 pair for local verification
+
+Prepared the [local pair](../releases/0.8.0.md) on develop after RC.2 acceptance. Updated workspace versions, package instructions, the installation verifier and version checks. Kept publication on M61 and tested rejection of the new workspace. [Review 419](../reviews/419-m62-final-pair.md) records identical code, reproducible archives, clean consumers, reference tests and route measurements. Independent review closed with zero findings or outstanding requests. No registry action, external delivery, commit or push.
+
+## 2026-12-30 — M62 consumer acceptance and local closure commit
+
+Recorded [Claude’s RC.2 verdict](../reviews/418-m62-rc2-integration.md) for rbTable and Existencias. Both integrated size targets passed and no regressions were reported. Verified the reviewed archives against all 88 source and 352 distribution files for the local closure on develop. Screen-reader behavior remains unverified. The owner authorized the local commit only. Version preparation, push and publication remain separate.
+
+## 2026-12-30 — M62 local closure and private 0.8.0-rc.2
+
+Incorporated the [RC.1 verdict](../reviews/416-m62-integration.md) under SPEC-060 v0.1.1, ADR-074 and PLAN-064 revision 1. Added explicit selected summary delegation and snapshot type exports, separated full-only actions and reused validated conditions and indexes. Six independent findings led to regressions for condition capture, portable admission and subclass compatibility, and a separate historical measurement option. The [clean review and private verification](../reviews/417-m62-closure.md) cover both Angular versions and the selected production model. Consumer measurements remain pending. No commit, push or publication.
+
+## 2026-12-30 — Local M62 commit
+
+The owner authorized the M62 commit on develop only. Rechecked the ZIP and both tarball hashes against [Review 415](../reviews/415-field-inspection.md) and matched the packaged sources to the working tree. Private artifacts remain outside Git. No push or publication.
+
+## 2026-12-30 — M62 field inspection and private 0.8.0-rc.1
+
+After the 0.7.0 documentation merge, the owner authorized M62 on develop. Prepared [SPEC-060](../specs/060-field-inspection.md), [ADR-074](../adrs/074-field-inspection.md) and [PLAN-064](../plans/064-field-inspection.md) before implementation. Added snapshot inspection, structured unrepresented issues and Angular editor signals. Preserved the selected accessible summary and producer 12.
+
+[Review 415](../reviews/415-field-inspection.md) records the fixes for reduced source availability and absent fields, the zero-finding second pass, workspace and installed package checks, transfer deltas and private archive hashes. The local ZIP and message await owner delivery. No commit, push, publication or consumer changes.
+
 ## 2026-12-30 — Local 0.7.0 publication documentation commit
 
 Reviewed the seven documentation files for the npm release. The owner

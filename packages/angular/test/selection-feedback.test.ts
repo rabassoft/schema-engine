@@ -1,6 +1,12 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 import { Component, inject, signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
+import type { FormRuntimeSnapshot as FullSnapshot } from '@rabassoft/schema-engine/runtime';
+import {
+  type FormRuntimeSnapshot,
+  inspectFieldState,
+} from '@rabassoft/schema-engine/selection';
 import { TestBed } from '@angular/core/testing';
 import { compileFormDefinition } from '@rabassoft/schema-engine';
 import * as full from '../dist/index.js';
@@ -77,6 +83,7 @@ const template = `<form
         (schemaDiagnostics)="diagnostics.push($event)"
       ></form>`;
 abstract class Host {
+  readonly summary = signal<'application' | 'default' | undefined>(undefined);
   readonly activeDefinition = signal(definition);
   readonly id = signal('a');
   readonly paths = signal<'document' | 'item'>('item');
@@ -99,6 +106,7 @@ abstract class Host {
       itemId: this.id(),
       issues: this.issues(),
       issuePaths: this.paths(),
+      issueSummary: this.summary(),
     };
   }
   protected change(item: unknown): void {
@@ -175,6 +183,63 @@ for (const api of [full, lite])
       await fixture.whenStable();
       expect(root.textContent).not.toContain('Tipo no admitido');
     });
+    it('delegates only the accessible summary, keeping the bound field and all issues live', async () => {
+      const { fixture, root } = await render();
+      const host = fixture.componentInstance;
+      const directive = api.SchemaItemDirective;
+      const editor = fixture.debugElement
+        .query(By.directive(directive))
+        .injector.get(directive);
+      const input = root.querySelector('input')!;
+      input.focus();
+      const list = () => root.querySelector('ul[aria-live="polite"]');
+      const refresh = async () => {
+        fixture.detectChanges();
+        await fixture.whenStable();
+      };
+      host.issues.set([
+        { code: 'bad', path: ['format', 'title'], message: 'Hidden' },
+        { code: 'enum', path: ['kind'], message: 'Omitted' },
+        { code: 'row', path: [], message: 'Row' },
+      ]);
+      await refresh();
+      expect(list()?.querySelectorAll('li')).toHaveLength(3);
+      expect(list()?.textContent).toContain('format.title — Hidden');
+      host.summary.set('application');
+      await refresh();
+      expect(list()).toBeNull();
+      expect(root.textContent).not.toContain('Hidden');
+      expect(editor.unrepresentedIssues().map((i) => i.reason)).toEqual([
+        'item',
+        'omitted',
+        'hidden',
+      ]);
+      const snapshot: FormRuntimeSnapshot<object> | undefined =
+        editor.snapshot();
+      const fullSnapshot: FullSnapshot<object> | undefined = snapshot;
+      expect(fullSnapshot?.valid).toBe(false);
+      expect(root.querySelector('input')).toBe(input);
+      expect(document.activeElement).toBe(input);
+      host.issues.set([{ code: 'next', path: ['kind'], message: 'Updated' }]);
+      host.id.set('b');
+      await refresh();
+      expect(list()).toBeNull();
+      expect(editor.unrepresentedIssues()).toMatchObject([
+        { path: ['columns', { itemId: 'b' }, 'kind'], issue: { code: 'next' } },
+      ]);
+      for (const mode of ['default', 'unknown', undefined] as const) {
+        // Exercise an untyped consumer with an unrecognized runtime value.
+        host.summary.set(mode as ReturnType<typeof host.summary>);
+        await refresh();
+        expect(list()?.querySelectorAll('li')).toHaveLength(1);
+        expect(list()?.textContent).toContain('kind — Updated');
+      }
+      host.issues.set([]);
+      await refresh();
+      expect(list()).toBeNull();
+      expect(editor.unrepresentedIssues()).toEqual([]);
+      expect(host.diagnostics).toEqual([]);
+    });
     it('tracks document errors, omitted siblings and conditional compact fields', async () => {
       const { fixture, root } = await render();
       const host = fixture.componentInstance;
@@ -194,6 +259,26 @@ for (const api of [full, lite])
       ]);
       fixture.detectChanges();
       await fixture.whenStable();
+      const directive = api.SchemaItemDirective;
+      const editor = fixture.debugElement
+        .query(By.directive(directive))
+        .injector.get(directive);
+      const issues = editor.unrepresentedIssues();
+      expect(issues).toMatchObject([
+        {
+          reason: 'hidden',
+          path: ['columns', { itemId: 'a' }, 'format', 'title'],
+        },
+        {
+          reason: 'omitted',
+          path: ['columns', { itemId: 'a' }, 'format', 'aside'],
+        },
+      ]);
+      expect(
+        inspectFieldState(editor.snapshot()!, issues[0]!.field)!.failures,
+      ).toMatchObject([
+        { conditions: [{ availability: 'omitted', path: ['kind'] }] },
+      ]);
       expect(root.textContent).toContain('format.title — hidden title');
       expect(root.textContent).toContain('format.aside — missing aside');
       expect(root.textContent).not.toContain('another row');
@@ -205,10 +290,17 @@ for (const api of [full, lite])
       expect(root.querySelector('ul')?.textContent).not.toContain(
         'hidden title',
       );
+      expect(editor.unrepresentedIssues()).toHaveLength(1);
       expect(root.textContent).toContain('missing aside');
       host.id.set('b');
       fixture.detectChanges();
       await fixture.whenStable();
+      expect(editor.unrepresentedIssues()).toMatchObject([
+        { reason: 'omitted', path: ['columns', { itemId: 'b' }, 'kind'] },
+      ]);
+      expect(
+        inspectFieldState(editor.snapshot()!, issues[0]!.field),
+      ).toBeUndefined();
       expect(root.textContent).toContain('another row');
       expect(root.textContent).not.toContain('missing aside');
     });

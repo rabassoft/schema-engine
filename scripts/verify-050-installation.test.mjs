@@ -83,7 +83,8 @@ for (const missing of [
   });
 }
 
-for (const target of ['0.6.0', '0.7.0']) {
+const versions = ['0.6.0', '0.7.0', '0.8.0'];
+for (const target of versions) {
   test('requires explicit selection of the shared ' + target + ' pair', (t) => {
     const { run, install, adapter } = fixture(t, target);
     const flag = '--version=' + target;
@@ -91,11 +92,10 @@ for (const target of ['0.6.0', '0.7.0']) {
     assert.equal(run(flag).status, 0);
     assert.equal(run(flag, flag).status, 1);
     assert.equal(run(flag + '-rc.2').status, 1);
-    assert.equal(
-      run(target === '0.6.0' ? '--version=0.7.0' : '--version=0.6.0').status,
-      1,
-    );
-    for (const version of [target + '-rc.2', '0.5.0', target]) {
+    for (const other of versions) {
+      if (other !== target) assert.equal(run('--version=' + other).status, 1);
+    }
+    for (const version of [target + '-rc.2', '0.5.0', ...versions]) {
       install(core, adapter, version);
       assert.equal(run(flag).status, 1);
     }

@@ -1,6 +1,8 @@
+import { createSelectionRuntime } from '../src/selection-entry.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
   applyFormOperation,
+  inspectFieldState,
   createControlledFormRuntime,
   type FormOperation,
 } from '../src/index.js';
@@ -55,6 +57,95 @@ const operation: FormOperation = {
 };
 
 describe('M32 manual compound-condition definition contract', () => {
+  for (const shape of ['shared field', 'group with hidden keys']) {
+    it.each([createControlledFormRuntime, createSelectionRuntime])(
+      `explains a predicate from a ${shape} in %p`,
+      (create) => {
+        const mode = field('mode', 'string', {
+          editorRules: 'unrelated field metadata',
+          sourcePath: ['mode'],
+          equals: 'show',
+        });
+        const visibleWhen =
+          shape === 'shared field'
+            ? mode
+            : new Proxy(
+                group('all', [{ sourcePath: ['mode'], equals: 'show' }]),
+                { ownKeys: () => [] },
+              );
+        const value = { mode: 'hide', target: 'keep' };
+        const created = create({
+          formId: 'alias',
+          definition: definition([
+            mode,
+            field('target', 'string', { visibleWhen }),
+          ]),
+          schema: {},
+          value,
+          baselineValue: value,
+          locale: 'en',
+          validator: { validate: () => ({ valid: true, issues: [] }) },
+        } as never);
+        if (!created.success) throw Error(JSON.stringify(created.diagnostics));
+        const snapshot = created.runtime.getSnapshot();
+        const target = snapshot.fields[1]!;
+        expect(target.visible).toBe(false);
+        expect(inspectFieldState(snapshot, target)?.failures).toMatchObject([
+          {
+            member: 'visibleWhen',
+            conditions: [{ sourcePath: ['mode'], equals: 'show' }],
+          },
+        ]);
+        created.runtime.dispose();
+      },
+    );
+  }
+
+  it.each([createControlledFormRuntime, createSelectionRuntime])(
+    'keeps both detached conditions per field and isolates manual captures in %p',
+    (create) => {
+      const match = { sourcePath: ['mode'], equals: 'show' };
+      const manual = definition([
+        field('mode'),
+        field('flag', 'boolean'),
+        field('target', 'string', {
+          visibleWhen: group('any', [
+            match,
+            { sourcePath: ['mode'], equals: 'other' },
+          ]),
+          enabledWhen: { sourcePath: ['flag'], equals: true },
+        }),
+      ]);
+      const initial = { mode: 'show', flag: false, target: 'keep' };
+      const make = () => {
+        const result = create({
+          formId: 'independent-captures',
+          definition: manual,
+          schema: {},
+          value: initial,
+          baselineValue: initial,
+          locale: 'en',
+          validator: { validate: () => ({ valid: true, issues: [] }) },
+        } as never);
+        if (!result.success) throw Error(JSON.stringify(result.diagnostics));
+        return result.runtime;
+      };
+      const first = make();
+      const target = () => first.getSnapshot().fields[2];
+      expect(target()).toMatchObject({ visible: true, enabled: false });
+      match.equals = 'changed';
+      const second = make();
+      expect(second.getSnapshot().fields[2]?.visible).toBe(false);
+      expect(
+        first.updateExternalState({ value: { ...initial, flag: true } })
+          .success,
+      ).toBe(true);
+      expect(target()).toMatchObject({ visible: true, enabled: true });
+      first.dispose();
+      second.dispose();
+    },
+  );
+
   it('accepts all/any groups and detaches every caller-owned layer', () => {
     const firstPath = ['mode'];
     const first = { sourcePath: firstPath, equals: 'show' };

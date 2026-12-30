@@ -6,7 +6,7 @@ import {
   structuredChoiceValues,
 } from './structured-fields.js';
 
-import type { FieldDefinition } from '../contracts.js';
+import type { FieldDefinition, FormDefinition } from '../contracts.js';
 import { canonicalTemplateKey } from './collection-address.js';
 import {
   canonicalDataPathKey,
@@ -296,7 +296,7 @@ interface DefinitionTemplateConditionTarget {
   readonly enabledWhen: CapturedDefinitionCondition | undefined;
 }
 
-interface DetachedDefinitionConditionPredicate {
+export interface DetachedDefinitionConditionPredicate {
   readonly kind: 'predicate';
   readonly sourcePath: readonly string[];
   readonly equals: string | number | boolean | null;
@@ -308,7 +308,7 @@ interface DetachedDefinitionConditionGroup {
   readonly conditions: readonly DetachedDefinitionConditionPredicate[];
 }
 
-type DetachedDefinitionConditionValue =
+export type DetachedDefinitionConditionValue =
   DetachedDefinitionConditionPredicate | DetachedDefinitionConditionGroup;
 
 interface DetachedDefinitionCondition {
@@ -343,9 +343,31 @@ export function validateCollectionFormDefinition(
     : { success: false, defect: first };
 }
 
-export const inspectCollectionDefinition = sharedPreparation(
-  collectCollectionFormDefinitionDefects,
-);
+export type DetachedRuntimeFieldConditions = Readonly<
+  Partial<Record<DefinitionConditionMember, DetachedDefinitionConditionValue>>
+>;
+
+// Reuse the validated, detached predicates. Never retain the inspection targets
+// (they include the caller's field descriptors) in the execution map.
+export const prepareCollectionDefinition = sharedPreparation((view) => {
+  const detached: DetachedDefinitionCondition[] = [];
+  const defects = collectFormDefinitionDefects(view, true, detached);
+  const conditions = new Map<string, DetachedRuntimeFieldConditions>();
+  if (!defects.length) {
+    for (const { target, member, condition } of detached) {
+      const key = canonicalDataPathKey(target.path);
+      conditions.set(
+        key,
+        Object.freeze({ ...conditions.get(key), [member]: condition }),
+      );
+    }
+  }
+  return { defects, conditions };
+});
+
+export function inspectCollectionDefinition(view: FormDefinition) {
+  return prepareCollectionDefinition(view).defects;
+}
 
 export function collectCollectionFormDefinitionDefects(
   value: unknown,
@@ -356,6 +378,7 @@ export function collectCollectionFormDefinitionDefects(
 function collectFormDefinitionDefects(
   value: unknown,
   allowCollections: boolean,
+  detachedConditions: DetachedDefinitionCondition[] = [],
 ): readonly NestedDefinitionDefect[] {
   let reflectionLocators: Omit<NestedDefinitionDefect, 'reason'> = {};
   const defects: NestedDefinitionDefect[] = [];
@@ -612,7 +635,6 @@ function collectFormDefinitionDefects(
     }
 
     const baseDefinitionValid = defects.length === 0;
-    const detachedConditions: DetachedDefinitionCondition[] = [];
     collectDefinitionConditionShapeDefects(
       fieldConditionTargets,
       templateConditionTargets,

@@ -12,12 +12,12 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0 and SPEC-059 v0.1.0
-- **Last implementation plan:** PLAN-063 revision 0, Completed
-- **Last completed implementation plan:** PLAN-063 revision 0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0 and SPEC-060 v0.1.1
+- **Last implementation plan:** PLAN-064 revision 1, Completed
+- **Last completed implementation plan:** PLAN-064 revision 1
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-073 revision 0
-- **Implemented capability:** M1–M61 and G0
+- **Last accepted ADR:** ADR-074 revision 1
+- **Implemented capability:** M1–M62 and G0
 - **Last verified published packages:** core and Angular `0.7.0` by exact version, `next`, `latest` and unqualified installation. Aria pilot stays on the 0.4.x adapter line.
 - **Published 0.7.0 source:** protected `main@42943626a80aea8164076e8c3882bc9e92eacce2`, verified against [run 52760512559, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52760512559/attempts/1).
 - **Published 0.6.0 source:** protected `main@e7464e8148282c90bf56ec8303f2402918dd4617`, verified against [run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1).
@@ -25,7 +25,7 @@
 
 ## Current objective
 
-Core and Angular 0.7.0 are available by default on npm. No release action remains.
+The 0.8.0 pair has been rehearsed locally using the exact Review 419 files. The published pair remains 0.7.0.
 
 ## In progress
 
@@ -33,30 +33,34 @@ None.
 
 ## Latest completed work
 
-- Promoted `latest` on Angular and then core. The [published pair](../releases/0.7.0.md#published-pair) passed installation with Angular 22.3.4 in a fresh project without version specifiers.
-- Verified both public signatures and provenance, exact and `@next` installs, and one shared core. Public, staged, clean main and [Phase A](../reviews/414-m61-release-rehearsal.md) archives matched byte for byte.
-- Integrated M60 and M61 through PRs #46 and #47 after [consumer acceptance](../releases/0.7.0.md#final-consumer-verdict). The [integrated editor](../reviews/413-m61-final-integration.md) measured 81,091 gzip bytes.
+- [Review 420](../reviews/420-m62-release-rehearsal.md) records the local M62 rehearsal. Only the approved main build can provide release evidence.
+- [Review 419](../reviews/419-m62-final-pair.md) identifies the 0.8.0 archives. All code and declarations match the accepted RC.2. Only the two manifests and two READMEs differ.
+- [Review 418](../reviews/418-m62-rc2-integration.md) records RC.2 acceptance in rbTable and Existencias. Both integrated gzip targets passed at 83,936 bytes with the explanation and 84,214 with application restoration.
+- [Review 417](../reviews/417-m62-closure.md) records explicit application summary ownership, snapshot type exports and reduced selected-editor transfer. The built-in live list remains the default.
+- [Review 416](../reviews/416-m62-integration.md) records RC.1 acceptance in rbTable and stock. The integrated explanation used 84,996 bytes. Adding restoration reached 85,276.
 
 ## Exact next action
 
-Wait for owner authorization before pushing the 0.7.0 documentation through the protected branch workflow. Do not repeat the 0.7.0 release.
+Confirm the final 0.8.0 consumer verdict. Notify the owner and obtain authorization before pushing the four local commits, including Phase A. Follow the [release guide](../releases/0.8.0.md) for protected integration and fresh evidence from main.
 
 ## Blockers and boundaries
 
-- Preserve the original ZIP as consumer evidence. Only the two packaged README files changed for publication.
-- Use the [installation check](../../scripts/verify-050-installation.mjs) with an explicit version for 0.7.0 or 0.6.0. Its default remains 0.5.0. Aria stays on the 0.4.x adapter line.
-- Reference Angular reports 162.68 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning.
+- No local blocker. The application owns the filter, message, permissions and navigation. The item runtime can edit only outer-row fields.
+- The Angular reference has a 160.70 kB initial budget warning, ignored bare imports and an Ajv CommonJS warning. Standard retains its chunk-size warning.
+- The workflow targets M62 locally. The 0.7.0 descriptor is historical. Keep the delivery directory and local rehearsal separate. Aria stays on its 0.4.x adapter line.
 
 ## Open questions
 
-How will the consumer surface blocking errors on conditionally hidden fields before enabling its filter?
+Does the application-owned summary announce every relevant issue exactly once with a screen reader? The consumer verified a single visible message, including when the filter matched nothing.
 
 ## Latest verification
 
-On 2026-12-30 the three npm installs passed the functional probe and signature audit. Both tags resolve to 0.7.0 for each package. The prior independent Phase A review closed with zero findings. Both offline rehearsals matched the workspace pack. All 453 paths and modes match the original ZIP. The 451 files other than the two READMEs are byte-identical. Both Angular consumers passed strict compilation, 78 handoff and 321 regression tests and 60 four-input trials each. The workspace passed 2,058 tests, 59 Chromium cases, 62 release tests and 25 policy tests.
+Independent review closed with zero findings. Four offline stage dry runs and 66 release tooling tests passed. Each of two Angular installations passed 102 ZIP tests. The rehearsal evidence has a null sourceCommit and cannot authorize publication. [Review 419](../reviews/419-m62-final-pair.md) retains the full package test results.
 
 ## Task document map
 
+- [0.8.0 guide](../releases/0.8.0.md), [rehearsal](../reviews/420-m62-release-rehearsal.md) and [final archive verification](../reviews/419-m62-final-pair.md).
+- [SPEC-060](../specs/060-field-inspection.md), [ADR-074](../adrs/074-field-inspection.md), [PLAN-064](../plans/064-field-inspection.md), [Review 415](../reviews/415-field-inspection.md), [RC.1 integration](../reviews/416-m62-integration.md), [closure](../reviews/417-m62-closure.md) and [RC.2 integration](../reviews/418-m62-rc2-integration.md).
 - [0.7.0 guide](../releases/0.7.0.md), [consumer results](../reviews/413-m61-final-integration.md), [local rehearsal](../reviews/414-m61-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release descriptor](../../scripts/release-target.mjs).
 - [SPEC-059](../specs/059-control-visibility.md), [ADR-073](../adrs/073-control-visibility.md), [PLAN-063](../plans/063-control-visibility.md) and [Review 410](../reviews/410-control-visibility.md).
 - [SPEC-058](../specs/058-form-changes.md), [ADR-072](../adrs/072-form-changes.md), [PLAN-062](../plans/062-form-changes.md) and [Review 408](../reviews/408-form-changes.md).

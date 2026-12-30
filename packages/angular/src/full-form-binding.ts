@@ -5,6 +5,14 @@ import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
 import { computed, Directive, output } from '@angular/core';
 import type {
   FormRuntime,
+  FormDefinition,
+  ValidationVisibility,
+  ValidationSnapshot,
+  ItemRuntimeSnapshot,
+  FormScope,
+  LineageFormScope,
+  ChildItemRuntimeSnapshot,
+  ChildArrayRuntimeSnapshot,
   FormRuntimeSnapshot,
   WizardRuntimeSnapshot,
   RuntimeActionResult,
@@ -16,7 +24,15 @@ import type {
   WizardIntention,
   WizardSelectionConfirmation,
 } from '@rabassoft/schema-engine';
-import { FormBinding, unavailableResult } from './form-binding.js';
+import {
+  FormBinding,
+  unavailableResult,
+  type ProjectedPresentation,
+} from './form-binding.js';
+
+const ROOT_PRESENTATION_OWNER = Object.freeze({
+  kind: 'root' as const,
+});
 
 // Kept outside the application-control entry with the corresponding views.
 @Directive()
@@ -43,6 +59,26 @@ export abstract class FullFormBinding<
       this.schemaWizardIntention.emit(intention),
     );
   }
+  protected override projectRoot(
+    definition: FormDefinition,
+    snapshot: FormRuntimeSnapshot<TData>,
+  ): readonly ProjectedPresentation[] {
+    return Object.freeze(
+      definition.presentation.flatMap((entry) =>
+        entry.kind === 'wizard'
+          ? []
+          : [
+              Object.freeze({
+                entry,
+                definition,
+                snapshot,
+                owner: ROOT_PRESENTATION_OWNER,
+                locale: snapshot.locale,
+              }),
+            ],
+      ),
+    );
+  }
   protected readonly wizardProjection = computed(() => {
     const definition = this.acceptedDefinitionState();
     const snapshot = this.snapshot();
@@ -55,6 +91,84 @@ export abstract class FullFormBinding<
       ? Object.freeze({ wizard: root, definition, snapshot })
       : undefined;
   });
+
+  getItemSnapshot(
+    address: CollectionItemAddress,
+  ): ItemRuntimeSnapshot | undefined {
+    return this.runtime?.getItemSnapshot(address);
+  }
+
+  getChildCollectionSnapshot(
+    address: ChildCollectionAddress,
+  ): ChildArrayRuntimeSnapshot | undefined {
+    return this.runtime?.getChildCollectionSnapshot(address);
+  }
+
+  getChildItemSnapshot(
+    address: ChildItemAddress,
+  ): ChildItemRuntimeSnapshot | undefined {
+    return this.runtime?.getChildItemSnapshot(address);
+  }
+
+  getLineageValidationSnapshot(
+    scope: LineageFormScope,
+  ): ValidationSnapshot | undefined {
+    const result = this.runtime?.getLineageValidationSnapshot(scope);
+    if (result !== undefined) this.reportDiagnostics(result.diagnostics);
+    return result;
+  }
+
+  showLineageValidationErrors(scope: LineageFormScope): RuntimeActionResult {
+    return this.runBoundAction('showLineageValidationErrors', (runtime) =>
+      runtime.showLineageValidationErrors(scope),
+    );
+  }
+
+  resetLineageTouched(scope: LineageFormScope): RuntimeActionResult {
+    return this.runBoundAction('resetLineageTouched', (runtime) =>
+      runtime.resetLineageTouched(scope),
+    );
+  }
+
+  resetTouched(scope?: FormScope): RuntimeActionResult {
+    return this.finishAction('resetTouched', this.runtime?.resetTouched(scope));
+  }
+
+  setValidationVisibility(
+    visibility: ValidationVisibility,
+  ): RuntimeActionResult {
+    return this.finishAction(
+      'setValidationVisibility',
+      this.runtime?.setValidationVisibility(visibility),
+    );
+  }
+
+  showValidationErrors(scope: FormScope): RuntimeActionResult {
+    return this.finishAction(
+      'showValidationErrors',
+      this.runtime?.showValidationErrors(scope),
+    );
+  }
+
+  hideValidationErrors(scopeId: string): RuntimeActionResult {
+    return this.finishAction(
+      'hideValidationErrors',
+      this.runtime?.hideValidationErrors(scopeId),
+    );
+  }
+
+  retryAsyncValidation(): RuntimeActionResult {
+    return this.finishAction(
+      'retryAsyncValidation',
+      this.runtime?.retryAsyncValidation(),
+    );
+  }
+
+  getValidationSnapshot(scope?: FormScope): ValidationSnapshot | undefined {
+    const result = this.runtime?.getValidationSnapshot(scope);
+    if (result !== undefined) this.reportDiagnostics(result.diagnostics);
+    return result;
+  }
   requestInsertChildItem(
     collection: ChildCollectionAddress,
     itemId: string,
