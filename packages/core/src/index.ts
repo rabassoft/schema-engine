@@ -196,3 +196,10 @@ export {
   requestFieldRestore,
   type FieldChange,
 } from './internal/field-restoration.js';
+export {
+  getFormChanges,
+  type FormChange,
+  type FormChangeDiagnostic,
+  type FormChangePath,
+  type FormChanges,
+} from './internal/form-changes.js';

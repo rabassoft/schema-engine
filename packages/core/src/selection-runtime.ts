@@ -51,6 +51,7 @@ import {
   DefinitionCaptureError,
 } from './internal/capture-definition.js';
 import {
+  definitionParameters,
   type NestedDefinitionDefect,
   inspectCollectionDefinition,
 } from './internal/nested-definition.js';
@@ -1903,157 +1904,7 @@ function invalidDefinitionOption(
       ...(defect.reason === 'inspection-failed'
         ? {}
         : describeActualValue(value)),
-      definitionReason: defect.reason,
-      ...(defect.member === undefined
-        ? {}
-        : { definitionMember: defect.member }),
-      ...(defect.expected === undefined
-        ? {}
-        : { definitionExpected: defect.expected }),
-      ...(defect.actualType === undefined
-        ? {}
-        : { definitionActualType: defect.actualType }),
-      ...(Object.hasOwn(defect, 'actualValue')
-        ? { definitionActualValue: defect.actualValue }
-        : {}),
-      ...(defect.members === undefined
-        ? {}
-        : { definitionMembers: Object.freeze([...defect.members]) }),
-      ...(defect.conditionMember === undefined
-        ? {}
-        : { definitionConditionMember: defect.conditionMember }),
-      ...(defect.conditionReason === undefined
-        ? {}
-        : { definitionConditionReason: defect.conditionReason }),
-      ...(defect.conditionGroupReason === undefined
-        ? {}
-        : { definitionConditionGroupReason: defect.conditionGroupReason }),
-      ...(defect.conditionDetailMember === undefined
-        ? {}
-        : { definitionConditionDetailMember: defect.conditionDetailMember }),
-      ...(defect.conditionExpected === undefined ||
-      defect.reason === 'field-condition-literal-incompatible'
-        ? {}
-        : { definitionConditionExpected: defect.conditionExpected }),
-      ...(defect.conditionActualType === undefined ||
-      defect.reason === 'field-condition-literal-incompatible'
-        ? {}
-        : { definitionConditionActualType: defect.conditionActualType }),
-      ...(defect.conditionActualLength === undefined
-        ? {}
-        : { definitionConditionActualLength: defect.conditionActualLength }),
-      ...(defect.conditionActualOperator === undefined
-        ? {}
-        : {
-            definitionConditionActualOperator: defect.conditionActualOperator,
-          }),
-      ...(defect.conditionIndex === undefined
-        ? {}
-        : { definitionConditionIndex: defect.conditionIndex }),
-      ...(defect.conditionPathKey === undefined
-        ? {}
-        : { definitionConditionPathKey: defect.conditionPathKey }),
-      ...(defect.conditionGroupIndex === undefined
-        ? {}
-        : { definitionConditionGroupIndex: defect.conditionGroupIndex }),
-      ...(defect.conditionGroupKey === undefined
-        ? {}
-        : { definitionConditionGroupKey: defect.conditionGroupKey }),
-      ...(defect.sourcePath === undefined
-        ? {}
-        : { definitionSourcePath: Object.freeze([...defect.sourcePath]) }),
-      ...(defect.sourceReason === undefined
-        ? {}
-        : { definitionSourceReason: defect.sourceReason }),
-      ...(defect.sourceKind === undefined
-        ? {}
-        : { definitionSourceKind: defect.sourceKind }),
-      ...(defect.sourceNullable === undefined
-        ? {}
-        : { definitionSourceNullable: defect.sourceNullable }),
-      ...(defect.conditionExpected === undefined ||
-      defect.reason !== 'field-condition-literal-incompatible'
-        ? {}
-        : { definitionExpected: defect.conditionExpected }),
-      ...(defect.conditionActualType === undefined ||
-      defect.reason !== 'field-condition-literal-incompatible'
-        ? {}
-        : { definitionActualType: defect.conditionActualType }),
-      ...(defect.conditionTargetCapability === undefined
-        ? {}
-        : {
-            definitionTargetCapability: defect.conditionTargetCapability,
-          }),
-      ...(defect.conditionLocation === undefined
-        ? {}
-        : { definitionLocation: defect.conditionLocation }),
-      ...(defect.nodeIndexPath === undefined
-        ? {}
-        : { nodeIndexPath: Object.freeze([...defect.nodeIndexPath]) }),
-      ...(defect.alternativeIndex === undefined
-        ? {}
-        : { alternativeIndex: defect.alternativeIndex }),
-      ...(defect.childIndex === undefined
-        ? {}
-        : { childIndex: defect.childIndex }),
-      ...(defect.firstNodeIndexPath === undefined
-        ? {}
-        : {
-            firstNodeIndexPath: Object.freeze([...defect.firstNodeIndexPath]),
-          }),
-      ...(defect.templateIndexPath === undefined
-        ? {}
-        : { templateIndexPath: Object.freeze([...defect.templateIndexPath]) }),
-      ...(defect.firstTemplateIndexPath === undefined
-        ? {}
-        : {
-            firstTemplateIndexPath: Object.freeze([
-              ...defect.firstTemplateIndexPath,
-            ]),
-          }),
-      ...(defect.childTemplateIndexPath === undefined
-        ? {}
-        : {
-            childTemplateIndexPath: Object.freeze([
-              ...defect.childTemplateIndexPath,
-            ]),
-          }),
-      ...(defect.childRelativePath === undefined
-        ? {}
-        : { childRelativePath: Object.freeze([...defect.childRelativePath]) }),
-      ...(defect.fieldIndex === undefined
-        ? {}
-        : { fieldIndex: defect.fieldIndex }),
-      ...(defect.path === undefined
-        ? {}
-        : { path: Object.freeze([...defect.path]) }),
-      ...(defect.relativePath === undefined
-        ? {}
-        : { relativePath: Object.freeze([...defect.relativePath]) }),
-      ...(defect.presentationIndexPath === undefined
-        ? {}
-        : {
-            presentationIndexPath: Object.freeze([
-              ...defect.presentationIndexPath,
-            ]),
-          }),
-      ...(defect.presentationOwnerKind === undefined
-        ? {}
-        : { presentationOwnerKind: defect.presentationOwnerKind }),
-      ...(defect.presentationOwnerPath === undefined
-        ? {}
-        : {
-            presentationOwnerPath: Object.freeze([
-              ...defect.presentationOwnerPath,
-            ]),
-          }),
-      ...(defect.presentationTemplatePath === undefined
-        ? {}
-        : {
-            presentationTemplatePath: Object.freeze([
-              ...defect.presentationTemplatePath,
-            ]),
-          }),
+      ...definitionParameters(defect, 'runtime'),
     },
     'Runtime option "definition" is invalid.',
   );
@@ -2373,14 +2224,8 @@ export function unaddressableDiagnostic(
 type Entry =
   | { readonly kind: 'missing' | 'accessor'; readonly value?: undefined }
   | { readonly kind: 'value'; readonly value: unknown };
-export function read(object: object, key: PropertyKey): Entry {
-  const descriptor = Object.getOwnPropertyDescriptor(object, key);
-  return descriptor === undefined
-    ? { kind: 'missing' }
-    : 'value' in descriptor
-      ? { kind: 'value', value: descriptor.value }
-      : { kind: 'accessor' };
-}
+export const read: (object: object, key: PropertyKey) => Entry =
+  readOwnDataMember;
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

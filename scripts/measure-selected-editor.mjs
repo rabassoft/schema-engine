@@ -91,15 +91,26 @@ for (const [mode, controls, loader = 'runtime'] of [
   ['split-minimal', 'SchemaItemDirective,provideSchemaControls'],
   ['split-selected', fields],
   ['selection', fields, 'selection'],
+  ['selection-changes', fields, 'selection'],
   [
     'selection-basic',
     fields.replace('provideSchemaControls', 'provideSchemaItemControls'),
     'selection',
   ],
 ]) {
+  // An explicit comparison directory may contain a release before M60.
+  // Always require the new export for the workspace build.
+  if (
+    mode === 'selection-changes' &&
+    process.argv[2] &&
+    !readFileSync(aliases[core + '/selection'], 'utf8').includes(
+      'getFormChanges',
+    )
+  )
+    continue;
   const pages = {
     full: `export {compileFormDefinition} from "${core}"; export {SchemaFormDirective,provideSchemaControls} from "${core}-angular";`,
-    selected: `export {loadFormDefinition} from "${core}/${loader}"; export {${controls}} from "${core}-angular/item";`,
+    selected: `export {loadFormDefinition${mode === 'selection-changes' ? ',getFormChanges' : ''}} from "${core}/${loader}"; export {${controls}} from "${core}-angular/item";`,
   };
   if (loader === 'selection')
     pages.full += `export {applyFormOperation} from "${core}";`;
@@ -156,6 +167,11 @@ for (const [mode, controls, loader = 'runtime'] of [
     else {
       console.log(mode, bytes, gzip, 'compiler', compiler);
       checkEditor(mode, inputs, gzip);
+      assert.equal(
+        [...inputs].some((name) => name.endsWith('/internal/form-changes.js')),
+        mode === 'selection-changes',
+        'Only the opt-in page may include the whole-document comparator',
+      );
       if (loader === 'selection') {
         assert.ok(
           [...inputs].some((name) => name.endsWith('/selection-runtime.js')),
@@ -163,7 +179,7 @@ for (const [mode, controls, loader = 'runtime'] of [
         for (const name of inputs)
           assert.doesNotMatch(
             name,
-            /\/(runtime|operations|child-collection-operation)\.js$/,
+            /\/(runtime|operations|full-form-text|collection-structure|child-collection-operation)\.js$/,
           );
         assert.ok(gzip <= 66500, 'Isolated selection exceeds its JS allowance');
       }

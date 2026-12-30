@@ -1,4 +1,7 @@
+import type { FormChanges } from '@rabassoft/schema-engine/selection';
+import type { FormChange } from '@rabassoft/schema-engine/runtime';
 import {
+  getFormChanges,
   applyFormOperation,
   applyOperation,
   commitLineageScopeToBaseline,
@@ -271,3 +274,21 @@ const label: StructuredDraftNode | undefined = draft
   ?.edit([], add)
   ?.node(['label']);
 void label;
+
+export function compareDocuments(
+  definition: FormDefinition,
+  baselineValue: object,
+  value: object,
+) {
+  const changes: FormChanges = getFormChanges({
+    definition,
+    baselineValue,
+    value,
+  });
+  const field: FormChange | undefined = changes.changedFields[0];
+  // @ts-expect-error reports are immutable
+  changes.changedFields[0] = changes.changedFields[0]!;
+  // @ts-expect-error a comparison always needs an explicit baseline
+  getFormChanges({ definition, value });
+  return field?.path;
+}

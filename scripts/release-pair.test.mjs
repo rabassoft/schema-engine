@@ -17,19 +17,23 @@ import {
 } from './release-target.mjs';
 
 const { descriptor, manifests } = loadCoordinatedReleaseTarget([
-  '--release=m59',
+  '--release=m61',
 ]);
-const previous = loadReleaseDescriptor(['--release=m58']);
+const previous = loadReleaseDescriptor(['--release=m59']);
+const original = loadReleaseDescriptor(['--release=m58']);
 
-test('only M59 targets the 0.6.0 workspace and matches review 406', () => {
-  assert.equal(descriptor.id, 'm59');
-  assert.equal(descriptor.releaseDirectory, '0.6.0');
-  const review = readFileSync('.ai-docs/reviews/406-m59-final-pair.md', 'utf8');
+test('selects only the M61 publication files from review 414', () => {
+  assert.equal(descriptor.id, 'm61');
+  assert.equal(descriptor.releaseDirectory, '0.7.0');
+  const review = readFileSync(
+    '.ai-docs/reviews/414-m61-release-rehearsal.md',
+    'utf8',
+  );
   for (const target of descriptor.packages) {
-    assert.equal(target.version, '0.6.0');
+    assert.equal(target.version, '0.7.0');
     assert.equal(
       target.file,
-      target.name.slice(1).replace('/', '-') + '-0.6.0.tgz',
+      target.name.slice(1).replace('/', '-') + '-0.7.0.tgz',
     );
     const row = review.split('\n').find((line) => line.includes(target.file));
     assert.deepEqual(
@@ -40,20 +44,33 @@ test('only M59 targets the 0.6.0 workspace and matches review 406', () => {
       [target.file, String(target.bytes), '`' + target.sha256 + '`'],
     );
   }
-  assert.equal(previous.releaseDirectory, '0.5.0');
-  const historical = Object.fromEntries(
-    previous.packages.map(({ role, version }) => [
-      role,
-      { ...manifests[role], version },
-    ]),
-  );
-  assertReleaseDescriptor(previous, historical);
-  assert.throws(() => assertReleaseDescriptor(previous, manifests));
-  assert.throws(() => assertReleaseDescriptor(descriptor, historical));
-  assert.throws(() => loadCoordinatedReleaseTarget(['--release=m58']));
   assert.throws(() =>
-    loadReleaseDescriptor(['--release=m59', '--release=m58']),
+    loadReleaseDescriptor(['--release=m61', '--release=m59']),
   );
+});
+
+test('retains the historical MIT contracts for verification only', () => {
+  for (const [pair, version, path] of [
+    [original, '0.5.0', '.ai-docs/reviews/402-integration-corrections.md'],
+    [previous, '0.6.0', '.ai-docs/reviews/406-m59-final-pair.md'],
+  ]) {
+    const review = readFileSync(path, 'utf8');
+    assert.equal(pair.releaseDirectory, version);
+    for (const target of pair.packages) {
+      assert.equal(target.version, version);
+      assert.ok(review.includes(target.sha256));
+    }
+    const historical = Object.fromEntries(
+      pair.packages.map(({ role }) => [role, { ...manifests[role], version }]),
+    );
+    assertReleaseDescriptor(pair, historical);
+    assert.throws(() => assertReleaseDescriptor(pair, manifests));
+    assert.throws(() => assertReleaseDescriptor(descriptor, historical));
+    assert.throws(
+      () => loadCoordinatedReleaseTarget(['--release=' + pair.id]),
+      /Historical MIT pair is read-only/,
+    );
+  }
 });
 
 test('the active target is exactly the MIT pair, with independent approvals', () => {
@@ -116,7 +133,13 @@ test('rejects source and packed manifest drift including a prerelease peer', () 
   for (const key of ['peerDependencies', 'devDependencies'])
     packed[key][manifests.core.name] = descriptor.releaseDirectory;
   assertPairManifest(descriptor.packages[1], packed, true);
-  for (const version of ['workspace:*', '^0.6.0', '0.6.0-rc.2', '0.5.0']) {
+  for (const version of [
+    'workspace:*',
+    '^0.7.0',
+    '0.7.0-rc.2',
+    '0.6.0',
+    '0.5.0',
+  ]) {
     packed.peerDependencies[manifests.core.name] = version;
     assert.throws(() =>
       assertPairManifest(descriptor.packages[1], packed, true),
@@ -130,7 +153,7 @@ test('preparation and the future protected step use stage only', () => {
     assert.deepEqual(args, [
       'stage',
       'publish',
-      '.release/0.6.0/' + target.file,
+      '.release/0.7.0/' + target.file,
       '--access',
       'public',
       '--tag',
@@ -250,10 +273,10 @@ test('requires the exact reviewed candidate bytes and npm integrity', () => {
 test('npm onboarding works outside the workspace', () => {
   for (const target of descriptor.packages) {
     const text = readFileSync(target.workspacePath + '/README.md', 'utf8');
-    assert.doesNotMatch(text, /\.tgz|\]\(\.\.\//u);
+    assert.doesNotMatch(text, /supplied archives|\.tgz|\]\(\.\.\//u);
     assert.ok(
       text.includes(
-        'npm install --save-exact @rabassoft/schema-engine@0.6.0 @rabassoft/schema-engine-angular@0.6.0',
+        'npm install --save-exact @rabassoft/schema-engine@0.7.0 @rabassoft/schema-engine-angular@0.7.0',
       ),
     );
     assert.ok(text.includes('Aria pilot 0.2.1'));
@@ -279,8 +302,8 @@ test('refuses repeated or empty values on shared evidence and selection paths', 
   }
 });
 
-test('requires reviewed source and exact bytes for both MIT releases', () => {
-  for (const pair of [previous, descriptor]) {
+test('requires reviewed source and exact bytes for every reviewed MIT release', () => {
+  for (const pair of [original, previous, descriptor]) {
     const evidence = makeEvidence(pair);
     const args = ['--source-commit=' + evidence.baseCommit];
     assert.throws(() => liveCandidates(pair, evidence, args, 'next'));

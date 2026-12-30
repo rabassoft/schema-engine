@@ -4,7 +4,7 @@
   "packages": {
     "core": {
       "name": "@rabassoft/schema-engine",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "private": false,
       "bin": {
         "schema-engine": "bin/schema-engine.mjs"
@@ -21,6 +21,7 @@
         "internal/child-collection-operation.ts",
         "internal/collection-address.ts",
         "internal/collection-operation.ts",
+        "internal/collection-structure.ts",
         "internal/collection-runtime.ts",
         "internal/compile-editor-rules.ts",
         "internal/definition-view.ts",
@@ -29,6 +30,7 @@
         "internal/external-schema.ts",
         "internal/field-compatibility.ts",
         "internal/field-restoration.ts",
+        "internal/form-changes.ts",
         "internal/immutable.ts",
         "internal/keywords.ts",
         "internal/nested-definition.ts",
@@ -63,6 +65,7 @@
           "deriveSchemaDefaultCandidate",
           "getChangedFields",
           "getFieldChange",
+          "getFormChanges",
           "inspectStructuredValue",
           "loadFormDefinition",
           "requestFieldRestore",
@@ -124,6 +127,10 @@
           "FieldUiSchema",
           "FieldValueConditionDefinition",
           "FieldValueConditionGroupDefinition",
+          "FormChange",
+          "FormChangeDiagnostic",
+          "FormChangePath",
+          "FormChanges",
           "FormDefinition",
           "FormDefinitionArtifact",
           "FormDefinitionExpectation",
@@ -266,6 +273,7 @@
               "createItemSession",
               "getChangedFields",
               "getFieldChange",
+              "getFormChanges",
               "loadFormDefinition",
               "requestFieldRestore"
             ],
@@ -276,6 +284,10 @@
               "FieldChange",
               "FieldPresence",
               "FieldRuntimeSnapshot",
+              "FormChange",
+              "FormChangeDiagnostic",
+              "FormChangePath",
+              "FormChanges",
               "FormDefinition",
               "FormDefinitionArtifact",
               "FormDefinitionExpectation",
@@ -297,6 +309,7 @@
               "createSelectionRuntime",
               "getChangedFields",
               "getFieldChange",
+              "getFormChanges",
               "loadFormDefinition",
               "requestFieldRestore"
             ],
@@ -308,6 +321,10 @@
               "FieldChange",
               "FieldPresence",
               "FieldRuntimeSnapshot",
+              "FormChange",
+              "FormChangeDiagnostic",
+              "FormChangePath",
+              "FormChanges",
               "FormDefinition",
               "FormDefinitionArtifact",
               "FormDefinitionExpectation",
@@ -327,7 +344,7 @@
     },
     "angular": {
       "name": "@rabassoft/schema-engine-angular",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "private": false,
       "sourceFiles": [
         "collection-views.ts",
@@ -343,6 +360,7 @@
         "form-binding.ts",
         "form.directive.ts",
         "full-form-binding.ts",
+        "full-form-text.ts",
         "index.ts",
         "item-binding.ts",
         "item.directive.ts",

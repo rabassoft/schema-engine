@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  getFormChanges,
   applyFormOperation,
   applyOperation,
   compileFormDefinition,
@@ -726,4 +727,17 @@ describe('controlled discriminated object runtime', () => {
     });
     expect(branchDefault).not.toHaveBeenCalled();
   });
+});
+
+it('reports managed leaves of inactive alternatives independently of UI projection', () => {
+  const baselineValue = { pet: { kind: 'dog', lives: 1 } };
+  const result = getFormChanges({
+    definition: definition(),
+    baselineValue,
+    value: { pet: { kind: 'dog', lives: 2 } },
+  });
+  expect(result.changedFields).toEqual([
+    { path: ['pet', 'lives'], before: 1, after: 2 },
+  ]);
+  expect(result.unmanagedChanges).toEqual([]);
 });

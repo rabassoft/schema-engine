@@ -54,18 +54,11 @@ export function copyStringDataPath(
   allowEmpty = false,
 ): readonly string[] | undefined {
   if (!Array.isArray(value)) return undefined;
-  const length = readOwnDataMember(value, 'length');
-  if (
-    length.kind !== 'value' ||
-    typeof length.value !== 'number' ||
-    !Number.isSafeInteger(length.value) ||
-    length.value < 0 ||
-    (!allowEmpty && length.value === 0)
-  )
-    return undefined;
+  const length = readOwnArrayLength(value);
+  if (length === undefined || (!allowEmpty && length === 0)) return undefined;
 
   const result: string[] = [];
-  for (let index = 0; index < length.value; index += 1) {
+  for (let index = 0; index < length; index += 1) {
     const member = readOwnDataMember(value, String(index));
     if (member.kind !== 'value' || typeof member.value !== 'string') {
       return undefined;

@@ -591,3 +591,101 @@ for (const entry of ['root', 'light'] as const) {
     expect(host.items).toHaveLength(1);
   });
 }
+
+for (const entry of ['root', 'light'] as const) {
+  it(`${entry} exposes conditional visibility without losing hidden edits when the selected item changes`, async () => {
+    const { fixture, host, render } = await mount(entry);
+    const itemSchema = {
+      ...schema,
+      properties: {
+        rows: {
+          type: 'array',
+          items: {
+            ...schema.properties.rows.items,
+            properties: {
+              ...schema.properties.rows.items.properties,
+              box: {
+                type: 'object',
+                properties: { title: { type: 'string' } },
+              },
+              code: { type: 'string' },
+            },
+          },
+        },
+      },
+    };
+    const visibleWhen = { scope: 'item', path: ['active'], equals: true };
+    const built = compileFormDefinition({
+      schema: itemSchema,
+      extendedConditions: true,
+      collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
+      uiSchema: {
+        fields: {
+          rows: {
+            item: {
+              unlisted: 'omit',
+              presentation: [
+                'country',
+                'box.title',
+                { kind: 'section', id: 's', label: 'S', items: ['code'] },
+              ],
+              fields: {
+                country: { visibleWhen },
+                box: { visibleWhen },
+                code: { enabledWhen: visibleWhen },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!built.success) throw new Error(JSON.stringify(built.diagnostics));
+    const hidden = {
+      ...a,
+      country: 'ES',
+      active: false,
+      box: { title: 'Alpha' },
+      code: 'hidden row',
+    };
+    const shown = { ...b, box: { title: 'Beta' }, code: 'shown row' };
+    host.cfg.set({
+      ...config(false),
+      schema: itemSchema,
+      definition: built.definition,
+      baselineValue: { rows: [{ ...hidden, country: 'FR' }, shown] },
+      value: { rows: [hidden, shown] },
+    });
+    await render();
+    const controls = () =>
+      fixture.debugElement
+        .queryAll(By.directive(Frame))
+        .map((el) => el.injector.get(Frame).state);
+    const visibility = () => controls().map((state) => state.visible());
+    expect(visibility()).toEqual([false, false, true]);
+    expect(controls()[0]!.dirty()).toBe(true);
+    expect(controls()[2]!.enabled()).toBe(false);
+    expect(controls().some((state) => state.visible() && state.dirty())).toBe(
+      false,
+    );
+    const switched = { ...hidden, active: true };
+    host.cfg.update((c) => ({ ...c, value: { rows: [shown, switched] } }));
+    await render();
+    expect(visibility()).toEqual([true, true, true]);
+    expect(controls()[0]!.value()).toBe('ES');
+    expect(controls()[2]!.enabled()).toBe(true);
+    host.cfg.update((c) => ({
+      ...c,
+      value: { rows: [shown, hidden] },
+      itemId: 'b',
+    }));
+    await render();
+    expect(visibility()).toEqual([true, true, true]);
+    expect(controls()[0]!.dirty()).toBe(false);
+    host.cfg.update((c) => ({ ...c, itemId: 'a' }));
+    await render();
+    expect(visibility()).toEqual([false, false, true]);
+    expect(controls()[0]!.dirty()).toBe(true);
+    expect(host.items).toEqual([]);
+    expect(host.issues).toEqual([]);
+  });
+}

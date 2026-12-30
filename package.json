@@ -7,7 +7,7 @@
   "scripts": {
     "size:item": "node scripts/measure-selected-editor.mjs",
     "size:routes": "node scripts/measure-selection-routes.mjs",
-    "audit:release": "pnpm build && node scripts/verify-release-security.mjs --release=m59",
+    "audit:release": "pnpm build && node scripts/verify-release-security.mjs --release=m61",
     "audit:m18": "node scripts/verify-published-0-3-baseline.mjs && pnpm build && node scripts/verify-release-security.mjs --include-angular-aria --release=m23",
     "build": "pnpm -r --if-present build",
     "check:public-history": "node scripts/verify-public-history.mjs",
@@ -19,7 +19,7 @@
     "pack:rc": "pnpm --filter './packages/{core,angular,react}' build && node scripts/verify-plan-040-artifacts.mjs",
     "pack:lab": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-angular build && node scripts/local-lab-candidate.mjs",
     "test:consumer:lab": "node scripts/local-lab-candidate.mjs --verify-only",
-    "prepare:release": "pnpm verify:workflows && pnpm test:release:tooling && pnpm test:public-repository && pnpm check:public-repository && pnpm test:artifacts:plan040 && pnpm audit:release && node scripts/prepare-public-candidates.mjs --release=m59",
+    "prepare:release": "pnpm verify:workflows && pnpm test:release:tooling && pnpm test:public-repository && pnpm check:public-repository && pnpm test:artifacts:plan040 && pnpm audit:release && node scripts/prepare-public-candidates.mjs --release=m61",
     "prepare:release:m23": "pnpm build && pnpm test:artifacts && pnpm test:artifacts:m18 && pnpm test:source:m18 && pnpm audit:m18 && node scripts/prepare-public-candidates.mjs --release=m23",
     "reference:build": "pnpm --filter '@schema-engine-internal/reference-angular...' build",
     "reference:dev": "pnpm reference:snippets && pnpm reference:build && pnpm --parallel --filter @schema-engine-internal/reference-scenarios --filter @schema-engine-internal/reference-angular run dev",

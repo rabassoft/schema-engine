@@ -8,10 +8,17 @@ import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 
-// Preserve the historical no-argument check. Opt in explicitly for M59.
+// Preserve the historical no-argument check. Opt in to later pairs explicitly.
 const args = process.argv.slice(2);
-if (args.length) assert.deepEqual(args, ['--version=0.6.0']);
-const version = args.length ? '0.6.0' : '0.5.0';
+assert.ok(args.length <= 1, 'Expected at most one version flag');
+const version =
+  args.length === 0
+    ? '0.5.0'
+    : args[0] === '--version=0.6.0'
+      ? '0.6.0'
+      : args[0] === '--version=0.7.0'
+        ? '0.7.0'
+        : assert.fail('Expected --version=0.6.0 or --version=0.7.0');
 const core = '@rabassoft/schema-engine';
 const angular = core + '-angular';
 const app = createRequire(resolve('package.json'));
