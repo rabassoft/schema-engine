@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local commit of 0.8.0 Phase A
+
+Compared all 17 files with the reviewed rehearsal clone before recording this checkpoint. Verified the original ZIP and both archives against [Review 419](../reviews/419-m62-final-pair.md) and the workflow and local evidence against [Review 420](../reviews/420-m62-release-rehearsal.md). The owner authorized the commit on develop only. No repacking, push or registry action.
+
+## 2026-12-30 — M62 Phase A rehearsal without repacking
+
+Pinned the two [Review 419](../reviews/419-m62-final-pair.md) artifacts and switched the local workflow to M62. Verified the original bytes, offline stage simulations, clean installs and rejection paths in [Review 420](../reviews/420-m62-release-rehearsal.md). Updated the [operator guide](../releases/0.8.0.md) for fresh output directories, partial publication, rollback and the post-promotion README. No commit, push or live action.
+
 ## 2026-12-30 — Local commit of the 0.8.0 preparation
 
 Rebuilt both archives offline before the owner-authorized commit on develop. They matched the handoff byte for byte. The ZIP and package hashes matched [Review 419](../reviews/419-m62-final-pair.md) and all 65 release tooling tests passed. The archives remain outside Git. No push or registry action.

@@ -294,7 +294,7 @@ export function evaluateM23NpmWorkflow(workflow) {
 // Protect the whole privileged job, including steps outside the command checks.
 // Review the complete workflow before changing this pin.
 const reviewedWorkflow =
-  '222e74607f4333ffbbc838208cb497f007263bc00de0a0ee3eb522ef6361bc2d';
+  '667e5eeb7dddcd8746eaa62abefc7981837088510ef913d3d630879d941d3276';
 export function evaluateNpmWorkflow(workflow) {
   const findings = evaluateStaging(workflow, ACTIVE_RELEASE);
   const { id, releaseDirectory } = ACTIVE_RELEASE;

@@ -6,7 +6,7 @@ The [migration and installation guide](./releases/0.7.0.md) covers the M60 and M
 
 ## Workspace M62
 
-The [0.8.0 local guide](./releases/0.8.0.md) covers verification before publication. [Review 419](./reviews/419-m62-final-pair.md) identifies the final archives and compares them with RC.2.
+The [0.8.0 release guide](./releases/0.8.0.md) covers the [offline rehearsal](./reviews/420-m62-release-rehearsal.md), publication gates and recovery. [Review 419](./reviews/419-m62-final-pair.md) identifies the final archives and compares them with RC.2.
 
 [SPEC-060 v0.1.1](./specs/060-field-inspection.md), [ADR-074](./adrs/074-field-inspection.md) and [PLAN-064](./plans/064-field-inspection.md) cover field state and validation issues without a represented target. The item editor retains an accessible list by default and supports explicit application ownership. See [Review 415](./reviews/415-field-inspection.md), [consumer integration](./reviews/416-m62-integration.md) and [the RC.2 closure](./reviews/417-m62-closure.md) for verification and transfer measurements. [Review 418](./reviews/418-m62-rc2-integration.md) records consumer acceptance of RC.2 and both integrated size targets.
 

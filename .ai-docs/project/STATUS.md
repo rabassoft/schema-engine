@@ -25,7 +25,7 @@
 
 ## Current objective
 
-The final 0.8.0 pair is prepared locally for consumer verification on develop. The published pair remains 0.7.0.
+The 0.8.0 pair has been rehearsed locally using the exact Review 419 files. The published pair remains 0.7.0.
 
 ## In progress
 
@@ -33,22 +33,21 @@ None.
 
 ## Latest completed work
 
+- [Review 420](../reviews/420-m62-release-rehearsal.md) records the local M62 rehearsal. Only the approved main build can provide release evidence.
 - [Review 419](../reviews/419-m62-final-pair.md) identifies the 0.8.0 archives. All code and declarations match the accepted RC.2. Only the two manifests and two READMEs differ.
 - [Review 418](../reviews/418-m62-rc2-integration.md) records RC.2 acceptance in rbTable and Existencias. Both integrated gzip targets passed at 83,936 bytes with the explanation and 84,214 with application restoration.
 - [Review 417](../reviews/417-m62-closure.md) records explicit application summary ownership, snapshot type exports and reduced selected-editor transfer. The built-in live list remains the default.
 - [Review 416](../reviews/416-m62-integration.md) records RC.1 acceptance in rbTable and stock. The integrated explanation used 84,996 bytes. Adding restoration reached 85,276.
-- [Review 415](../reviews/415-field-inspection.md) verified field inspection and unrepresented issues. Producer 12 and mapped controls are unchanged.
-- The [0.7.0 pair](../releases/0.7.0.md#published-pair) and its release documentation are on main.
 
 ## Exact next action
 
-The owner can send `.release/schema-engine-0.8.0.zip` and the message in `.release/0.8.0/PARA-CLAUDE.md` to Claude. Record the final consumer verdict separately. Push and publication preparation require separate authorization.
+Confirm the final 0.8.0 consumer verdict. Notify the owner and obtain authorization before pushing the four local commits, including Phase A. Follow the [release guide](../releases/0.8.0.md) for protected integration and fresh evidence from main.
 
 ## Blockers and boundaries
 
 - No local blocker. The application owns the filter, message, permissions and navigation. The item runtime can edit only outer-row fields.
 - The Angular reference has a 160.70 kB initial budget warning, ignored bare imports and an Ajv CommonJS warning. Standard retains its chunk-size warning.
-- Retain the 0.7.0 evidence and release configuration. Aria stays on its 0.4.x adapter line.
+- The workflow targets M62 locally. The 0.7.0 descriptor is historical. Keep the delivery directory and local rehearsal separate. Aria stays on its 0.4.x adapter line.
 
 ## Open questions
 
@@ -56,11 +55,11 @@ Does the application-owned summary announce every relevant issue exactly once wi
 
 ## Latest verification
 
-Independent review closed with zero findings. Three identical offline packs, 2,076 workspace tests, 59 Chromium reference cases and both extracted installations passed. Angular 22.0.6 and 22.3.4 each passed 102 ZIP tests, 321 regression tests, five unchanged definitions and 60 consecutive-input trials. See [Review 419](../reviews/419-m62-final-pair.md) for scope and measurements.
+Independent review closed with zero findings. Four offline stage dry runs and 66 release tooling tests passed. Each of two Angular installations passed 102 ZIP tests. The rehearsal evidence has a null sourceCommit and cannot authorize publication. [Review 419](../reviews/419-m62-final-pair.md) retains the full package test results.
 
 ## Task document map
 
-- [0.8.0 local guide](../releases/0.8.0.md) and [final archive verification](../reviews/419-m62-final-pair.md).
+- [0.8.0 guide](../releases/0.8.0.md), [rehearsal](../reviews/420-m62-release-rehearsal.md) and [final archive verification](../reviews/419-m62-final-pair.md).
 - [SPEC-060](../specs/060-field-inspection.md), [ADR-074](../adrs/074-field-inspection.md), [PLAN-064](../plans/064-field-inspection.md), [Review 415](../reviews/415-field-inspection.md), [RC.1 integration](../reviews/416-m62-integration.md), [closure](../reviews/417-m62-closure.md) and [RC.2 integration](../reviews/418-m62-rc2-integration.md).
 - [0.7.0 guide](../releases/0.7.0.md), [consumer results](../reviews/413-m61-final-integration.md), [local rehearsal](../reviews/414-m61-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release descriptor](../../scripts/release-target.mjs).
 - [SPEC-059](../specs/059-control-visibility.md), [ADR-073](../adrs/073-control-visibility.md), [PLAN-063](../plans/063-control-visibility.md) and [Review 410](../reviews/410-control-visibility.md).

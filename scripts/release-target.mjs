@@ -315,7 +315,7 @@ export const M58_RELEASE_DESCRIPTOR = deepFreeze({
   ],
 });
 
-// M59 and M61 retain the M58 package surface and trust policy. Only
+// Later MIT pairs retain the M58 package surface and trust policy. Only
 // explicitly reviewed identities can select archives. Never discover packages.
 function reviewedMitPair(id, version, core, angular) {
   const exactCore = { '@rabassoft/schema-engine': version };
@@ -376,12 +376,30 @@ export const M61_RELEASE_DESCRIPTOR = reviewedMitPair(
   },
 );
 
-export const ACTIVE_RELEASE = M61_RELEASE_DESCRIPTOR;
+export const M62_RELEASE_DESCRIPTOR = reviewedMitPair(
+  'm62',
+  '0.8.0',
+  {
+    bytes: 617263,
+    sha256: 'cb86b643b779e449980155a012c24f8d498dd16fe760731aef674e5dd1f3dd66',
+    sha512:
+      '35e7deab713736329bcdb8647179e596885bb7fb4da2dac9d87e7aeada46a852562af8178f291e31db2bf6bbe3aa8aa02103e81d05b301acd42c0e67d822cd02',
+  },
+  {
+    bytes: 245986,
+    sha256: '50d91f1c098dae5928d403c79e5aeb79396a60725cb03098e0e2a646fd63416e',
+    sha512:
+      '79ffb6f260e678f0632febd1e876970c221cde8690c236c82dfc8672c72b783035fe536987535416b6217731852ade42c5ec0a390d8ab61a8f690283e9acb143',
+  },
+);
+
+export const ACTIVE_RELEASE = M62_RELEASE_DESCRIPTOR;
 
 const reviewedPairs = deepFreeze({
   m58: M58_RELEASE_DESCRIPTOR,
   m59: M59_RELEASE_DESCRIPTOR,
   m61: M61_RELEASE_DESCRIPTOR,
+  m62: M62_RELEASE_DESCRIPTOR,
 });
 
 // Historical MIT evidence must keep its source and integrity checks even

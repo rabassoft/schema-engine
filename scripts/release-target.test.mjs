@@ -153,10 +153,10 @@ test('keeps the local 0.8.0 pair outside historical publication targets', () => 
 test('isolates current local checks from historical M23 and M21 aliases', () => {
   const scripts = readWorkspacePackage().scripts;
   for (const name of ['prepare:release', 'audit:release']) {
-    assert.match(scripts[name], /--release=m61$/u, name);
+    assert.match(scripts[name], /--release=m62$/u, name);
     assert.deepEqual(
       scripts[name].match(/--release=\S+/gu),
-      ['--release=m61'],
+      ['--release=m62'],
       name,
     );
   }

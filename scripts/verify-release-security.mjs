@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { reviewedArchives } from './reviewed-archives.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -90,9 +91,16 @@ try {
     ['Rabassoft <ricard@rabassoft.com>'],
   );
 
-  const tarballs = includeAngularAria
-    ? packReleaseCandidates(temporaryRoot, descriptor)
-    : packCandidates(temporaryRoot);
+  const copyReviewed = reviewedArchives(descriptor, process.argv.slice(2));
+  assert.ok(
+    !copyReviewed || !includeAngularAria,
+    'Reviewed pair excludes Aria',
+  );
+  const tarballs = copyReviewed
+    ? copyReviewed(temporaryRoot)
+    : includeAngularAria
+      ? packReleaseCandidates(temporaryRoot, descriptor)
+      : packCandidates(temporaryRoot);
   for (const [name, tarball] of Object.entries(tarballs)) {
     for (const member of listTarball(tarball)) {
       assert.equal(

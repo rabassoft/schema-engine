@@ -57,3 +57,13 @@ Revision 1 completed locally. [Review 416](../reviews/416-m62-integration.md) re
 ## Owner-authorized follow-up on 2026-12-30 — local final pair
 
 After [consumer acceptance](../reviews/418-m62-rc2-integration.md), the owner authorized changing the core and Angular workspace versions to 0.8.0 for the final local handoff. This follow-up supersedes only the version freeze above. Retain the M61 publication configuration, producer 12 and all RC.2 package code. Compare every member and mode, verify reproducible packs and the extracted ZIP on both Angular versions, and complete independent review. See [Review 419](../reviews/419-m62-final-pair.md).
+
+## Phase A — local publication rehearsal
+
+The owner authorized local M62 tooling on develop at c73ee04 after [Review 419](../reviews/419-m62-final-pair.md). This supersedes the M61 workflow freeze for local preparation under [ADR-070](../adrs/070-release-preparation.md) and [ADR-026](../adrs/026-public-repository-and-secure-releases.md). Keep the original ZIP and both tarballs unchanged. No repacking, commit, push, dispatch, registry action or consumer edits.
+
+1. Authenticate the handoff against Review 419. Pin the exact M62 digests and refresh the protected workflow and tooling tests. Preserve every historical descriptor.
+2. In a fresh local clone, audit the original bytes and run offline npm stage dry runs. Generate local evidence with a null source commit. Verify the pair, rejection paths, clean consumer installs and prior evidence.
+3. Document the future approved main rebuild, separate authorizations, partial failure recovery, promotion and repository README update. Review the complete change independently and resolve any findings before handoff.
+
+Phase A completed locally on 2026-12-30. [Review 420](../reviews/420-m62-release-rehearsal.md) records the zero-finding review, rehearsal and limits. [Publication](../releases/0.8.0.md) requires separate authorization and fresh evidence from approved main.
