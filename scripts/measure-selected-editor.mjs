@@ -11,7 +11,12 @@ const require = createRequire(resolve('package.json'));
 const { build, version } = createRequire(require.resolve('@angular/build'))(
   'esbuild',
 );
-const folder = resolve(process.argv[2] ?? 'packages');
+// Historical releases predate the full-form validation split. All other
+// dependency and size checks still apply to an explicit baseline.
+const baseline = process.argv[2] === '--baseline';
+if (baseline)
+  assert.ok(process.argv[3], 'Supply the extracted baseline directory');
+const folder = resolve(process.argv[baseline ? 3 : 2] ?? 'packages');
 const aliases = {};
 for (const role of ['core', 'angular']) {
   const dir = join(folder, role);
@@ -158,6 +163,12 @@ for (const [mode, controls, loader = 'runtime'] of [
       const file = outputFiles.find(
         (output) => resolve(folder, key) === output.path,
       );
+      if (!baseline && page === 'selected' && loader === 'selection') {
+        assert.ok(
+          !/getLineageValidationSnapshot|retryAsyncValidation/.test(file.text),
+          'The selected editor must not retain full-form validation actions',
+        );
+      }
       bytes += file.contents.length;
       gzip += gzipSync(file.contents, { level: 9 }).length;
     }

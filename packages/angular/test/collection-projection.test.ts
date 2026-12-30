@@ -13,7 +13,7 @@ import {
   type FormOperation,
   type SchemaValidator,
 } from '@rabassoft/schema-engine';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   SchemaFormDirective,
   provideSchemaEngineAngular,
@@ -190,6 +190,26 @@ describe('Angular collection projection', () => {
     expect(
       new Set(Array.from(root.querySelectorAll('[id]'), ({ id }) => id)).size,
     ).toBe(root.querySelectorAll('[id]').length);
+  });
+
+  it('keeps the protected action hook for full-form subclasses', () => {
+    TestBed.configureTestingModule({
+      providers: [provideSchemaEngineAngularNative()],
+    });
+    const fixture = TestBed.createComponent(CollectionHost);
+    fixture.detectChanges();
+    TestBed.tick();
+    const form = fixture.componentInstance.form!;
+    const hook = vi.spyOn(
+      form as unknown as { runBoundAction: () => unknown },
+      'runBoundAction',
+    );
+    form.requestMoveItem(
+      { collectionPath: ['rows'], itemId: 'a' },
+      { kind: 'after', itemId: 'b' },
+    );
+    expect(hook).toHaveBeenCalledWith('requestMoveItem', expect.any(Function));
+    hook.mockRestore();
   });
 
   it('reuses logical item renderers across movement and keeps accepted views on rejection', () => {

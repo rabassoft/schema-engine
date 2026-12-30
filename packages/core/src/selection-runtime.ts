@@ -8,6 +8,7 @@ import {
 } from './internal/field-restoration.js';
 import { captureStructured } from './internal/structured-fields.js';
 
+import { snapshotContexts } from './internal/field-inspection.js';
 import { projectRules, knownRules } from './internal/editor-rules.js';
 import type {
   AsyncValidationState,
@@ -40,7 +41,6 @@ import type {
   SubscribeResult,
   ValidationIssue,
   ValidationVisibility,
-  WizardIntentionListener,
   WizardRuntimeSnapshot,
 } from './contracts.js';
 import type { AsyncCancellationController } from './internal/async-validation.js';
@@ -53,7 +53,10 @@ import {
 import {
   definitionParameters,
   type NestedDefinitionDefect,
-  inspectCollectionDefinition,
+  prepareCollectionDefinition,
+  type DetachedDefinitionConditionPredicate,
+  type DetachedDefinitionConditionValue,
+  type DetachedRuntimeFieldConditions,
 } from './internal/nested-definition.js';
 import {
   canonicalInstanceNodeKey,
@@ -103,26 +106,6 @@ interface ObjectAlternativeOwner {
   readonly alternativeIndex: number;
 }
 
-interface DetachedRuntimeFieldConditionPredicate {
-  readonly kind: 'predicate';
-  readonly sourcePath: readonly string[];
-  readonly equals: string | number | boolean | null;
-}
-
-interface DetachedRuntimeFieldConditionGroup {
-  readonly kind: 'group';
-  readonly operator: 'all' | 'any';
-  readonly conditions: readonly DetachedRuntimeFieldConditionPredicate[];
-}
-
-type DetachedRuntimeFieldCondition =
-  DetachedRuntimeFieldConditionPredicate | DetachedRuntimeFieldConditionGroup;
-
-export interface DetachedRuntimeFieldConditions {
-  readonly visibleWhen?: DetachedRuntimeFieldCondition;
-  readonly enabledWhen?: DetachedRuntimeFieldCondition;
-}
-
 interface FullOptionChecks {
   initialStep(
     definition: FormDefinition,
@@ -154,7 +137,7 @@ export function constructRuntime<TData extends object, R>(
     checked.options.schema,
     checked.options.value,
     'creation',
-    checked.options.definition.nodes,
+    checked.options.definition,
   );
   if (!validation.success) return failedCreation(validation.diagnostics);
   const runtime = new Runtime(
@@ -190,22 +173,11 @@ export abstract class SelectionRuntimeBase<TData extends object> {
   protected snapshot!: FormRuntimeSnapshot<TData>;
   protected readonly touched = new Set<string>();
   protected focused: string | undefined;
-  protected readonly forcedScopes = new Map<string, ReadonlySet<string>>();
-  protected readonly wizardForcedKeys = new Set<string>();
+  protected forcedKeys?(): ReadonlySet<string>;
   private readonly snapshotListeners = new Set<SnapshotListener<TData>>();
   private readonly operationListeners = new Set<OperationListener>();
-  protected readonly wizardIntentionListeners =
-    new Set<WizardIntentionListener>();
   protected readonly nodeByKey: ReadonlyMap<string, FormNodeDefinition>;
   protected readonly fieldByKey: ReadonlyMap<string, FieldDefinition>;
-  protected readonly descendantNodeKeys: ReadonlyMap<
-    string,
-    ReadonlySet<string>
-  >;
-  protected readonly descendantFieldKeys: ReadonlyMap<
-    string,
-    ReadonlySet<string>
-  >;
   protected readonly alternativeOwners: ReadonlyMap<
     string,
     ObjectAlternativeOwner
@@ -223,6 +195,9 @@ export abstract class SelectionRuntimeBase<TData extends object> {
   protected nextOperationId = 1;
   protected disposed = false;
 
+  protected pruneScopes?(
+    previous: ReadonlyMap<string, RuntimeTreeSnapshot>,
+  ): boolean;
   protected resolveWizardSelection?(
     value: unknown,
   ): number | RuntimeActionResult;
@@ -248,8 +223,6 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     const indexes = definitionIndexes(options.definition);
     this.nodeByKey = indexes.nodes;
     this.fieldByKey = indexes.fields;
-    this.descendantNodeKeys = indexes.descendantNodes;
-    this.descendantFieldKeys = indexes.descendantFields;
     this.alternativeOwners = indexes.alternativeOwners;
     this.conditions = conditions;
     this.value = options.value;
@@ -307,11 +280,21 @@ export abstract class SelectionRuntimeBase<TData extends object> {
   }
 
   subscribe(listener: SnapshotListener<TData>): SubscribeResult {
-    return this.addListener(listener, 'snapshot');
+    return this.addListener(
+      listener,
+      this.snapshotListeners,
+      'snapshot',
+      'subscribe',
+    );
   }
 
   subscribeOperations(listener: OperationListener): SubscribeResult {
-    return this.addListener(listener, 'operation');
+    return this.addListener(
+      listener,
+      this.operationListeners,
+      'operation',
+      'subscribeOperations',
+    );
   }
 
   updateExternalState(update: ExternalStateUpdate<TData>): RuntimeActionResult {
@@ -418,7 +401,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         this.options.schema,
         nextValue,
         'update',
-        this.options.definition.nodes,
+        this.options.definition,
       );
       if (!result.success) return actionFailure(result.diagnostics);
       validation = result;
@@ -454,35 +437,11 @@ export abstract class SelectionRuntimeBase<TData extends object> {
       }
     }
     const previousSnapshot = this.snapshot;
-    const previousDynamicKeys = new Set<string>();
-    if (valueChanged) {
-      const ignoredFields = new Set<string>();
-      for (const snapshot of this.snapshotByKey.values()) {
-        if (snapshot.nodeKind === 'item')
-          collectScopeTree(snapshot, previousDynamicKeys, ignoredFields);
-      }
-    }
+    const previousNodes = this.snapshotByKey;
     this.snapshot = this.buildSnapshot(previousSnapshot);
     let interactionChanged = false;
     if (valueChanged) {
-      for (const [id, keys] of this.forcedScopes) {
-        const retained = new Set(
-          [...keys].filter(
-            (key) =>
-              !previousDynamicKeys.has(key) || this.snapshotByKey.has(key),
-          ),
-        );
-        if (retained.size !== keys.size) {
-          this.forcedScopes.set(id, retained);
-          interactionChanged = true;
-        }
-      }
-      for (const key of [...this.wizardForcedKeys]) {
-        if (previousDynamicKeys.has(key) && !this.snapshotByKey.has(key)) {
-          this.wizardForcedKeys.delete(key);
-          interactionChanged = true;
-        }
-      }
+      interactionChanged = this.pruneScopes?.(previousNodes) ?? false;
       for (const key of [...this.touched]) {
         if (!this.snapshotByKey.has(key) && !this.alternativeOwners.has(key)) {
           this.touched.delete(key);
@@ -561,15 +520,14 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     this.disposed = true;
     this.snapshotListeners.clear();
     this.operationListeners.clear();
-    this.wizardIntentionListeners.clear();
-    this.forcedScopes.clear();
-    this.wizardForcedKeys.clear();
     return actionSuccess(false, false);
   }
 
-  protected addListener(
-    listener: unknown,
+  protected addListener<T>(
+    listener: T,
+    listeners: Set<T>,
     channel: 'snapshot' | 'operation' | 'wizard-intention',
+    action: 'subscribe' | 'subscribeOperations' | 'subscribeWizardIntentions',
   ): SubscribeResult {
     if (this.disposed)
       return Object.freeze({
@@ -577,14 +535,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         diagnostics: freezeDiagnostics([
           runtimeDiagnostic(
             'RUNTIME_DISPOSED',
-            {
-              action:
-                channel === 'snapshot'
-                  ? 'subscribe'
-                  : channel === 'operation'
-                    ? 'subscribeOperations'
-                    : 'subscribeWizardIntentions',
-            },
+            { action },
             'Runtime is disposed.',
           ),
         ]),
@@ -600,12 +551,6 @@ export abstract class SelectionRuntimeBase<TData extends object> {
           ),
         ]),
       });
-    const listeners =
-      channel === 'snapshot'
-        ? (this.snapshotListeners as Set<unknown>)
-        : channel === 'operation'
-          ? (this.operationListeners as Set<unknown>)
-          : (this.wizardIntentionListeners as Set<unknown>);
     listeners.add(listener);
     let active = true;
     const unsubscribe = Object.freeze(() => {
@@ -935,8 +880,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
       touched: this.touched,
       focused: this.focused,
       conditionState: this.conditionState,
-      forcedScopes: this.forcedScopes,
-      wizardForcedKeys: this.wizardForcedKeys,
+      forced: this.forcedKeys?.() ?? new Set<string>(),
       visibility: this.visibility,
       previousByKey: this.unprojectedByKey,
       nodeByKey: this.nodeByKey,
@@ -971,7 +915,8 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         ),
       };
     }
-    if (!('requestSetValue' in this)) restrictToItemEdits(built.fields);
+    const itemOnly = !('requestSetValue' in this);
+    if (itemOnly) restrictToItemEdits(built.fields);
     this.itemInputs = inputs;
     this.snapshotByKey = built.byKey;
     this.snapshotByPath = built.byPath;
@@ -993,9 +938,13 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         : { asyncValidation: this.asyncValidation }),
       ...(wizardSnapshot === undefined ? {} : { wizard: wizardSnapshot }),
     });
-    return previous !== undefined && sameFormSnapshot(previous, next)
-      ? previous
-      : next;
+    if (previous && sameFormSnapshot(previous, next)) return previous;
+    snapshotContexts.set(next, {
+      conditions: this.conditions,
+      definition: this.options.definition,
+      itemOnly,
+    });
+    return next;
   }
 
   private rootValidationValid(treeValid = true): boolean {
@@ -1201,7 +1150,8 @@ function validateOptions<TData extends object>(
       ]),
     };
   }
-  const defect = inspectCollectionDefinition(view)[0];
+  const { defects, conditions } = prepareCollectionDefinition(view);
+  const defect = defects[0];
   if (defect)
     return {
       success: false,
@@ -1259,9 +1209,6 @@ function validateOptions<TData extends object>(
   }
   const initialStep = full?.initialStep(options.definition, value) ?? 0;
   if (typeof initialStep !== 'number') return initialStep;
-  const conditions = detachRuntimeFieldConditions(
-    copyOwnArray(options.definition.fields),
-  );
   const valueDiagnostic = validateManagedExternalData(
     options.value,
     options.definition.nodes,
@@ -1343,7 +1290,7 @@ function runValidator(
   schema: unknown,
   value: unknown,
   phase: 'creation' | 'update',
-  definitions: readonly FormNodeDefinition[],
+  definition: FormDefinition,
 ): ValidValidation | InvalidResult {
   let raw: unknown;
   try {
@@ -1370,7 +1317,7 @@ function runValidator(
   const rawIssues: readonly unknown[] = issuesEntry.value;
   const issues: ValidationIssue[] = [];
   const diagnostics: Diagnostic[] = [];
-  const nodes = buildDefinitionIndexes(definitions).nodes;
+  const nodes = definitionIndexes(definition).nodes;
   const issueLength = readOwnArrayLength(rawIssues) ?? 0;
   for (let index = 0; index < issueLength; index += 1) {
     const entry = readOwnDataMember(rawIssues, String(index));
@@ -1484,8 +1431,6 @@ export function normalizeIssue(
 interface DefinitionIndexes {
   readonly nodes: ReadonlyMap<string, FormNodeDefinition>;
   readonly fields: ReadonlyMap<string, FieldDefinition>;
-  readonly descendantNodes: ReadonlyMap<string, ReadonlySet<string>>;
-  readonly descendantFields: ReadonlyMap<string, ReadonlySet<string>>;
   readonly alternativeOwners: ReadonlyMap<string, ObjectAlternativeOwner>;
 }
 
@@ -1501,65 +1446,34 @@ function definitionIndexes(definition: FormDefinition): DefinitionIndexes {
   return indexes;
 }
 
+// Only static descendants belong to the definition. Collection items have
+// their own identities and are traversed from snapshots when resolving scopes.
+export function* staticNodes(roots: readonly FormNodeDefinition[]) {
+  const stack = copyOwnArray(roots).reverse();
+  while (stack.length) {
+    const node = stack.pop()!;
+    yield node;
+    if (node.kind === 'object' || node.kind === 'discriminated-object') {
+      const children = copyOwnArray(node.children);
+      for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]!);
+    }
+  }
+}
+
 function buildDefinitionIndexes(
   definitions: readonly FormNodeDefinition[],
 ): DefinitionIndexes {
   const nodes = new Map<string, FormNodeDefinition>();
   const fields = new Map<string, FieldDefinition>();
-  const descendantNodes = new Map<string, ReadonlySet<string>>();
-  const descendantFields = new Map<string, ReadonlySet<string>>();
   const alternativeOwners = new Map<string, ObjectAlternativeOwner>();
-  type Frame =
-    | { readonly phase: 'enter'; readonly node: FormNodeDefinition }
-    | { readonly phase: 'exit'; readonly node: ObjectNodeDefinition };
-  const stack: Frame[] = [];
-  const rootNodes = copyOwnArray(definitions);
-  for (let index = rootNodes.length - 1; index >= 0; index -= 1) {
-    stack.push({
-      phase: 'enter',
-      node: rootNodes[index] as FormNodeDefinition,
-    });
-  }
-  while (stack.length > 0) {
-    const frame = stack.pop();
-    if (frame === undefined) break;
-    if (frame.phase === 'exit') {
-      const nodeKeys = new Set<string>([frame.node.key]);
-      const fieldKeys = new Set<string>();
-      for (const child of copyOwnArray(frame.node.children)) {
-        for (const key of descendantNodes.get(child.key) ?? EMPTY) {
-          nodeKeys.add(key);
-        }
-        for (const key of descendantFields.get(child.key) ?? EMPTY) {
-          fieldKeys.add(key);
-        }
-      }
-      descendantNodes.set(frame.node.key, nodeKeys);
-      descendantFields.set(frame.node.key, fieldKeys);
-      continue;
-    }
-    nodes.set(frame.node.key, frame.node);
-    if (frame.node.kind === 'array') {
-      descendantNodes.set(frame.node.key, new Set([frame.node.key]));
-      descendantFields.set(frame.node.key, new Set());
-      continue;
-    }
+  for (const node of staticNodes(definitions)) {
+    nodes.set(node.key, node);
     if (
-      frame.node.kind !== 'object' &&
-      frame.node.kind !== 'discriminated-object'
+      node.kind !== 'object' &&
+      node.kind !== 'discriminated-object' &&
+      node.kind !== 'array'
     ) {
-      fields.set(frame.node.key, frame.node);
-      descendantNodes.set(frame.node.key, new Set([frame.node.key]));
-      descendantFields.set(frame.node.key, new Set([frame.node.key]));
-      continue;
-    }
-    stack.push({ phase: 'exit', node: frame.node });
-    const children = copyOwnArray(frame.node.children);
-    for (let index = children.length - 1; index >= 0; index -= 1) {
-      stack.push({
-        phase: 'enter',
-        node: children[index] as FormNodeDefinition,
-      });
+      fields.set(node.key, node);
     }
   }
   for (const node of nodes.values()) {
@@ -1577,8 +1491,11 @@ function buildDefinitionIndexes(
       for (const childName of alternative.children) {
         const child = childByName.get(childName);
         if (child === undefined) continue;
-        for (const key of descendantNodes.get(child.key) ?? EMPTY) {
-          alternativeOwners.set(key, { owner: node, alternativeIndex });
+        for (const descendant of staticNodes([child])) {
+          alternativeOwners.set(descendant.key, {
+            owner: node,
+            alternativeIndex,
+          });
         }
       }
     }
@@ -1586,8 +1503,6 @@ function buildDefinitionIndexes(
   return {
     nodes,
     fields,
-    descendantNodes,
-    descendantFields,
     alternativeOwners,
   };
 }
@@ -1597,129 +1512,20 @@ export function managedPathKey(path: unknown): string | undefined {
   return copied === undefined ? undefined : canonicalDataPathKey(copied);
 }
 
-function detachRuntimeFieldConditions(
-  fields: readonly FieldDefinition[],
-): ReadonlyMap<string, DetachedRuntimeFieldConditions> {
-  const result = new Map<string, DetachedRuntimeFieldConditions>();
-  const detach = (
-    field: FieldDefinition,
-    member: 'visibleWhen' | 'enabledWhen',
-  ): DetachedRuntimeFieldCondition | undefined => {
-    const condition = readOwnDataMember(field, member);
-    if (condition.kind !== 'value' || !isOrdinaryObject(condition.value)) {
-      return undefined;
-    }
-    const operator = readOwnEnumerableRuntimeConditionMember(
-      condition.value,
-      'operator',
-    );
-    const conditions = readOwnEnumerableRuntimeConditionMember(
-      condition.value,
-      'conditions',
-    );
-    if (
-      operator.kind === 'value' &&
-      (operator.value === 'all' || operator.value === 'any') &&
-      conditions.kind === 'value' &&
-      Array.isArray(conditions.value)
-    ) {
-      const detached: DetachedRuntimeFieldConditionPredicate[] = [];
-      for (let index = 0; index < conditions.value.length; index += 1) {
-        const entry = readOwnDataMember(conditions.value, String(index));
-        if (entry.kind !== 'value' || !isOrdinaryObject(entry.value)) {
-          return undefined;
-        }
-        const predicate = detachRuntimeFieldConditionPredicate(entry.value);
-        if (predicate === undefined) return undefined;
-        detached.push(predicate);
-      }
-      return Object.freeze({
-        kind: 'group',
-        operator: operator.value,
-        conditions: Object.freeze(detached),
-      });
-    }
-    return detachRuntimeFieldConditionPredicate(condition.value);
-  };
-  for (const field of fields) {
-    const visibleWhen = detach(field, 'visibleWhen');
-    const enabledWhen = detach(field, 'enabledWhen');
-    if (visibleWhen === undefined && enabledWhen === undefined) continue;
-    result.set(
-      field.key,
-      Object.freeze({
-        ...(visibleWhen === undefined ? {} : { visibleWhen }),
-        ...(enabledWhen === undefined ? {} : { enabledWhen }),
-      }),
-    );
-  }
-  return Object.freeze(result);
-}
-
-function detachRuntimeFieldConditionPredicate(
-  condition: object,
-): DetachedRuntimeFieldConditionPredicate | undefined {
-  const sourcePath = readOwnEnumerableRuntimeConditionMember(
-    condition,
-    'sourcePath',
-  );
-  const equals = readOwnEnumerableRuntimeConditionMember(condition, 'equals');
-  const copied =
-    sourcePath.kind === 'value'
-      ? copyStringDataPath(sourcePath.value)
-      : undefined;
-  if (
-    copied === undefined ||
-    equals.kind !== 'value' ||
-    !isRuntimeConditionLiteral(equals.value)
-  ) {
-    return undefined;
-  }
-  return Object.freeze({
-    kind: 'predicate',
-    sourcePath: copied,
-    equals: equals.value,
-  });
-}
-
-function readOwnEnumerableRuntimeConditionMember(
-  condition: object,
-  member: 'sourcePath' | 'equals' | 'operator' | 'conditions',
-): ReturnType<typeof readOwnDataMember> {
-  const descriptor = Object.getOwnPropertyDescriptor(condition, member);
-  if (descriptor === undefined || !descriptor.enumerable) {
-    return { kind: 'missing' };
-  }
-  return 'value' in descriptor
-    ? { kind: 'value', value: descriptor.value as unknown }
-    : { kind: 'accessor' };
-}
-
-function isRuntimeConditionLiteral(
-  value: unknown,
-): value is string | number | boolean | null {
-  return (
-    value === null ||
-    typeof value === 'string' ||
-    typeof value === 'boolean' ||
-    (typeof value === 'number' && Number.isFinite(value))
-  );
-}
-
 function evaluateRuntimeFieldConditions(
   conditions: ReadonlyMap<string, DetachedRuntimeFieldConditions>,
   value: object,
 ): ReadonlyMap<string, RuntimeFieldConditionState> {
   const result = new Map<string, RuntimeFieldConditionState>();
   const matches = (
-    condition: DetachedRuntimeFieldConditionPredicate,
+    condition: DetachedDefinitionConditionPredicate,
   ): boolean => {
     const presence = resolveFieldPresence(value, condition.sourcePath);
     return (
       presence.kind === 'value' && Object.is(presence.value, condition.equals)
     );
   };
-  const evaluate = (condition: DetachedRuntimeFieldCondition): boolean => {
+  const evaluate = (condition: DetachedDefinitionConditionValue): boolean => {
     if (condition.kind === 'predicate') return matches(condition);
     const memberResults = condition.conditions.map(matches);
     return condition.operator === 'all'
@@ -2072,15 +1878,9 @@ export function parseRuntimeStringPath(
     return undefined;
   }
   const length = Array.isArray(entry.value)
-    ? readOwnDataMember(entry.value, 'length')
+    ? readOwnArrayLength(entry.value)
     : undefined;
-  if (
-    !Array.isArray(entry.value) ||
-    length?.kind !== 'value' ||
-    typeof length.value !== 'number' ||
-    !Number.isSafeInteger(length.value) ||
-    length.value <= 0
-  ) {
+  if (!Array.isArray(entry.value) || !length) {
     diagnostics.push(
       invalidRuntimeTarget(
         action,
@@ -2095,7 +1895,7 @@ export function parseRuntimeStringPath(
   }
   const result: string[] = [];
   let valid = true;
-  for (let index = 0; index < length.value; index += 1) {
+  for (let index = 0; index < length; index += 1) {
     const segment = readOwnDataMember(entry.value, String(index));
     const indexedMember = `${member}[${index}]`;
     if (segment.kind !== 'value') {
@@ -2257,16 +2057,10 @@ export function copyPath(path: unknown): readonly unknown[] {
 }
 function safePath(value: unknown): readonly (string | number)[] | undefined {
   if (!Array.isArray(value)) return undefined;
-  const length = readOwnDataMember(value, 'length');
-  if (
-    length.kind !== 'value' ||
-    typeof length.value !== 'number' ||
-    !Number.isSafeInteger(length.value) ||
-    length.value < 0
-  )
-    return undefined;
+  const length = readOwnArrayLength(value);
+  if (length === undefined) return undefined;
   const path: (string | number)[] = [];
-  for (let index = 0; index < length.value; index += 1) {
+  for (let index = 0; index < length; index += 1) {
     const entry = read(value, String(index));
     if (
       entry.kind !== 'value' ||
@@ -2322,8 +2116,7 @@ interface SnapshotBuildInput<TData extends object> {
   readonly touched: ReadonlySet<string>;
   readonly focused: string | undefined;
   readonly conditionState: ReadonlyMap<string, RuntimeFieldConditionState>;
-  readonly forcedScopes: ReadonlyMap<string, ReadonlySet<string>>;
-  readonly wizardForcedKeys: ReadonlySet<string>;
+  readonly forced: ReadonlySet<string>;
   readonly visibility: ValidationVisibility;
   readonly previousByKey: ReadonlyMap<string, RuntimeTreeSnapshot>;
   readonly nodeByKey: ReadonlyMap<string, FormNodeDefinition>;
@@ -2398,11 +2191,7 @@ function buildNestedSnapshots<TData extends object>(
       const ownIssues = assigned.byKey.get(frame.definition.key) ?? EMPTY;
       const touched = frame.children.some((child) => child.touched);
       const focused = frame.children.some((child) => child.focused);
-      const forced = isForced(
-        frame.definition.key,
-        input.forcedScopes,
-        input.wizardForcedKeys,
-      );
+      const forced = input.forced.has(frame.definition.key);
       const base = {
         key: frame.definition.key,
         path: copyOwnArray(frame.definition.path),
@@ -2424,30 +2213,20 @@ function buildNestedSnapshots<TData extends object>(
         children: frame.children,
       };
       const previous = previousByKey.get(frame.definition.key);
-      const snapshot =
+      const candidate = freezeObjectSnapshot(
         frame.definition.kind === 'discriminated-object'
-          ? (() => {
-              const candidate = freezeDiscriminatedObjectSnapshot({
-                nodeKind: 'discriminated-object',
-                ...base,
-                selection:
-                  frame.selection ?? Object.freeze({ kind: 'none' as const }),
-              });
-              return previous?.nodeKind === 'discriminated-object' &&
-                sameDiscriminatedObject(previous, candidate)
-                ? previous
-                : candidate;
-            })()
-          : (() => {
-              const candidate = freezeObjectSnapshot({
-                nodeKind: 'object',
-                ...base,
-              });
-              return previous?.nodeKind === 'object' &&
-                sameObject(previous, candidate)
-                ? previous
-                : candidate;
-            })();
+          ? {
+              nodeKind: 'discriminated-object',
+              ...base,
+              selection: frame.selection ?? { kind: 'none' },
+            }
+          : { nodeKind: 'object', ...base },
+      );
+      const snapshot =
+        previous?.nodeKind === candidate.nodeKind &&
+        sameObject(previous, candidate)
+          ? previous
+          : candidate;
       frame.output[frame.index] = snapshot;
       byKey.set(snapshot.key, snapshot);
       byPath.set(canonicalDataPathKey(snapshot.path), snapshot);
@@ -2479,7 +2258,7 @@ function buildNestedSnapshots<TData extends object>(
         input.touched,
         input.focused,
         input.visibility === 'all',
-        collectForcedKeys(input.forcedScopes, input.wizardForcedKeys),
+        input.forced,
         input.reuse,
       );
       if (snapshot !== undefined) {
@@ -2534,11 +2313,7 @@ function buildNestedSnapshots<TData extends object>(
     const ownIssues = assigned.byKey.get(frame.definition.key) ?? EMPTY;
     const touched = input.touched.has(frame.definition.key);
     const focused = input.focused === frame.definition.key;
-    const forced = isForced(
-      frame.definition.key,
-      input.forcedScopes,
-      input.wizardForcedKeys,
-    );
+    const forced = input.forced.has(frame.definition.key);
     const condition = input.conditionState.get(frame.definition.key) ?? {
       visible: true,
       enabled: true,
@@ -2735,27 +2510,6 @@ function objectDirty(
   return current.kind === 'object' && children.some((child) => child.dirty);
 }
 
-function isForced(
-  key: string,
-  scopes: ReadonlyMap<string, ReadonlySet<string>>,
-  wizardKeys: ReadonlySet<string>,
-): boolean {
-  return (
-    wizardKeys.has(key) || [...scopes.values()].some((scope) => scope.has(key))
-  );
-}
-
-function collectForcedKeys(
-  scopes: ReadonlyMap<string, ReadonlySet<string>>,
-  wizardKeys: ReadonlySet<string>,
-): ReadonlySet<string> {
-  const result = new Set<string>(wizardKeys);
-  for (const keys of scopes.values()) {
-    for (const key of keys) result.add(key);
-  }
-  return result;
-}
-
 function indexRuntimeTree(
   root: RuntimeTreeSnapshot,
   byKey: Map<string, RuntimeTreeSnapshot>,
@@ -2876,75 +2630,27 @@ export function assignedIssueKey(
   return undefined;
 }
 
-export function collectScopeTree(
-  root: RuntimeTreeSnapshot,
-  nodeKeys: Set<string>,
-  fieldKeys: Set<string>,
-): void {
-  const stack: RuntimeTreeSnapshot[] = [root];
-  while (stack.length > 0) {
-    const node = stack.pop();
-    if (node === undefined) break;
-    nodeKeys.add(node.key);
-    if (node.nodeKind === 'field') {
-      fieldKeys.add(node.key);
-    } else if (node.nodeKind === 'array' || node.nodeKind === 'child-array') {
-      for (let index = node.items.length - 1; index >= 0; index -= 1) {
-        stack.push(node.items[index] as RuntimeTreeSnapshot);
-      }
-    } else {
-      for (let index = node.children.length - 1; index >= 0; index -= 1) {
-        stack.push(node.children[index] as NodeRuntimeSnapshot);
-      }
-    }
-  }
-}
 function freezeField(field: FieldRuntimeSnapshot): FieldRuntimeSnapshot {
   Object.freeze(field.path);
   Object.freeze(field.presence);
   return Object.freeze(field);
 }
-function freezeObjectSnapshot(
-  node: ObjectRuntimeSnapshot,
-): ObjectRuntimeSnapshot {
+type ObjectSnapshot =
+  ObjectRuntimeSnapshot | DiscriminatedObjectRuntimeSnapshot;
+function freezeObjectSnapshot(node: ObjectSnapshot): ObjectSnapshot {
   Object.freeze(node.path);
   Object.freeze(node.presence);
+  if (node.nodeKind === 'discriminated-object') Object.freeze(node.selection);
   Object.freeze(node.children);
   return Object.freeze(node);
 }
-function freezeDiscriminatedObjectSnapshot(
-  node: DiscriminatedObjectRuntimeSnapshot,
-): DiscriminatedObjectRuntimeSnapshot {
-  Object.freeze(node.path);
-  Object.freeze(node.presence);
-  Object.freeze(node.selection);
-  Object.freeze(node.children);
-  return Object.freeze(node);
-}
-function sameObject(
-  a: ObjectRuntimeSnapshot,
-  b: ObjectRuntimeSnapshot,
-): boolean {
+function sameObject(a: ObjectSnapshot, b: ObjectSnapshot): boolean {
   return (
     a.key === b.key &&
+    (a.nodeKind !== 'discriminated-object' ||
+      (b.nodeKind === 'discriminated-object' &&
+        sameObjectAlternativeSelection(a.selection, b.selection))) &&
     sameObjectPresence(a.presence, b.presence) &&
-    a.dirty === b.dirty &&
-    a.touched === b.touched &&
-    a.focused === b.focused &&
-    a.valid === b.valid &&
-    a.showIssues === b.showIssues &&
-    sameArray(a.issues, b.issues) &&
-    sameArray(a.children, b.children)
-  );
-}
-function sameDiscriminatedObject(
-  a: DiscriminatedObjectRuntimeSnapshot,
-  b: DiscriminatedObjectRuntimeSnapshot,
-): boolean {
-  return (
-    a.key === b.key &&
-    sameObjectPresence(a.presence, b.presence) &&
-    sameObjectAlternativeSelection(a.selection, b.selection) &&
     a.dirty === b.dirty &&
     a.touched === b.touched &&
     a.focused === b.focused &&

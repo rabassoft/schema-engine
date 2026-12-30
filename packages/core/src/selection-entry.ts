@@ -26,6 +26,7 @@ export type {
   FormDefinition,
   FieldPresence,
   FieldRuntimeSnapshot,
+  FormRuntimeSnapshot,
   FormOperation,
   ControlledFormRuntimeOptions,
   Diagnostic,
@@ -43,3 +44,11 @@ export {
   type FormChangePath,
   type FormChanges,
 } from './internal/form-changes.js';
+export {
+  getUnrepresentedIssues,
+  inspectFieldState,
+  type FieldInspection,
+  type FailedConditionGroup,
+  type FailedPredicate,
+  type UnrepresentedIssue,
+} from './internal/field-inspection.js';

@@ -20,6 +20,11 @@ export function create(options: Options) {
 }
 
 export class ExtendedForm extends SchemaFormDirective<Rows> {
+  retry() {
+    return this.runBoundAction('retry', (runtime) =>
+      runtime.retryAsyncValidation(),
+    );
+  }
   currentLocale() {
     return this.runtime?.getSnapshot().locale;
   }

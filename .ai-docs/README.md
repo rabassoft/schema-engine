@@ -4,7 +4,13 @@
 
 The [migration and installation guide](./releases/0.7.0.md) covers the M60 and M61 pair on npm. [Review 411](./reviews/411-m61-integration.md) records the consumer results on RC.2. [Review 412](./reviews/412-m61-final-pair.md) records the final local package checks. [Review 413](./reviews/413-m61-final-integration.md) records consumer acceptance. [Review 414](./reviews/414-m61-release-rehearsal.md) identifies the README-only repack and the local M61 release rehearsal. The [published pair](./releases/0.7.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers.
 
-## Workspace M61
+## Workspace M62
+
+The [0.8.0 release guide](./releases/0.8.0.md) covers the [offline rehearsal](./reviews/420-m62-release-rehearsal.md), publication gates and recovery. [Review 419](./reviews/419-m62-final-pair.md) identifies the final archives and compares them with RC.2.
+
+[SPEC-060 v0.1.1](./specs/060-field-inspection.md), [ADR-074](./adrs/074-field-inspection.md) and [PLAN-064](./plans/064-field-inspection.md) cover field state and validation issues without a represented target. The item editor retains an accessible list by default and supports explicit application ownership. See [Review 415](./reviews/415-field-inspection.md), [consumer integration](./reviews/416-m62-integration.md) and [the RC.2 closure](./reviews/417-m62-closure.md) for verification and transfer measurements. [Review 418](./reviews/418-m62-rc2-integration.md) records consumer acceptance of RC.2 and both integrated size targets.
+
+## M61
 
 [SPEC-059 v0.1.0](./specs/059-control-visibility.md), [ADR-073](./adrs/073-control-visibility.md) and [PLAN-063](./plans/063-control-visibility.md) cover the [Angular visibility signal](../packages/angular/README.md#effective-field-visibility) and the transfer cost of the selected editor. [Review 410](./reviews/410-control-visibility.md) records local evidence for the private 0.7.0-rc.2 candidate. The consumer owns filtering and integrated measurements.
 
@@ -213,6 +219,7 @@ cycle 2 repeated the frozen matrix and both Chromium suites with zero findings.
 - [PLAN-061: M59 individual field restoration](./plans/061-field-restoration.md).
 - [PLAN-062: M60 whole-document changes](./plans/062-form-changes.md).
 - [PLAN-063: M61 effective control visibility and size](./plans/063-control-visibility.md).
+- [PLAN-064: M62 field inspection](./plans/064-field-inspection.md).
 - [PLAN-056: M54 JSON control values](./plans/056-json-control-values.md).
 - [PLAN-052: Local 0.5 release candidate](./plans/052-release-candidate.md) — [M50 review](./reviews/384-release-candidate.md).
 - [PLAN-051: Incremental projection](./plans/051-incremental-projection.md) — [M49 review](./reviews/382-incremental-projection.md) and [Angular corrections](./reviews/383-incremental-stabilization.md).

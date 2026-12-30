@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M62
+
+[SPEC-060](../specs/060-field-inspection.md) y [ADR-074](../adrs/074-field-inspection.md) permiten consultar qué condiciones fallan y qué incidencias carecen de representación. D-018 y D-031 mantienen aplazadas las expresiones generales y las nuevas políticas de visibilidad de errores. La aplicación conserva el filtro y la navegación.
+
 ### Alcance promovido en M54
 
 [SPEC-052](../specs/052-json-control-values.md) y [ADR-066](../adrs/066-json-control-values.md) permiten distinguir valores JSON explícitos y borrado en los controles de aplicación de Angular que activen la opción. El dialecto, las operaciones y la validación externa siguen iguales. La herencia de configuraciones queda fuera del adaptador.

@@ -1,5 +1,11 @@
-import type { FormChanges } from '@rabassoft/schema-engine/selection';
-import type { FormChange } from '@rabassoft/schema-engine/runtime';
+import type {
+  FormChanges,
+  FormRuntimeSnapshot as SelectedSnapshot,
+} from '@rabassoft/schema-engine/selection';
+import type {
+  FormChange,
+  FormRuntimeSnapshot as RuntimeSnapshot,
+} from '@rabassoft/schema-engine/runtime';
 import {
   getFormChanges,
   applyFormOperation,
@@ -25,6 +31,7 @@ import type {
   LineageFormScope,
   FormOperation,
   FormRuntime,
+  FormRuntimeSnapshot,
   OperationListener,
   CollectionItemAddress,
   CollectionNodeAddress,
@@ -42,6 +49,8 @@ type Equal<A, B> =
     : false;
 type Assert<T extends true> = T;
 export type Inventory = [
+  Assert<Equal<SelectedSnapshot<object>, FormRuntimeSnapshot<object>>>,
+  Assert<Equal<RuntimeSnapshot<object>, FormRuntimeSnapshot<object>>>,
   Assert<Equal<ChildCollectionPolicy['kind'], 'child'>>,
   Assert<Equal<ChildCollectionAddress['kind'], 'child-collection'>>,
   Assert<Equal<ChildItemAddress['kind'], 'child-item'>>,
