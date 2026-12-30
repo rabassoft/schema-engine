@@ -6,6 +6,28 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — M59 core and Angular 0.6.0 promoted to latest
+
+The owner authorized promotion. Angular moved first, followed by core after verifying the Angular tags. The first public metadata check still returned 0.5.0. After propagation, both registry metadata formats and the full live verifier confirmed latest and next at 0.6.0 for both packages. A new consumer with an empty cache installed the unqualified pair with strict peers and resolved one shared core. The installation check and M59 and 364 probes passed. npm verified ten registry signatures and four attested packages. Both release packages’ publication and provenance statements matched the candidate digests and [run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1) on the approved main commit. The [release guide](../releases/0.6.0.md) records the verified default installation.
+
+## 2026-12-30 — M59 Angular 0.6.0 published and both next packages verified
+
+The owner separately authorized Angular. The pending record and fresh download matched the verified stage, original delivery and approved main build. After the first npm authentication expired, a registry check confirmed the same pending stage and no public Angular 0.6.0. The renewed authentication completed the approval. Both public archives matched the evidence byte for byte. Two clean consumers installed the pair with strict peers by exact version and next respectively. Each resolved one shared core, passed the M59 and 364 probes and verified all ten registry signatures. For both packages in both installations, npm publication and SLSA subjects matched the package and SHA-512. Provenance matched the authorized workflow on main at `e7464e8148282c90bf56ec8303f2402918dd4617` and [run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1). Both latest tags remained at 0.5.0 pending a separate decision.
+
+## 2026-12-30 — M59 core 0.6.0 published under next
+
+The owner authorized only core. A fresh staging download matched the original delivery and approved main build byte for byte. npm published [core 0.6.0](https://www.npmjs.com/package/@rabassoft/schema-engine/v/0.6.0) under next. The live verifier confirmed the archive and metadata. An isolated exact install passed `npm audit signatures` with one verified registry signature, one verified attested package and no missing or invalid entries. The npm publication and SLSA statements identified the exact package and SHA-512. Provenance matched `.github/workflows/npm-publish.yml` at `refs/heads/main`, commit `e7464e8148282c90bf56ec8303f2402918dd4617` and [run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1). Angular remained staged with next at 0.5.0. Both latest tags stayed at 0.5.0.
+
+## 2026-12-30 — M59 core and Angular 0.6.0 staged and verified
+
+The owner resumed publication, confirmed the final consumer results and delegated workflow dispatch, environment approval and staging verification only. Both publishers remained stage-only. [Run 52640925616](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1) verified protected main at `e7464e8148282c90bf56ec8303f2402918dd4617` and staged the pair under next after GitHub environment approval. The two npm IDs matched the [stage job](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/job/162906619299) and both records reached staged. Downloaded archives matched the clean main evidence, originals and ZIP members. An isolated offline installation passed strict peers, shared core resolution and the probe. No npm approval, rejection or tag change. Both public tags remained at 0.5.0.
+
+## 2026-12-30 — M59 integrated and 0.6.0 evidence rebuilt from main
+
+[PR #42](https://github.com/rabassoft/schema-engine/pull/42) integrated the five commits into develop. [PR #43](https://github.com/rabassoft/schema-engine/pull/43) preserved that tree in protected main at `e7464e8148282c90bf56ec8303f2402918dd4617`. [CI passed](https://github.com/rabassoft/schema-engine/actions/runs/52636751907). A fresh isolated checkout at that SHA produced matching baseCommit and sourceCommit. Both archives matched the [reviewed delivery](../reviews/406-m59-final-pair.md) and its ZIP members byte for byte. The offline rehearsal, strict peer installation and probe passed. Evidence and the clean checkout remain outside Git.
+
+Read-only checks confirmed stage-only permission for both packages on rabassoft/schema-engine, npm-publish.yml and the npm-publish environment restricted to main. Both tags remained at 0.5.0 with no staged versions. The owner paused publication while development continues. No dispatch, registry mutation or tag change.
+
 ## 2026-12-30 — Local 0.6.0 documentation commit on develop
 
 The owner authorized the local commit of the [release guide](../releases/0.6.0.md) and project records. No packages changed. No push or publication.
