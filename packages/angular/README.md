@@ -541,3 +541,18 @@ In either the root or `/item` entry, use a template reference to display the sel
 - Pass the actual saved document to each form. A placeholder `{}` describes an empty saved document and can turn restoration into removal. Replace the baseline when the owner accepts a new saved state.
 - Read `changedFields()` on the form for all managed changes or on the item for the selected row. Hidden, disabled and omitted leaves count. Reordering alone does not count, but edited order properties do. Filter technical paths in the application if needed. Removing the last leaf can leave an empty parent and zero changed fields while the document remains dirty.
 - Keep saving, inheritance, defaults and history in the application. Existing registrations need no change. Structural mocks of `SchemaControlState` must provide the three signals and the restore function.
+
+## Unrepresented issues in the M62 preview
+
+The workspace and private 0.8.0-rc.1 pair add `unrepresentedIssues()` to the form and item editors, including the Angular `/item` entry. The published 0.7.0 pair predates this signal. The item editor also exposes `snapshot()` with the selected row at local index zero. Both signals follow the bound projection. Until it is ready, the list is empty and the snapshot is undefined.
+
+```html
+<form [schemaItem]="config()" #editor="schemaItem"></form>
+@if (editor.unrepresentedIssues().length) {
+<p>Some issues have no visible control.</p>
+}
+```
+
+The existing accessible list still displays selected issue messages. Avoid repeating its text. For an explanation, use `inspectFieldState(snapshot, entry.field)` from the core `/selection` entry when both the current snapshot and the issue's field exist. For example, an invalid decimal may be hidden because the format is text. Offer a link to the format control only when its availability is editable and the application can expose it. If the format is fixed by the application, explain the restriction instead. Keep edits and validation intact.
+
+The list respects validation visibility and includes omitted, conditionally hidden and selected item issues. It excludes global errors and disabled fields that remain visible. Inactive tabs, closed panels, other wizard steps and application filters do not by themselves remove a control from the layout. Handle these cases in the application. No control changes are required.

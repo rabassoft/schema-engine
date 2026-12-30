@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 import { Component, inject, signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
+import { inspectFieldState } from '@rabassoft/schema-engine/selection';
 import { TestBed } from '@angular/core/testing';
 import { compileFormDefinition } from '@rabassoft/schema-engine';
 import * as full from '../dist/index.js';
@@ -194,6 +196,26 @@ for (const api of [full, lite])
       ]);
       fixture.detectChanges();
       await fixture.whenStable();
+      const directive = api.SchemaItemDirective;
+      const editor = fixture.debugElement
+        .query(By.directive(directive))
+        .injector.get(directive);
+      const issues = editor.unrepresentedIssues();
+      expect(issues).toMatchObject([
+        {
+          reason: 'hidden',
+          path: ['columns', { itemId: 'a' }, 'format', 'title'],
+        },
+        {
+          reason: 'omitted',
+          path: ['columns', { itemId: 'a' }, 'format', 'aside'],
+        },
+      ]);
+      expect(
+        inspectFieldState(editor.snapshot()!, issues[0]!.field)!.failures,
+      ).toMatchObject([
+        { conditions: [{ availability: 'omitted', path: ['kind'] }] },
+      ]);
       expect(root.textContent).toContain('format.title — hidden title');
       expect(root.textContent).toContain('format.aside — missing aside');
       expect(root.textContent).not.toContain('another row');
@@ -205,10 +227,17 @@ for (const api of [full, lite])
       expect(root.querySelector('ul')?.textContent).not.toContain(
         'hidden title',
       );
+      expect(editor.unrepresentedIssues()).toHaveLength(1);
       expect(root.textContent).toContain('missing aside');
       host.id.set('b');
       fixture.detectChanges();
       await fixture.whenStable();
+      expect(editor.unrepresentedIssues()).toMatchObject([
+        { reason: 'omitted', path: ['columns', { itemId: 'b' }, 'kind'] },
+      ]);
+      expect(
+        inspectFieldState(editor.snapshot()!, issues[0]!.field),
+      ).toBeUndefined();
       expect(root.textContent).toContain('another row');
       expect(root.textContent).not.toContain('missing aside');
     });

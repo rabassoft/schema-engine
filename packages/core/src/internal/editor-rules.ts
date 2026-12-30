@@ -173,14 +173,14 @@ export function knownRules(
   });
 }
 
-function lookup(value: unknown, path: DataPath) {
+export function lookup(value: unknown, path: DataPath) {
   for (const name of path) {
     if (!value || typeof value !== 'object') return;
     value = Object.getOwnPropertyDescriptor(value, name)?.value;
   }
   return value;
 }
-function matches(
+export function matches(
   c: UiFieldValueConditionSchema,
   document: object,
   item: unknown,
@@ -198,6 +198,15 @@ function matches(
   );
 }
 
+export function targets(rule: EditorRule, path: DataPath) {
+  return rule.target.every((k, i) =>
+    k === null ? typeof path[i] === 'number' : path[i] === k,
+  );
+}
+export function itemPrefix(rule: EditorRule, path: DataPath) {
+  return path.slice(0, rule.target.lastIndexOf(null) + 1);
+}
+
 export function projectRules(
   rules: readonly EditorRule[],
   value: object,
@@ -212,19 +221,12 @@ export function projectRules(
     let visible = node.visible !== false,
       enabled = node.enabled !== false;
     for (const r of rules) {
-      if (
-        !r.target.every((k, i) =>
-          k === null ? typeof path[i] === 'number' : path[i] === k,
-        )
-      )
-        continue;
+      if (!targets(r, path)) continue;
       const test = (c: UiFieldValueConditionSchema) =>
         matches(
           c,
           document,
-          c.scope === 'item'
-            ? lookup(value, path.slice(0, r.target.lastIndexOf(null) + 1))
-            : undefined,
+          c.scope === 'item' ? lookup(value, itemPrefix(r, path)) : undefined,
         );
       if (
         r.operator === 'all'

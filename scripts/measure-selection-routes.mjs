@@ -20,7 +20,9 @@ import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const folder = resolve(
-  process.argv.slice(2).find((arg) => arg !== '--changes') ?? 'packages',
+  process.argv
+    .slice(2)
+    .find((arg) => arg !== '--changes' && arg !== '--inspect') ?? 'packages',
 );
 const modules = resolve('node_modules');
 const core = '@rabassoft/schema-engine';
@@ -35,8 +37,9 @@ const write = (file, data) =>
 const fields =
   'SchemaItemDirective,SchemaControlOutlet,SCHEMA_CONTROL,SchemaPresentationEntryOutletComponent';
 const changes = process.argv.includes('--changes');
+const inspect = process.argv.includes('--inspect');
 const page = (loader, provider) =>
-  `export {loadFormDefinition${changes ? ',getFormChanges' : ''}} from "${core}/${loader}";export {${fields},${provider}} from "${angular}/item";`;
+  `export {loadFormDefinition${changes ? ',getFormChanges' : ''}${inspect ? ',inspectFieldState,getUnrepresentedIssues' : ''}} from "${core}/${loader}";export {${fields},${provider}} from "${angular}/item";`;
 const full = `export {applyFormOperation} from "${core}";export {compileFormDefinition} from "${core}/compiler";export {SchemaFormDirective,provideSchemaControls,SchemaPresentationPanelOutletComponent} from "${angular}";`;
 function measure(routes, loader, provider, formsProvider) {
   const entries = {
@@ -73,6 +76,7 @@ function measure(routes, loader, provider, formsProvider) {
     );
   const result = {
     changes,
+    inspect,
     loader,
     provider,
     formsProvider: routes ? formsProvider : undefined,

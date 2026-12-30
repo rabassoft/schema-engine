@@ -14,6 +14,7 @@ import {
 import { adapterDiagnostic } from './renderer.js';
 import { createItemSession } from '@rabassoft/schema-engine/selection';
 import type {
+  FormRuntimeSnapshot,
   ItemSelection,
   FormOperation,
   SetItemValueOperation,
@@ -92,6 +93,13 @@ export abstract class ItemBinding<
   readonly itemChange = output<DocumentItem<TData, TPath>>();
   readonly schemaDiagnostics = output<readonly Diagnostic[]>();
   private readonly editor = viewChild(FormBinding);
+  /** Projected document, with the selected item at local index zero. */
+  readonly snapshot = computed<FormRuntimeSnapshot<object> | undefined>(() =>
+    this.editor()?.snapshot(),
+  );
+  readonly unrepresentedIssues = computed(
+    () => this.editor()?.unrepresentedIssues() ?? Object.freeze([]),
+  );
   readonly changedFields = computed(
     () => this.editor()?.changedFields() ?? Object.freeze([]),
   );

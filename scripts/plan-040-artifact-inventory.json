@@ -29,6 +29,7 @@
         "internal/editor-rules.ts",
         "internal/external-schema.ts",
         "internal/field-compatibility.ts",
+        "internal/field-inspection.ts",
         "internal/field-restoration.ts",
         "internal/form-changes.ts",
         "internal/immutable.ts",
@@ -66,6 +67,8 @@
           "getChangedFields",
           "getFieldChange",
           "getFormChanges",
+          "getUnrepresentedIssues",
+          "inspectFieldState",
           "inspectStructuredValue",
           "loadFormDefinition",
           "requestFieldRestore",
@@ -117,9 +120,12 @@
           "DiscriminatedObjectRuntimeSnapshot",
           "DocumentPath",
           "ExternalStateUpdate",
+          "FailedConditionGroup",
+          "FailedPredicate",
           "FieldChange",
           "FieldConditionDefinition",
           "FieldDefinition",
+          "FieldInspection",
           "FieldPresence",
           "FieldRuntimeSnapshot",
           "FieldTemplate",
@@ -227,6 +233,7 @@
           "UiTabsSchema",
           "UiWizardSchema",
           "UiWizardStepSchema",
+          "UnrepresentedIssue",
           "Unsubscribe",
           "ValidationIssue",
           "ValidationResult",
@@ -274,6 +281,8 @@
               "getChangedFields",
               "getFieldChange",
               "getFormChanges",
+              "getUnrepresentedIssues",
+              "inspectFieldState",
               "loadFormDefinition",
               "requestFieldRestore"
             ],
@@ -281,7 +290,10 @@
               "CompileFormResult",
               "ControlledFormRuntimeOptions",
               "Diagnostic",
+              "FailedConditionGroup",
+              "FailedPredicate",
               "FieldChange",
+              "FieldInspection",
               "FieldPresence",
               "FieldRuntimeSnapshot",
               "FormChange",
@@ -297,7 +309,8 @@
               "ItemIssue",
               "ItemProjection",
               "ItemSelection",
-              "ItemSession"
+              "ItemSession",
+              "UnrepresentedIssue"
             ]
           }
         },
@@ -310,6 +323,8 @@
               "getChangedFields",
               "getFieldChange",
               "getFormChanges",
+              "getUnrepresentedIssues",
+              "inspectFieldState",
               "loadFormDefinition",
               "requestFieldRestore"
             ],
@@ -318,7 +333,10 @@
               "ControlledFormRuntimeOptions",
               "CreateSelectionRuntimeResult",
               "Diagnostic",
+              "FailedConditionGroup",
+              "FailedPredicate",
               "FieldChange",
+              "FieldInspection",
               "FieldPresence",
               "FieldRuntimeSnapshot",
               "FormChange",
@@ -336,7 +354,8 @@
               "ItemSession",
               "SelectionExternalStateUpdate",
               "SelectionRuntime",
-              "SelectionRuntimeOptions"
+              "SelectionRuntimeOptions",
+              "UnrepresentedIssue"
             ]
           }
         }

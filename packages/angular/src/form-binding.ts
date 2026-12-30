@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { selectedIssueSummary } from './selected-issues.js';
 import {
   DestroyRef,
   Directive,
@@ -13,7 +14,10 @@ import {
   signal,
   type Signal,
 } from '@angular/core';
-import { getChangedFields } from '@rabassoft/schema-engine/selection';
+import {
+  getChangedFields,
+  getUnrepresentedIssues,
+} from '@rabassoft/schema-engine/selection';
 import type {
   CreateSelectionRuntimeResult,
   SelectionRuntime,
@@ -42,7 +46,6 @@ import type {
   ValidationSnapshot,
   ValidationVisibility,
 } from '@rabassoft/schema-engine';
-import { selectedIssueSummary } from './selected-issues.js';
 import { AngularPresentationContainerResolver } from './presentation-container.js';
 import { AngularTextProjector, type SchemaText } from './text.js';
 import type {
@@ -176,12 +179,14 @@ export abstract class FormBinding<TData extends object> {
       : this.snapshot();
     return snapshot ? getChangedFields(snapshot) : Object.freeze([]);
   });
+  readonly unrepresentedIssues = computed(() => {
+    const snapshot = this.snapshot();
+    return snapshot ? getUnrepresentedIssues(snapshot) : Object.freeze([]);
+  });
   protected readonly selectedIssues = computed(() => {
     const item = this.selectedSnapshot();
-    const selected = this.selectedNode();
-    return item && selected && !item.valid
-      ? selectedIssueSummary(selected.item, item)
-      : [];
+    if (!item || item.valid) return [];
+    return selectedIssueSummary(item, this.unrepresentedIssues());
   });
   protected readonly projectedPresentation = computed<
     readonly ProjectedPresentation[]

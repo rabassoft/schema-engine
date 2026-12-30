@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local M62 commit
+
+The owner authorized the M62 commit on develop only. Rechecked the ZIP and both tarball hashes against [Review 415](../reviews/415-field-inspection.md) and matched the packaged sources to the working tree. Private artifacts remain outside Git. No push or publication.
+
+## 2026-12-30 — M62 field inspection and private 0.8.0-rc.1
+
+After the 0.7.0 documentation merge, the owner authorized M62 on develop. Prepared [SPEC-060](../specs/060-field-inspection.md), [ADR-074](../adrs/074-field-inspection.md) and [PLAN-064](../plans/064-field-inspection.md) before implementation. Added snapshot inspection, structured unrepresented issues and Angular editor signals. Preserved the selected accessible summary and producer 12.
+
+[Review 415](../reviews/415-field-inspection.md) records the fixes for reduced source availability and absent fields, the zero-finding second pass, workspace and installed package checks, transfer deltas and private archive hashes. The local ZIP and message await owner delivery. No commit, push, publication or consumer changes.
+
 ## 2026-12-30 — Local 0.7.0 publication documentation commit
 
 Reviewed the seven documentation files for the npm release. The owner

@@ -1,0 +1,9 @@
+[
+  {
+    "before": "number",
+    "after": "text",
+    "reason": "hidden",
+    "source": "omitted"
+  },
+  { "before": "number", "after": "number", "reason": null, "source": null }
+]

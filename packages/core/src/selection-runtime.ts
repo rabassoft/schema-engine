@@ -8,6 +8,7 @@ import {
 } from './internal/field-restoration.js';
 import { captureStructured } from './internal/structured-fields.js';
 
+import { snapshotContexts } from './internal/field-inspection.js';
 import { projectRules, knownRules } from './internal/editor-rules.js';
 import type {
   AsyncValidationState,
@@ -971,7 +972,8 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         ),
       };
     }
-    if (!('requestSetValue' in this)) restrictToItemEdits(built.fields);
+    const itemOnly = !('requestSetValue' in this);
+    if (itemOnly) restrictToItemEdits(built.fields);
     this.itemInputs = inputs;
     this.snapshotByKey = built.byKey;
     this.snapshotByPath = built.byPath;
@@ -993,9 +995,12 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         : { asyncValidation: this.asyncValidation }),
       ...(wizardSnapshot === undefined ? {} : { wizard: wizardSnapshot }),
     });
-    return previous !== undefined && sameFormSnapshot(previous, next)
-      ? previous
-      : next;
+    if (previous && sameFormSnapshot(previous, next)) return previous;
+    snapshotContexts.set(next, {
+      definition: this.options.definition,
+      itemOnly,
+    });
+    return next;
   }
 
   private rootValidationValid(treeValid = true): boolean {
