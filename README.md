@@ -45,33 +45,33 @@ exact implemented boundary.
 
 ## Start here
 
-**0.7.0** · Published on npm · MIT License · Experimental API.
+**0.8.0** · Published on npm · MIT License · Experimental API.
 
-The [0.7.0 release](.ai-docs/releases/0.7.0.md) includes [whole-document change reports](packages/core/README.md#whole-document-changes) and [effective field visibility](packages/angular/README.md#effective-field-visibility). Both build on [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property).
+The [0.8.0 release](.ai-docs/releases/0.8.0.md) adds [field inspection](packages/core/README.md#field-inspection) and [unrepresented issues](packages/angular/README.md#unrepresented-issues). Applications can identify validation errors on hidden or omitted fields and explain which conditions affect a field.
 
-Both `latest` and `next` resolve to **0.7.0**. The commands below pin that version. See the [reviewed package hashes](.ai-docs/reviews/414-m61-release-rehearsal.md).
+Both `latest` and `next` resolve to **0.8.0**. The commands below pin that version. See the [reviewed package hashes](.ai-docs/reviews/419-m62-final-pair.md) and [release commit](https://github.com/rabassoft/schema-engine/commit/247951ff2e0d9e6aed6047d5f85db4b022d766bb) on protected main.
 
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.7.0
+npm install --save-exact @rabassoft/schema-engine@0.8.0
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.7.0 @rabassoft/schema-engine-angular@0.7.0
+npm install --save-exact @rabassoft/schema-engine@0.8.0 @rabassoft/schema-engine-angular@0.8.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
-Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.7.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `4294362`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.8.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `247951f`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
-Version 0.7.0 retains producer 12 from 0.5.0 and 0.6.0. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
+Version 0.8.0 retains producer 12 from 0.5.0 through 0.7.0. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
 
-## Local workspace version
+## Upgrading to 0.8.0 from 0.7.0 or 0.8.0-rc.2
 
-The [**0.8.0** pair](.ai-docs/releases/0.8.0.md) is prepared for local verification. It adds [field inspection](packages/core/README.md#field-inspection) and [unrepresented issues](packages/angular/README.md#unrepresented-issues). The package READMEs describe this workspace version. Until it is published, use the 0.7.0 commands above for npm.
+[Upgrade core and Angular together](.ai-docs/releases/0.8.0.md#migration). Existing producer-12 definitions and control registrations still work. Both Angular editors expose `unrepresentedIssues()`. The item editor keeps its built-in summary by default. Choose `issueSummary: 'application'` only if your application announces every unrepresented issue, including row errors and errors on omitted fields.
 
 ## Upgrading to 0.7.0 from 0.6.0 or 0.7.0-rc.2
 
@@ -83,9 +83,9 @@ Upgrade core and Angular together. Check existing definitions with the installed
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.7.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.8.0`.
 From the consuming project, run the [installation check](scripts/verify-050-installation.mjs)
-with Node and `--version=0.7.0` to verify the two versions and the shared core instance.
+with Node and `--version=0.8.0` to verify the two versions and the shared core instance.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -104,6 +104,8 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages.
 
 ## Selected editor transfer size
+
+The [0.8.0-rc.2 consumer run](.ai-docs/reviews/418-m62-rc2-integration.md) measured **83,936 gzip bytes** for rbTable with the filter, counter and issue explanation. Adding application-owned restoration brought it to **84,214 bytes**.
 
 The [0.7.0 consumer run](.ai-docs/reviews/413-m61-final-integration.md) measured **81,091 gzip bytes** for rbTable, saving 2,108 bytes over 0.6.0.
 

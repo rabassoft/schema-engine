@@ -6,6 +6,17 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local 0.8.0 publication documentation commit
+
+Reviewed the eight documentation files covering the verified npm release.
+The owner authorized a local commit on develop only. No push or registry changes.
+
+## 2026-12-30 — Published core and Angular 0.8.0
+
+PRs #50 and #51 integrated M62. [CI](https://github.com/rabassoft/schema-engine/actions/runs/52812564229) passed on `main@247951ff2e0d9e6aed6047d5f85db4b022d766bb`. The clean build matched [Review 419](../reviews/419-m62-final-pair.md) and [Phase A](../reviews/420-m62-release-rehearsal.md). After environment approval, [run 52814446017, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52814446017/attempts/1) staged both archives. Verified both downloads before separate approvals, core first. Registry signatures and SLSA subjects, digests, source and workflow matched.
+
+After exact and `next` installs passed, the owner authorized promotion of Angular followed by core. One registry read briefly returned the previous core tag. Waited for both views to agree before installing without version specifiers in a fresh project with an empty npm cache. All three installations passed strict peer resolution, one shared core, the M59–M62 probe and signature checks with Angular 22.3.4. Both tags point to 0.8.0 on both packages. Updated the repository documentation and [release record](../releases/0.8.0.md#published-pair). Package files remain unchanged.
+
 ## 2026-12-30 — Local commit of 0.8.0 Phase A
 
 Compared all 17 files with the reviewed rehearsal clone before recording this checkpoint. Verified the original ZIP and both archives against [Review 419](../reviews/419-m62-final-pair.md) and the workflow and local evidence against [Review 420](../reviews/420-m62-release-rehearsal.md). The owner authorized the commit on develop only. No repacking, push or registry action.

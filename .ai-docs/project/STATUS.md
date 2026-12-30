@@ -18,14 +18,12 @@
 - **Active implementation task:** None
 - **Last accepted ADR:** ADR-074 revision 1
 - **Implemented capability:** M1–M62 and G0
-- **Last verified published packages:** core and Angular `0.7.0` by exact version, `next`, `latest` and unqualified installation. Aria pilot stays on the 0.4.x adapter line.
-- **Published 0.7.0 source:** protected `main@42943626a80aea8164076e8c3882bc9e92eacce2`, verified against [run 52760512559, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52760512559/attempts/1).
-- **Published 0.6.0 source:** protected `main@e7464e8148282c90bf56ec8303f2402918dd4617`, verified against [run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1).
-- **Published 0.5.0 source:** protected `main@493b27cb11c6bdd6c969d223adf7b877080b233d`, verified against [run 52567980216](https://github.com/rabassoft/schema-engine/actions/runs/52567980216).
+- **Last verified published packages:** core and Angular `0.8.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.8.0. Aria stays on the 0.4.x adapter line.
+- **Published source:** protected `main@247951ff2e0d9e6aed6047d5f85db4b022d766bb`, [run 52814446017, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52814446017/attempts/1).
 
 ## Current objective
 
-The 0.8.0 pair has been rehearsed locally using the exact Review 419 files. The published pair remains 0.7.0.
+Keep the workspace documentation aligned with the [published 0.8.0 pair](../releases/0.8.0.md#published-pair). No subsequent milestone is active.
 
 ## In progress
 
@@ -33,21 +31,20 @@ None.
 
 ## Latest completed work
 
-- [Review 420](../reviews/420-m62-release-rehearsal.md) records the local M62 rehearsal. Only the approved main build can provide release evidence.
-- [Review 419](../reviews/419-m62-final-pair.md) identifies the 0.8.0 archives. All code and declarations match the accepted RC.2. Only the two manifests and two READMEs differ.
-- [Review 418](../reviews/418-m62-rc2-integration.md) records RC.2 acceptance in rbTable and Existencias. Both integrated gzip targets passed at 83,936 bytes with the explanation and 84,214 with application restoration.
-- [Review 417](../reviews/417-m62-closure.md) records explicit application summary ownership, snapshot type exports and reduced selected-editor transfer. The built-in live list remains the default.
-- [Review 416](../reviews/416-m62-integration.md) records RC.1 acceptance in rbTable and stock. The integrated explanation used 84,996 bytes. Adding restoration reached 85,276.
+- Promoted Angular first and core second. The unqualified installation resolved one shared core with Angular 22.3.4.
+- Verified the public tarballs, npm signatures and SLSA provenance against the protected source and workflow. Exact and `next` installs passed.
+- The clean main build and both staging downloads matched [Review 419](../reviews/419-m62-final-pair.md) and [Phase A](../reviews/420-m62-release-rehearsal.md) byte for byte.
+- [Review 418](../reviews/418-m62-rc2-integration.md) records consumer acceptance of RC.2 and the integrated size measurements.
 
 ## Exact next action
 
-Confirm the final 0.8.0 consumer verdict. Notify the owner and obtain authorization before pushing the four local commits, including Phase A. Follow the [release guide](../releases/0.8.0.md) for protected integration and fresh evidence from main.
+Wait for owner authorization before pushing the 0.8.0 documentation through the protected branch workflow. Do not repeat the 0.8.0 release.
 
 ## Blockers and boundaries
 
-- No local blocker. The application owns the filter, message, permissions and navigation. The item runtime can edit only outer-row fields.
+- No release blocker. The application owns the filter, message, permissions and navigation. The item runtime can edit only outer-row fields.
 - The Angular reference has a 160.70 kB initial budget warning, ignored bare imports and an Ajv CommonJS warning. Standard retains its chunk-size warning.
-- The workflow targets M62 locally. The 0.7.0 descriptor is historical. Keep the delivery directory and local rehearsal separate. Aria stays on its 0.4.x adapter line.
+- The M62 release is complete. Any new publication requires a new reviewed target and authorization.
 
 ## Open questions
 
@@ -55,7 +52,7 @@ Does the application-owned summary announce every relevant issue exactly once wi
 
 ## Latest verification
 
-Independent review closed with zero findings. Four offline stage dry runs and 66 release tooling tests passed. Each of two Angular installations passed 102 ZIP tests. The rehearsal evidence has a null sourceCommit and cannot authorize publication. [Review 419](../reviews/419-m62-final-pair.md) retains the full package test results.
+All three clean installs passed strict peer resolution, the shared core check and the M59–M62 probe. Both signed subjects matched the reviewed SHA-512 digests and authorized run. All 66 release tooling tests passed.
 
 ## Task document map
 
