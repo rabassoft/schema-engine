@@ -89,7 +89,8 @@ export function sameBaseline(
 
 // Both inputs have passed structured capture. Compare own JSON members only,
 // without sorting, serialization or recursive descent on deep JSON drafts.
-function equalJson(a: unknown, b: unknown): boolean {
+export function equalJson(a: unknown, b: unknown): boolean {
+  const seen = new Map<object, Set<object>>();
   const stack: [unknown, unknown][] = [[a, b]];
   while (stack.length) {
     const [left, right] = stack.pop()!;
@@ -102,6 +103,9 @@ function equalJson(a: unknown, b: unknown): boolean {
       Array.isArray(left) !== Array.isArray(right)
     )
       return false;
+    const matches = seen.get(left) ?? new Set<object>();
+    if (matches.has(right)) continue;
+    seen.set(left, matches.add(right));
     const keys = Object.keys(left);
     if (keys.length !== Object.keys(right).length) return false;
     for (const key of keys) {

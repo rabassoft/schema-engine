@@ -45,10 +45,11 @@ exact implemented boundary.
 
 ## Start here
 
-**0.6.0** · MIT License · Experimental API.
-Core and Angular install as `0.6.0` by default on npm. Both `latest` and `next` point to this version.
+**0.7.0** · Local release preparation · MIT License · Experimental API.
 
-M59 adds [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property).
+The [local 0.7.0 pair](.ai-docs/releases/0.7.0.md) includes [whole-document change reports](packages/core/README.md#whole-document-changes) and [effective field visibility](packages/angular/README.md#effective-field-visibility). Both build on [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property).
+
+The last verified npm pair is **0.6.0** under both `latest` and `next`. The registry commands below install this published version. Use local archives for 0.7.0 until publication. See the [reviewed package hashes](.ai-docs/reviews/414-m61-release-rehearsal.md).
 
 For framework-neutral use, install core alone.
 
@@ -67,6 +68,10 @@ Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pil
 Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.6.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `e7464e8`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
 Version 0.6.0 retains producer 12 from 0.5.0. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
+
+## Verifying 0.7.0 from 0.6.0 or 0.7.0-rc.2
+
+Follow the [local installation and migration guide](.ai-docs/releases/0.7.0.md#migration). Angular 0.7.0 needs core 0.7.0. Existing producer-12 definitions remain compatible. Mocks implementing `SchemaControlState` need a `visible` signal. The wizard keeps inactive steps mounted, so their controls can still be conditionally visible.
 
 ## Upgrading from 0.5.0 or 0.6.0-rc.2
 
@@ -95,6 +100,10 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages.
 
 ## Selected editor transfer size
+
+The [0.7.0 consumer run](.ai-docs/reviews/413-m61-final-integration.md) measured **81,091 gzip bytes** for rbTable, saving 2,108 bytes over 0.6.0.
+
+The [0.7.0-rc.2 integration](.ai-docs/reviews/411-m61-integration.md) measured **81,093 gzip bytes** for rbTable including its definition, down 2,127 bytes from RC.1. With the application filter and `getFormChanges` the editor measured **83,117 bytes**, leaving 1,883 bytes within budget. The [local 0.7.0 comparison](.ai-docs/reviews/412-m61-final-pair.md) covers package parity and the Angular import model.
 
 The [M59 integration report](.ai-docs/reviews/405-m59-integration.md) measured **83,893 gzip bytes** for the 0.6.0-rc.2 editor with its definition, light frame, count and restore button. This leaves 1,107 bytes for that build. Repeat the measurement with the final archives.
 
@@ -176,7 +185,7 @@ v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
 v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
 v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
 v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1 and SPEC-057 v0.1.1.
+SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0 and SPEC-059 v0.1.0.
 
 ## Branch workflow
 

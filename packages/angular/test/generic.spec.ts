@@ -149,6 +149,7 @@ class Page {
   readonly value = signal<Data>({ name: 'Taladro' });
   readonly locked = signal(false);
   confirm?: SchemaFormDirective<Data>;
+  initialStep?: string;
   readonly baseline = signal<Data>({});
   readonly diagnostics: unknown[] = [];
   record(entries: readonly unknown[]) {
@@ -181,6 +182,9 @@ class Page {
       value: this.value(),
       baselineValue: this.baseline(),
       validationVisibility: 'touched',
+      ...(this.initialStep && {
+        wizardState: { selectedStepId: this.initialStep },
+      }),
     }),
   );
 
@@ -287,6 +291,136 @@ describe('Application control bridge', () => {
     control.value.set(null);
     await fixture.whenStable();
     expect(page.value()).toEqual({ name: 'Owner' });
+  });
+
+  it('keeps field visibility independent of the current wizard step', async () => {
+    const result = compileFormDefinition({
+      schema,
+      uiSchema: {
+        fields: { size: { visibleWhen: { path: ['active'], equals: true } } },
+        presentation: [
+          {
+            kind: 'wizard',
+            id: 'product',
+            label: 'Product',
+            steps: [
+              {
+                kind: 'wizard-step',
+                id: 'identity',
+                label: 'Identity',
+                children: ['name', 'stock'],
+              },
+              {
+                kind: 'wizard-step',
+                id: 'options',
+                label: 'Options',
+                children: ['active', 'size'],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    if (!result.success || result.diagnostics.length)
+      throw Error(JSON.stringify(result.diagnostics));
+    const { fixture, page, host } = await open(controls, (p) => {
+      p.definition = result.definition;
+      p.initialStep = 'identity';
+      p.value.set({ name: 'Taladro', active: false, size: 'm' });
+    });
+    const form = fixture.debugElement
+      .query(By.directive(SchemaFormDirective))
+      .injector.get(SchemaFormDirective);
+    const frames = () =>
+      fixture.debugElement
+        .queryAll(By.directive(Frame))
+        .map((el) => el.injector.get(Frame).state);
+    const mounted = frames();
+    const check = (hidden: boolean[]) => {
+      expect(
+        Array.from(
+          host.querySelectorAll<HTMLElement>('.schema-wizard-step'),
+          (step) => step.hidden,
+        ),
+      ).toEqual(hidden);
+      const current = frames();
+      // Stock uses the native number renderer. Only the other fields have frames.
+      expect(current.map((state) => state.value())).toEqual([
+        'Taladro',
+        false,
+        'm',
+      ]);
+      current.forEach((state, i) => expect(state).toBe(mounted[i]));
+      expect(current.map((state) => state.visible())).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    };
+    check([false, true]);
+    expect(form.requestWizardNext().effects.intentionEmitted).toBe(true);
+    expect(
+      form.confirmWizardSelection({ requestId: 1, selectedStepId: 'options' })
+        .success,
+    ).toBe(true);
+    await fixture.whenStable();
+    check([true, false]);
+    expect(form.requestWizardPrevious().effects.intentionEmitted).toBe(true);
+    expect(
+      form.confirmWizardSelection({ requestId: 2, selectedStepId: 'identity' })
+        .success,
+    ).toBe(true);
+    await fixture.whenStable();
+    check([false, true]);
+    expect(page.diagnostics).toEqual([]);
+  });
+
+  it('updates mounted control visibility from a section without losing its hidden error', async () => {
+    const result = compileFormDefinition({
+      schema,
+      extendedConditions: true,
+      uiSchema: {
+        presentation: [
+          {
+            kind: 'section',
+            id: 's',
+            label: 'S',
+            children: ['name'],
+            visibleWhen: { path: ['active'], equals: true },
+          },
+          'active',
+          'size',
+          'stock',
+        ],
+      },
+    });
+    if (!result.success || result.diagnostics.length)
+      throw Error(JSON.stringify(result.diagnostics));
+    const { fixture, page } = await open(controls, (p) => {
+      p.definition = result.definition;
+      p.value.set({ active: false });
+    });
+    const form = fixture.debugElement
+      .query(By.directive(SchemaFormDirective))
+      .injector.get(SchemaFormDirective);
+    form.setValidationVisibility('all');
+    await fixture.whenStable();
+    const name = fixture.debugElement
+      .query(By.directive(Frame))
+      .injector.get(Frame).state;
+    expect(name.visible()).toBe(false);
+    expect(name.errors()).toHaveLength(1);
+    page.value.set({ active: true });
+    await fixture.whenStable();
+    expect(name.visible()).toBe(true);
+    // The owner sets validationVisibility back to 'touched' on each update.
+    expect(
+      form.snapshot()?.fields.find((f) => f.path[0] === 'name')?.valid,
+    ).toBe(false);
+    form.setValidationVisibility('all');
+    await fixture.whenStable();
+    expect(name.errors()).toHaveLength(1);
+    expect(page.diagnostics).toEqual([]);
   });
 
   it.each([false, true])(

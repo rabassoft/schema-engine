@@ -6,6 +6,46 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Final consumer verdict and 0.7.0 release guide
+
+Recorded [Claude's acceptance of the Phase A pair](../releases/0.7.0.md#final-consumer-verdict). Clarified which archives to compare from a fresh main clone and how to recover if core alone reaches staging. The owner authorized a local documentation commit on develop. Packages and workflow remain unchanged. No push or publication.
+
+## 2026-12-30 — Local 0.7.0 Phase A commit on develop
+
+The owner authorized the local commit of the changes verified in [Review 414](../reviews/414-m61-release-rehearsal.md). Archives and rehearsal evidence stay outside Git. No push, dispatch or npm changes.
+
+## 2026-12-30 — M61 local Phase A for 0.7.0
+
+Recorded [consumer acceptance](../reviews/413-m61-final-integration.md) and preserved the original ZIP. The [publication pair](../reviews/414-m61-release-rehearsal.md) changes only the two README files. Updated the descriptor, manual workflow and policy pin, regression tests and [operator guide](../releases/0.7.0.md). Both rehearsals matched the workspace pack. Both Angular installations passed. Independent review closed with zero findings. Protected main evidence, trust checks and live decisions remain pending. No commit, push, dispatch or npm changes.
+
+## 2026-12-30 — Local 0.7.0 preparation commit on develop
+
+The owner authorized the local commit of the preparation verified in [Review 412](../reviews/412-m61-final-pair.md). The archives and message remain outside Git. No push or publication.
+
+## 2026-12-30 — M60 and M61 local 0.7.0 pair
+
+Recorded [Claude's RC.2 integration](../reviews/411-m61-integration.md), clarified conditional visibility in inactive wizard steps and added a navigation regression. Prepared the [0.7.0 local delivery](../releases/0.7.0.md). [Review 412](../reviews/412-m61-final-pair.md) records the RC.2 file comparison, three reproducible packs and verifications with Angular 22.0.6 and 22.3.4. Independent review closed with zero findings. The M59 publication workflow remains unchanged. No commit, push, external delivery or publication.
+
+## 2026-12-30 — M61 local commit on develop
+
+The owner authorized the local commit of the M61 changes verified in [Review 410](../reviews/410-control-visibility.md). The private 0.7.0-rc.2 archives and message remain outside Git. No push or publication.
+
+## 2026-12-30 — M61 effective visibility and private 0.7.0-rc.2
+
+[Review 409](../reviews/409-m60-integration.md) records the consumer's M60 results and prototype. Under [PLAN-063](../plans/063-control-visibility.md), mapped controls expose runtime visibility and the selected route excludes full-form text methods and structural collection edits. Shared diagnostic projection retains the existing details. [Review 410](../reviews/410-control-visibility.md) records checks, transfer measurements and the private local handoff for both Angular versions. The final independent review closed with zero findings. The application owns the filter and concurrent merge. No publication, commit, push or external delivery.
+
+## 2026-12-30 — M60 local commit on develop
+
+The owner authorized a local commit of the reviewed M60 changes and the pending PR #45 notes. The private 0.7.0-rc.1 delivery stays outside Git. No push or publication was authorized.
+
+## 2026-12-30 — M60 private 0.7.0-rc.1 comparison query
+
+Prepared [SPEC-058](../specs/058-form-changes.md), [ADR-072](../adrs/072-form-changes.md) and [PLAN-062](../plans/062-form-changes.md) before implementation. Added getFormChanges in three core entries for full saved and draft documents. Kept producer 12, the Angular contract and the published pair unchanged. Fixed stack depth, shared references, diagnostic fields and error priority after independent review. The next complete independent pass had zero findings. [Review 408](../reviews/408-form-changes.md) records the local checks, two reproducible packages, stock comparisons and remaining transfer and integration gates. The owner has a private ZIP and message. No commit, push, publication or external transmission.
+
+## 2026-12-30 — 0.6.0 publication documentation merged into main
+
+[PR #44](https://github.com/rabassoft/schema-engine/pull/44) integrated the release documentation into protected develop. The full review of [PR #45](https://github.com/rabassoft/schema-engine/pull/45) at `0441d3ab6e2320f01138dedeeddd87b8372858a1` found zero issues in the seven Markdown changes and no outstanding review threads. The live npm tags and archives matched the release evidence. The three installation records matched the documented package versions, shared core and signed provenance. Documentation, formatting, workflow policy, public tree checks, diff checks and all 59 release tooling tests passed. [Develop CI](https://github.com/rabassoft/schema-engine/actions/runs/52647907988) and [PR CI](https://github.com/rabassoft/schema-engine/actions/runs/52647947015) passed before the owner-authorized merge. Main at `d9804185f9e034d58f1fa36a726f0b1c42a2d72a` preserved the reviewed tree and [post-merge CI](https://github.com/rabassoft/schema-engine/actions/runs/52648971586) passed.
+
 ## 2026-12-30 — M59 core and Angular 0.6.0 promoted to latest
 
 The owner authorized promotion. Angular moved first, followed by core after verifying the Angular tags. The first public metadata check still returned 0.5.0. After propagation, both registry metadata formats and the full live verifier confirmed latest and next at 0.6.0 for both packages. A new consumer with an empty cache installed the unqualified pair with strict peers and resolved one shared core. The installation check and M59 and 364 probes passed. npm verified ten registry signatures and four attested packages. Both release packages’ publication and provenance statements matched the candidate digests and [run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1) on the approved main commit. The [release guide](../releases/0.6.0.md) records the verified default installation.

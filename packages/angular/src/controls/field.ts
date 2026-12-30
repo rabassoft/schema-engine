@@ -117,6 +117,9 @@ export class SchemaGenericField
     const current = this.current();
     return current && getFieldChange(current);
   });
+  readonly visible = computed(
+    () => (this.current() ?? this.snapshot()).visible,
+  );
   readonly dirty = computed(() => this.change()?.dirty ?? false);
   readonly baselinePresence = computed(() => this.change()?.baselinePresence);
   readonly canRestore = computed(() => this.change()?.canRestore ?? false);

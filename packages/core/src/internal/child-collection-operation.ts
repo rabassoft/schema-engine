@@ -11,8 +11,8 @@ import type {
   ChildNodeAddress,
   CollectionPlacement,
 } from '../contracts.js';
+import { applyCollectionOperation } from './collection-structure.js';
 import {
-  applyCollectionOperation,
   definitionDiagnostic,
   validateCollectionExpectation,
   validateCollectionMetadata,

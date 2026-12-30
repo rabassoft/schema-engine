@@ -152,6 +152,100 @@ export interface NestedDefinitionDefect {
   readonly conditionLocation?: 'template-field';
 }
 
+// Keep each diagnostic's allowlist and aliases explicit. Definition inspection
+// also produces private metadata that must not leak into public parameters.
+export function definitionParameters(
+  defect: NestedDefinitionDefect,
+  context: 'runtime' | 'root' | 'collection',
+): Record<string, unknown> {
+  const parameters: Record<string, unknown> = {};
+  const runtime = context === 'runtime';
+  const collection = context === 'collection';
+
+  function copy(key: keyof NestedDefinitionDefect, name: string = key) {
+    const value = defect[key];
+    if (value !== undefined) {
+      parameters[name] = Array.isArray(value)
+        ? Object.freeze([...(value as readonly unknown[])])
+        : value;
+    }
+  }
+
+  function location() {
+    copy('nodeIndexPath');
+    if (!collection) {
+      copy('alternativeIndex');
+      copy('childIndex');
+    }
+    copy('firstNodeIndexPath');
+    copy('templateIndexPath');
+    copy('firstTemplateIndexPath');
+    copy('childTemplateIndexPath');
+    copy('childRelativePath');
+    copy('fieldIndex');
+    copy('path');
+    copy('relativePath');
+    copy('presentationIndexPath');
+    copy('presentationOwnerKind');
+    copy('presentationOwnerPath');
+    copy('presentationTemplatePath');
+  }
+
+  // Runtime option errors reserve unprefixed keys for the option itself.
+  function detail(key: keyof NestedDefinitionDefect, alias: string = key) {
+    copy(
+      key,
+      runtime
+        ? 'definition' + key.charAt(0).toUpperCase() + key.slice(1)
+        : alias,
+    );
+  }
+
+  detail('reason');
+  if (!runtime) location();
+  detail('member');
+  detail('expected');
+  detail('actualType');
+  if (Object.hasOwn(defect, 'actualValue')) {
+    parameters[runtime ? 'definitionActualValue' : 'actualValue'] =
+      defect.actualValue;
+  }
+  detail('members');
+  detail('conditionMember');
+  detail('conditionReason');
+  if (!collection) detail('conditionGroupReason');
+  detail('conditionDetailMember', 'member');
+  const literal =
+    runtime && defect.reason === 'field-condition-literal-incompatible';
+  if (!literal) {
+    detail('conditionExpected', 'expected');
+    detail('conditionActualType', 'actualType');
+  }
+  detail('conditionActualLength', 'actualLength');
+  if (!collection) detail('conditionActualOperator');
+  detail('conditionIndex', 'index');
+  detail('conditionPathKey', 'pathKey');
+  if (!collection) {
+    detail('conditionGroupIndex');
+    detail('conditionGroupKey');
+  }
+  detail('sourcePath');
+  detail('sourceReason');
+  detail('sourceKind');
+  detail('sourceNullable');
+  if (literal) {
+    copy('conditionExpected', 'definitionExpected');
+    copy('conditionActualType', 'definitionActualType');
+  }
+  copy(
+    'conditionTargetCapability',
+    runtime ? 'definitionTargetCapability' : 'targetCapability',
+  );
+  copy('conditionLocation', runtime ? 'definitionLocation' : 'location');
+  if (runtime) location();
+  return parameters;
+}
+
 export type NestedDefinitionValidationResult =
   | {
       readonly success: true;

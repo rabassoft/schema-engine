@@ -103,7 +103,7 @@ try {
         '@angular/common': '>=22.0.6 <23.0.0',
         '@angular/core': '>=22.0.6 <23.0.0',
         '@angular/forms': '>=22.0.6 <23.0.0',
-        '@rabassoft/schema-engine': '0.6.0',
+        '@rabassoft/schema-engine': '0.7.0',
       });
     assertRootDeclarations(
       readTarballText(tarball, 'package/dist/index.d.ts'),
