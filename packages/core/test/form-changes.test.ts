@@ -380,3 +380,18 @@ it('checks JSON before matching and returns only documented diagnostic fields', 
     [{ side: 'value', path: ['z'], reason: 'non-json' }],
   );
 });
+
+it('reports just the first failure even when both documents are malformed', () => {
+  const value = { label: undefined };
+  const report = compare({ config: { label: NaN } }, value);
+  expect(report).toMatchObject({
+    complete: false,
+    hasChanges: true,
+    diagnostics: [
+      { side: 'baselineValue', path: ['config', 'label'], reason: 'non-json' },
+    ],
+  });
+  expect(compare({}, value).diagnostics).toEqual([
+    { side: 'value', path: ['label'], reason: 'non-json' },
+  ]);
+});

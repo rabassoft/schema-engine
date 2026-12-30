@@ -486,6 +486,14 @@ row state in wrappers.
 
 See `LICENSE`, `NOTICE.md` and `SOURCE.md` for rights and reproducible build instructions.
 
+## Effective field visibility
+
+The private 0.7.0-rc.2 candidate adds a required readonly `visible: Signal<boolean>` to `SchemaControlState` in both the root and `/item`. The published 0.6.0 does not expose it. Frames can read `inject(SCHEMA_CONTROL)` during construction and use `state.visible()` when computing matches. Test doubles implementing this interface must provide a signal such as `visible: signal(true)`.
+
+For a mounted field, the runtime evaluates the field and its ancestors, including conditional sections. A disabled field can still be visible. The signal ignores CSS, viewport, active tabs and application filters. Omitted fields may have no mounted frame. Hidden edits still count in `changedFields()`.
+
+The application owns the query, labels and empty message. Count only matches with `state.visible()`. Keep frames mounted, let the focused field finish editing when it stops matching a filter and always respect runtime hiding. Provide a way to clear filters and reach blocking issues. Summarize issues with no visible target separately. Document-level changes such as row moves belong in a separate summary.
+
 ## Restoring a saved property
 
 Pass an immutable `baselineValue` containing the saved document alongside `value`. For an item editor, keep that baseline stable across edits and selection changes. Without it, a fresh external item projection uses its current value as the reference.

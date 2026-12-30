@@ -1,0 +1,14 @@
+# PLAN-063 — M61 effective control visibility and size
+
+Revision 0 approved on develop at a21f03d under [SPEC-059](../specs/059-control-visibility.md) and [ADR-073](../adrs/073-control-visibility.md). Work locally. No publication, commit, push, template edits or external delivery.
+
+1. Record the supplied M60 consumer findings and the filtering prototype separately. Clarify first-failure diagnostics, atomic maps, empty parents and load failure. Add a regression for two invalid documents.
+2. Freeze RC.1 baselines before implementation. Profile cold and split import graphs, inspect definition validation, wizard and alternative paths and adapter costs. Keep gzip level 9, the same provider choices and Angular Forms. Compare with and without getFormChanges and track the combined five routes.
+3. Establish failing Angular conformance tests for effective visibility in the root and /item, including hidden, disabled and nested conditions, owner refresh, retained dirty values, selection and reorder. Add the typed readonly signal and document migration for mocks. Use the consumer-owned filter only as a test case.
+4. Implement measured internal savings. Verify equivalent diagnostics and behavior on malformed and valid inputs, selected and full form actions, definition loading and discriminated objects. Retain the budget and all admission and data protections. Keep only changes justified by measurement and maintainability.
+5. Verify formatting, docs, lint, types, builds, tests, browser regressions, packages, source, release tooling and diffs. Pack private 0.7.0-rc.2 copies twice with exact Angular peer, private manifests and no publishConfig. Check reproducibility and hashes. Verify extracted installations, strict templates, definitions, probes and Chromium on Angular 22.0.6 and 22.3.4. Keep workspace release metadata and prior archives intact.
+6. Obtain independent review of the complete change, docs, checks and handoff. Fix findings, repeat checks and full review until clean. Record local verification, measurement limits and external gates. Deliver the ZIP and a Spanish message locally for the owner.
+
+## Local delivery
+
+Revision 0 completed locally on 2026-12-30 after a full independent review with zero findings. [Review 410](../reviews/410-control-visibility.md) records the verified private 0.7.0-rc.2, measurements and limits. Actual integrated size and filter behavior remain consumer checks.

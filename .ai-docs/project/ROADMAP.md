@@ -1234,4 +1234,8 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 
 ### M60 — Informe de cambios del documento completo — candidata privada 0.7.0-rc.1
 
-[PLAN-062](../plans/062-form-changes.md), [SPEC-058](../specs/058-form-changes.md) y [ADR-072](../adrs/072-form-changes.md) incorporan getFormChanges en core, /runtime y /selection. Compara los documentos completos por identidad, incluyendo contenedores vacíos, propiedades adicionales, altas, bajas y orden relativo. El consumidor decide cómo combinar y guardar. La [revisión 408](../reviews/408-form-changes.md) registra las pruebas locales, el coste residual sin importar la consulta y las mediciones pendientes en rbTable. La pareja pública sigue en 0.6.0.
+[PLAN-062](../plans/062-form-changes.md), [SPEC-058](../specs/058-form-changes.md) y [ADR-072](../adrs/072-form-changes.md) incorporan getFormChanges en core, /runtime y /selection. Compara los documentos completos por identidad, incluyendo contenedores vacíos, propiedades adicionales, altas, bajas y orden relativo. El consumidor decide cómo combinar y guardar. La [revisión 408](../reviews/408-form-changes.md) registra las pruebas locales, el coste residual sin importar la consulta y la entrega. La [integración](../reviews/409-m60-integration.md) confirma el uso para resumir cambios. rbTable conserva su comparador para combinar mapas por clave.
+
+### M61 — Visibilidad efectiva y peso del editor — candidata privada 0.7.0-rc.2
+
+[PLAN-063](../plans/063-control-visibility.md), [SPEC-059](../specs/059-control-visibility.md) y [ADR-073](../adrs/073-control-visibility.md) incorporan la señal visible en SCHEMA_CONTROL y reducen la descarga del editor de selección. La [revisión 410](../reviews/410-control-visibility.md) distingue las mediciones locales del objetivo de 85 000 bytes en rbTable. El filtro corresponde a la aplicación. La pareja pública sigue en 0.6.0.

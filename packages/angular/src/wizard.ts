@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { FullFormTextProjector } from './full-form-text.js';
 import {
   SCHEMA_CONTROLS,
   type SchemaWizardModel,
@@ -38,7 +39,6 @@ import { FullFormBinding } from './full-form-binding.js';
 import { readRuntimeContext } from './form-binding.js';
 import { SchemaPresentationOutletComponent } from './node-outlet.js';
 import type { PresentationProjectionOwner } from './presentation-context.js';
-import { AngularTextProjector } from './text.js';
 
 const ROOT_OWNER: PresentationProjectionOwner = Object.freeze({ kind: 'root' });
 
@@ -272,7 +272,7 @@ export class SchemaWizardStepHostComponent {
   protected readonly rootOwner = ROOT_OWNER;
 
   private readonly form = inject(FullFormBinding);
-  private readonly textProjector = inject(AngularTextProjector);
+  private readonly textProjector = inject(FullFormTextProjector);
 
   protected stepBase(): string {
     const wizard = this.definition().presentation[0];
@@ -472,7 +472,7 @@ export class SchemaWizardHostComponent {
 
   private readonly form = inject(FullFormBinding);
   private readonly document = inject(DOCUMENT);
-  private readonly textProjector = inject(AngularTextProjector);
+  private readonly textProjector = inject(FullFormTextProjector);
   private readonly reportedTextIdentities = new Set<string>();
   private lastSelectedStepId: string | undefined;
   private readonly formId = computed(

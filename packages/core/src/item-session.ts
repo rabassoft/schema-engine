@@ -9,7 +9,7 @@ import type {
   SchemaValidator,
   ValidationIssue,
 } from './contracts.js';
-import { applyCollectionOperation } from './internal/collection-operation.js';
+import { applyCollectionEdit } from './internal/collection-operation.js';
 import {
   collectionDefinitions,
   inspectCollectionValue,
@@ -230,10 +230,11 @@ export function createItemSession<TData extends object>(): ItemSession<TData> {
       const state = active;
       if (!state || !targetsSelection(operation, state.path, state.id))
         return rejected;
-      const applied = applyCollectionOperation<TData>(
+      const applied = applyCollectionEdit<TData>(
         state.definition,
         state.value,
         operation,
+        undefined,
       );
       if (!applied.success)
         return Object.freeze({

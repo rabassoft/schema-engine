@@ -712,7 +712,7 @@ A stale or unavailable request returns undefined. Otherwise the result describes
 
 ## Whole-document changes
 
-M60 adds `getFormChanges` to the private 0.7.0-rc.1 candidate, available from the package root, `/runtime` or `/selection`. The published 0.6.0 exports only the earlier field queries. Use the complete immutable documents, including other rows and application extensions, with a compiled or loaded definition. This query requires no runtime.
+M60 introduced `getFormChanges` in the private 0.7.0 series (currently 0.7.0-rc.2), available from the package root, `/runtime` or `/selection`. The published 0.6.0 exports only the earlier field queries. Use the complete immutable documents, including other rows and application extensions, with a compiled or loaded definition. This query requires no runtime.
 
 ```ts
 import {
@@ -737,6 +737,10 @@ export function inspectDraft(
 ```
 
 Check `complete` before using any list. On invalid JSON, an incompatible container or an ambiguous identity the report has `complete: false`, `hasChanges: true`, empty change lists and a diagnostic with `side`, `reason` and `path`. JSON defects can point to an array position. Identity defects identify the collection and include the offending `index`, plus `firstIndex` for duplicates. Keep the draft and resolve the problem. A complete report can still contain invalid field values. Validate the entire document separately.
+
+Only the first failure encountered is reported. For example, when both inputs contain non-JSON values, a diagnostic on `baselineValue` leaves the draft unchecked. JSON checks precede structural matching. Never authorize a save based on `side`. If loading the definition fails, keep the draft, surface the load diagnostics and keep the unsaved warning until comparison is available.
+
+Use `hasChanges` for exit warnings. Summing lists can count both a parent and its child. A map counts as one field even when two users edit different keys. Keep an application comparator for key-by-key merges and ensure a newly added empty parent cannot overwrite a concurrent child edit.
 
 - `changedFields` counts managed leaves including hidden and unlisted ones. Structured values and unkeyed arrays are atomic. `unmanagedChanges` records a whole subtree at the first key outside the definition.
 - `structuralChanges` includes the presence of declared containers, even empty ones. Children of a newly present object can also appear as changed fields. A report describes differences and cannot be replayed as a sequence of operations.

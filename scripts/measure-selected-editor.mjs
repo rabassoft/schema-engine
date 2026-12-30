@@ -179,7 +179,7 @@ for (const [mode, controls, loader = 'runtime'] of [
         for (const name of inputs)
           assert.doesNotMatch(
             name,
-            /\/(runtime|operations|child-collection-operation)\.js$/,
+            /\/(runtime|operations|full-form-text|collection-structure|child-collection-operation)\.js$/,
           );
         assert.ok(gzip <= 66500, 'Isolated selection exceeds its JS allowance');
       }

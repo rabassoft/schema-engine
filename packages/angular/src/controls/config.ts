@@ -39,6 +39,8 @@ import type {
 export type SchemaFieldDefinition = FieldDefinition | FieldTemplate;
 
 export interface SchemaControlState {
+  /** Effective runtime visibility, independent of application filters and CSS. */
+  readonly visible: Signal<boolean>;
   readonly dirty: Signal<boolean>;
   readonly baselinePresence: Signal<FieldPresence | undefined>;
   readonly canRestore: Signal<boolean>;

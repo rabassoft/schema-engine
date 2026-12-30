@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — M61 local commit on develop
+
+The owner authorized the local commit of the M61 changes verified in [Review 410](../reviews/410-control-visibility.md). The private 0.7.0-rc.2 archives and message remain outside Git. No push or publication.
+
+## 2026-12-30 — M61 effective visibility and private 0.7.0-rc.2
+
+[Review 409](../reviews/409-m60-integration.md) records the consumer's M60 results and prototype. Under [PLAN-063](../plans/063-control-visibility.md), mapped controls expose runtime visibility and the selected route excludes full-form text methods and structural collection edits. Shared diagnostic projection retains the existing details. [Review 410](../reviews/410-control-visibility.md) records checks, transfer measurements and the private local handoff for both Angular versions. The final independent review closed with zero findings. The application owns the filter and concurrent merge. No publication, commit, push or external delivery.
+
 ## 2026-12-30 — M60 local commit on develop
 
 The owner authorized a local commit of the reviewed M60 changes and the pending PR #45 notes. The private 0.7.0-rc.1 delivery stays outside Git. No push or publication was authorized.

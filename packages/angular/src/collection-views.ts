@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { FullFormTextProjector } from './full-form-text.js';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -44,7 +45,6 @@ import {
 import { adapterDiagnostic } from './renderer.js';
 import type { PresentationProjectionOwner } from './presentation-context.js';
 import {
-  AngularTextProjector,
   emptyCollectionTextSnapshot,
   emptyItemTextSnapshot,
   type AngularCollectionTextSnapshot,
@@ -186,7 +186,7 @@ class CollectionHostComponent {
   readonly snapshot = input.required<ArrayRuntimeSnapshot>();
 
   private readonly form = inject(FullFormBinding);
-  private readonly projector = inject(AngularTextProjector);
+  private readonly projector = inject(FullFormTextProjector);
   private readonly document = inject(DOCUMENT);
   private readonly nodeTextsState = signal<AngularCollectionTextSnapshot>(
     emptyCollectionTextSnapshot(),
@@ -562,7 +562,7 @@ class ItemHostComponent {
   readonly nextItemId = input<string>();
 
   private readonly form = inject(FullFormBinding);
-  private readonly projector = inject(AngularTextProjector);
+  private readonly projector = inject(FullFormTextProjector);
   private readonly textState = signal<AngularItemTextSnapshot>(
     emptyItemTextSnapshot(),
     { equal: sameItemTexts },
@@ -732,7 +732,7 @@ export class ChildCollectionHostComponent {
   readonly definition = input.required<ArrayNodeTemplate>();
   readonly snapshot = input.required<ChildArrayRuntimeSnapshot>();
   private readonly form = inject(FullFormBinding);
-  private readonly projector = inject(AngularTextProjector);
+  private readonly projector = inject(FullFormTextProjector);
   private readonly document = inject(DOCUMENT);
   private readonly textState = signal<AngularCollectionTextSnapshot>(
     emptyCollectionTextSnapshot(),
@@ -1011,7 +1011,7 @@ class ChildItemHostComponent {
   readonly previousItemId = input<string>();
   readonly nextItemId = input<string>();
   private readonly form = inject(FullFormBinding);
-  private readonly projector = inject(AngularTextProjector);
+  private readonly projector = inject(FullFormTextProjector);
   private readonly textState = signal<AngularItemTextSnapshot>(
     emptyItemTextSnapshot(),
     { equal: sameItemTexts },

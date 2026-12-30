@@ -289,6 +289,54 @@ describe('Application control bridge', () => {
     expect(page.value()).toEqual({ name: 'Owner' });
   });
 
+  it('updates mounted control visibility from a section without losing its hidden error', async () => {
+    const result = compileFormDefinition({
+      schema,
+      extendedConditions: true,
+      uiSchema: {
+        presentation: [
+          {
+            kind: 'section',
+            id: 's',
+            label: 'S',
+            children: ['name'],
+            visibleWhen: { path: ['active'], equals: true },
+          },
+          'active',
+          'size',
+          'stock',
+        ],
+      },
+    });
+    if (!result.success || result.diagnostics.length)
+      throw Error(JSON.stringify(result.diagnostics));
+    const { fixture, page } = await open(controls, (p) => {
+      p.definition = result.definition;
+      p.value.set({ active: false });
+    });
+    const form = fixture.debugElement
+      .query(By.directive(SchemaFormDirective))
+      .injector.get(SchemaFormDirective);
+    form.setValidationVisibility('all');
+    await fixture.whenStable();
+    const name = fixture.debugElement
+      .query(By.directive(Frame))
+      .injector.get(Frame).state;
+    expect(name.visible()).toBe(false);
+    expect(name.errors()).toHaveLength(1);
+    page.value.set({ active: true });
+    await fixture.whenStable();
+    expect(name.visible()).toBe(true);
+    // The owner sets validationVisibility back to 'touched' on each update.
+    expect(
+      form.snapshot()?.fields.find((f) => f.path[0] === 'name')?.valid,
+    ).toBe(false);
+    form.setValidationVisibility('all');
+    await fixture.whenStable();
+    expect(name.errors()).toHaveLength(1);
+    expect(page.diagnostics).toEqual([]);
+  });
+
   it.each([false, true])(
     'showing errors does not simulate blur (visible %s)',
     async (active) => {

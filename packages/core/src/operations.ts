@@ -19,6 +19,7 @@ import {
 import { diagnostic } from './internal/diagnostics.js';
 import {
   collectCollectionFormDefinitionDefects,
+  definitionParameters,
   type NestedDefinitionDefect,
 } from './internal/nested-definition.js';
 import {
@@ -36,10 +37,8 @@ import {
   orderedPrimitiveArraysEqual,
   orderedDenseStringArraysEqual,
 } from './internal/string-enum-array.js';
-import {
-  applyCollectionOperation,
-  isCollectionOperation,
-} from './internal/collection-operation.js';
+import { applyCollectionOperation } from './internal/collection-structure.js';
+import { isCollectionOperation } from './internal/collection-operation.js';
 
 type ParsedExpectation =
   | { readonly kind: 'missing' }
@@ -510,7 +509,7 @@ function validateOperation(value: unknown): {
   }
 
   const diagnostics: Diagnostic[] = [];
-  const typeMember = member(value, 'type');
+  const typeMember = readOwnDataMember(value, 'type');
   let type: ParsedOperation['type'] | undefined;
   if (typeMember.kind !== 'value') {
     diagnostics.push(
@@ -531,18 +530,18 @@ function validateOperation(value: unknown): {
     );
   }
 
-  validateMetadata(member(value, 'metadata'), diagnostics);
+  validateMetadata(readOwnDataMember(value, 'metadata'), diagnostics);
   validateLiteralMember(value, 'source', 'user', diagnostics);
-  const path = validatePath(member(value, 'path'), diagnostics);
+  const path = validatePath(readOwnDataMember(value, 'path'), diagnostics);
   const expected = validateExpectation(
-    member(value, 'expected'),
+    readOwnDataMember(value, 'expected'),
     type,
     diagnostics,
   );
 
   let setValue: unknown;
   if (type === 'set-value') {
-    const valueMember = member(value, 'value');
+    const valueMember = readOwnDataMember(value, 'value');
     if (valueMember.kind !== 'value') {
       diagnostics.push(
         invalidDescriptorMember(
@@ -590,7 +589,7 @@ function validateMetadata(entry: Member, diagnostics: Diagnostic[]): void {
     diagnostics.push(invalidMember('metadata', 'metadata object', entry.value));
     return;
   }
-  const id = member(entry.value, 'id');
+  const id = readOwnDataMember(entry.value, 'id');
   if (id.kind !== 'value') {
     diagnostics.push(
       invalidDescriptorMember('metadata.id', 'integer >= 1', id.kind),
@@ -602,7 +601,7 @@ function validateMetadata(entry: Member, diagnostics: Diagnostic[]): void {
   ) {
     diagnostics.push(invalidMember('metadata.id', 'integer >= 1', id.value));
   }
-  const formId = member(entry.value, 'formId');
+  const formId = readOwnDataMember(entry.value, 'formId');
   if (formId.kind !== 'value') {
     diagnostics.push(
       invalidDescriptorMember(
@@ -624,7 +623,7 @@ function validateLiteralMember(
   expected: string,
   diagnostics: Diagnostic[],
 ): void {
-  const entry = member(object, key);
+  const entry = readOwnDataMember(object, key);
   if (entry.kind !== 'value') {
     diagnostics.push(invalidDescriptorMember(key, expected, entry.kind));
   } else if (entry.value !== expected) {
@@ -655,7 +654,7 @@ function validatePath(
   }
   const path: string[] = [];
   for (let index = 0; index < length; index += 1) {
-    const segment = member(entry.value, String(index));
+    const segment = readOwnDataMember(entry.value, String(index));
     if (segment.kind !== 'value' || typeof segment.value !== 'string') {
       diagnostics.push(
         pathDiagnostic(
@@ -690,7 +689,7 @@ function validateExpectation(
     );
     return undefined;
   }
-  const kind = member(entry.value, 'kind');
+  const kind = readOwnDataMember(entry.value, 'kind');
   if (kind.kind !== 'value') {
     diagnostics.push(
       invalidDescriptorMember('expected.kind', 'missing or value', kind.kind),
@@ -708,7 +707,7 @@ function validateExpectation(
     return undefined;
   }
   if (kind.value === 'missing') return { kind: 'missing' };
-  const expectedValue = member(entry.value, 'value');
+  const expectedValue = readOwnDataMember(entry.value, 'value');
   if (expectedValue.kind !== 'value') {
     diagnostics.push(
       invalidDescriptorMember(
@@ -736,16 +735,16 @@ function validateDefinition(
   if (!isObject(definition)) {
     return { diagnostics: [formDiagnostic('definition-not-object', dataPath)] };
   }
-  const fieldsMember = member(definition, 'fields');
+  const fieldsMember = readOwnDataMember(definition, 'fields');
   if (fieldsMember.kind !== 'value' || !Array.isArray(fieldsMember.value)) {
     return { diagnostics: [formDiagnostic('fields-not-array', dataPath)] };
   }
   const diagnostics: Diagnostic[] = [];
   let containsStringEnumArray = false;
   for (let index = 0; index < fieldsMember.value.length; index += 1) {
-    const field = member(fieldsMember.value, String(index));
+    const field = readOwnDataMember(fieldsMember.value, String(index));
     if (field.kind !== 'value' || !isObject(field.value)) continue;
-    const kind = member(field.value, 'kind');
+    const kind = readOwnDataMember(field.value, 'kind');
     if (
       kind.kind === 'value' &&
       (kind.value === 'string-enum-array' ||
@@ -771,12 +770,12 @@ function validateDefinition(
   }
   const fields = new Map<string, ManagedField>();
   for (let index = 0; index < fieldsMember.value.length; index += 1) {
-    const fieldMember = member(fieldsMember.value, String(index));
+    const fieldMember = readOwnDataMember(fieldsMember.value, String(index));
     if (fieldMember.kind !== 'value' || !isObject(fieldMember.value)) {
       diagnostics.push(formDiagnostic('field-not-object', dataPath, index));
       continue;
     }
-    const pathMember = member(fieldMember.value, 'path');
+    const pathMember = readOwnDataMember(fieldMember.value, 'path');
     const path =
       pathMember.kind === 'value'
         ? copyStringDataPath(pathMember.value)
@@ -792,7 +791,7 @@ function validateDefinition(
       );
       continue;
     }
-    const kind = member(fieldMember.value, 'kind');
+    const kind = readOwnDataMember(fieldMember.value, 'kind');
     if (
       kind.kind !== 'value' ||
       (kind.value !== 'string' &&
@@ -809,7 +808,7 @@ function validateDefinition(
     }
     let fieldType: ManagedField['type'] = kind.value;
     if (kind.value === 'number') {
-      const numericType = member(fieldMember.value, 'numericType');
+      const numericType = readOwnDataMember(fieldMember.value, 'numericType');
       if (
         numericType.kind !== 'value' ||
         (numericType.value !== 'number' && numericType.value !== 'integer')
@@ -821,7 +820,7 @@ function validateDefinition(
       }
       fieldType = numericType.value;
     }
-    const nullable = member(fieldMember.value, 'nullable');
+    const nullable = readOwnDataMember(fieldMember.value, 'nullable');
     fields.set(key, {
       name: path.at(-1) as string,
       type: fieldType,
@@ -831,9 +830,9 @@ function validateDefinition(
       ...(kind.value === 'primitive-array'
         ? {
             itemType:
-              member(fieldMember.value, 'itemType').kind === 'value'
+              readOwnDataMember(fieldMember.value, 'itemType').kind === 'value'
                 ? (
-                    member(fieldMember.value, 'itemType') as {
+                    readOwnDataMember(fieldMember.value, 'itemType') as {
                       kind: 'value';
                       value: 'string' | 'number';
                     }
@@ -1071,117 +1070,7 @@ function nestedFormDiagnostic(
 ): Diagnostic {
   return runtimeDiagnostic(
     'INVALID_FORM_DEFINITION',
-    {
-      reason: defect.reason,
-      ...(defect.nodeIndexPath === undefined
-        ? {}
-        : { nodeIndexPath: [...defect.nodeIndexPath] }),
-      ...(defect.alternativeIndex === undefined
-        ? {}
-        : { alternativeIndex: defect.alternativeIndex }),
-      ...(defect.childIndex === undefined
-        ? {}
-        : { childIndex: defect.childIndex }),
-      ...(defect.firstNodeIndexPath === undefined
-        ? {}
-        : { firstNodeIndexPath: [...defect.firstNodeIndexPath] }),
-      ...(defect.templateIndexPath === undefined
-        ? {}
-        : { templateIndexPath: [...defect.templateIndexPath] }),
-      ...(defect.firstTemplateIndexPath === undefined
-        ? {}
-        : { firstTemplateIndexPath: [...defect.firstTemplateIndexPath] }),
-      ...(defect.childTemplateIndexPath === undefined
-        ? {}
-        : { childTemplateIndexPath: [...defect.childTemplateIndexPath] }),
-      ...(defect.childRelativePath === undefined
-        ? {}
-        : { childRelativePath: [...defect.childRelativePath] }),
-      ...(defect.fieldIndex === undefined
-        ? {}
-        : { fieldIndex: defect.fieldIndex }),
-      ...(defect.path === undefined ? {} : { path: [...defect.path] }),
-      ...(defect.relativePath === undefined
-        ? {}
-        : { relativePath: [...defect.relativePath] }),
-      ...(defect.presentationIndexPath === undefined
-        ? {}
-        : { presentationIndexPath: [...defect.presentationIndexPath] }),
-      ...(defect.presentationOwnerKind === undefined
-        ? {}
-        : { presentationOwnerKind: defect.presentationOwnerKind }),
-      ...(defect.presentationOwnerPath === undefined
-        ? {}
-        : { presentationOwnerPath: [...defect.presentationOwnerPath] }),
-      ...(defect.presentationTemplatePath === undefined
-        ? {}
-        : {
-            presentationTemplatePath: [...defect.presentationTemplatePath],
-          }),
-      ...(defect.member === undefined ? {} : { member: defect.member }),
-      ...(defect.expected === undefined ? {} : { expected: defect.expected }),
-      ...(defect.actualType === undefined
-        ? {}
-        : { actualType: defect.actualType }),
-      ...(Object.hasOwn(defect, 'actualValue')
-        ? { actualValue: defect.actualValue }
-        : {}),
-      ...(defect.members === undefined ? {} : { members: [...defect.members] }),
-      ...(defect.conditionMember === undefined
-        ? {}
-        : { conditionMember: defect.conditionMember }),
-      ...(defect.conditionReason === undefined
-        ? {}
-        : { conditionReason: defect.conditionReason }),
-      ...(defect.conditionGroupReason === undefined
-        ? {}
-        : { conditionGroupReason: defect.conditionGroupReason }),
-      ...(defect.conditionDetailMember === undefined
-        ? {}
-        : { member: defect.conditionDetailMember }),
-      ...(defect.conditionExpected === undefined
-        ? {}
-        : { expected: defect.conditionExpected }),
-      ...(defect.conditionActualType === undefined
-        ? {}
-        : { actualType: defect.conditionActualType }),
-      ...(defect.conditionActualLength === undefined
-        ? {}
-        : { actualLength: defect.conditionActualLength }),
-      ...(defect.conditionActualOperator === undefined
-        ? {}
-        : { conditionActualOperator: defect.conditionActualOperator }),
-      ...(defect.conditionIndex === undefined
-        ? {}
-        : { index: defect.conditionIndex }),
-      ...(defect.conditionPathKey === undefined
-        ? {}
-        : { pathKey: defect.conditionPathKey }),
-      ...(defect.conditionGroupIndex === undefined
-        ? {}
-        : { conditionGroupIndex: defect.conditionGroupIndex }),
-      ...(defect.conditionGroupKey === undefined
-        ? {}
-        : { conditionGroupKey: defect.conditionGroupKey }),
-      ...(defect.sourcePath === undefined
-        ? {}
-        : { sourcePath: [...defect.sourcePath] }),
-      ...(defect.sourceReason === undefined
-        ? {}
-        : { sourceReason: defect.sourceReason }),
-      ...(defect.sourceKind === undefined
-        ? {}
-        : { sourceKind: defect.sourceKind }),
-      ...(defect.sourceNullable === undefined
-        ? {}
-        : { sourceNullable: defect.sourceNullable }),
-      ...(defect.conditionTargetCapability === undefined
-        ? {}
-        : { targetCapability: defect.conditionTargetCapability }),
-      ...(defect.conditionLocation === undefined
-        ? {}
-        : { location: defect.conditionLocation }),
-    },
+    definitionParameters(defect, 'root'),
     'Form definition is invalid.',
     dataPath,
   );
@@ -1375,18 +1264,7 @@ function cloneWithout(value: object, omitted: string): object {
   return next;
 }
 
-type Member =
-  | { readonly kind: 'missing' }
-  | { readonly kind: 'accessor' }
-  | { readonly kind: 'value'; readonly value: unknown };
-
-function member(object: object, key: PropertyKey): Member {
-  const descriptor = Object.getOwnPropertyDescriptor(object, key);
-  if (descriptor === undefined) return { kind: 'missing' };
-  return 'value' in descriptor
-    ? { kind: 'value', value: descriptor.value }
-    : { kind: 'accessor' };
-}
+type Member = ReturnType<typeof readOwnDataMember>;
 
 function isObject(value: unknown): value is object {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

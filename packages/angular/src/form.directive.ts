@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { Component, forwardRef } from '@angular/core';
+import { FullFormTextProjector } from './full-form-text.js';
 import { AngularTextProjector } from './text.js';
 import { FullFormBinding } from './full-form-binding.js';
 import { FormBinding, ITEM_CONTENT } from './form-binding.js';
@@ -16,7 +17,8 @@ export type { AngularControlledFormConfig } from './form-binding.js';
 @Component({
   selector: '[schemaForm]',
   providers: [
-    AngularTextProjector,
+    FullFormTextProjector,
+    { provide: AngularTextProjector, useExisting: FullFormTextProjector },
     {
       provide: FormBinding,
       useExisting: forwardRef(() => SchemaFormDirective),
