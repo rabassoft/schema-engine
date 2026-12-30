@@ -1,14 +1,14 @@
 # Architecture Documentation
 
-## Published 0.7.0 release
+## Published 0.8.0 release — M62
 
-The [migration and installation guide](./releases/0.7.0.md) covers the M60 and M61 pair on npm. [Review 411](./reviews/411-m61-integration.md) records the consumer results on RC.2. [Review 412](./reviews/412-m61-final-pair.md) records the final local package checks. [Review 413](./reviews/413-m61-final-integration.md) records consumer acceptance. [Review 414](./reviews/414-m61-release-rehearsal.md) identifies the README-only repack and the local M61 release rehearsal. The [published pair](./releases/0.7.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers.
-
-## Workspace M62
-
-The [0.8.0 release guide](./releases/0.8.0.md) covers the [offline rehearsal](./reviews/420-m62-release-rehearsal.md), publication gates and recovery. [Review 419](./reviews/419-m62-final-pair.md) identifies the final archives and compares them with RC.2.
+The [published pair](./releases/0.8.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [migration guide](./releases/0.8.0.md#migration), [final archive hashes](./reviews/419-m62-final-pair.md) and [offline rehearsal](./reviews/420-m62-release-rehearsal.md).
 
 [SPEC-060 v0.1.1](./specs/060-field-inspection.md), [ADR-074](./adrs/074-field-inspection.md) and [PLAN-064](./plans/064-field-inspection.md) cover field state and validation issues without a represented target. The item editor retains an accessible list by default and supports explicit application ownership. See [Review 415](./reviews/415-field-inspection.md), [consumer integration](./reviews/416-m62-integration.md) and [the RC.2 closure](./reviews/417-m62-closure.md) for verification and transfer measurements. [Review 418](./reviews/418-m62-rc2-integration.md) records consumer acceptance of RC.2 and both integrated size targets.
+
+## Previous 0.7.0 release
+
+The [migration and installation guide](./releases/0.7.0.md) covers the M60 and M61 pair on npm. [Review 411](./reviews/411-m61-integration.md) records the consumer results on RC.2. [Review 412](./reviews/412-m61-final-pair.md) records the final local package checks. [Review 413](./reviews/413-m61-final-integration.md) records consumer acceptance. [Review 414](./reviews/414-m61-release-rehearsal.md) identifies the README-only repack and the local M61 release rehearsal. The [published pair](./releases/0.7.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers.
 
 ## M61
 
