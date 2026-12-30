@@ -6,6 +6,10 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Final consumer verdict and 0.7.0 release guide
+
+Recorded [Claude's acceptance of the Phase A pair](../releases/0.7.0.md#final-consumer-verdict). Clarified which archives to compare from a fresh main clone and how to recover if core alone reaches staging. The owner authorized a local documentation commit on develop. Packages and workflow remain unchanged. No push or publication.
+
 ## 2026-12-30 — Local 0.7.0 Phase A commit on develop
 
 The owner authorized the local commit of the changes verified in [Review 414](../reviews/414-m61-release-rehearsal.md). Archives and rehearsal evidence stay outside Git. No push, dispatch or npm changes.

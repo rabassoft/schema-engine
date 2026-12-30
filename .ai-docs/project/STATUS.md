@@ -32,11 +32,11 @@ None.
 
 ## Latest completed work
 
+- Claude [confirmed the Phase A archives](../releases/0.7.0.md#final-consumer-verdict) on both Angular versions and the current rbTable pilot. The guide now distinguishes the original ZIP from release evidence and covers recovery when only core reaches staging.
 - Phase A is committed locally on develop. [Review 414](../reviews/414-m61-release-rehearsal.md) identifies the new 0.7.0 archives. Only the two packaged README files differ from the evaluated ZIP. The local M61 workflow retains the manual environment gate and stage-only trust.
 - [Review 413](../reviews/413-m61-final-integration.md) records consumer acceptance of the original 0.7.0 pair. The integrated editor measured 81,091 gzip bytes, 2,108 less than 0.6.0.
 - The [original local delivery](../reviews/412-m61-final-pair.md) was prepared at d4515d4. It preserves the RC.2 implementation and producer 12.
 - [Review 411](../reviews/411-m61-integration.md) records 83,117 bytes with both the filter and report on RC.2. Keep the application comparator for independent map keys.
-- Both npm tags were verified on 0.6.0. [PR #45](https://github.com/rabassoft/schema-engine/pull/45) merged its documentation into main at d980418 and CI passed.
 
 ## Exact next action
 
