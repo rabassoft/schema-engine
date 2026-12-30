@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local commit of the 0.8.0 preparation
+
+Rebuilt both archives offline before the owner-authorized commit on develop. They matched the handoff byte for byte. The ZIP and package hashes matched [Review 419](../reviews/419-m62-final-pair.md) and all 65 release tooling tests passed. The archives remain outside Git. No push or registry action.
+
+## 2026-12-30 — M62 final 0.8.0 pair for local verification
+
+Prepared the [local pair](../releases/0.8.0.md) on develop after RC.2 acceptance. Updated workspace versions, package instructions, the installation verifier and version checks. Kept publication on M61 and tested rejection of the new workspace. [Review 419](../reviews/419-m62-final-pair.md) records identical code, reproducible archives, clean consumers, reference tests and route measurements. Independent review closed with zero findings or outstanding requests. No registry action, external delivery, commit or push.
+
 ## 2026-12-30 — M62 consumer acceptance and local closure commit
 
 Recorded [Claude’s RC.2 verdict](../reviews/418-m62-rc2-integration.md) for rbTable and Existencias. Both integrated size targets passed and no regressions were reported. Verified the reviewed archives against all 88 source and 352 distribution files for the local closure on develop. Screen-reader behavior remains unverified. The owner authorized the local commit only. Version preparation, push and publication remain separate.

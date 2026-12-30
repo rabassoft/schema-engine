@@ -2,7 +2,7 @@
 
 Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies.
 
-**0.7.0** · MIT License · Experimental API.
+**0.8.0** · MIT License · Experimental API.
 
 For a prepared single-item editor, import `loadFormDefinition` and
 `createItemSession` from `@rabassoft/schema-engine/selection`. The neutral
@@ -22,13 +22,13 @@ Angular users can bind `[schemaItem]` directly.
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.7.0
+npm install --save-exact @rabassoft/schema-engine@0.8.0
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.7.0 @rabassoft/schema-engine-angular@0.7.0
+npm install --save-exact @rabassoft/schema-engine@0.8.0 @rabassoft/schema-engine-angular@0.8.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -46,13 +46,13 @@ if (!result.success) throw Error(JSON.stringify(result.diagnostics));
 console.log(result.definition.fields, result.diagnostics);
 ```
 
-## Upgrading from 0.6.0 or 0.7.0-rc.2
+## Upgrading from 0.7.0 or 0.8.0-rc.2
 
-Keep one shared core. Angular 0.7.0 requires exactly core 0.7.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. No control registration or schema change is required. Angular test doubles implementing `SchemaControlState` must supply the new `visible` signal when upgrading from 0.6.0.
+Keep one shared core. Angular 0.8.0 requires exactly core 0.8.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. No control registration or schema change is required. Angular test doubles implementing `SchemaControlState` must supply the `visible` signal when upgrading from 0.6.0.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.7.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.8.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -747,9 +747,9 @@ Use `hasChanges` for exit warnings. Summing lists can count both a parent and it
 
 To compare simultaneous edits, compute two reports against the same saved document. Compare paths including parent identities, ancestor changes, membership and order. The application owns conflict resolution. A selected editor can compute this report from the owner while continuing to use `getChangedFields` for the selected row. Import the function only where needed.
 
-## Field inspection in the M62 preview
+## Field inspection
 
-Available in the private 0.8.0-rc.2 pair and the workspace. The public 0.7.0 package predates these queries. Import from the core root, `/runtime` or `/selection` with one shared core. All three entries also export the `FormRuntimeSnapshot` type for annotations. Use a type-only import.
+Version 0.8.0 adds these queries. Import from the core root, `/runtime` or `/selection` with one shared core. All three entries also export the `FormRuntimeSnapshot` type for annotations. Use a type-only import.
 
 ```ts
 import {

@@ -53,3 +53,7 @@ The owner approved the following work in develop after the RC.1 consumer report.
 4. Independently review the complete diff, fix findings and repeat until clean. Verify two private 0.8.0-rc.2 packs and an extracted ZIP with both Angular consumers. Include integration instructions and leave changes local.
 
 Revision 1 completed locally. [Review 416](../reviews/416-m62-integration.md) records consumer acceptance of RC.1. [Review 417](../reviews/417-m62-closure.md) records the corrections, converged independent review, package evidence and remaining consumer measurements for RC.2.
+
+## Owner-authorized follow-up on 2026-12-30 — local final pair
+
+After [consumer acceptance](../reviews/418-m62-rc2-integration.md), the owner authorized changing the core and Angular workspace versions to 0.8.0 for the final local handoff. This follow-up supersedes only the version freeze above. Retain the M61 publication configuration, producer 12 and all RC.2 package code. Compare every member and mode, verify reproducible packs and the extracted ZIP on both Angular versions, and complete independent review. See [Review 419](../reviews/419-m62-final-pair.md).

@@ -11,14 +11,16 @@ import { dirname, resolve } from 'node:path';
 // Preserve the historical no-argument check. Opt in to later pairs explicitly.
 const args = process.argv.slice(2);
 assert.ok(args.length <= 1, 'Expected at most one version flag');
+const requested = ['0.6.0', '0.7.0', '0.8.0'].find(
+  (candidate) => args[0] === '--version=' + candidate,
+);
 const version =
   args.length === 0
     ? '0.5.0'
-    : args[0] === '--version=0.6.0'
-      ? '0.6.0'
-      : args[0] === '--version=0.7.0'
-        ? '0.7.0'
-        : assert.fail('Expected --version=0.6.0 or --version=0.7.0');
+    : (requested ??
+      assert.fail(
+        'Expected --version=0.6.0, --version=0.7.0 or --version=0.8.0',
+      ));
 const core = '@rabassoft/schema-engine';
 const angular = core + '-angular';
 const app = createRequire(resolve('package.json'));

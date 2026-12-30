@@ -25,7 +25,7 @@
 
 ## Current objective
 
-M62 is closed on develop. The consumer accepted the private 0.8.0-rc.2 pair. The published pair remains 0.7.0.
+The final 0.8.0 pair is prepared locally for consumer verification on develop. The published pair remains 0.7.0.
 
 ## In progress
 
@@ -33,6 +33,7 @@ None.
 
 ## Latest completed work
 
+- [Review 419](../reviews/419-m62-final-pair.md) identifies the 0.8.0 archives. All code and declarations match the accepted RC.2. Only the two manifests and two READMEs differ.
 - [Review 418](../reviews/418-m62-rc2-integration.md) records RC.2 acceptance in rbTable and Existencias. Both integrated gzip targets passed at 83,936 bytes with the explanation and 84,214 with application restoration.
 - [Review 417](../reviews/417-m62-closure.md) records explicit application summary ownership, snapshot type exports and reduced selected-editor transfer. The built-in live list remains the default.
 - [Review 416](../reviews/416-m62-integration.md) records RC.1 acceptance in rbTable and stock. The integrated explanation used 84,996 bytes. Adding restoration reached 85,276.
@@ -41,7 +42,7 @@ None.
 
 ## Exact next action
 
-Await owner approval to prepare the final 0.8.0 pair from the accepted M62 code. Verify it against RC.2 before consumer delivery. Push and publication require separate authorization.
+The owner can send `.release/schema-engine-0.8.0.zip` and the message in `.release/0.8.0/PARA-CLAUDE.md` to Claude. Record the final consumer verdict separately. Push and publication preparation require separate authorization.
 
 ## Blockers and boundaries
 
@@ -55,10 +56,11 @@ Does the application-owned summary announce every relevant issue exactly once wi
 
 ## Latest verification
 
-For the closure commit, the 88 packaged source files and 352 distribution files matched the reviewed RC.2 pair. Core and Angular passed 1,635 tests, type checks, package checks and the selected editor size checks. [Review 417](../reviews/417-m62-closure.md) records the converged independent review and full workspace checks. [Review 418](../reviews/418-m62-rc2-integration.md) covers the consumer results and limits.
+Independent review closed with zero findings. Three identical offline packs, 2,076 workspace tests, 59 Chromium reference cases and both extracted installations passed. Angular 22.0.6 and 22.3.4 each passed 102 ZIP tests, 321 regression tests, five unchanged definitions and 60 consecutive-input trials. See [Review 419](../reviews/419-m62-final-pair.md) for scope and measurements.
 
 ## Task document map
 
+- [0.8.0 local guide](../releases/0.8.0.md) and [final archive verification](../reviews/419-m62-final-pair.md).
 - [SPEC-060](../specs/060-field-inspection.md), [ADR-074](../adrs/074-field-inspection.md), [PLAN-064](../plans/064-field-inspection.md), [Review 415](../reviews/415-field-inspection.md), [RC.1 integration](../reviews/416-m62-integration.md), [closure](../reviews/417-m62-closure.md) and [RC.2 integration](../reviews/418-m62-rc2-integration.md).
 - [0.7.0 guide](../releases/0.7.0.md), [consumer results](../reviews/413-m61-final-integration.md), [local rehearsal](../reviews/414-m61-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release descriptor](../../scripts/release-target.mjs).
 - [SPEC-059](../specs/059-control-visibility.md), [ADR-073](../adrs/073-control-visibility.md), [PLAN-063](../plans/063-control-visibility.md) and [Review 410](../reviews/410-control-visibility.md).

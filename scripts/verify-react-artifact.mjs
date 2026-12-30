@@ -149,14 +149,14 @@ try {
   assert.deepEqual(manifest.peerDependencies, {
     react: '>=19.2.0 <20.0.0',
     'react-dom': '>=19.2.0 <20.0.0',
-    '@rabassoft/schema-engine': '0.7.0',
+    '@rabassoft/schema-engine': '0.8.0',
   });
   assert.deepEqual(manifest.devDependencies, {
     '@types/react': '19.2.17',
     '@types/react-dom': '19.2.3',
     react: '19.2.8',
     'react-dom': '19.2.8',
-    '@rabassoft/schema-engine': '0.7.0',
+    '@rabassoft/schema-engine': '0.8.0',
   });
   assert.equal(JSON.stringify(manifest).includes('workspace:'), false);
 

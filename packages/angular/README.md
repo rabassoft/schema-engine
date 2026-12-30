@@ -1,11 +1,11 @@
 # @rabassoft/schema-engine-angular
 
-**0.7.0** · MIT License · Experimental API.
+**0.8.0** · MIT License · Experimental API.
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.7.0 @rabassoft/schema-engine-angular@0.7.0
+npm install --save-exact @rabassoft/schema-engine@0.8.0 @rabassoft/schema-engine-angular@0.8.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -100,13 +100,13 @@ bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });
 
 This small validator implements the example schema only. Keep the validator stable across edits. Confirm each accepted value synchronously in the operation callback to preserve rapid input. Replace native providers with `provideSchemaControls` for your own design system.
 
-## Upgrading from 0.6.0 or 0.7.0-rc.2
+## Upgrading from 0.7.0 or 0.8.0-rc.2
 
-Keep one shared core. Angular 0.7.0 requires exactly core 0.7.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. No control registration or schema change is required. Angular test doubles implementing `SchemaControlState` must supply the new `visible` signal when upgrading from 0.6.0.
+Keep one shared core. Angular 0.8.0 requires exactly core 0.8.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. No control registration or schema change is required. Angular test doubles implementing `SchemaControlState` must supply the `visible` signal when upgrading from 0.6.0.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.7.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.8.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -314,7 +314,7 @@ enclosing wizard. The root entry supports native field renderers.
 Full forms retain navigation and the protected `runtime` member for
 `SchemaFormDirective` subclasses.
 
-For 0.7.0 use these imports for an editor with prepared definitions.
+For 0.8.0 use these imports for an editor with prepared definitions.
 
 ```ts
 import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
@@ -542,9 +542,9 @@ In either the root or `/item` entry, use a template reference to display the sel
 - Read `changedFields()` on the form for all managed changes or on the item for the selected row. Hidden, disabled and omitted leaves count. Reordering alone does not count, but edited order properties do. Filter technical paths in the application if needed. Removing the last leaf can leave an empty parent and zero changed fields while the document remains dirty.
 - Keep saving, inheritance, defaults and history in the application. Existing registrations need no change. Structural mocks of `SchemaControlState` must provide the three signals and the restore function.
 
-## Unrepresented issues in the M62 preview
+## Unrepresented issues
 
-The workspace and private 0.8.0-rc.2 pair add `unrepresentedIssues()` to the form and item editors, including the Angular `/item` entry. The published 0.7.0 pair predates this signal. The item editor also exposes `snapshot()` with the selected row at local index zero. Both signals follow the bound projection. Until it is ready, the list is empty and the snapshot is undefined.
+Version 0.8.0 adds `unrepresentedIssues()` to the form and item editors, including the Angular `/item` entry. The item editor also exposes `snapshot()` with the selected row at local index zero. Both signals follow the bound projection. Until it is ready, the list is empty and the snapshot is undefined.
 
 ```html
 <form [schemaItem]="config()" #editor="schemaItem"></form>

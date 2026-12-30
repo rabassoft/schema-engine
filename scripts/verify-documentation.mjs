@@ -1068,7 +1068,7 @@ for (const [
     fail(`${manifestPath} does not report ${packageTarget.name}`);
   }
   const expectedVersion =
-    packageTarget.role === 'angularAria' ? packageTarget.version : '0.7.0';
+    packageTarget.role === 'angularAria' ? packageTarget.version : '0.8.0';
   if (manifest.version !== expectedVersion) {
     fail(
       `${manifestPath} reports ${manifest.version}, expected ${expectedVersion}`,
@@ -1183,7 +1183,7 @@ for (const [onboardingPath, packageTargets] of m23SourceOnboarding) {
 }
 
 const editorFragments = [
-  '**0.7.0**',
+  '**0.8.0**',
   'Upgrading from RC.13',
   '0.4.1',
   'MIT',

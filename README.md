@@ -69,9 +69,9 @@ Start with the [runnable Angular example](packages/angular/README.md) or the [fr
 
 Version 0.7.0 retains producer 12 from 0.5.0 and 0.6.0. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
 
-## Workspace preview
+## Local workspace version
 
-M62 adds [field inspection](packages/core/README.md#field-inspection-in-the-m62-preview) and [unrepresented issues](packages/angular/README.md#unrepresented-issues-in-the-m62-preview) to the workspace and private 0.8.0-rc.2 pair. The npm instructions above install the published 0.7.0 pair.
+The [**0.8.0** pair](.ai-docs/releases/0.8.0.md) is prepared for local verification. It adds [field inspection](packages/core/README.md#field-inspection) and [unrepresented issues](packages/angular/README.md#unrepresented-issues). The package READMEs describe this workspace version. Until it is published, use the 0.7.0 commands above for npm.
 
 ## Upgrading to 0.7.0 from 0.6.0 or 0.7.0-rc.2
 
