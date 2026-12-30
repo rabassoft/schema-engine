@@ -88,6 +88,7 @@ import {
   type ValidValidation,
   normalizeIssue,
   managedPathKey,
+  positionalPathKey,
   inactiveRuntimeField,
   incompatibleRuntimeAncestor,
   invalidRuntimeTarget,
@@ -125,6 +126,18 @@ class ControlledRuntime<TData extends object>
   extends SelectionRuntimeBase<TData>
   implements FormRuntime<TData>
 {
+  getFieldSnapshot(path: DataPath): FieldRuntimeSnapshot | undefined {
+    const key = positionalPathKey(path);
+    const snapshot =
+      key === undefined ? undefined : this.snapshotByPath.get(key);
+    return snapshot?.nodeKind === 'field' ? snapshot : undefined;
+  }
+
+  getNodeSnapshot(path: DataPath): RuntimeTreeSnapshot | undefined {
+    const key = positionalPathKey(path);
+    return key === undefined ? undefined : this.snapshotByPath.get(key);
+  }
+
   private readonly forcedScopes = new Map<string, ReadonlySet<string>>();
   private readonly wizardForcedKeys = new Set<string>();
   private readonly wizardIntentionListeners =

@@ -32,6 +32,7 @@ export type UiPresentationEntry =
   string | UiSectionSchema | UiTabsSchema | UiAccordionSchema | UiGridSchema;
 
 export type UiSectionSchema = {
+  readonly config?: StructuredJsonValue;
   readonly visibleWhen?: UiFieldConditionSchema;
   readonly enabledWhen?: UiFieldConditionSchema;
 } & (
@@ -54,6 +55,7 @@ export type UiSectionSchema = {
 );
 
 export interface UiTabsSchema {
+  readonly config?: StructuredJsonValue;
   readonly kind: 'tabs';
   readonly id: string;
   readonly label: string;
@@ -61,6 +63,7 @@ export interface UiTabsSchema {
 }
 
 export interface UiAccordionSchema {
+  readonly config?: StructuredJsonValue;
   readonly kind: 'accordion';
   readonly id: string;
   readonly label: string;
@@ -68,6 +71,7 @@ export interface UiAccordionSchema {
 }
 
 export interface UiPresentationPanelSchema {
+  readonly config?: StructuredJsonValue;
   readonly kind: 'panel';
   readonly id: string;
   readonly label: string;
@@ -75,6 +79,7 @@ export interface UiPresentationPanelSchema {
 }
 
 export interface UiGridSchema {
+  readonly config?: StructuredJsonValue;
   readonly kind: 'grid';
   readonly id: string;
   readonly label: string;
@@ -83,6 +88,7 @@ export interface UiGridSchema {
 }
 
 export interface UiGridItemSchema {
+  readonly config?: StructuredJsonValue;
   readonly span?: 1 | 2 | 3 | 4;
   readonly child: UiPresentationEntry;
 }
@@ -125,6 +131,10 @@ export interface ItemUiSchema {
 }
 
 export interface FieldUiSchema {
+  readonly control?: {
+    readonly name: string;
+    readonly config?: StructuredJsonValue;
+  };
   readonly label?: string;
   readonly description?: string;
   readonly hint?: string;
@@ -209,6 +219,8 @@ export interface PresentedFormNodeDefinition<
 export interface PresentationSectionDefinition<
   TNode extends FormNodeDefinition | FormNodeTemplate = FormNodeDefinition,
 > {
+  readonly config?: StructuredJsonValue;
+  readonly itemConfigs?: readonly StructuredJsonValue[];
   readonly kind: 'section';
   readonly id: string;
   readonly key: string;
@@ -221,6 +233,7 @@ export interface PresentationSectionDefinition<
 export interface PresentationTabsDefinition<
   TNode extends FormNodeDefinition | FormNodeTemplate = FormNodeDefinition,
 > {
+  readonly config?: StructuredJsonValue;
   readonly kind: 'tabs';
   readonly id: string;
   readonly key: string;
@@ -231,6 +244,7 @@ export interface PresentationTabsDefinition<
 export interface PresentationAccordionDefinition<
   TNode extends FormNodeDefinition | FormNodeTemplate = FormNodeDefinition,
 > {
+  readonly config?: StructuredJsonValue;
   readonly kind: 'accordion';
   readonly id: string;
   readonly key: string;
@@ -241,6 +255,7 @@ export interface PresentationAccordionDefinition<
 export interface PresentationPanelDefinition<
   TNode extends FormNodeDefinition | FormNodeTemplate = FormNodeDefinition,
 > {
+  readonly config?: StructuredJsonValue;
   readonly kind: 'panel';
   readonly id: string;
   readonly key: string;
@@ -251,6 +266,7 @@ export interface PresentationPanelDefinition<
 export interface PresentationGridDefinition<
   TNode extends FormNodeDefinition | FormNodeTemplate = FormNodeDefinition,
 > {
+  readonly config?: StructuredJsonValue;
   readonly kind: 'grid';
   readonly id: string;
   readonly key: string;
@@ -262,6 +278,7 @@ export interface PresentationGridDefinition<
 export interface PresentationGridItemDefinition<
   TNode extends FormNodeDefinition | FormNodeTemplate = FormNodeDefinition,
 > {
+  readonly config?: StructuredJsonValue;
   readonly kind: 'grid-item';
   readonly key: string;
   readonly span: 1 | 2 | 3 | 4;
@@ -310,6 +327,7 @@ export type FormNodeDefinition =
 export type PrimitiveFixedValue = string | number | boolean | null;
 
 export interface BaseFieldDefinition extends BaseNodeDefinition {
+  readonly control?: NonNullable<FieldUiSchema['control']>;
   readonly nullable: boolean;
   readonly placeholder?: string;
   readonly fixedValue?: PrimitiveFixedValue;

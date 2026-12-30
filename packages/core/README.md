@@ -775,3 +775,21 @@ The issue list respects showIssues. It contains hidden targets, omitted targets 
 Adapters can read `runtime.getSnapshot({ invalidInput: true })` for an
 immutable view with aggregate validity set to false. Document validation,
 issues, subscriptions and the ordinary snapshot remain unchanged.
+
+### Configured definitions in the second private candidate
+
+A leaf in `uiSchema.fields` or an item template can declare
+`control: { name: 'relation', config: { source: 'customers' } }`.
+The name is a nonblank string. The optional config is JSON data. Sections,
+tabs, accordions, panels, grids and grid items also accept `config`.
+Read it from the compiled definition. Compact section items are flattened
+during compilation. When configured, their data is in the section's
+`itemConfigs` in cell order, with null for unspecified cells.
+
+The engine detaches and freezes metadata without interpreting it. Keep
+functions and component classes in the host registry. Unsupported JSON
+fails at its document path. The v2 writer uses producer 13 only for emitted
+control or presentation metadata. Use fully JSON compiler input to export
+a configured definition. The loader accepts producers 12 and 13 and checks
+that metadata matches the declared producer. Existing producer 12 files
+need no regeneration. Upgrade readers before deploying producer 13.

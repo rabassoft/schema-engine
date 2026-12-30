@@ -102,6 +102,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 63. [ADR 073: Effective control visibility and selected transfer](./073-control-visibility.md) — **Accepted revision 0.**
 64. [ADR 074: Snapshot field inspection](./074-field-inspection.md) — **Accepted revision 1.**
 65. [ADR 075: Compose validity at the editor boundary](./075-input-validation.md) — **Accepted revision 0.**
+66. [ADR 076: Version only definitions carrying new metadata](./076-control-config.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

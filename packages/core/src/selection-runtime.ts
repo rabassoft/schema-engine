@@ -247,18 +247,6 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     return projected;
   }
 
-  getFieldSnapshot(path: DataPath): FieldRuntimeSnapshot | undefined {
-    const key = positionalPathKey(path);
-    const snapshot =
-      key === undefined ? undefined : this.snapshotByPath.get(key);
-    return snapshot?.nodeKind === 'field' ? snapshot : undefined;
-  }
-
-  getNodeSnapshot(path: DataPath): RuntimeTreeSnapshot | undefined {
-    const key = positionalPathKey(path);
-    return key === undefined ? undefined : this.snapshotByPath.get(key);
-  }
-
   getItemSnapshot(
     address: CollectionItemAddress,
   ): ItemRuntimeSnapshot | undefined {
@@ -1589,7 +1577,7 @@ export function inactiveRuntimeField(
       );
 }
 
-function positionalPathKey(path: unknown): string | undefined {
+export function positionalPathKey(path: unknown): string | undefined {
   const copied = safePath(path);
   return copied === undefined || copied.length === 0
     ? undefined

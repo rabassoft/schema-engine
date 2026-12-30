@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { sameIdentity } from './renderer.js';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -403,15 +404,4 @@ export function presentationHostDiagnostic(
     }),
     fallbackMessage,
   });
-}
-
-function sameIdentity(
-  left: readonly unknown[] | undefined,
-  right: readonly unknown[],
-): boolean {
-  return (
-    left !== undefined &&
-    left.length === right.length &&
-    left.every((value, index) => value === right[index])
-  );
 }

@@ -48,6 +48,9 @@ import type {
   PresentationProjectionOwner,
 } from './presentation-context.js';
 
+export type FieldAction =
+  'setValue' | 'removeValue' | 'fieldFocus' | 'fieldBlur';
+export type FieldTarget = DataPath | CollectionNodeAddress | ChildNodeAddress;
 export const SELECTED_ITEM = Symbol('selected item');
 export interface SelectedPresentation {
   readonly node: ArrayNodeDefinition;
@@ -256,11 +259,6 @@ export abstract class FormBinding<TData extends object> {
     options: ControlledFormRuntimeOptions<TData>,
   ): CreateSelectionRuntimeResult<TData>;
   protected runtime: SelectionRuntime<TData> | undefined;
-  protected get fullRuntime(): FormRuntime<TData> | undefined {
-    return this.runtime && isFullRuntime(this.runtime)
-      ? this.runtime
-      : undefined;
-  }
   private lastConfig: AngularControlledFormConfig<TData> | undefined;
   private unsubscribeSnapshot: (() => void) | undefined;
   private unsubscribeOperations: (() => void) | undefined;
@@ -287,65 +285,27 @@ export abstract class FormBinding<TData extends object> {
     });
   }
 
-  requestSetValue(path: DataPath, value: unknown): RuntimeActionResult {
-    return this.finishAction(
-      'requestSetValue',
-      this.fullRuntime?.requestSetValue(path, value),
-    );
-  }
-
-  requestRemoveValue(path: DataPath): RuntimeActionResult {
-    return this.finishAction(
-      'requestRemoveValue',
-      this.fullRuntime?.requestRemoveValue(path),
-    );
-  }
-
   getCollectionNodeSnapshot(
     address: CollectionNodeAddress,
   ): RuntimeTreeSnapshot | undefined {
     return this.runtime?.getCollectionNodeSnapshot(address);
   }
 
-  getChildNodeSnapshot(
+  /** @internal Root and child targets exist only on full forms. */
+  getChildNodeSnapshot?(
     address: ChildNodeAddress,
-  ): RuntimeTreeSnapshot | undefined {
-    return this.fullRuntime?.getChildNodeSnapshot(address);
-  }
-
-  requestSetChildItemValue(
-    target: ChildNodeAddress,
-    value: unknown,
-  ): RuntimeActionResult {
-    return this.runBoundAction('requestSetChildItemValue', (runtime) =>
-      runtime.requestSetChildItemValue(target, value),
-    );
-  }
-
-  requestRemoveChildItemValue(target: ChildNodeAddress): RuntimeActionResult {
-    return this.runBoundAction('requestRemoveChildItemValue', (runtime) =>
-      runtime.requestRemoveChildItemValue(target),
-    );
-  }
-
-  focusChild(target: ChildNodeAddress): RuntimeActionResult {
-    return this.runBoundAction('focusChild', (runtime) =>
-      runtime.focusChild(target),
-    );
-  }
-
-  blurChild(target: ChildNodeAddress): RuntimeActionResult {
-    return this.runBoundAction('blurChild', (runtime) =>
-      runtime.blurChild(target),
-    );
-  }
-
-  protected runBoundAction(
-    action: string,
-    run: (runtime: FormRuntime<TData>) => RuntimeActionResult,
-  ): RuntimeActionResult {
-    const runtime = this.fullRuntime;
-    return this.finishAction(action, runtime && run(runtime));
+  ): RuntimeTreeSnapshot | undefined;
+  /** @internal */
+  dispatchField(
+    action: FieldAction,
+    target: FieldTarget,
+    value?: unknown,
+  ): void {
+    if (!('collectionPath' in target)) return;
+    if (action === 'setValue') this.requestSetItemValue(target, value);
+    else if (action === 'removeValue') this.requestRemoveItemValue(target);
+    else if (action === 'fieldFocus') this.focus(target);
+    else this.blur(target);
   }
 
   protected finishAction(

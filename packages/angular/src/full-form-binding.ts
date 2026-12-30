@@ -5,6 +5,9 @@ import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
 import { computed, Directive, output } from '@angular/core';
 import type {
   FormRuntime,
+  DataPath,
+  ChildNodeAddress,
+  RuntimeTreeSnapshot,
   FormDefinition,
   ValidationVisibility,
   ValidationSnapshot,
@@ -26,6 +29,8 @@ import type {
 } from '@rabassoft/schema-engine';
 import {
   FormBinding,
+  type FieldAction,
+  type FieldTarget,
   unavailableResult,
   type ProjectedPresentation,
 } from './form-binding.js';
@@ -92,6 +97,80 @@ export abstract class FullFormBinding<
       : undefined;
   });
 
+  requestSetValue(path: DataPath, value: unknown): RuntimeActionResult {
+    return this.finishAction(
+      'requestSetValue',
+      this.runtime?.requestSetValue(path, value),
+    );
+  }
+
+  requestRemoveValue(path: DataPath): RuntimeActionResult {
+    return this.finishAction(
+      'requestRemoveValue',
+      this.runtime?.requestRemoveValue(path),
+    );
+  }
+
+  override getChildNodeSnapshot(
+    address: ChildNodeAddress,
+  ): RuntimeTreeSnapshot | undefined {
+    return this.runtime?.getChildNodeSnapshot(address);
+  }
+
+  requestSetChildItemValue(
+    target: ChildNodeAddress,
+    value: unknown,
+  ): RuntimeActionResult {
+    return this.runBoundAction('requestSetChildItemValue', (runtime) =>
+      runtime.requestSetChildItemValue(target, value),
+    );
+  }
+
+  requestRemoveChildItemValue(target: ChildNodeAddress): RuntimeActionResult {
+    return this.runBoundAction('requestRemoveChildItemValue', (runtime) =>
+      runtime.requestRemoveChildItemValue(target),
+    );
+  }
+
+  focusChild(target: ChildNodeAddress): RuntimeActionResult {
+    return this.runBoundAction('focusChild', (runtime) =>
+      runtime.focusChild(target),
+    );
+  }
+
+  blurChild(target: ChildNodeAddress): RuntimeActionResult {
+    return this.runBoundAction('blurChild', (runtime) =>
+      runtime.blurChild(target),
+    );
+  }
+
+  protected runBoundAction(
+    action: string,
+    run: (runtime: FormRuntime<TData>) => RuntimeActionResult,
+  ): RuntimeActionResult {
+    const runtime = this.runtime;
+    return this.finishAction(action, runtime && run(runtime));
+  }
+
+  /** @internal */
+  override dispatchField(
+    action: FieldAction,
+    target: FieldTarget,
+    value?: unknown,
+  ) {
+    if ('collectionPath' in target)
+      return super.dispatchField(action, target, value);
+    if ('kind' in target) {
+      if (action === 'setValue') this.requestSetChildItemValue(target, value);
+      else if (action === 'removeValue')
+        this.requestRemoveChildItemValue(target);
+      else if (action === 'fieldFocus') this.focusChild(target);
+      else this.blurChild(target);
+    } else if (action === 'setValue') this.requestSetValue(target, value);
+    else if (action === 'removeValue') this.requestRemoveValue(target);
+    else if (action === 'fieldFocus') this.focus(target);
+    else this.blur(target);
+  }
   getItemSnapshot(
     address: CollectionItemAddress,
   ): ItemRuntimeSnapshot | undefined {

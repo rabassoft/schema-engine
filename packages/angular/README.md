@@ -574,3 +574,18 @@ usual. Correct, clear or restore the input, or replace the owner document
 with a new reference to discard drafts. An immediate echo of an edit
 preserves drafts on sibling fields. A wizard blocks advancement on the
 affected step and completion while a parse error remains.
+
+### Configured controls in the second private candidate
+
+For a mapped field, `control: { name: 'relation', config: { source: 'customers' } }`
+in the UI Schema takes precedence over `choose`. Read the JSON with
+`inject(SCHEMA_CONTROL).config()` and narrow it before use. The signal
+returns undefined without configuration. Test doubles implementing
+`SchemaControlState` must provide this signal. The application still
+registers components and the fallback control for each field type.
+
+An unregistered explicit or chosen name falls back to the type and emits
+`UNKNOWN_SCHEMA_CONTROL` with its name and concrete path. The control signal
+names the resolved control. A missing type renderer still needs registration.
+A custom section reads `section.definition.config`. A panel renderer reads
+`panel.definition.config`. Render child outlets as usual.

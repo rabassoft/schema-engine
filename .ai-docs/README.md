@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## Private 0.9.0 candidate on develop
+## Private 0.9.0 candidates on develop
 
-[PLAN-065](./plans/065-input-validation.md) covers [SPEC-061 v0.1.0](./specs/061-input-validation.md) and [ADR-075](./adrs/075-input-validation.md). Read [Review 421](./reviews/421-private-input-controls.md) for the local handoff and size measurements.
+[PLAN-065](./plans/065-input-validation.md) covers [SPEC-061 v0.1.0](./specs/061-input-validation.md) and [ADR-075](./adrs/075-input-validation.md). [PLAN-066](./plans/066-control-config.md) covers [SPEC-062 v0.1.0](./specs/062-control-config.md) and [ADR-076](./adrs/076-control-config.md). Read [Review 421](./reviews/421-private-input-controls.md) for the two local handoffs and their separate size measurements.
 
 ## Published 0.8.0 release — M62
 

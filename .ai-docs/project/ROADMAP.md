@@ -1249,3 +1249,7 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### M63 — Entradas numéricas pendientes
 
 [PLAN-065](../plans/065-input-validation.md), [SPEC-061](../specs/061-input-validation.md) y [ADR-075](../adrs/075-input-validation.md) cubren la primera candidata privada. Los errores de lectura afectan a la validez del editor y el documento conserva su valor aceptado.
+
+### M64 — Controles configurados
+
+[PLAN-066](../plans/066-control-config.md), [SPEC-062](../specs/062-control-config.md) y [ADR-076](../adrs/076-control-config.md) cubren la segunda candidata. El formato de productor 13 se reserva a las definiciones configuradas. La [verificación local](../reviews/421-private-input-controls.md) separa las mediciones del modelo de las del piloto.

@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local M64 checkpoint
+
+Verified the cumulative source and rebuilt files against 0.9.0-rc.2. The [local review](../reviews/421-private-input-controls.md) records both candidate handoffs. Both commits remain local on develop. Consumer acceptance and integrated weight are pending.
+
+## 2026-12-30 — M63 and M64 private candidates (earlier handoff)
+
+Integrated the 0.8.0 documentation through protected develop PR 52 and opened PR 53 to main. CI passed. Left it open. Prepared SPEC-061/062, ADR-075/076 and PLAN-065/066 before implementation. Preserved the input-only pair before adding configured controls. The [local review](../reviews/421-private-input-controls.md) records regressions, corrections and evidence. No feature commit, feature push or npm operation.
+
 ## 2026-12-30 — Local M63 checkpoint
 
 The owner authorized separate local commits after [PR 53](https://github.com/rabassoft/schema-engine/pull/53) merged into main and [CI](https://github.com/rabassoft/schema-engine/actions/runs/52830008027) passed on d64f105. Isolated the [input validation candidate](../reviews/421-private-input-controls.md) and verified the sources and rebuilt files against 0.9.0-rc.1. Included both additional regressions for a sibling hiding invalid input. No push or publication.

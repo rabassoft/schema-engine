@@ -10,9 +10,9 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
-### Alcance promovido en M63
+### Alcance promovido en M63 y M64
 
-[SPEC-061](../specs/061-input-validation.md) limita D-024 a los errores de lectura de la entrada y su efecto sobre la validez del editor. Siguen aplazados los validadores arbitrarios del framework.
+[SPEC-061](../specs/061-input-validation.md) limita D-024 a los errores de lectura de la entrada y su efecto sobre la validez del editor. [SPEC-062](../specs/062-control-config.md) limita D-011 y D-023 a datos JSON y nombres resueltos por la aplicación. Siguen aplazados los validadores arbitrarios del framework, los componentes ejecutables en el esquema y la interpretación de la configuración por el motor.
 
 ### Alcance promovido en M62
 

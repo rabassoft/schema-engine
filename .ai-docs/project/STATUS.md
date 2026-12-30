@@ -12,18 +12,18 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1 and SPEC-061 v0.1.0
-- **Last implementation plan:** PLAN-065 revision 0, Completed
-- **Last completed implementation plan:** PLAN-065 revision 0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.0 and SPEC-062 v0.1.0
+- **Last implementation plan:** PLAN-066 revision 0, Completed
+- **Last completed implementation plan:** PLAN-066 revision 0
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-075 revision 0
-- **Implemented capability:** M1–M63 and G0
+- **Last accepted ADR:** ADR-076 revision 0
+- **Implemented capability:** M1–M64 and G0
 - **Last verified published packages:** core and Angular `0.8.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.8.0. Aria stays on the 0.4.x adapter line.
 - **Published source:** protected `main@247951ff2e0d9e6aed6047d5f85db4b022d766bb`, [run 52814446017, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52814446017/attempts/1).
 
 ## Current objective
 
-Consumer verification of the local input validation candidate. The protected release workflow and public package versions remain on 0.8.0.
+Consumer verification of two separate local candidates. The protected release workflow and public package versions remain on 0.8.0.
 
 ## In progress
 
@@ -31,12 +31,13 @@ None.
 
 ## Latest completed work
 
+- M64 adds JSON metadata, checked producer 13 transport and typed control fallback. Full-form dispatch and positional lookups stay outside the selected entry.
 - M63 preserves unresolved input, exposes `parseErrors()` and keeps `valid` false while blocking wizard advancement without changing the last accepted document.
 - The protected branch update via [PR 52](https://github.com/rabassoft/schema-engine/pull/52) is on develop at e472944. [PR 53](https://github.com/rabassoft/schema-engine/pull/53) merged the 0.8.0 documentation into main at d64f105. [Post-merge CI](https://github.com/rabassoft/schema-engine/actions/runs/52830008027) passed.
 
 ## Exact next action
 
-Test 0.9.0-rc.1 in an isolated consumer. Measure rbTable with the explanation, filter, counter, definition and Restore. Keep the M63 commit local until separately authorized to push.
+Test the first ZIP in an isolated consumer, then the cumulative second ZIP. Measure rbTable with the explanation, filter, counter, definition and Restore. Keep the two develop commits local until separately authorized to push.
 
 ## Blockers and boundaries
 
@@ -53,6 +54,7 @@ Does the complete pilot remain within 85,000 gzip bytes on the consumer machine?
 ## Task document map
 
 - [SPEC-061](../specs/061-input-validation.md), [ADR-075](../adrs/075-input-validation.md), [PLAN-065](../plans/065-input-validation.md).
+- [SPEC-062](../specs/062-control-config.md), [ADR-076](../adrs/076-control-config.md), [PLAN-066](../plans/066-control-config.md).
 - [0.8.0 guide](../releases/0.8.0.md), [final archive verification](../reviews/419-m62-final-pair.md) and [rehearsal](../reviews/420-m62-release-rehearsal.md).
 - [Compiler and CLI](../../packages/core/README.md), [Angular example](../../packages/angular/README.md), [selected editor](./SELECTED-ITEM.md) and [project purpose](./PROJECT-PHILOSOPHY.md).
 - [Specifications](../specs/000-index.md), [decisions](../adrs/000-index.md), [roadmap](./ROADMAP.md), [work log](./WORKLOG.md), [deferred decisions](../roadmap/deferred-decisions.md).

@@ -322,7 +322,7 @@ function adapterDiagnostic(
   return Object.freeze(diagnostic);
 }
 
-function safeActual(value: unknown): Readonly<Record<string, unknown>> {
+export function safeActual(value: unknown): Readonly<Record<string, unknown>> {
   const actualType =
     value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
   return value === null ||
@@ -334,3 +334,14 @@ function safeActual(value: unknown): Readonly<Record<string, unknown>> {
 }
 
 export { adapterDiagnostic };
+
+export function sameIdentity(
+  left: readonly unknown[] | undefined,
+  right: readonly unknown[],
+): boolean {
+  return (
+    left !== undefined &&
+    left.length === right.length &&
+    left.every((value, index) => value === right[index])
+  );
+}

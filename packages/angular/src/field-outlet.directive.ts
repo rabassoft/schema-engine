@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { sameIdentity } from './renderer.js';
 import {
   Directive,
   DestroyRef,
@@ -24,7 +25,11 @@ import type {
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
 import { FIELD_INSTANCE_CONTEXT } from './native/common.js';
-import { FormBinding, readRuntimeContext } from './form-binding.js';
+import {
+  FormBinding,
+  readRuntimeContext,
+  type FieldAction,
+} from './form-binding.js';
 import {
   adapterDiagnostic,
   AngularRendererResolver,
@@ -68,7 +73,7 @@ export class SchemaFieldOutletDirective {
   constructor() {
     effect(() => {
       const field = this.schemaFieldOutlet();
-      const snapshot = this.form.snapshot();
+      const snapshot = this.form.documentSnapshot();
       const context = readRuntimeContext(this.form);
       if (snapshot === undefined || context === undefined) return;
       const fieldSnapshot = this.fieldSnapshot(snapshot.fields, field);
@@ -93,7 +98,7 @@ export class SchemaFieldOutletDirective {
     });
     effect(() => {
       const field = this.schemaFieldOutlet();
-      const snapshot = this.form.snapshot();
+      const snapshot = this.form.documentSnapshot();
       const runtimeContext = readRuntimeContext(this.form);
       const address = this.instanceContext?.address();
       const identity = [
@@ -170,6 +175,15 @@ export class SchemaFieldOutletDirective {
         active: true,
       };
 
+      const bind = (action: FieldAction) =>
+        outputBinding<unknown>(action, (value) => {
+          if (
+            binding.active &&
+            readRuntimeContext(this.form) === boundRuntimeContext &&
+            this.allowsIntent()
+          )
+            this.form.dispatchField(action, binding.target, value);
+        });
       try {
         this.componentRef = this.viewContainer.createComponent(
           resolution.registration.renderer,
@@ -181,7 +195,7 @@ export class SchemaFieldOutletDirective {
                 'snapshot',
                 () =>
                   this.fieldSnapshot(
-                    this.form.snapshot()?.fields ?? [],
+                    this.form.documentSnapshot()?.fields ?? [],
                     this.schemaFieldOutlet(),
                   ) ?? fieldSnapshot,
               ),
@@ -189,84 +203,15 @@ export class SchemaFieldOutletDirective {
                 'formId',
                 () => readRuntimeContext(this.form)?.formId ?? '',
               ),
-              inputBinding('locale', () => this.form.snapshot()?.locale ?? ''),
+              inputBinding(
+                'locale',
+                () => this.form.documentSnapshot()?.locale ?? '',
+              ),
               inputBinding('texts', () => this.textsState()),
-              outputBinding<unknown>('setValue', (value) => {
-                if (
-                  binding.active &&
-                  readRuntimeContext(this.form) === boundRuntimeContext &&
-                  this.allowsIntent()
-                ) {
-                  if (binding.address === undefined)
-                    this.form.requestSetValue(
-                      binding.target as DataPath,
-                      value,
-                    );
-                  else if (
-                    'kind' in binding.address &&
-                    binding.address.kind === 'child-node'
-                  )
-                    this.form.requestSetChildItemValue(binding.address, value);
-                  else
-                    this.form.requestSetItemValue(
-                      binding.address as CollectionNodeAddress,
-                      value,
-                    );
-                }
-              }),
-              outputBinding<void>('removeValue', () => {
-                if (
-                  binding.active &&
-                  readRuntimeContext(this.form) === boundRuntimeContext &&
-                  this.allowsIntent()
-                ) {
-                  if (binding.address === undefined)
-                    this.form.requestRemoveValue(binding.target as DataPath);
-                  else if (
-                    'kind' in binding.address &&
-                    binding.address.kind === 'child-node'
-                  )
-                    this.form.requestRemoveChildItemValue(binding.address);
-                  else
-                    this.form.requestRemoveItemValue(
-                      binding.address as CollectionNodeAddress,
-                    );
-                }
-              }),
-              outputBinding<void>('fieldFocus', () => {
-                if (
-                  binding.active &&
-                  readRuntimeContext(this.form) === boundRuntimeContext &&
-                  this.allowsIntent()
-                )
-                  if (
-                    binding.address &&
-                    'kind' in binding.address &&
-                    binding.address.kind === 'child-node'
-                  )
-                    this.form.focusChild(binding.address);
-                  else
-                    this.form.focus(
-                      binding.target as DataPath | CollectionNodeAddress,
-                    );
-              }),
-              outputBinding<void>('fieldBlur', () => {
-                if (
-                  binding.active &&
-                  readRuntimeContext(this.form) === boundRuntimeContext &&
-                  this.allowsIntent()
-                )
-                  if (
-                    binding.address &&
-                    'kind' in binding.address &&
-                    binding.address.kind === 'child-node'
-                  )
-                    this.form.blurChild(binding.address);
-                  else
-                    this.form.blur(
-                      binding.target as DataPath | CollectionNodeAddress,
-                    );
-              }),
+              bind('setValue'),
+              bind('removeValue'),
+              bind('fieldFocus'),
+              bind('fieldBlur'),
               outputBinding<readonly Diagnostic[]>(
                 'rendererDiagnostics',
                 (diagnostics) => this.form.reportDiagnostics(diagnostics),
@@ -303,7 +248,7 @@ export class SchemaFieldOutletDirective {
       return;
     }
     const index = this.viewContainer.indexOf(ref.hostView);
-    const snapshot = this.form.snapshot();
+    const snapshot = this.form.documentSnapshot();
     if (
       index >= 0 &&
       binding !== undefined &&
@@ -312,26 +257,20 @@ export class SchemaFieldOutletDirective {
       (binding.address === undefined
         ? findFieldSnapshotByPath(snapshot.fields, binding.target as DataPath)
         : 'kind' in binding.address && binding.address.kind === 'child-node'
-          ? this.form.getChildNodeSnapshot(binding.address)
+          ? this.form.getChildNodeSnapshot?.(binding.address)
           : this.form.getCollectionNodeSnapshot(
               binding.address as CollectionNodeAddress,
             )
       )?.focused === true
     )
-      if (
-        binding.address &&
-        'kind' in binding.address &&
-        binding.address.kind === 'child-node'
-      )
-        this.form.blurChild(binding.address);
-      else this.form.blur(binding.target as DataPath | CollectionNodeAddress);
+      this.form.dispatchField('fieldBlur', binding.target);
     if (index >= 0) this.viewContainer.remove(index);
     else if (!ref.hostView.destroyed) ref.destroy();
   }
 
   private allowsIntent(): boolean {
     const presence = this.fieldSnapshot(
-      this.form.snapshot()?.fields ?? [],
+      this.form.documentSnapshot()?.fields ?? [],
       this.schemaFieldOutlet(),
     )?.presence;
     return !(
@@ -361,17 +300,6 @@ function findFieldSnapshotByPath(
     (snapshot) =>
       snapshot.path.length === path.length &&
       snapshot.path.every((segment, index) => Object.is(segment, path[index])),
-  );
-}
-
-function sameIdentity(
-  left: readonly unknown[] | undefined,
-  right: readonly unknown[],
-): boolean {
-  return (
-    left !== undefined &&
-    left.length === right.length &&
-    left.every((value, index) => value === right[index])
   );
 }
 

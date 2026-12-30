@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 import {
+  adapterDiagnostic as presentationDiagnostic,
+  safeActual,
+} from './renderer.js';
+import {
   Injectable,
   InjectionToken,
   inject,
@@ -451,30 +455,4 @@ function isOrdinaryObject(value: unknown): value is object {
     return false;
   const prototype = Reflect.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
-}
-
-function presentationDiagnostic(
-  code: string,
-  severity: 'warning' | 'error',
-  parameters: Readonly<Record<string, unknown>>,
-  fallbackMessage: string,
-): Diagnostic {
-  return Object.freeze({
-    code,
-    severity,
-    source: 'runtime',
-    parameters: Object.freeze({ ...parameters }),
-    fallbackMessage,
-  });
-}
-
-function safeActual(value: unknown): Readonly<Record<string, unknown>> {
-  const actualType =
-    value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
-  return value === null ||
-    typeof value === 'string' ||
-    typeof value === 'boolean' ||
-    (typeof value === 'number' && Number.isFinite(value))
-    ? { actualType, actualValue: value }
-    : { actualType };
 }

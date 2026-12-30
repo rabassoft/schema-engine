@@ -111,7 +111,7 @@ export function currentFieldSnapshot(
     return snapshot.fields.find((field) => field.key === rendered.key);
   const node =
     'kind' in address
-      ? form.getChildNodeSnapshot(address)
+      ? form.getChildNodeSnapshot?.(address)
       : form.getCollectionNodeSnapshot(address);
   return node?.nodeKind === 'field' && node.key === rendered.key
     ? node

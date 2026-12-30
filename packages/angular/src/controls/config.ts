@@ -50,6 +50,9 @@ export interface SchemaControlState {
   readonly field: Signal<SchemaFieldDefinition>;
 
   readonly control: Signal<string>;
+  readonly config: Signal<
+    NonNullable<SchemaFieldDefinition['control']>['config']
+  >;
   readonly value: Signal<unknown>;
 
   readonly formField: FieldTree<unknown>;
@@ -200,9 +203,12 @@ export const SCHEMA_CONTROL = new InjectionToken<SchemaControlState>(
 export function controlName(
   config: SchemaControls,
   field: SchemaFieldDefinition,
-): string {
-  const chosen = config.choose?.(field);
-  if (chosen) return chosen;
+) {
+  const chosen = field.control?.name ?? config.choose?.(field);
+  if (chosen && controlFor(config, chosen)) return { name: chosen };
+  return { name: defaultControl(field), missing: chosen };
+}
+function defaultControl(field: SchemaFieldDefinition): string {
   if (field.kind === 'structured-value')
     return field.shape.kind === 'json' && field.shape.opaqueSchema !== undefined
       ? 'opaque'

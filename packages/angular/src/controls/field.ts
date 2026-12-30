@@ -43,7 +43,7 @@ import {
   FIELD_INSTANCE_CONTEXT,
   fieldInteractive,
 } from '../native/common.js';
-import type { AngularFieldRenderer } from '../renderer.js';
+import { adapterDiagnostic, type AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   controlFor,
@@ -79,7 +79,7 @@ export class SchemaGenericField
     optional: true,
   });
   private readonly context = inject(FIELD_INSTANCE_CONTEXT, { optional: true });
-  private readonly config = inject(SCHEMA_CONTROLS);
+  private readonly registry = inject(SCHEMA_CONTROLS);
 
   readonly field = input.required<SchemaFieldDefinition>();
   readonly snapshot = input.required<FieldRuntimeSnapshot>();
@@ -96,12 +96,16 @@ export class SchemaGenericField
   readonly helpId = `${this.id}-help`;
   readonly errorId = `${this.id}-error`;
 
-  readonly control = computed(() => controlName(this.config, this.field()));
+  private readonly choice = computed(() =>
+    controlName(this.registry, this.field()),
+  );
+  readonly control = computed(() => this.choice().name);
+  readonly config = computed(() => this.field().control?.config);
   readonly definition = computed(() =>
-    controlFor(this.config, this.control())!,
+    controlFor(this.registry, this.control())!,
   );
   protected readonly frame = computed(
-    () => this.definition().frame ?? this.config.frame,
+    () => this.definition().frame ?? this.registry.frame,
   );
 
   // A synchronous confirmation can advance the owner before the renderer
@@ -265,6 +269,21 @@ export class SchemaGenericField
   });
   constructor() {
     effect(() => {
+      const name = this.choice().missing;
+      if (name)
+        untracked(() =>
+          this.rendererDiagnostics.emit(
+            Object.freeze([
+              adapterDiagnostic(
+                'UNKNOWN_SCHEMA_CONTROL',
+                'warning',
+                { name },
+                'Unknown control. Using the field type.',
+                this.snapshot().path,
+              ),
+            ]),
+          ),
+        );
       const frame = this.frame();
       const host = this.frameHost();
       untracked(() => {

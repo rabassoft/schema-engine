@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { sameIdentity } from './renderer.js';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { SCHEMA_CONTROLS, type SchemaObjectModel } from './controls/config.js';
 import {
@@ -747,13 +748,4 @@ class ObjectHostComponent {
   }
 }
 
-export function sameIdentity(
-  left: readonly unknown[] | undefined,
-  right: readonly unknown[],
-): boolean {
-  return (
-    left !== undefined &&
-    left.length === right.length &&
-    left.every((value, index) => value === right[index])
-  );
-}
+export { sameIdentity };

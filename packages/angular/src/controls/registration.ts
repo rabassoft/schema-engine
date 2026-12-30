@@ -91,7 +91,7 @@ export function registerControls(
           ('fixedValue' in field && field.fixedValue !== undefined)
         )
           return null;
-        return controlFor(config, controlName(config, field)) ? 100 : null;
+        return controlFor(config, controlName(config, field).name) ? 100 : null;
       },
     }),
   ]);
