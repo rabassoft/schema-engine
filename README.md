@@ -45,34 +45,38 @@ exact implemented boundary.
 
 ## Start here
 
-**0.5.0** · MIT License · Experimental API.
-Core and Angular install as `0.5.0` by default on npm. Both `latest` and `next` point to this version. See the [release guide](.ai-docs/releases/0.5.0.md) for verification.
+**0.6.0** · MIT License · Experimental API.
+Core and Angular install as `0.6.0` by default on npm. Both `latest` and `next` point to this version.
 
-**0.6.0** is prepared locally on develop. M59 adds [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property). Follow the [local installation and upgrade guide](.ai-docs/releases/0.6.0.md) to verify this pair. The npm commands below install the published 0.5.0.
+M59 adds [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property).
 
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.5.0
+npm install --save-exact @rabassoft/schema-engine@0.6.0
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.5.0 @rabassoft/schema-engine-angular@0.5.0
+npm install --save-exact @rabassoft/schema-engine@0.6.0 @rabassoft/schema-engine-angular@0.6.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
-Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.5.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `493b27c`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.6.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `e7464e8`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
-Version 0.5.0 uses producer 12. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
+Version 0.6.0 retains producer 12 from 0.5.0. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
+
+## Upgrading from 0.5.0 or 0.6.0-rc.2
+
+Upgrade core and Angular together. Check existing definitions with the installed CLI before regenerating. See the [migration guide](.ai-docs/releases/0.6.0.md#migration) for optional restoration controls and changes to control state mocks.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.5.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.6.0`.
 From the consuming project, run the [installation check](scripts/verify-050-installation.mjs)
-with Node to verify the two versions and the shared core instance.
+with Node and `--version=0.6.0` to verify the two versions and the shared core instance.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,

@@ -18,12 +18,13 @@
 - **Active implementation task:** None
 - **Last accepted ADR:** ADR-071 revision 1
 - **Implemented capability:** M1–M59 and G0
-- **Last verified published packages:** core and Angular `0.5.0` by exact version, `next`, `latest` and unqualified installation. Aria pilot stays on the 0.4.x adapter line.
+- **Last verified published packages:** core and Angular `0.6.0` by exact version, `next`, `latest` and unqualified installation. Aria pilot stays on the 0.4.x adapter line.
+- **Published 0.6.0 source:** protected `main@e7464e8148282c90bf56ec8303f2402918dd4617`, verified against [run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1).
 - **Published 0.5.0 source:** protected `main@493b27cb11c6bdd6c969d223adf7b877080b233d`, verified against [run 52567980216](https://github.com/rabassoft/schema-engine/actions/runs/52567980216).
 
 ## Current objective
 
-Prepare the protected integration of M59 for 0.6.0. Ricard will handle publication, approvals and tag changes. M60 belongs to a later version. The last verified public pair is 0.5.0.
+The 0.6.0 release is complete. Keep M60 separate from this release.
 
 ## In progress
 
@@ -31,29 +32,29 @@ None.
 
 ## Latest completed work
 
-- The [0.6.0 guide](../releases/0.6.0.md) covers the protected release, separate approvals, partial publication, promotion and rollback.
-- [Review 407](../reviews/407-m59-release-rehearsal.md) verified the local M59 release descriptor, guarded manual workflow and offline rehearsal. Both archives matched the files extracted from the original ZIP byte for byte.
-- [Review 406](../reviews/406-m59-final-pair.md) verified the MIT 0.6.0 pair with unchanged runtime code and producer 12.
-- [Review 405](../reviews/405-m59-integration.md) records RC.2 at 83,893 gzip bytes in rbTable including the definition and light frame, with zero per-control edits.
-- [Review 404](../reviews/404-m59-closure.md) closed the Angular template alias, timing cases and [observation 364](../reviews/364-preexisting-root-operation-proxy.md).
+- Both latest tags now resolve to 0.6.0. A fresh install without version specifiers resolved one shared core and passed the delivery probes.
+- After separate approvals, [core 0.6.0](https://www.npmjs.com/package/@rabassoft/schema-engine/v/0.6.0) and [Angular 0.6.0](https://www.npmjs.com/package/@rabassoft/schema-engine-angular/v/0.6.0) passed live archive, signature, provenance and joint installation checks.
+- The owner confirmed the final consumer results. [Run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1) staged both archives from the approved main commit. Both downloads passed byte and installation checks.
+- [PR #43](https://github.com/rabassoft/schema-engine/pull/43) merged M59 into protected main at `e7464e8148282c90bf56ec8303f2402918dd4617`. The [post-merge CI](https://github.com/rabassoft/schema-engine/actions/runs/52636751907) passed.
+- A clean rebuild at that commit reproduced the exact core and Angular archives from the [0.6.0 delivery](../reviews/406-m59-final-pair.md). Both trusted publishers permit staging only.
 
 ## Exact next action
 
-Confirm the current template results for stock, focus and integrated size before staging. Phase A and the release guide are committed locally on develop. Push and protected PRs await authorization.
+Keep the 0.6.0 documentation on local develop pending separate authorization to push. No npm action remains for 0.6.0.
 
 ## Blockers and boundaries
 
-- The local workflow selects only m59. The rehearsal performed before the commit has a null sourceCommit. Repeat with a fresh output directory from the exact clean approved main SHA and compare the results with the delivered files. Recheck both stage-only trusted publishers before dispatch.
+- Both packages are public under latest and next. Do not redispatch or republish.
 - Keep the original ZIP and handoff intact. Run the [installation check](../../scripts/verify-050-installation.mjs) from the consumer with `--version=0.6.0`. The no-argument check targets 0.5.0. Aria stays on the 0.4.x adapter line.
 - Reference Angular reports 169.94 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning.
 
 ## Open questions
 
-Does the current template reproduce the RC.2 results with the final archives, including stock and the light frame?
+None for the 0.6.0 release.
 
 ## Latest verification
 
-On 2026-12-29 the guide passed shell syntax, npm 11.18.0 help, formatting, link and workflow checks. Both archived READMEs matched the workspace. Both tarballs matched the ZIP and passed an offline clean installation, shared-core check and probe. [Review 407](../reviews/407-m59-release-rehearsal.md) records the previous rehearsal and independent review. No live release checks were run for the guide.
+On 2026-12-30 the live verifier matched both public archives to the approved main build. Both tags resolved to 0.6.0 on both packages. Clean installations by exact version, by next and without version specifiers passed strict peers, shared core resolution, the M59 and 364 probes and npm signature checks. Both packages’ publication and SLSA statements matched their SHA-512 digests. Provenance matched the repository, workflow, main SHA and run 52640925616 attempt 1.
 
 ## Task document map
 
