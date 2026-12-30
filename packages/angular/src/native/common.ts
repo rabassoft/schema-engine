@@ -1,7 +1,15 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
-import { inject, InjectionToken, type Signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  InjectionToken,
+  untracked,
+  type Signal,
+} from '@angular/core';
 import type {
   CollectionNodeAddress,
   ChildNodeAddress,
@@ -11,7 +19,54 @@ import type {
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
 import { FormBinding } from '../form-binding.js';
-import type { AngularFieldTextSnapshot } from '../text.js';
+import {
+  AngularTextProjector,
+  type AngularFieldTextSnapshot,
+} from '../text.js';
+
+/** @internal Register a reader rather than copying pending input into the document. */
+export function bindParser(
+  field: Signal<FieldDefinition | FieldTemplate>,
+  snapshot: Signal<FieldRuntimeSnapshot>,
+  formId: Signal<string>,
+  locale: Signal<string>,
+  errors: () => readonly { kind: string; message?: string | undefined }[],
+  reset: () => void,
+) {
+  const owner = inject(FormBinding, { optional: true });
+  const projector = inject(AngularTextProjector);
+  const issues = computed(() => {
+    const { path, visible } = snapshot();
+    if (!visible) return [];
+    return errors().map(({ kind: code, message }) => {
+      const issue = { code, path, parameters: {} };
+      const text = projector.projectInputText(
+        {
+          field: field(),
+          formId: formId(),
+          locale: locale(),
+          member: 'issue',
+          issue,
+        },
+        message || code,
+      ).text;
+      return Object.freeze({ code, path, message: text });
+    });
+  });
+  const life = inject(DestroyRef);
+  let prior: string | undefined;
+  effect(() => {
+    const { key, visible } = snapshot();
+    if (prior === undefined) owner?.registerInput(issues, life);
+    const token = JSON.stringify([key, owner?.inputRevision()]);
+    if (!visible || (prior !== undefined && token !== prior))
+      untracked(() => {
+        if (errors().length) reset();
+      });
+    prior = token;
+  });
+  return issues;
+}
 
 export interface FieldIds {
   readonly control: string;
@@ -49,7 +104,7 @@ export function currentFieldSnapshot(
   rendered: FieldRuntimeSnapshot,
 ): FieldRuntimeSnapshot | undefined {
   if (!form) return rendered;
-  const snapshot = form.snapshot();
+  const snapshot = form.documentSnapshot();
   if (!snapshot) return;
   const address = context?.address();
   if (!address)
@@ -157,6 +212,7 @@ export function describedBy(
   texts: AngularFieldTextSnapshot,
   snapshot: FieldRuntimeSnapshot,
   field: FieldDefinition | FieldTemplate,
+  pending = false,
 ): string | null {
   const values = [
     ...(texts.description === undefined ? [] : [ids.description]),
@@ -166,7 +222,7 @@ export function describedBy(
     snapshot.presence.value === null
       ? [ids.nullValue]
       : []),
-    ...(snapshot.showIssues && texts.issueMessages.length > 0
+    ...(pending || (snapshot.showIssues && texts.issueMessages.length > 0)
       ? [ids.errors]
       : []),
   ];

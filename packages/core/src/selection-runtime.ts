@@ -237,8 +237,14 @@ export abstract class SelectionRuntimeBase<TData extends object> {
       this.value,
     );
   }
-  getSnapshot(): FormRuntimeSnapshot<TData> {
-    return this.snapshot;
+  getSnapshot(options?: {
+    readonly invalidInput?: boolean;
+  }): FormRuntimeSnapshot<TData> {
+    const current = this.snapshot;
+    if (!options?.invalidInput || !current.valid) return current;
+    const projected = Object.freeze({ ...current, valid: false });
+    snapshotContexts.set(projected, snapshotContexts.get(current)!);
+    return projected;
   }
 
   getFieldSnapshot(path: DataPath): FieldRuntimeSnapshot | undefined {

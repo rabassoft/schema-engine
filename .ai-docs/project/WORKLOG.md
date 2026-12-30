@@ -6,6 +6,10 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local M63 checkpoint
+
+The owner authorized separate local commits after [PR 53](https://github.com/rabassoft/schema-engine/pull/53) merged into main and [CI](https://github.com/rabassoft/schema-engine/actions/runs/52830008027) passed on d64f105. Isolated the [input validation candidate](../reviews/421-private-input-controls.md) and verified the sources and rebuilt files against 0.9.0-rc.1. Included both additional regressions for a sibling hiding invalid input. No push or publication.
+
 ## 2026-12-30 — Local 0.8.0 publication documentation commit
 
 Reviewed the eight documentation files covering the verified npm release.

@@ -38,6 +38,7 @@ import type {
 import { getFieldChange } from '@rabassoft/schema-engine/selection';
 import { FormBinding } from '../form-binding.js';
 import {
+  bindParser,
   currentFieldSnapshot,
   FIELD_INSTANCE_CONTEXT,
   fieldInteractive,
@@ -132,6 +133,8 @@ export class SchemaGenericField
       untracked(() => {
         if (this.lifetime.destroyed || change !== this.change()) return;
         const saved = change?.baselinePresence;
+        if (this.enabled() && this.parseIssues().length)
+          this.formField().reset();
         if (!change?.canRestore || !saved) return;
         // Supersede any buffered input without turning a literal null or '' into remove.
         this.resetBuffer(this.bufferValue(this.value()));
@@ -146,12 +149,18 @@ export class SchemaGenericField
   readonly help = computed(() => this.texts().hint ?? this.texts().description);
   readonly placeholder = computed(() => this.texts().placeholder);
   readonly required = computed(() => this.field().required);
+  private readonly schemaErrors = computed(() =>
+    this.snapshot().showIssues ? this.texts().issueMessages : [],
+  );
   readonly invalid = computed(
-    () => this.snapshot().showIssues && !this.snapshot().valid,
+    () =>
+      this.parseIssues().length > 0 ||
+      (this.snapshot().showIssues && !this.snapshot().valid),
   );
-  readonly errors = computed(() =>
-    this.invalid() ? this.texts().issueMessages : [],
-  );
+  readonly errors = computed(() => [
+    ...this.parseIssues().map((i) => i.message),
+    ...this.schemaErrors(),
+  ]);
   readonly describedBy = computed(
     () =>
       [this.help() && this.helpId, this.invalid() && this.errorId]
@@ -236,10 +245,21 @@ export class SchemaGenericField
     disabled(path, () => !this.enabled());
     required(path, { when: () => this.required(), error: () => [] });
     validate(path, () =>
-      this.errors().map((message) => ({ kind: 'schema', message })),
+      this.schemaErrors().map((message) => ({ kind: 'schema', message })),
     );
   });
 
+  private readonly parseIssues = bindParser(
+    this.field,
+    this.snapshot,
+    this.formId,
+    this.locale,
+    () =>
+      this.formField()
+        .errors()
+        .filter((e) => e.kind !== 'schema'),
+    () => this.formField().reset(),
+  );
   private readonly frameHost = viewChild.required('frameHost', {
     read: ViewContainerRef,
   });

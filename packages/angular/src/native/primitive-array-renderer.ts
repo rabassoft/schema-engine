@@ -256,7 +256,7 @@ export class SchemaPrimitiveArrayRendererComponent implements AngularFieldRender
       } as PrimitiveArrayTextResolutionContext;
       result.set(
         `${member}:${position ?? ''}`,
-        this.projector.projectPrimitiveArrayText(context, source),
+        this.projector.projectInputText(context, source),
       );
     };
     resolve('list-initialize', 'Initialize empty list');

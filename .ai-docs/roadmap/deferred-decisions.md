@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M63
+
+[SPEC-061](../specs/061-input-validation.md) limita D-024 a los errores de lectura de la entrada y su efecto sobre la validez del editor. Siguen aplazados los validadores arbitrarios del framework.
+
 ### Alcance promovido en M62
 
 [SPEC-060](../specs/060-field-inspection.md) y [ADR-074](../adrs/074-field-inspection.md) permiten consultar qué condiciones fallan y qué incidencias carecen de representación. D-018 y D-031 mantienen aplazadas las expresiones generales y las nuevas políticas de visibilidad de errores. La aplicación conserva el filtro y la navegación.

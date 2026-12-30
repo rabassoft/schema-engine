@@ -769,3 +769,9 @@ Use a runtime snapshot and one of its field objects. An absent field or a field 
 A failure gives the normalized target, member, operator and false conditions. A successful any group contributes nothing. Inherited rules include compiled section targets. The original section id is unavailable. Each predicate carries its declared comparison, scope, declared path and resolved sourcePath. Explanations omit the actual value. Source availability is editable, disabled, hidden, omitted or unavailable. The latter includes identities, fixed values, incompatible ancestors, controls outside the selected projection and root or child edits unsupported by the reduced runtime. Editable describes the runtime field only. Check application permissions, navigation and filters separately.
 
 The issue list respects showIssues. It contains hidden targets, omitted targets (including objects bypassed by compact layouts) and selected item messages without a shell, with reasons `hidden`, `omitted` and `item`. Omission takes priority over hiding. Each entry retains its normalized issue and the field when applicable. The entry path identifies the owning node using string segments and frozen { itemId } segments, as in getFormChanges. The issue path retains numeric indices in the runtime document. In a selected projection the outer index is zero. Keep global issues separate. An empty list says nothing about validity. Use the existing validation result to decide whether to save.
+
+### Adapter input validity in the next private pair
+
+Adapters can read `runtime.getSnapshot({ invalidInput: true })` for an
+immutable view with aggregate validity set to false. Document validation,
+issues, subscriptions and the ordinary snapshot remain unchanged.

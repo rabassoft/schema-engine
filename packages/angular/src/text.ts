@@ -553,8 +553,8 @@ export class AngularTextProjector {
   }
 
   /** @internal */
-  projectPrimitiveArrayText(
-    context: PrimitiveArrayTextResolutionContext,
+  projectInputText(
+    context: PrimitiveArrayTextResolutionContext | FieldTextResolutionContext,
     source: string,
   ): SectionTextProjectionResult {
     this.revision();
@@ -564,7 +564,7 @@ export class AngularTextProjector {
       source,
       context,
       diagnostics,
-      context.field.path,
+      'path' in context.field ? context.field.path : context.field.relativePath,
       true,
     );
     return { text, diagnostics: Object.freeze(diagnostics) };

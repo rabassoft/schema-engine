@@ -1349,7 +1349,10 @@ export type SubscribeResult =
     }
   | { readonly success: false; readonly diagnostics: readonly Diagnostic[] };
 export interface FormRuntime<TData extends object> {
-  getSnapshot(): FormRuntimeSnapshot<TData>;
+  /** Include an adapter input failure in aggregate validity without changing document validation. */
+  getSnapshot(options?: {
+    readonly invalidInput?: boolean;
+  }): FormRuntimeSnapshot<TData>;
   getFieldSnapshot(path: DataPath): FieldRuntimeSnapshot | undefined;
   getNodeSnapshot(path: DataPath): RuntimeTreeSnapshot | undefined;
   getItemSnapshot(

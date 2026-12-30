@@ -256,11 +256,35 @@ export abstract class FullFormBinding<
     return result;
   }
 
+  private blockedByInput(complete: boolean) {
+    const errors = this.parseErrors();
+    if (!errors.length) return false;
+    const projection = this.wizardProjection();
+    const step = projection?.wizard.steps.find(
+      (s) => s.id === projection.snapshot.wizard?.selectedStepId,
+    );
+    return (
+      complete ||
+      errors.some((e) =>
+        step?.scope.paths.some(
+          (p) =>
+            Array.isArray(p) && p.every((segment, i) => e.path[i] === segment),
+        ),
+      )
+    );
+  }
   private runWizardAction(
     action: 'previous' | 'next' | 'complete',
   ): WizardActionResult {
     if (this.runtime === undefined)
       return unavailableWizardResult(`requestWizard${action}`);
+    if (action !== 'previous' && this.blockedByInput(action === 'complete')) {
+      return {
+        success: false,
+        effects: { snapshotChanged: false, intentionEmitted: false },
+        diagnostics: [],
+      };
+    }
     const result =
       action === 'previous'
         ? this.runtime.requestWizardPrevious()

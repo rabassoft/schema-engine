@@ -560,3 +560,17 @@ Only `'application'` removes the list. Omitting the option, `undefined`, `'defau
 For an explanation, use `inspectFieldState(snapshot, entry.field)` from the core `/selection` entry when both the current snapshot and the issue's field exist. For example, an invalid decimal may be hidden because the format is text. Offer a link to the format control only when its availability is editable and the application can expose it. If the format is fixed by the application, explain the restriction instead. Keep edits and validation intact.
 
 The list respects validation visibility and includes omitted, conditionally hidden and selected item issues. It excludes global errors and disabled fields that remain visible. Inactive tabs, closed panels, other wizard steps and application filters do not by themselves remove a control from the layout. Handle these cases in the application. No control changes are required.
+
+### Pending input in the next private pair
+
+In both Angular editors, check `snapshot()?.valid === true` before saving.
+It includes pending numeric and Signal Forms parse errors. Read
+`parseErrors()` for their concrete paths, codes and translated messages.
+A selected row uses index zero. These errors are separate from validator
+issues and `unrepresentedIssues()`. The document keeps its last accepted
+value. Native numbers retain invalid or incomplete text on blur. Resolve
+`issue.invalid`, `issue.incomplete` or the mapped parser's issue code as
+usual. Correct, clear or restore the input, or replace the owner document
+with a new reference to discard drafts. An immediate echo of an edit
+preserves drafts on sibling fields. A wizard blocks advancement on the
+affected step and completion while a parse error remains.

@@ -21,6 +21,7 @@ import type {
 import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
+  bindParser,
   FIELD_INSTANCE_CONTEXT,
   injectSelectedField,
   describedBy,
@@ -91,9 +92,18 @@ import { createNumberCodec } from './number-codec.js';
           {{ texts().clearLabel }}
         </button>
       }
-      @if (snapshot().showIssues && texts().issueMessages.length > 0) {
+      @if (
+        parseIssues().length ||
+        (snapshot().showIssues && texts().issueMessages.length > 0)
+      ) {
         <ul [id]="ids().errors" aria-live="polite">
-          @for (message of texts().issueMessages; track $index) {
+          @for (issue of parseIssues(); track $index) {
+            <li>{{ issue.message }}</li>
+          }
+          @for (
+            message of snapshot().showIssues ? texts().issueMessages : [];
+            track $index
+          ) {
             <li>{{ message }}</li>
           }
         </ul>
@@ -125,11 +135,47 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
   protected readonly ids = computed(() =>
     fieldIds(this.formId(), this.field(), this.instanceContext?.address()),
   );
+  private readonly draft = signal<'invalid' | 'incomplete' | undefined>(
+    undefined,
+  );
+  protected readonly parseIssues = bindParser(
+    this.field,
+    this.snapshot,
+    this.formId,
+    this.locale,
+    () => {
+      const kind = this.draft();
+      return kind
+        ? [
+            {
+              kind,
+              message:
+                kind === 'incomplete' ? 'Incomplete number' : 'Invalid number',
+            },
+          ]
+        : [];
+    },
+    () => {
+      this.draft.set(undefined);
+      this.controlField().reset(
+        this.formatConfirmed(this.snapshot(), this.codec()).text,
+      );
+    },
+  );
   protected readonly describedBy = computed(() =>
-    describedBy(this.ids(), this.texts(), this.snapshot(), this.field()),
+    describedBy(
+      this.ids(),
+      this.texts(),
+      this.snapshot(),
+      this.field(),
+      this.parseIssues().length > 0,
+    ),
   );
   protected readonly ariaInvalid = computed(() =>
-    this.snapshot().showIssues && !this.snapshot().valid ? 'true' : null,
+    this.parseIssues().length ||
+    (this.snapshot().showIssues && !this.snapshot().valid)
+      ? 'true'
+      : null,
   );
   protected readonly confirmedNull = computed(() => {
     const presence = this.snapshot().presence;
@@ -190,6 +236,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
       this.lastDiagnosticKey = diagnosticKey;
       const rejected = this.rejected();
       if (rejected !== undefined) this.rejected.set(undefined);
+      if (this.draft()) return;
       if (!this.focused()) this.controlField().reset(formatted.text);
       else if (rejected === this.snapshot().key)
         this.controlField().reset(
@@ -208,6 +255,11 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
     const parsed = this.codec().parse(
       text,
       this.numberField().numericType === 'integer',
+    );
+    this.draft.set(
+      parsed.kind === 'invalid' || parsed.kind === 'incomplete'
+        ? parsed.kind
+        : undefined,
     );
     if (parsed.kind === 'empty') {
       if (snapshot.presence.kind !== 'value') return;
@@ -237,7 +289,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
       this.selectedField() ?? this.snapshot(),
       this.codec(),
     );
-    this.controlField().reset(formatted.text);
+    if (!this.draft()) this.controlField().reset(formatted.text);
     if (!fieldInteractive(this.snapshot())) return;
     this.fieldBlur.emit();
   }
@@ -245,7 +297,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
   protected onFocus(): void {
     if (!fieldInteractive(this.snapshot())) return;
     const value = this.readNumber(this.selectedField() ?? this.snapshot());
-    if (value !== undefined) {
+    if (!this.draft() && value !== undefined) {
       const formatted = this.codec().formatEditing(value, this.numberField());
       this.controlField().reset(formatted.text);
     }
@@ -254,12 +306,14 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
 
   protected onClear(): void {
     if (!fieldInteractive(this.snapshot())) return;
+    this.draft.set(undefined);
     this.controlField().focusBoundControl();
     this.removeValue.emit();
   }
 
   protected onSetNull(): void {
     if (!fieldInteractive(this.snapshot())) return;
+    this.draft.set(undefined);
     try {
       this.controlField().focusBoundControl();
     } finally {

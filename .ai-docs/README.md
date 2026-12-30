@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## Private 0.9.0 candidate on develop
+
+[PLAN-065](./plans/065-input-validation.md) covers [SPEC-061 v0.1.0](./specs/061-input-validation.md) and [ADR-075](./adrs/075-input-validation.md). Read [Review 421](./reviews/421-private-input-controls.md) for the local handoff and size measurements.
+
 ## Published 0.8.0 release — M62
 
 The [published pair](./releases/0.8.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [migration guide](./releases/0.8.0.md#migration), [final archive hashes](./reviews/419-m62-final-pair.md) and [offline rehearsal](./reviews/420-m62-release-rehearsal.md).
