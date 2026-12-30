@@ -1,7 +1,7 @@
 # SPEC-060: Field inspection and unrepresented validation issues
 
 - **State:** Accepted
-- **Version:** 0.1.0
+- **Version:** 0.1.1
 
 M62 extends [SPEC-042](042-modular-item.md), [SPEC-058](058-form-changes.md) and [SPEC-059](059-control-visibility.md) under [ADR-074](../adrs/074-field-inspection.md) and [PLAN-064](../plans/064-field-inspection.md). Public and Experimental. Owner approved on develop.
 
@@ -20,3 +20,9 @@ Both Angular entries expose a readonly `unrepresentedIssues()` signal on their e
 ## Acceptance
 
 An invalid 1.5 in numberConfig.decimals remains invalid and stored after displayType changes to text. The application can identify the issue, see the failed condition, distinguish a fixed omitted controller and recover the visible field by switching back. No implicit clearing, navigation, translation, filtering, validation or saving. Keep producer 12 and existing artifacts. Measure cold gzip deltas with and without inspection against 0.7.0. Aim for negligible unused cost and 1,000 additional bytes in use. The integrated consumer budget remains 85,000 bytes. Report local measurements separately from consumer results.
+
+## M62 closure
+
+Version 0.1.1 supersedes only the mandatory display of the selected summary in [SPEC-042](042-modular-item.md) for explicit application ownership. Both Angular item entries accept `SchemaItemConfig.issueSummary?: 'default' | 'application' | undefined`. Only the exact value `'application'` suppresses the built-in list. Omitted, undefined, default and unrecognized values retain the accessible fallback. Switching modes on the bound selection takes effect without a remount. The application must present all eligible issues accessibly, including omitted fields and structural issues without fields. Keep issue reporting, structured signals, full forms, permissions, focus and edits unchanged.
+
+Core /selection and /runtime re-export the root FormRuntimeSnapshot type. Keep the existing runtime surface, stable paths and producer 12. Measure the same cold routes against RC.1 with and without inspection. The integrated targets are 84,000 gzip bytes for the explanation and 84,500 with application restoration, with 85,000 as the ceiling. Only a new consumer run can establish these totals.

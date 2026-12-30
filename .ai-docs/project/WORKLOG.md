@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — M62 consumer acceptance and local closure commit
+
+Recorded [Claude’s RC.2 verdict](../reviews/418-m62-rc2-integration.md) for rbTable and Existencias. Both integrated size targets passed and no regressions were reported. Verified the reviewed archives against all 88 source and 352 distribution files for the local closure on develop. Screen-reader behavior remains unverified. The owner authorized the local commit only. Version preparation, push and publication remain separate.
+
+## 2026-12-30 — M62 local closure and private 0.8.0-rc.2
+
+Incorporated the [RC.1 verdict](../reviews/416-m62-integration.md) under SPEC-060 v0.1.1, ADR-074 and PLAN-064 revision 1. Added explicit selected summary delegation and snapshot type exports, separated full-only actions and reused validated conditions and indexes. Six independent findings led to regressions for condition capture, portable admission and subclass compatibility, and a separate historical measurement option. The [clean review and private verification](../reviews/417-m62-closure.md) cover both Angular versions and the selected production model. Consumer measurements remain pending. No commit, push or publication.
+
 ## 2026-12-30 — Local M62 commit
 
 The owner authorized the M62 commit on develop only. Rechecked the ZIP and both tarball hashes against [Review 415](../reviews/415-field-inspection.md) and matched the packaged sources to the working tree. Private artifacts remain outside Git. No push or publication.

@@ -42,3 +42,14 @@ Files in packages/angular/src include form-binding and item-binding. Cover both 
 ## Closure
 
 [Review 415](../reviews/415-field-inspection.md) records the converged independent review, package checks and local measurements. The existing item-session association identifies the projected document, so that module required no changes. The owner retains the private ZIP for consumer measurement.
+
+## Revision 1 — private closure on fa53216
+
+The owner approved the following work in develop after the RC.1 consumer report. The global constraints still apply. Keep the RC.1 evidence unchanged.
+
+1. Record the consumer verdict. Add failing package type checks and Angular regressions for both entry points, default and application ownership, live changes and issue identity.
+2. Expose the snapshot type and optional summary mode. Measure and reduce retained code on the selected route. Preserve full form actions, accepted diagnostics, presentation coverage and existing application control interfaces.
+3. Repeat workspace, artifact, source, type, browser, distribution and documentation checks. Compare equivalent production graphs with RC.1 and separate local models from integrated results.
+4. Independently review the complete diff, fix findings and repeat until clean. Verify two private 0.8.0-rc.2 packs and an extracted ZIP with both Angular consumers. Include integration instructions and leave changes local.
+
+Revision 1 completed locally. [Review 416](../reviews/416-m62-integration.md) records consumer acceptance of RC.1. [Review 417](../reviews/417-m62-closure.md) records the corrections, converged independent review, package evidence and remaining consumer measurements for RC.2.

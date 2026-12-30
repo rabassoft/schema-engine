@@ -749,7 +749,7 @@ To compare simultaneous edits, compute two reports against the same saved docume
 
 ## Field inspection in the M62 preview
 
-Available in the private 0.8.0-rc.1 pair and the workspace. The public 0.7.0 package predates these queries. Import from the core root, `/runtime` or `/selection` with one shared core.
+Available in the private 0.8.0-rc.2 pair and the workspace. The public 0.7.0 package predates these queries. Import from the core root, `/runtime` or `/selection` with one shared core. All three entries also export the `FormRuntimeSnapshot` type for annotations. Use a type-only import.
 
 ```ts
 import {

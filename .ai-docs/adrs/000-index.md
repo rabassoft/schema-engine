@@ -100,7 +100,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 61. [ADR 071: Derive restoration from saved field presence](./071-field-restoration.md) — **Accepted revision 1.**
 62. [ADR 072: Compare the two owner documents by identity](./072-form-changes.md) — **Accepted revision 0.**
 63. [ADR 073: Effective control visibility and selected transfer](./073-control-visibility.md) — **Accepted revision 0.**
-64. [ADR 074: Snapshot field inspection](./074-field-inspection.md) — **Accepted revision 0.**
+64. [ADR 074: Snapshot field inspection](./074-field-inspection.md) — **Accepted revision 1.**
 
 ## 4. ADRs específicos de Angular
 

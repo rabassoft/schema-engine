@@ -24,6 +24,7 @@ import type {
 import {
   FormBinding,
   SELECTED_ITEM,
+  type SelectedPresentation,
   type AngularControlledFormConfig,
 } from './form-binding.js';
 import type { SchemaText } from './text.js';
@@ -62,6 +63,8 @@ export interface SchemaItemConfig<
   TPath extends readonly string[] = readonly string[],
 > extends ItemSelection<TData> {
   readonly collection: TPath;
+  /** In application mode the host must present all unrepresentedIssues() accessibly. */
+  readonly issueSummary?: 'default' | 'application' | undefined;
   /** Return true synchronously to confirm an edit before itemChange. Omit for automatic acceptance. */
   readonly acceptItemChange?:
     | ((operation: SetItemValueOperation | RemoveItemValueOperation) => boolean)
@@ -137,7 +140,7 @@ export abstract class ItemBinding<
     const state = this.session.project(input);
     if (!state) return;
     const config: AngularControlledFormConfig<object> & {
-      [SELECTED_ITEM]: typeof state.node;
+      [SELECTED_ITEM]: SelectedPresentation;
     } = {
       schema: input.schema,
       definition: state.definition,
@@ -148,7 +151,10 @@ export abstract class ItemBinding<
       validationVisibility: 'all',
       ...(input.locale === undefined ? {} : { locale: input.locale }),
       ...(input.text === undefined ? {} : { text: input.text }),
-      [SELECTED_ITEM]: state.node,
+      [SELECTED_ITEM]: {
+        node: state.node,
+        applicationSummary: input.issueSummary === 'application',
+      },
     };
     return config;
   });

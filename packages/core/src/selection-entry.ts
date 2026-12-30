@@ -26,6 +26,7 @@ export type {
   FormDefinition,
   FieldPresence,
   FieldRuntimeSnapshot,
+  FormRuntimeSnapshot,
   FormOperation,
   ControlledFormRuntimeOptions,
   Diagnostic,

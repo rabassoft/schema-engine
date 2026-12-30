@@ -6,7 +6,7 @@ The [migration and installation guide](./releases/0.7.0.md) covers the M60 and M
 
 ## Workspace M62
 
-[SPEC-060 v0.1.0](./specs/060-field-inspection.md), [ADR-074](./adrs/074-field-inspection.md) and [PLAN-064](./plans/064-field-inspection.md) cover field state and validation issues without a represented target. See [Review 415](./reviews/415-field-inspection.md) for private candidate checks.
+[SPEC-060 v0.1.1](./specs/060-field-inspection.md), [ADR-074](./adrs/074-field-inspection.md) and [PLAN-064](./plans/064-field-inspection.md) cover field state and validation issues without a represented target. The item editor retains an accessible list by default and supports explicit application ownership. See [Review 415](./reviews/415-field-inspection.md), [consumer integration](./reviews/416-m62-integration.md) and [the RC.2 closure](./reviews/417-m62-closure.md) for verification and transfer measurements. [Review 418](./reviews/418-m62-rc2-integration.md) records consumer acceptance of RC.2 and both integrated size targets.
 
 ## M61
 

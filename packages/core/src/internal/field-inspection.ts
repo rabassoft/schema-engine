@@ -14,6 +14,7 @@ import type {
   ValidationIssue,
   WizardDefinition,
 } from '../contracts.js';
+import type { DetachedRuntimeFieldConditions } from './nested-definition.js';
 import type { FormChangePath } from './form-changes.js';
 import {
   itemPrefix,
@@ -31,7 +32,11 @@ type Entry = PresentationEntryDefinition<Node> | WizardDefinition;
 // Captured by the runtime. Never key by a potentially shared field or retain a runtime.
 export const snapshotContexts = new WeakMap<
   Snapshot,
-  { definition: FormDefinition; itemOnly: boolean }
+  {
+    definition: FormDefinition;
+    itemOnly: boolean;
+    conditions: ReadonlyMap<string, DetachedRuntimeFieldConditions>;
+  }
 >();
 
 export interface UnrepresentedIssue {
@@ -267,11 +272,16 @@ export function inspectFieldState(
   if (!visible || !enabled) {
     for (const rule of context.definition.editorRules ?? [])
       if (targets(rule, field.path)) explain(rule);
+    // Use the same validated predicates as the evaluator. A manual definition
+    // can reuse a field object as a predicate or customize its key enumeration.
+    const local = 'relativePath' in definition;
+    const rules = local ? undefined : context.conditions.get(definition.key);
     for (const member of ['visibleWhen', 'enabledWhen'] as const) {
-      const data =
-        member === 'visibleWhen'
-          ? 'visibleWhen' in definition && definition.visibleWhen
-          : 'enabledWhen' in definition && definition.enabledWhen;
+      const data = local
+        ? member === 'visibleWhen' &&
+          'visibleWhen' in definition &&
+          definition.visibleWhen
+        : rules?.[member];
       if (!data) continue;
       const group =
         'conditions' in data
@@ -283,8 +293,8 @@ export function inspectFieldState(
           target: path.map((part) => (typeof part === 'string' ? part : null)),
           operator: group.operator,
           conditions: group.conditions.map((c) => ({
-            scope: 'relativePath' in definition ? 'item' : 'root',
-            path: c.sourcePath as readonly string[],
+            scope: local ? 'item' : 'root',
+            path: c.sourcePath,
             equals: c.equals,
           })),
         },

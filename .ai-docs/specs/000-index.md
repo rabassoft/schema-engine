@@ -50,4 +50,4 @@
 44. [SPEC-057: Individual field restoration](./057-field-restoration.md) — **Accepted 0.1.1.**
 45. [SPEC-058: Whole-document change report](./058-form-changes.md) — **Accepted 0.1.0.**
 46. [SPEC-059: Mapped control visibility and selected transfer](./059-control-visibility.md) — **Accepted 0.1.0.**
-47. [SPEC-060: Field inspection and unrepresented validation issues](./060-field-inspection.md) — **Accepted 0.1.0.**
+47. [SPEC-060: Field inspection and unrepresented validation issues](./060-field-inspection.md) — **Accepted 0.1.1.**

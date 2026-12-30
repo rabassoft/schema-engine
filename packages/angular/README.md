@@ -544,7 +544,7 @@ In either the root or `/item` entry, use a template reference to display the sel
 
 ## Unrepresented issues in the M62 preview
 
-The workspace and private 0.8.0-rc.1 pair add `unrepresentedIssues()` to the form and item editors, including the Angular `/item` entry. The published 0.7.0 pair predates this signal. The item editor also exposes `snapshot()` with the selected row at local index zero. Both signals follow the bound projection. Until it is ready, the list is empty and the snapshot is undefined.
+The workspace and private 0.8.0-rc.2 pair add `unrepresentedIssues()` to the form and item editors, including the Angular `/item` entry. The published 0.7.0 pair predates this signal. The item editor also exposes `snapshot()` with the selected row at local index zero. Both signals follow the bound projection. Until it is ready, the list is empty and the snapshot is undefined.
 
 ```html
 <form [schemaItem]="config()" #editor="schemaItem"></form>
@@ -553,6 +553,10 @@ The workspace and private 0.8.0-rc.1 pair add `unrepresentedIssues()` to the for
 }
 ```
 
-The existing accessible list still displays selected issue messages. Avoid repeating its text. For an explanation, use `inspectFieldState(snapshot, entry.field)` from the core `/selection` entry when both the current snapshot and the issue's field exist. For example, an invalid decimal may be hidden because the format is text. Offer a link to the format control only when its availability is editable and the application can expose it. If the format is fixed by the application, explain the restriction instead. Keep edits and validation intact.
+Both Angular item entries display the built-in polite live list by default. If your application renders its own summary, set `issueSummary: 'application'` in `SchemaItemConfig`. Provide a single accessible replacement that announces every issue returned by `unrepresentedIssues()`, including issues without a field. Give omitted fields a meaningful name and identify row errors even when a control cannot receive focus. Do not rely on a filter to make the explanation visible.
+
+Only `'application'` removes the list. Omitting the option, `undefined`, `'default'` or any unrecognized value at runtime keeps the built-in summary. You can switch modes without remounting the selected control. The underlying issues, validity and full forms remain unchanged. You can import the `FormRuntimeSnapshot` type from the core `/selection` or `/runtime` entry.
+
+For an explanation, use `inspectFieldState(snapshot, entry.field)` from the core `/selection` entry when both the current snapshot and the issue's field exist. For example, an invalid decimal may be hidden because the format is text. Offer a link to the format control only when its availability is editable and the application can expose it. If the format is fixed by the application, explain the restriction instead. Keep edits and validation intact.
 
 The list respects validation visibility and includes omitted, conditionally hidden and selected item issues. It excludes global errors and disabled fields that remain visible. Inactive tabs, closed panels, other wizard steps and application filters do not by themselves remove a control from the layout. Handle these cases in the application. No control changes are required.

@@ -481,3 +481,40 @@ it('preserves ordered JSON keys, shared input and deep metadata without retainin
     diagnostics: [{ code: 'STALE_DEFINITION_ARTIFACT' }],
   });
 });
+
+it('rejects unmanaged field members even when the record doubles as a predicate', () => {
+  const field = (name: string, path: number, constraints: number) => ({
+    key: JSON.stringify([name]),
+    name,
+    path: [path],
+    required: false,
+    nullable: false,
+    label: name,
+    kind: 'string',
+    constraints: [constraints],
+  });
+  const records = [
+    ['mode'],
+    {},
+    {
+      ...field('mode', 0, 1),
+      sourcePath: [0],
+      equals: 'show',
+      extra: 'ignored',
+    },
+    ['target'],
+    {},
+    { ...field('target', 3, 4), visibleWhen: [2] },
+    [[2], [5]],
+    { kind: 'form-node', node: [2] },
+    { kind: 'form-node', node: [5] },
+    [[7], [8]],
+    { nodes: [6], fields: [6], presentation: [9] },
+  ];
+  expect(
+    loadFormDefinition({ version: 1, format: 'schema-engine', records }),
+  ).toMatchObject({
+    success: false,
+    diagnostics: [{ code: 'INVALID_DEFINITION_ARTIFACT' }],
+  });
+});
