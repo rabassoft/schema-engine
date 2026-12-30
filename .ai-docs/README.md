@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## Local 0.7.0 verification
+## Published 0.7.0 release
 
-The [migration and installation guide](./releases/0.7.0.md) covers the final M60 and M61 pair on develop. [Review 411](./reviews/411-m61-integration.md) records the consumer results on RC.2. [Review 412](./reviews/412-m61-final-pair.md) records the final local package checks. [Review 413](./reviews/413-m61-final-integration.md) records consumer acceptance. [Review 414](./reviews/414-m61-release-rehearsal.md) identifies the README-only repack and the local M61 release rehearsal. Publication remains pending.
+The [migration and installation guide](./releases/0.7.0.md) covers the M60 and M61 pair on npm. [Review 411](./reviews/411-m61-integration.md) records the consumer results on RC.2. [Review 412](./reviews/412-m61-final-pair.md) records the final local package checks. [Review 413](./reviews/413-m61-final-integration.md) records consumer acceptance. [Review 414](./reviews/414-m61-release-rehearsal.md) identifies the README-only repack and the local M61 release rehearsal. The [published pair](./releases/0.7.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers.
 
 ## Workspace M61
 
@@ -10,11 +10,11 @@ The [migration and installation guide](./releases/0.7.0.md) covers the final M60
 
 ## Workspace M60
 
-[SPEC-058 v0.1.0](./specs/058-form-changes.md), [ADR-072](./adrs/072-form-changes.md) and [PLAN-062](./plans/062-form-changes.md) cover the standalone comparison of two complete documents. The [core guide](../packages/core/README.md#whole-document-changes) covers the experimental API. [Review 408](./reviews/408-form-changes.md) records 0.7.0-rc.1 and [Review 409](./reviews/409-m60-integration.md) records integration and merge limitations. The published npm pair remains 0.6.0.
+[SPEC-058 v0.1.0](./specs/058-form-changes.md), [ADR-072](./adrs/072-form-changes.md) and [PLAN-062](./plans/062-form-changes.md) cover the standalone comparison of two complete documents. The [core guide](../packages/core/README.md#whole-document-changes) covers the experimental API. [Review 408](./reviews/408-form-changes.md) records 0.7.0-rc.1 and [Review 409](./reviews/409-m60-integration.md) records integration and merge limitations.
 
 ## Workspace M59
 
-[SPEC-057 v0.1.1](./specs/057-field-restoration.md), [ADR-071](./adrs/071-field-restoration.md) and [PLAN-061](./plans/061-field-restoration.md) cover individual saved property restoration. [Review 403](./reviews/403-field-restoration.md) records RC.1. [Review 404](./reviews/404-m59-closure.md) covers the schemaItem template alias, the separate root path correction and private RC.2 verification. The [RC.2 integration](./reviews/405-m59-integration.md) and [local 0.6.0 verification](./reviews/406-m59-final-pair.md) are separate. See the [0.6.0 migration and rehearsal guide](./releases/0.6.0.md) and [Phase A verification](./reviews/407-m59-release-rehearsal.md). Both npm packages resolve to 0.6.0 by default and via `next`.
+[SPEC-057 v0.1.1](./specs/057-field-restoration.md), [ADR-071](./adrs/071-field-restoration.md) and [PLAN-061](./plans/061-field-restoration.md) cover individual saved property restoration. [Review 403](./reviews/403-field-restoration.md) records RC.1. [Review 404](./reviews/404-m59-closure.md) covers the schemaItem template alias, the separate root path correction and private RC.2 verification. The [RC.2 integration](./reviews/405-m59-integration.md) and [local 0.6.0 verification](./reviews/406-m59-final-pair.md) are separate. See the [0.6.0 migration and rehearsal guide](./releases/0.6.0.md) and [Phase A verification](./reviews/407-m59-release-rehearsal.md).
 
 ## Local 0.5.0 verification
 

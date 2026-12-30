@@ -18,13 +18,14 @@
 - **Active implementation task:** None
 - **Last accepted ADR:** ADR-073 revision 0
 - **Implemented capability:** M1–M61 and G0
-- **Last verified published packages:** core and Angular `0.6.0` by exact version, `next`, `latest` and unqualified installation. Aria pilot stays on the 0.4.x adapter line.
+- **Last verified published packages:** core and Angular `0.7.0` by exact version, `next`, `latest` and unqualified installation. Aria pilot stays on the 0.4.x adapter line.
+- **Published 0.7.0 source:** protected `main@42943626a80aea8164076e8c3882bc9e92eacce2`, verified against [run 52760512559, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52760512559/attempts/1).
 - **Published 0.6.0 source:** protected `main@e7464e8148282c90bf56ec8303f2402918dd4617`, verified against [run 52640925616, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52640925616/attempts/1).
 - **Published 0.5.0 source:** protected `main@493b27cb11c6bdd6c969d223adf7b877080b233d`, verified against [run 52567980216](https://github.com/rabassoft/schema-engine/actions/runs/52567980216).
 
 ## Current objective
 
-Prepare M60 and M61 for a separately authorized 0.7.0 release. The last verified npm pair is 0.6.0.
+Core and Angular 0.7.0 are available by default on npm. No release action remains.
 
 ## In progress
 
@@ -32,19 +33,17 @@ None.
 
 ## Latest completed work
 
-- Claude [confirmed the Phase A archives](../releases/0.7.0.md#final-consumer-verdict) on both Angular versions and the current rbTable pilot. The guide now distinguishes the original ZIP from release evidence and covers recovery when only core reaches staging.
-- Phase A is committed locally on develop. [Review 414](../reviews/414-m61-release-rehearsal.md) identifies the new 0.7.0 archives. Only the two packaged README files differ from the evaluated ZIP. The local M61 workflow retains the manual environment gate and stage-only trust.
-- [Review 413](../reviews/413-m61-final-integration.md) records consumer acceptance of the original 0.7.0 pair. The integrated editor measured 81,091 gzip bytes, 2,108 less than 0.6.0.
-- The [original local delivery](../reviews/412-m61-final-pair.md) was prepared at d4515d4. It preserves the RC.2 implementation and producer 12.
-- [Review 411](../reviews/411-m61-integration.md) records 83,117 bytes with both the filter and report on RC.2. Keep the application comparator for independent map keys.
+- Promoted `latest` on Angular and then core. The [published pair](../releases/0.7.0.md#published-pair) passed installation with Angular 22.3.4 in a fresh project without version specifiers.
+- Verified both public signatures and provenance, exact and `@next` installs, and one shared core. Public, staged, clean main and [Phase A](../reviews/414-m61-release-rehearsal.md) archives matched byte for byte.
+- Integrated M60 and M61 through PRs #46 and #47 after [consumer acceptance](../releases/0.7.0.md#final-consumer-verdict). The [integrated editor](../reviews/413-m61-final-integration.md) measured 81,091 gzip bytes.
 
 ## Exact next action
 
-Wait for the owner's authorization to integrate local develop through the required auxiliary PR and open the release PR to main. Dispatch, approvals and tag changes remain separate decisions.
+Wait for owner authorization before pushing the 0.7.0 documentation through the protected branch workflow. Do not repeat the 0.7.0 release.
 
 ## Blockers and boundaries
 
-- Preserve the original ZIP as consumer evidence. For release comparisons use [Review 414](../reviews/414-m61-release-rehearsal.md). Local evidence has a null sourceCommit. Rebuild on clean approved main and recheck stage-only trusted publishers before dispatch.
+- Preserve the original ZIP as consumer evidence. Only the two packaged README files changed for publication.
 - Use the [installation check](../../scripts/verify-050-installation.mjs) with an explicit version for 0.7.0 or 0.6.0. Its default remains 0.5.0. Aria stays on the 0.4.x adapter line.
 - Reference Angular reports 162.68 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning.
 
@@ -54,7 +53,7 @@ How will the consumer surface blocking errors on conditionally hidden fields bef
 
 ## Latest verification
 
-On 2026-12-30 independent review closed with zero findings. Both offline rehearsals matched the workspace pack. All 453 paths and modes match the original ZIP. The 451 files other than the two READMEs are byte-identical. Both Angular consumers passed strict compilation, 78 handoff and 321 regression tests and 60 four-input trials each. The workspace passed 2,058 tests, 59 Chromium cases, 62 release tests and 25 policy tests.
+On 2026-12-30 the three npm installs passed the functional probe and signature audit. Both tags resolve to 0.7.0 for each package. The prior independent Phase A review closed with zero findings. Both offline rehearsals matched the workspace pack. All 453 paths and modes match the original ZIP. The 451 files other than the two READMEs are byte-identical. Both Angular consumers passed strict compilation, 78 handoff and 321 regression tests and 60 four-input trials each. The workspace passed 2,058 tests, 59 Chromium cases, 62 release tests and 25 policy tests.
 
 ## Task document map
 
