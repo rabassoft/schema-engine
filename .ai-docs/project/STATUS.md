@@ -24,7 +24,7 @@
 
 ## Current objective
 
-Verify the local 0.7.0 pair in rb-template. The last verified npm pair is 0.6.0.
+Prepare M60 and M61 for a separately authorized 0.7.0 release. The last verified npm pair is 0.6.0.
 
 ## In progress
 
@@ -32,36 +32,35 @@ None.
 
 ## Latest completed work
 
-- The 0.7.0 preparation is committed locally on `develop`. [Review 412](../reviews/412-m61-final-pair.md) covers the final pair and wizard visibility regression. Only package manifests and README files differ from RC.2.
-- [Review 411](../reviews/411-m61-integration.md) records the RC.2 consumer verdict. rbTable saved 2,127 gzip bytes over RC.1 and used 83,117 bytes with the filter and report.
-- M61 was committed locally on develop at c64ce4f. [Review 410](../reviews/410-control-visibility.md) covers the RC.2 implementation and measurements.
-- [Review 409](../reviews/409-m60-integration.md) records the RC.1 consumer results. Retain the application comparator for merging independent map keys.
-- Both npm tags were verified on 0.6.0. [PR #45](https://github.com/rabassoft/schema-engine/pull/45) merged the release documentation into main at d980418 and CI passed.
+- Phase A is committed locally on develop. [Review 414](../reviews/414-m61-release-rehearsal.md) identifies the new 0.7.0 archives. Only the two packaged README files differ from the evaluated ZIP. The local M61 workflow retains the manual environment gate and stage-only trust.
+- [Review 413](../reviews/413-m61-final-integration.md) records consumer acceptance of the original 0.7.0 pair. The integrated editor measured 81,091 gzip bytes, 2,108 less than 0.6.0.
+- The [original local delivery](../reviews/412-m61-final-pair.md) was prepared at d4515d4. It preserves the RC.2 implementation and producer 12.
+- [Review 411](../reviews/411-m61-integration.md) records 83,117 bytes with both the filter and report on RC.2. Keep the application comparator for independent map keys.
+- Both npm tags were verified on 0.6.0. [PR #45](https://github.com/rabassoft/schema-engine/pull/45) merged its documentation into main at d980418 and CI passed.
 
 ## Exact next action
 
-The owner can send the local 0.7.0 ZIP and message to Claude. Confirm integration against RC.2 with the same template, definitions and measurement method. Track the hidden decimal error separately in the application.
+Wait for the owner's authorization to integrate local develop through the required auxiliary PR and open the release PR to main. Dispatch, approvals and tag changes remain separate decisions.
 
 ## Blockers and boundaries
 
-- The protected workflow still targets M59 and rejects the 0.7.0 workspace. No release rehearsal or publication is authorized.
-- Use the final ZIP’s check-install.mjs with `--version=0.7.0`. For the published pair use the [installation check](../../scripts/verify-050-installation.mjs) with `--version=0.6.0`. The no-argument check targets 0.5.0. Aria stays on the 0.4.x adapter line.
+- Preserve the original ZIP as consumer evidence. For release comparisons use [Review 414](../reviews/414-m61-release-rehearsal.md). Local evidence has a null sourceCommit. Rebuild on clean approved main and recheck stage-only trusted publishers before dispatch.
+- Use the [installation check](../../scripts/verify-050-installation.mjs) with an explicit version for 0.7.0 or 0.6.0. Its default remains 0.5.0. Aria stays on the 0.4.x adapter line.
 - Reference Angular reports 162.68 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning.
 
 ## Open questions
 
-Does the final pair reproduce the RC.2 integration? How will the application direct users to a blocking issue when a condition hides its field?
+How will the consumer surface blocking errors on conditionally hidden fields before enabling its filter?
 
 ## Latest verification
 
-On 2026-12-30 independent review closed with zero findings. All three 0.7.0 packs matched. The workspace passed 2,058 tests, 59 Chromium cases, package and source checks, 61 release tooling tests and 25 repository policy tests. Each Angular installation from the ZIP passed 78 handoff and 321 regression tests, strict compilation and 60 four-input trials. All five producer-12 outputs match. See [Review 412](../reviews/412-m61-final-pair.md).
+On 2026-12-30 independent review closed with zero findings. Both offline rehearsals matched the workspace pack. All 453 paths and modes match the original ZIP. The 451 files other than the two READMEs are byte-identical. Both Angular consumers passed strict compilation, 78 handoff and 321 regression tests and 60 four-input trials each. The workspace passed 2,058 tests, 59 Chromium cases, 62 release tests and 25 policy tests.
 
 ## Task document map
 
-- [0.7.0 guide](../releases/0.7.0.md), [M61 integration](../reviews/411-m61-integration.md) and [local verification](../reviews/412-m61-final-pair.md).
+- [0.7.0 guide](../releases/0.7.0.md), [consumer results](../reviews/413-m61-final-integration.md), [local rehearsal](../reviews/414-m61-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release descriptor](../../scripts/release-target.mjs).
 - [SPEC-059](../specs/059-control-visibility.md), [ADR-073](../adrs/073-control-visibility.md), [PLAN-063](../plans/063-control-visibility.md) and [Review 410](../reviews/410-control-visibility.md).
 - [SPEC-058](../specs/058-form-changes.md), [ADR-072](../adrs/072-form-changes.md), [PLAN-062](../plans/062-form-changes.md) and [Review 408](../reviews/408-form-changes.md).
-- [Phase A verification](../reviews/407-m59-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release descriptor](../../scripts/release-target.mjs).
 - [0.6.0 guide](../releases/0.6.0.md), [M59 integration](../reviews/405-m59-integration.md) and [local verification](../reviews/406-m59-final-pair.md).
 - [SPEC-057](../specs/057-field-restoration.md), [ADR-071](../adrs/071-field-restoration.md), [PLAN-061](../plans/061-field-restoration.md) and [Review 404](../reviews/404-m59-closure.md).
 - [SPEC-056](../specs/056-release-preparation.md), [ADR-070](../adrs/070-release-preparation.md), [PLAN-060](../plans/060-release-preparation.md) and [historical 0.5.0 guide](../releases/0.5.0.md).

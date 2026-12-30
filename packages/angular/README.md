@@ -2,8 +2,6 @@
 
 **0.7.0** · MIT License · Experimental API.
 
-For local verification install the supplied archives together in Angular applications. The registry commands below require 0.7.0 to be available on npm.
-
 For Angular, install the matching pair together.
 
 ```sh

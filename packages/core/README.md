@@ -4,8 +4,6 @@ Framework-neutral JSON Schema editor compiler and controlled runtime. Core has n
 
 **0.7.0** · MIT License · Experimental API.
 
-For local verification install the supplied archives together in Angular applications. The registry commands below require 0.7.0 to be available on npm.
-
 For a prepared single-item editor, import `loadFormDefinition` and
 `createItemSession` from `@rabassoft/schema-engine/selection`. The neutral
 `createSelectionRuntime` factory receives the projected definition, value,

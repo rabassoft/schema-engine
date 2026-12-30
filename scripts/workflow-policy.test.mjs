@@ -127,9 +127,9 @@ test('the only active workflow stages the reviewed MIT pair from protected main'
   assert.ok(evaluateNpmWorkflow(npmWorkflow).length);
   assert.ok(evaluateM23NpmWorkflow(current).length);
   for (const [before, after] of [
-    ['options: [m59]', 'options: [m58]'],
-    ['"m59"', '"m58"'],
-    ['.release/0.6.0', '.release/0.5.0'],
+    ['options: [m61]', 'options: [m59]'],
+    ['"m61"', '"m59"'],
+    ['.release/0.7.0', '.release/0.6.0'],
     ['needs: verify', 'needs: other'],
     ['sha256sum --check SHA256SUMS', 'true'],
     ['npm stage publish', 'npm publish'],
@@ -137,7 +137,7 @@ test('the only active workflow stages the reviewed MIT pair from protected main'
     ['refs/heads/main', 'refs/heads/develop'],
     ['environment: npm-publish', 'environment: test'],
     ['id-token: write', 'contents: write'],
-    ['--release=m59', '--release=m58'],
+    ['--release=m61', '--release=m59'],
     [
       'npm stage publish',
       'npm stage publish other.tgz\n          npm stage publish',

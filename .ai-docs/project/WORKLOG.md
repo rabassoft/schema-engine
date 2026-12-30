@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local 0.7.0 Phase A commit on develop
+
+The owner authorized the local commit of the changes verified in [Review 414](../reviews/414-m61-release-rehearsal.md). Archives and rehearsal evidence stay outside Git. No push, dispatch or npm changes.
+
+## 2026-12-30 — M61 local Phase A for 0.7.0
+
+Recorded [consumer acceptance](../reviews/413-m61-final-integration.md) and preserved the original ZIP. The [publication pair](../reviews/414-m61-release-rehearsal.md) changes only the two README files. Updated the descriptor, manual workflow and policy pin, regression tests and [operator guide](../releases/0.7.0.md). Both rehearsals matched the workspace pack. Both Angular installations passed. Independent review closed with zero findings. Protected main evidence, trust checks and live decisions remain pending. No commit, push, dispatch or npm changes.
+
 ## 2026-12-30 — Local 0.7.0 preparation commit on develop
 
 The owner authorized the local commit of the preparation verified in [Review 412](../reviews/412-m61-final-pair.md). The archives and message remain outside Git. No push or publication.

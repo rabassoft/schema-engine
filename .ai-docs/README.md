@@ -2,7 +2,7 @@
 
 ## Local 0.7.0 verification
 
-The [migration and installation guide](./releases/0.7.0.md) covers the final M60 and M61 pair on develop. [Review 411](./reviews/411-m61-integration.md) records the consumer results on RC.2. [Review 412](./reviews/412-m61-final-pair.md) records the final local package checks. The protected release workflow remains on M59.
+The [migration and installation guide](./releases/0.7.0.md) covers the final M60 and M61 pair on develop. [Review 411](./reviews/411-m61-integration.md) records the consumer results on RC.2. [Review 412](./reviews/412-m61-final-pair.md) records the final local package checks. [Review 413](./reviews/413-m61-final-integration.md) records consumer acceptance. [Review 414](./reviews/414-m61-release-rehearsal.md) identifies the README-only repack and the local M61 release rehearsal. Publication remains pending.
 
 ## Workspace M61
 

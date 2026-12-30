@@ -45,11 +45,11 @@ exact implemented boundary.
 
 ## Start here
 
-**0.7.0** · Local verification · MIT License · Experimental API.
+**0.7.0** · Local release preparation · MIT License · Experimental API.
 
 The [local 0.7.0 pair](.ai-docs/releases/0.7.0.md) includes [whole-document change reports](packages/core/README.md#whole-document-changes) and [effective field visibility](packages/angular/README.md#effective-field-visibility). Both build on [saved field inspection](packages/core/README.md#saved-fields) and [Angular restore controls](packages/angular/README.md#restoring-a-saved-property).
 
-The last verified npm pair is **0.6.0** under both `latest` and `next`. The registry commands below install this published version. Use the local archives to evaluate 0.7.0.
+The last verified npm pair is **0.6.0** under both `latest` and `next`. The registry commands below install this published version. Use local archives for 0.7.0 until publication. See the [reviewed package hashes](.ai-docs/reviews/414-m61-release-rehearsal.md).
 
 For framework-neutral use, install core alone.
 
@@ -100,6 +100,8 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages.
 
 ## Selected editor transfer size
+
+The [0.7.0 consumer run](.ai-docs/reviews/413-m61-final-integration.md) measured **81,091 gzip bytes** for rbTable, saving 2,108 bytes over 0.6.0.
 
 The [0.7.0-rc.2 integration](.ai-docs/reviews/411-m61-integration.md) measured **81,093 gzip bytes** for rbTable including its definition, down 2,127 bytes from RC.1. With the application filter and `getFormChanges` the editor measured **83,117 bytes**, leaving 1,883 bytes within budget. The [local 0.7.0 comparison](.ai-docs/reviews/412-m61-final-pair.md) covers package parity and the Angular import model.
 

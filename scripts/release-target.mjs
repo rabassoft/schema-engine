@@ -315,45 +315,73 @@ export const M58_RELEASE_DESCRIPTOR = deepFreeze({
   ],
 });
 
-// M59 retains the M58 package surface and trust policy. Only the reviewed
-// identities below select the new archives. No workspace discovery is used.
-const version = '0.6.0';
-const exactCore = { '@rabassoft/schema-engine': version };
-export const M59_RELEASE_DESCRIPTOR = deepFreeze({
-  ...M58_RELEASE_DESCRIPTOR,
-  id: 'm59',
-  releaseDirectory: version,
-  packages: [
-    {
-      ...M58_RELEASE_DESCRIPTOR.packages[0],
-      version,
-      file: `rabassoft-schema-engine-${version}.tgz`,
-      bytes: 603795,
-      sha256:
-        '16e2d5b70b6697ac7e9227a0afc8bde29ecc1d429be1147a9e938e8616b782a0',
-      sha512:
-        'dc6e631b2f3ad2edb4759a78995145b10b397f649e7a233db938fdd89516ac23438d592384bee84c51f623455564d670fc6722a937e2c825ed1067fa0fb34fcf',
-    },
-    {
-      ...M58_RELEASE_DESCRIPTOR.packages[1],
-      version,
-      file: `rabassoft-schema-engine-angular-${version}.tgz`,
-      bytes: 243028,
-      sha256:
-        'd2b04759ab03689afe785f5e4dd13d1816acdf6fac5dcb14b6f7f89fedfda790',
-      sha512:
-        'dad1efce335a200390a6d44d93d5d004dfc1d6f3659eb795db486f9e2f5014c2c997858a4b02558ea09b30ff675b01376a13e298eddb68293082266fdd0ff94c',
-      schemaEnginePeers: exactCore,
-      schemaEngineDevelopment: exactCore,
-    },
-  ],
-});
+// M59 and M61 retain the M58 package surface and trust policy. Only
+// explicitly reviewed identities can select archives. Never discover packages.
+function reviewedMitPair(id, version, core, angular) {
+  const exactCore = { '@rabassoft/schema-engine': version };
+  return deepFreeze({
+    ...M58_RELEASE_DESCRIPTOR,
+    id,
+    releaseDirectory: version,
+    packages: [
+      {
+        ...M58_RELEASE_DESCRIPTOR.packages[0],
+        version,
+        file: `rabassoft-schema-engine-${version}.tgz`,
+        ...core,
+      },
+      {
+        ...M58_RELEASE_DESCRIPTOR.packages[1],
+        version,
+        file: `rabassoft-schema-engine-angular-${version}.tgz`,
+        ...angular,
+        schemaEnginePeers: exactCore,
+        schemaEngineDevelopment: exactCore,
+      },
+    ],
+  });
+}
 
-export const ACTIVE_RELEASE = M59_RELEASE_DESCRIPTOR;
+export const M59_RELEASE_DESCRIPTOR = reviewedMitPair(
+  'm59',
+  '0.6.0',
+  {
+    bytes: 603795,
+    sha256: '16e2d5b70b6697ac7e9227a0afc8bde29ecc1d429be1147a9e938e8616b782a0',
+    sha512:
+      'dc6e631b2f3ad2edb4759a78995145b10b397f649e7a233db938fdd89516ac23438d592384bee84c51f623455564d670fc6722a937e2c825ed1067fa0fb34fcf',
+  },
+  {
+    bytes: 243028,
+    sha256: 'd2b04759ab03689afe785f5e4dd13d1816acdf6fac5dcb14b6f7f89fedfda790',
+    sha512:
+      'dad1efce335a200390a6d44d93d5d004dfc1d6f3659eb795db486f9e2f5014c2c997858a4b02558ea09b30ff675b01376a13e298eddb68293082266fdd0ff94c',
+  },
+);
+
+export const M61_RELEASE_DESCRIPTOR = reviewedMitPair(
+  'm61',
+  '0.7.0',
+  {
+    bytes: 610306,
+    sha256: '585c65ff11d961d6279abea8a05965ab7dddac53311cd59902d6443d4fea12f7',
+    sha512:
+      '10175eff4dc3525b026bc1e624e9e4b18458c97bdf826c927ff7d47e86715da90442243d7feea6bbff775fc93505b577a49bb9a8cbb03a16e242833bab22899d',
+  },
+  {
+    bytes: 245941,
+    sha256: '7754ca48798fe9505de0046cc322ab25b34490276b1b03c3d49d06d3e6e6a027',
+    sha512:
+      '00be873ca9e2231330fa63afd14b7f0cb4042ea2c2c86ed26f5e9d6a4b19ade381a8f3bb5a3a45c35d614b3333df93899af65670b64798fa301c9597a7ba0704',
+  },
+);
+
+export const ACTIVE_RELEASE = M61_RELEASE_DESCRIPTOR;
 
 const reviewedPairs = deepFreeze({
   m58: M58_RELEASE_DESCRIPTOR,
   m59: M59_RELEASE_DESCRIPTOR,
+  m61: M61_RELEASE_DESCRIPTOR,
 });
 
 // Historical MIT evidence must keep its source and integrity checks even

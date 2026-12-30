@@ -18,3 +18,14 @@ Revision 0 completed locally on 2026-12-30 after a full independent review with 
 After the RC.2 consumer verdict, the owner requested final local verification for M60 and M61 on develop at c64ce4f. Preserve the existing runtime contract and the M59 publication workflow. Record [RC.2 integration](../reviews/411-m61-integration.md), document wizard visibility and test a mounted mapped field before and after navigation. Prepare the final pair, compare all package members against RC.2, reproduce from a frozen install and verify both Angular consumers. Review the complete change and handoff independently and repeat until clean. Keep the final archives local without commit, push or publication.
 
 The follow-up completed locally on 2026-12-30 after a full independent pass with zero findings. [Review 412](../reviews/412-m61-final-pair.md) records the verified files. Template integration on the final pair remains external.
+
+## Phase A — local publication rehearsal
+
+The owner authorized local preparation on develop at d4515d4 after the final consumer verdict. This supersedes the workflow freeze above for M61 under [ADR-070](../adrs/070-release-preparation.md) and [ADR-026](../adrs/026-public-repository-and-secure-releases.md). No commit, push, dispatch, staging, approval, publication, tag change or consumer edits.
+
+1. Authenticate the evaluated ZIP and both archives against [Review 412](../reviews/412-m61-final-pair.md). Record the external results separately. Remove only the local handoff paragraph from each packaged README. Compare all member paths, modes and bytes with the original archives.
+2. Pin the new sizes and SHA-256 and SHA-512 digests. Select M61 alone in the active workflow and local preparation. Preserve historical verification, exact protected source, manual environment approval, stage-only trust, provenance and separate approvals. Document release gates and recovery.
+3. Rebuild offline in an isolated copy with frozen dependencies. Verify both dry runs, evidence and consumer installs. Preserve the ZIP and original files. Require new clean evidence from the eventual approved main SHA.
+4. Obtain independent review of the entire change and evidence. Resolve findings and repeat full review until clean.
+
+Phase A completed locally on 2026-12-30. [Review 413](../reviews/413-m61-final-integration.md) records consumer acceptance. [Review 414](../reviews/414-m61-release-rehearsal.md) records the README-only comparison, offline rehearsals and independent review with zero findings. The [release guide](../releases/0.7.0.md) covers the remaining approvals.
