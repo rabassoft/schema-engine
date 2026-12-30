@@ -83,19 +83,28 @@ for (const missing of [
   });
 }
 
-test('requires explicit selection of the shared 0.6.0 pair', (t) => {
-  const { run, install, adapter } = fixture(t, '0.6.0');
-  const flag = '--version=0.6.0';
-  assert.equal(run().status, 1);
-  assert.equal(run(flag).status, 0);
-  assert.equal(run(flag, flag).status, 1);
-  assert.equal(run('--version=0.6.0-rc.2').status, 1);
-  for (const version of ['0.6.0-rc.2', '0.5.0', '0.6.0']) {
-    install(core, adapter, version);
-    assert.equal(run(flag).status, 1);
-  }
-});
+for (const target of ['0.6.0', '0.7.0']) {
+  test('requires explicit selection of the shared ' + target + ' pair', (t) => {
+    const { run, install, adapter } = fixture(t, target);
+    const flag = '--version=' + target;
+    assert.equal(run().status, 1);
+    assert.equal(run(flag).status, 0);
+    assert.equal(run(flag, flag).status, 1);
+    assert.equal(run(flag + '-rc.2').status, 1);
+    assert.equal(
+      run(target === '0.6.0' ? '--version=0.7.0' : '--version=0.6.0').status,
+      1,
+    );
+    for (const version of [target + '-rc.2', '0.5.0', target]) {
+      install(core, adapter, version);
+      assert.equal(run(flag).status, 1);
+    }
+  });
 
-test('rejects a shared 0.5.0 installation for the 0.6.0 check', (t) => {
-  assert.equal(fixture(t).run('--version=0.6.0').status, 1);
-});
+  test(
+    'rejects a shared 0.5.0 installation for the ' + target + ' check',
+    (t) => {
+      assert.equal(fixture(t).run('--version=' + target).status, 1);
+    },
+  );
+}

@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-30 — Local 0.7.0 preparation commit on develop
+
+The owner authorized the local commit of the preparation verified in [Review 412](../reviews/412-m61-final-pair.md). The archives and message remain outside Git. No push or publication.
+
+## 2026-12-30 — M60 and M61 local 0.7.0 pair
+
+Recorded [Claude's RC.2 integration](../reviews/411-m61-integration.md), clarified conditional visibility in inactive wizard steps and added a navigation regression. Prepared the [0.7.0 local delivery](../releases/0.7.0.md). [Review 412](../reviews/412-m61-final-pair.md) records the RC.2 file comparison, three reproducible packs and verifications with Angular 22.0.6 and 22.3.4. Independent review closed with zero findings. The M59 publication workflow remains unchanged. No commit, push, external delivery or publication.
+
 ## 2026-12-30 — M61 local commit on develop
 
 The owner authorized the local commit of the M61 changes verified in [Review 410](../reviews/410-control-visibility.md). The private 0.7.0-rc.2 archives and message remain outside Git. No push or publication.

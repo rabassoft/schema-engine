@@ -1,13 +1,13 @@
 # @rabassoft/schema-engine-angular
 
-**0.6.0** · MIT License · Experimental API.
+**0.7.0** · MIT License · Experimental API.
 
-For local verification install the supplied archives together in Angular applications. The registry commands below require 0.6.0 to be available on npm.
+For local verification install the supplied archives together in Angular applications. The registry commands below require 0.7.0 to be available on npm.
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.6.0 @rabassoft/schema-engine-angular@0.6.0
+npm install --save-exact @rabassoft/schema-engine@0.7.0 @rabassoft/schema-engine-angular@0.7.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -102,13 +102,13 @@ bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });
 
 This small validator implements the example schema only. Keep the validator stable across edits. Confirm each accepted value synchronously in the operation callback to preserve rapid input. Replace native providers with `provideSchemaControls` for your own design system.
 
-## Upgrading from 0.5.0 or 0.6.0-rc.2
+## Upgrading from 0.6.0 or 0.7.0-rc.2
 
-Keep one shared core. Angular 0.6.0 requires exactly core 0.6.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. Restoring saved fields is optional. No control registration or schema change is required.
+Keep one shared core. Angular 0.7.0 requires exactly core 0.7.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. No control registration or schema change is required. Angular test doubles implementing `SchemaControlState` must supply the new `visible` signal when upgrading from 0.6.0.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.6.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.7.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -316,7 +316,7 @@ enclosing wizard. The root entry supports native field renderers.
 Full forms retain navigation and the protected `runtime` member for
 `SchemaFormDirective` subclasses.
 
-For 0.6.0 use these imports for an editor with prepared definitions.
+For 0.7.0 use these imports for an editor with prepared definitions.
 
 ```ts
 import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
@@ -488,9 +488,11 @@ See `LICENSE`, `NOTICE.md` and `SOURCE.md` for rights and reproducible build ins
 
 ## Effective field visibility
 
-The private 0.7.0-rc.2 candidate adds a required readonly `visible: Signal<boolean>` to `SchemaControlState` in both the root and `/item`. The published 0.6.0 does not expose it. Frames can read `inject(SCHEMA_CONTROL)` during construction and use `state.visible()` when computing matches. Test doubles implementing this interface must provide a signal such as `visible: signal(true)`.
+Version 0.7.0 adds a required readonly `visible: Signal<boolean>` to `SchemaControlState` in both the root and `/item`. Frames can read `inject(SCHEMA_CONTROL)` during construction and use `state.visible()` when computing matches. Test doubles implementing this interface must provide a signal such as `visible: signal(true)`.
 
-For a mounted field, the runtime evaluates the field and its ancestors, including conditional sections. A disabled field can still be visible. The signal ignores CSS, viewport, active tabs and application filters. Omitted fields may have no mounted frame. Hidden edits still count in `changedFields()`.
+For a mounted field, the runtime evaluates the field and its ancestors, including conditional sections. A disabled field can still be visible. The signal ignores CSS, the viewport, application filters, the active tab and the current wizard step.
+
+For example, the wizard keeps each step mounted and hides inactive regions. A field in an inactive step can still return `visible() === true`. A failing `visibleWhen` on that field or an ancestor still makes it false. Use the wizard snapshot's `selectedStepId` to restrict counts to the current step. Omitted fields may have no mounted frame. Hidden edits still count in `changedFields()`.
 
 The application owns the query, labels and empty message. Count only matches with `state.visible()`. Keep frames mounted, let the focused field finish editing when it stops matching a filter and always respect runtime hiding. Provide a way to clear filters and reach blocking issues. Summarize issues with no visible target separately. Document-level changes such as row moves belong in a separate summary.
 

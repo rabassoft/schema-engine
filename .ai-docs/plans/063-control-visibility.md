@@ -12,3 +12,9 @@ Revision 0 approved on develop at a21f03d under [SPEC-059](../specs/059-control-
 ## Local delivery
 
 Revision 0 completed locally on 2026-12-30 after a full independent review with zero findings. [Review 410](../reviews/410-control-visibility.md) records the verified private 0.7.0-rc.2, measurements and limits. Actual integrated size and filter behavior remain consumer checks.
+
+## Local 0.7.0 follow-up
+
+After the RC.2 consumer verdict, the owner requested final local verification for M60 and M61 on develop at c64ce4f. Preserve the existing runtime contract and the M59 publication workflow. Record [RC.2 integration](../reviews/411-m61-integration.md), document wizard visibility and test a mounted mapped field before and after navigation. Prepare the final pair, compare all package members against RC.2, reproduce from a frozen install and verify both Angular consumers. Review the complete change and handoff independently and repeat until clean. Keep the final archives local without commit, push or publication.
+
+The follow-up completed locally on 2026-12-30 after a full independent pass with zero findings. [Review 412](../reviews/412-m61-final-pair.md) records the verified files. Template integration on the final pair remains external.

@@ -24,7 +24,7 @@
 
 ## Current objective
 
-Evaluate the private 0.7.0-rc.2 visibility signal and transfer savings in the consumer. The public 0.6.0 release is complete.
+Verify the local 0.7.0 pair in rb-template. The last verified npm pair is 0.6.0.
 
 ## In progress
 
@@ -32,32 +32,33 @@ None.
 
 ## Latest completed work
 
-- M61 is committed locally on `develop`. [Review 410](../reviews/410-control-visibility.md) covers private RC.2 verification and Angular production measurements.
-- [Review 409](../reviews/409-m60-integration.md) records the RC.1 consumer results. Use the query for reporting and retain the application comparator for concurrent map edits.
-- [Review 408](../reviews/408-form-changes.md) records M60, its corrections and private RC.1 verification.
-- [PR #45](https://github.com/rabassoft/schema-engine/pull/45) merged the 0.6.0 documentation into main at `d980418`. The merge preserved the reviewed tree and [CI on main](https://github.com/rabassoft/schema-engine/actions/runs/52648971586) passed.
-- Both npm tags resolve to 0.6.0. Signatures, provenance and clean installations passed for the published pair.
+- The 0.7.0 preparation is committed locally on `develop`. [Review 412](../reviews/412-m61-final-pair.md) covers the final pair and wizard visibility regression. Only package manifests and README files differ from RC.2.
+- [Review 411](../reviews/411-m61-integration.md) records the RC.2 consumer verdict. rbTable saved 2,127 gzip bytes over RC.1 and used 83,117 bytes with the filter and report.
+- M61 was committed locally on develop at c64ce4f. [Review 410](../reviews/410-control-visibility.md) covers the RC.2 implementation and measurements.
+- [Review 409](../reviews/409-m60-integration.md) records the RC.1 consumer results. Retain the application comparator for merging independent map keys.
+- Both npm tags were verified on 0.6.0. [PR #45](https://github.com/rabassoft/schema-engine/pull/45) merged the release documentation into main at d980418 and CI passed.
 
 ## Exact next action
 
-The owner can send the local 0.7.0-rc.2 ZIP and message to Claude. Compare with RC.1 under identical imports, then test the template filter with the report enabled. Keep the candidate local pending owner decisions.
+The owner can send the local 0.7.0 ZIP and message to Claude. Confirm integration against RC.2 with the same template, definitions and measurement method. Track the hidden decimal error separately in the application.
 
 ## Blockers and boundaries
 
-- Both packages are public under latest and next. Do not redispatch or republish.
-- Use the private ZIP’s check-install.mjs with `--version=0.7.0-rc.2`. For the published pair use the [installation check](../../scripts/verify-050-installation.mjs) with `--version=0.6.0`. The no-argument check targets 0.5.0. Aria stays on the 0.4.x adapter line.
+- The protected workflow still targets M59 and rejects the 0.7.0 workspace. No release rehearsal or publication is authorized.
+- Use the final ZIP’s check-install.mjs with `--version=0.7.0`. For the published pair use the [installation check](../../scripts/verify-050-installation.mjs) with `--version=0.6.0`. The no-argument check targets 0.5.0. Aria stays on the 0.4.x adapter line.
 - Reference Angular reports 162.68 kB over the initial warning budget, ignored bare imports and an Ajv CommonJS warning. Standard retains a chunk-size warning.
 
 ## Open questions
 
-Does the real rbTable editor save 2,000 gzip bytes against RC.1 and remain within 85,000 bytes including the definition, filter and report? Check the two-editor pilot separately, including focus and blocking errors.
+Does the final pair reproduce the RC.2 integration? How will the application direct users to a blocking issue when a condition hides its field?
 
 ## Latest verification
 
-On 2026-12-30 the independent full review closed with zero findings. M61 passed 2,057 workspace tests, 59 Chromium checks and package verification. Each Angular installation from the ZIP passed 77 handoff and 320 regression tests, strict compilation and 60 four-input trials. All five producer-12 outputs match. The regular Angular split model saves 2,091 gzip bytes without getFormChanges and 2,168 with it. See [Review 410](../reviews/410-control-visibility.md).
+On 2026-12-30 independent review closed with zero findings. All three 0.7.0 packs matched. The workspace passed 2,058 tests, 59 Chromium cases, package and source checks, 61 release tooling tests and 25 repository policy tests. Each Angular installation from the ZIP passed 78 handoff and 321 regression tests, strict compilation and 60 four-input trials. All five producer-12 outputs match. See [Review 412](../reviews/412-m61-final-pair.md).
 
 ## Task document map
 
+- [0.7.0 guide](../releases/0.7.0.md), [M61 integration](../reviews/411-m61-integration.md) and [local verification](../reviews/412-m61-final-pair.md).
 - [SPEC-059](../specs/059-control-visibility.md), [ADR-073](../adrs/073-control-visibility.md), [PLAN-063](../plans/063-control-visibility.md) and [Review 410](../reviews/410-control-visibility.md).
 - [SPEC-058](../specs/058-form-changes.md), [ADR-072](../adrs/072-form-changes.md), [PLAN-062](../plans/062-form-changes.md) and [Review 408](../reviews/408-form-changes.md).
 - [Phase A verification](../reviews/407-m59-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release descriptor](../../scripts/release-target.mjs).

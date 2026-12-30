@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## Local 0.7.0 verification
+
+The [migration and installation guide](./releases/0.7.0.md) covers the final M60 and M61 pair on develop. [Review 411](./reviews/411-m61-integration.md) records the consumer results on RC.2. [Review 412](./reviews/412-m61-final-pair.md) records the final local package checks. The protected release workflow remains on M59.
+
 ## Workspace M61
 
 [SPEC-059 v0.1.0](./specs/059-control-visibility.md), [ADR-073](./adrs/073-control-visibility.md) and [PLAN-063](./plans/063-control-visibility.md) cover the [Angular visibility signal](../packages/angular/README.md#effective-field-visibility) and the transfer cost of the selected editor. [Review 410](./reviews/410-control-visibility.md) records local evidence for the private 0.7.0-rc.2 candidate. The consumer owns filtering and integrated measurements.
