@@ -11,6 +11,7 @@ import {
   viewChild,
   type OnChanges,
 } from '@angular/core';
+import { items, requests } from './navigation.js';
 import { adapterDiagnostic } from './renderer.js';
 import { createItemSession } from '@rabassoft/schema-engine/selection';
 import type {
@@ -115,6 +116,10 @@ export abstract class ItemBinding<
   private previous: SchemaItemConfig<TData> | undefined;
   private switching = false;
 
+  constructor() {
+    items.set(this, this.editor);
+  }
+
   ngOnChanges() {
     const config = this.schemaItem();
     const before = this.previous;
@@ -125,6 +130,7 @@ export abstract class ItemBinding<
         before.definition !== config.definition ||
         JSON.stringify(before.collection) !== JSON.stringify(config.collection))
     ) {
+      requests.get(this.editor() ?? this)?.abort();
       const host = this.host.nativeElement;
       const active = host.ownerDocument?.activeElement;
       if (active && host.contains(active)) {

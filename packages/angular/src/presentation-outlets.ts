@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import {
+  ElementRef,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -15,6 +16,7 @@ import {
   type AfterViewInit,
   type OnDestroy,
 } from '@angular/core';
+import { panels } from './navigation.js';
 import type {
   FormNodeDefinition,
   FormNodeTemplate,
@@ -97,6 +99,7 @@ export class SchemaPresentationEntryOutletComponent {
 export class SchemaPresentationPanelOutletComponent
   implements AfterViewInit, OnDestroy
 {
+  readonly openPanel = input<(id: string) => void>();
   readonly panel =
     input.required<
       PresentationPanelDefinition<FormNodeDefinition | FormNodeTemplate>
@@ -118,6 +121,7 @@ export class SchemaPresentationPanelOutletComponent
   private destroying = false;
 
   constructor() {
+    panels.set(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, this);
     panelEntryContexts.set(this, {
       owner: () => this.parent.owner(),
       definition: () => this.parent.definition(),

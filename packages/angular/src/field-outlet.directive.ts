@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { views } from './navigation.js';
 import { sameIdentity } from './renderer.js';
 import {
   Directive,
@@ -219,6 +220,12 @@ export class SchemaFieldOutletDirective {
             ],
           },
         );
+        const refs =
+          views.get(this.form) ?? new Set<ComponentRef<AngularFieldRenderer>>();
+        views.set(this.form, refs);
+        const ref = this.componentRef;
+        refs.add(ref);
+        ref.onDestroy(() => refs.delete(ref));
         this.componentBinding = binding;
       } catch {
         binding.active = false;

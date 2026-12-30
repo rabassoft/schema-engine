@@ -30,6 +30,7 @@
         "internal/external-schema.ts",
         "internal/field-compatibility.ts",
         "internal/field-inspection.ts",
+        "internal/field-location.ts",
         "internal/field-restoration.ts",
         "internal/form-changes.ts",
         "internal/immutable.ts",
@@ -71,6 +72,7 @@
           "inspectFieldState",
           "inspectStructuredValue",
           "loadFormDefinition",
+          "locateField",
           "requestFieldRestore",
           "serializeFormDefinition"
         ],
@@ -124,8 +126,10 @@
           "FailedPredicate",
           "FieldChange",
           "FieldConditionDefinition",
+          "FieldContainer",
           "FieldDefinition",
           "FieldInspection",
+          "FieldLocation",
           "FieldPresence",
           "FieldRuntimeSnapshot",
           "FieldTemplate",
@@ -284,6 +288,7 @@
               "getUnrepresentedIssues",
               "inspectFieldState",
               "loadFormDefinition",
+              "locateField",
               "requestFieldRestore"
             ],
             "types": [
@@ -293,7 +298,9 @@
               "FailedConditionGroup",
               "FailedPredicate",
               "FieldChange",
+              "FieldContainer",
               "FieldInspection",
+              "FieldLocation",
               "FieldPresence",
               "FieldRuntimeSnapshot",
               "FormChange",
@@ -327,6 +334,7 @@
               "getUnrepresentedIssues",
               "inspectFieldState",
               "loadFormDefinition",
+              "locateField",
               "requestFieldRestore"
             ],
             "types": [
@@ -337,7 +345,9 @@
               "FailedConditionGroup",
               "FailedPredicate",
               "FieldChange",
+              "FieldContainer",
               "FieldInspection",
+              "FieldLocation",
               "FieldPresence",
               "FieldRuntimeSnapshot",
               "FormChange",
@@ -401,6 +411,7 @@
         "native/structured-controls.ts",
         "native/structured-node.ts",
         "native/structured-value-renderer.ts",
+        "navigation.ts",
         "node-outlet.ts",
         "presentation-container.ts",
         "presentation-context.ts",
@@ -443,7 +454,8 @@
           "provideSchemaPresentationContainer",
           "provideSchemaRenderer",
           "provideSchemaTextResolver",
-          "provideStructuredControls"
+          "provideStructuredControls",
+          "revealField"
         ],
         "types": [
           "AngularControlledFormConfig",
@@ -459,6 +471,8 @@
           "AngularRendererType",
           "RendererResolutionResult",
           "RendererTester",
+          "RevealFieldOptions",
+          "RevealFieldResult",
           "SchemaCollectionModel",
           "SchemaControl",
           "SchemaControlState",
@@ -493,9 +507,12 @@
               "controlFor",
               "controlName",
               "provideSchemaControls",
-              "provideSchemaItemControls"
+              "provideSchemaItemControls",
+              "revealField"
             ],
             "types": [
+              "RevealFieldOptions",
+              "RevealFieldResult",
               "SchemaCollectionModel",
               "SchemaControl",
               "SchemaControlState",

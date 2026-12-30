@@ -589,3 +589,41 @@ An unregistered explicit or chosen name falls back to the type and emits
 names the resolved control. A missing type renderer still needs registration.
 A custom section reads `section.definition.config`. A panel renderer reads
 `panel.definition.config`. Render child outlets as usual.
+
+## Reveal a field on develop
+
+Use the experimental `revealField` helper from the root or `/item` after
+the editor has rendered. Capture the location when building an error link.
+For example, in a selected editor with a parse error, keep the following
+callback for the link's activation.
+
+```ts
+import { locateField } from '@rabassoft/schema-engine/selection';
+import { revealField } from '@rabassoft/schema-engine-angular/item';
+
+const snapshot = editor.snapshot();
+const target = snapshot && locateField(snapshot, editor.parseErrors()[0]?.path);
+const activate = () =>
+  revealField(editor, target, {
+    prepare: () => filter.set(''),
+  });
+```
+
+Pass a current field or an original location. Only `focused` confirms focus.
+`omitted`, `hidden` and `disabled` preserve schema rules. For a hidden field
+use `inspectFieldState` to offer a link to a controlling field. On
+`inactive-step`, request a normal wizard transition from the owner, wait for
+the accepted step to render and retry. Never bypass validation. For
+`unavailable`, `not-rendered`, `not-focusable` or `failed`, keep the error
+accessible and let the user choose another action. A newer request, a focus
+move or destruction can return `cancelled`. The optional async
+`prepare(location, signal)` can lift a filter on an existing renderer. Honor
+the abort signal before making delayed UI changes.
+
+Native tabs and accordions open from outside in. For application panels,
+keep their outlets mounted and bind `[openPanel]` on
+`schema-presentation-panel-outlet` to an idempotent function receiving the
+panel ID. Mark a custom focus target with `data-schema-focus` or return an
+element inside the renderer from `control(host, location)`. Ordinary inputs,
+selects and textareas need no marker. Focus and blur retain their usual
+effects, including validation by the control. The helper issues no edit.

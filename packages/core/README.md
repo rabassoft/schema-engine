@@ -793,3 +793,34 @@ control or presentation metadata. Use fully JSON compiler input to export
 a configured definition. The loader accepts producers 12 and 13 and checks
 that metadata matches the declared producer. Existing producer 12 files
 need no regeneration. Upgrade readers before deploying producer 13.
+
+## Locate a field on develop
+
+The experimental `locateField` query is available at the root, `/runtime` and
+`/selection`. Pass a current field, a concrete path from the same snapshot
+(for example a parse error path), or a location previously returned by the
+query. Capture positions before waiting.
+
+```ts
+import { locateField } from '@rabassoft/schema-engine/selection';
+
+const destination = locateField(snapshot, [
+  'columns',
+  0,
+  'numberConfig',
+  'decimals',
+]);
+const current = locateField(nextSnapshot, destination);
+```
+
+The immutable result provides `path`, `stablePath`, `visible`, `enabled`,
+`presented` and outer-to-inner `containers`. Section IDs, zero-based grid
+cell indices, panel IDs and wizard step IDs describe the declared layout.
+Closed panels, application filters and DOM focus are outside the query.
+Omitted fields have an empty route. Use `inspectFieldState` for conditions.
+
+An item editor uses index zero and starts inside its item layout. Saved
+locations follow row identities across reordering within the same definition
+and projection. An unknown or removed target returns `undefined`. Discard
+locations when changing documents or reusing identities. A serialized copy
+cannot carry the in-memory association. Both portable formats stay unchanged.

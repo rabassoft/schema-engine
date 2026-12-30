@@ -33,6 +33,7 @@ assert.equal(typeof SchemaFormDirective.ɵcmp, 'object');
 // The abstract binding inherits Angular directive metadata.
 assert.equal(Object.hasOwn(SchemaFormDirective, 'ɵdir'), false);
 assert.equal(typeof light.provideSchemaItemControls, 'function');
+assert.equal(light.revealField, angularApi.revealField);
 assert.equal(light.SCHEMA_CONTROL, angularApi.SCHEMA_CONTROL);
 assert.equal(typeof light.SchemaItemDirective.ɵcmp, 'object');
 assert.equal(typeof light.provideSchemaControls, 'function');
@@ -79,6 +80,7 @@ assert.deepEqual(Object.keys(angularApi).sort(), [
   'provideSchemaRenderer',
   'provideSchemaTextResolver',
   'provideStructuredControls',
+  'revealField',
 ]);
 assert.equal('SCHEMA_RENDERER_REGISTRATIONS' in angularApi, false);
 assert.equal(

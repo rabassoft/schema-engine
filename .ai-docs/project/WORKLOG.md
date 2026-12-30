@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local M65 checkpoint
+
+Recorded the reviewed M65 changes on develop after separate owner authorization. The private 0.10.0-rc.1 ZIP retains its [review 422](../reviews/422-field-navigation.md) digest. No push or publication.
+
+## 2026-12-30 — M65 private field navigation candidate
+
+Prepared [SPEC-063](../specs/063-field-navigation.md), [ADR-077](../adrs/077-field-navigation.md) and [PLAN-067](../plans/067-field-navigation.md) before implementation. Added identity-based field location and explicit Angular navigation for forms and selected items. Corrected cancellation, focus races and malformed targets. The repeated independent review reached zero findings. Updated package smoke expectations and verified the extracted private 0.10.0-rc.1 pair on Angular 22.0.6 and 22.3.4. [Review 422](../reviews/422-field-navigation.md) records the checks, digests and transfer model. Integrated weight and consumer feedback remain open. No commit, push or publication.
+
 ## 2026-12-30 — Local M64 checkpoint
 
 Verified the cumulative source and rebuilt files against 0.9.0-rc.2. The [local review](../reviews/421-private-input-controls.md) records both candidate handoffs. Both commits remain local on develop. Consumer acceptance and integrated weight are pending.

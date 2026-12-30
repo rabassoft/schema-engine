@@ -1253,3 +1253,7 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### M64 — Controles configurados
 
 [PLAN-066](../plans/066-control-config.md), [SPEC-062](../specs/062-control-config.md) y [ADR-076](../adrs/076-control-config.md) cubren la segunda candidata. El formato de productor 13 se reserva a las definiciones configuradas. La [verificación local](../reviews/421-private-input-controls.md) separa las mediciones del modelo de las del piloto.
+
+### M65 — Ubicación de campos y navegación explícita
+
+[PLAN-067](../plans/067-field-navigation.md), [SPEC-063](../specs/063-field-navigation.md) y [ADR-077](../adrs/077-field-navigation.md) cubren la resolución por identidad, la apertura de paneles y la gestión del foco en Angular. La [revisión 422](../reviews/422-field-navigation.md) recoge la comprobación de la candidata acumulativa privada 0.10.0-rc.1.

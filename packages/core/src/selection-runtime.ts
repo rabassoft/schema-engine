@@ -2049,7 +2049,9 @@ export function copyPath(path: unknown): readonly unknown[] {
   }
   return Object.freeze(values);
 }
-function safePath(value: unknown): readonly (string | number)[] | undefined {
+export function safePath(
+  value: unknown,
+): readonly (string | number)[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const length = readOwnArrayLength(value);
   if (length === undefined) return undefined;

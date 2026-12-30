@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M65
+
+[SPEC-063](../specs/063-field-navigation.md) y [ADR-077](../adrs/077-field-navigation.md) amplían D-011 con la ubicación de campos y la navegación explícita en Angular. El filtro y los cambios de paso siguen a cargo de la aplicación. La visibilidad de un campo sigue siendo independiente de qué panel esté abierto.
+
 ### Alcance promovido en M63 y M64
 
 [SPEC-061](../specs/061-input-validation.md) limita D-024 a los errores de lectura de la entrada y su efecto sobre la validez del editor. [SPEC-062](../specs/062-control-config.md) limita D-011 y D-023 a datos JSON y nombres resueltos por la aplicación. Siguen aplazados los validadores arbitrarios del framework, los componentes ejecutables en el esquema y la interpretación de la configuración por el motor.

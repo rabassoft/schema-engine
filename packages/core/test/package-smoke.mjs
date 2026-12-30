@@ -37,6 +37,7 @@ assert.deepEqual(Object.keys(packageRoot).sort(), [
   'inspectFieldState',
   'inspectStructuredValue',
   'loadFormDefinition',
+  'locateField',
   'requestFieldRestore',
   'serializeFormDefinition',
 ]);
@@ -50,6 +51,7 @@ assert.deepEqual(Object.keys(selection).sort(), [
   'getUnrepresentedIssues',
   'inspectFieldState',
   'loadFormDefinition',
+  'locateField',
   'requestFieldRestore',
 ]);
 for (const name of [
@@ -58,6 +60,7 @@ for (const name of [
   'getUnrepresentedIssues',
   'inspectFieldState',
   'getChangedFields',
+  'locateField',
   'requestFieldRestore',
 ]) {
   assert.equal(selection[name], runtime[name]);
