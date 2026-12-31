@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Obtain consumer verification of the final local 0.10.0 pair with the implementation approved at 497fc7e. The protected release workflow remains on 0.8.0.
+Obtain consumer verification of the final local 0.10.0 pair with the implementation approved at 497fc7e. The proposed publication target is M69. The remote workflow remains on 0.8.0.
 
 ## In progress
 
@@ -31,19 +31,19 @@ None.
 
 ## Latest completed work
 
+- Phase A selects M69 for core and Angular 0.10.0. Two offline rehearsals reused the review 435 archives and produced identical local evidence. The independent review closed with zero findings and no unresolved requests.
 - Core and Angular 0.10.0 are prepared locally from the approved RC.7 implementation. All 468 package entries match in path and mode. Only package.json and README.md differ in each archive.
 - Claude accepted the corrected RC.7. The consumer measured 84,406 bytes with Restore and 86,354 with links and the issue list. The consumer observed no appreciable typing cost change from RC.6.
 - M71 protects local work on Apply, Restore and scenario changes in the Angular reference. Cancel keeps the current editor. Obsolete prompts and events cannot affect a replacement.
 - M70 integrates controlled editing in the Angular reference. The application handles immediate and deferred decisions, guards local save and close and keeps navigation on reset. Package code and delivery files remain unchanged.
-- M69 adds rejectPendingOperation for one outstanding Angular full-form numeric proposal. New checks cover input isolation, pending navigation, rejection after reorder and stale callbacks.
 
 ## Exact next action
 
-Check the consumer verdict on schema-engine-0.10.0.zip against [review 435](../reviews/435-final-010.md) before preparing publication tooling. Use the exact reviewed files.
+Check the consumer verdict on schema-engine-0.10.0.zip against [review 435](../reviews/435-final-010.md) before requesting integration. After authorized integration and CI, generate fresh evidence from the protected main commit.
 
 ## Blockers and boundaries
 
-The 0.10.0 preparation is committed locally on develop over cde3c9c. The final archives have public metadata but are not published. M62 rejects the 0.10.0 workspace. No push, staging or publication authorized. Never reuse a candidate number for different package contents. Owner code still orders selected-row persistence replies. Pending edits cover full-form numeric operations.
+Phase A is committed locally on develop over 607f2e4. The final archives have public metadata but are not published. The rehearsal cannot serve as protected main evidence. No push, staging or publication authorized. Never reuse a candidate number for different package contents. Owner code still orders selected-row persistence replies. Pending edits cover full-form numeric operations.
 
 ## Open questions
 
@@ -51,11 +51,11 @@ Does the consumer confirm the final files? Keep delayed text selection and zero-
 
 ## Latest verification
 
-[Review 435](../reviews/435-final-010.md) records three identical builds, two clean Angular installations, 370 bundled tests, 240 keyboard and 63 lifecycle checks per version. Both pilot variants passed 89 cases. [Review 433](../reviews/433-draft-transitions.md) covers M71.
+[Review 436](../reviews/436-m69-release-rehearsal.md) records 69 release tooling tests, 25 public repository tests, strict offline installations on Angular 22.0.6 and 22.3.4, 370 bundled tests and ten controlled editing tests per version. The original delivery is unchanged. [Review 435](../reviews/435-final-010.md) covers the earlier builds, browsers and size checks.
 
 ## Task document map
 
-- [Local 0.10.0 guide](../releases/0.10.0.md), [consumer acceptance](../reviews/434-rc7-integration.md) and [final package verification](../reviews/435-final-010.md).
+- [0.10.0 guide](../releases/0.10.0.md), [M69 rehearsal](../reviews/436-m69-release-rehearsal.md), [consumer acceptance](../reviews/434-rc7-integration.md) and [final package verification](../reviews/435-final-010.md).
 - [SPEC-069](../specs/069-draft-transitions.md), [ADR-083](../adrs/083-draft-transitions.md), [PLAN-074](../plans/074-draft-transitions.md) and [review 433](../reviews/433-draft-transitions.md).
 - [SPEC-068](../specs/068-reference-editing.md), [ADR-082](../adrs/082-reference-editing.md), [PLAN-073](../plans/073-reference-editing.md) and [review 432](../reviews/432-reference-editing.md).
 - [Corrected RC.7](../reviews/431-numeric-focus.md) and [controlled editing bank](../../scripts/controlled-editing/README.md).

@@ -2,7 +2,7 @@
 
 ## Local 0.10.0 verification
 
-The [local guide](./releases/0.10.0.md) covers migration from 0.8.0. See the [corrected RC.7 integration](./reviews/434-rc7-integration.md) and [final file comparison](./reviews/435-final-010.md). Publication remains separate.
+The [operator guide](./releases/0.10.0.md) covers migration from 0.8.0 and publication gates. See the [corrected RC.7 integration](./reviews/434-rc7-integration.md) and [final file comparison](./reviews/435-final-010.md). The [local rehearsal](./reviews/436-m69-release-rehearsal.md) selects M69. Publication remains separate.
 
 ## M71 Angular reference draft protection
 

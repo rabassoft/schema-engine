@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local 0.10.0 phase A checkpoint
+
+Recorded the owner-authorized phase A commit on develop over 607f2e4. Rechecked the [delivery hashes](../reviews/435-final-010.md), the ZIP contents and the [workflow and rehearsal evidence](../reviews/436-m69-release-rehearsal.md). The final consumer verdict remains pending. No push, staging or publication.
+
+## 2026-12-31 — Local 0.10.0 release rehearsal
+
+Prepared phase A on develop over 607f2e4 while consumer verification of the final delivery remains pending. Selected M69 for the protected workflow and root commands, pinned both [review 435](../reviews/435-final-010.md) archives and kept historical verification intact. Extended the [operator guide](../releases/0.10.0.md) with the clean main gate, stage checks, partial recovery, promotion and rollback.
+
+Two fresh clones produced byte-identical local evidence without repacking. Both installations, probes, strict compilation, release tooling, policy and documentation checks passed. The [full independent review](../reviews/436-m69-release-rehearsal.md) closed with zero findings and zero outstanding change requests. No package changes, commit, push, dispatch, real staging or publication.
+
 ## 2026-12-31 — Local 0.10.0 preparation checkpoint
 
 Recorded the owner-authorized preparation on develop over cde3c9c. Rechecked the [review 435](../reviews/435-final-010.md) ZIP and package hashes, the installed files on both Angular versions and all 69 release tooling tests. The archives remain local and the M62 workflow is unchanged. No push or publication.
