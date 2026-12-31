@@ -388,10 +388,12 @@ export class SchemaGenericField
   protected leave(blur = false): void {
     // When the owner ignores a valid edit, do not leave a different value
     // displayed after blur. Keep incomplete text and blur-only writes intact.
-    if (blur && this.field().kind === 'number' && !this.#parseIssues().length) {
+    if (blur && this.field().kind === 'number') {
       this.#parseIssues.blur();
-      this.#editing = false;
-      this.#resetBuffer(this.#bufferValue(this.value()));
+      if (!this.#parseIssues().length) {
+        this.#editing = false;
+        this.#resetBuffer(this.#bufferValue(this.value()));
+      }
     }
     const field = currentFieldSnapshot(
       this.#formDirective,

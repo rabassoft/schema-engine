@@ -1263,3 +1263,7 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### M66 — Edición numérica con confirmación diferida
 
 [PLAN-069](../plans/069-ordered-numeric-input.md), [SPEC-064](../specs/064-ordered-numeric-input.md) y [ADR-078](../adrs/078-ordered-numeric-input.md) cubren la vuelta al valor inicial, el borrado y las rutas de los campos. La [revisión 424](../reviews/424-ordered-numeric-input.md) recoge las pruebas y las medidas de la 0.10.0-rc.3 privada.
+
+### M67 — Ediciones numéricas pendientes de confirmación
+
+[PLAN-070](../plans/070-pending-edits.md), [SPEC-065](../specs/065-pending-edits.md) y [ADR-079](../adrs/079-pending-edits.md) cubren la señal pendingEdits del formulario Angular y el bloqueo de Siguiente y Finalizar mientras se confirma la edición correspondiente. La aplicación controla el guardado y el cierre. La [revisión 425](../reviews/425-pending-edits.md) cubre la RC.4 y la [revisión 426](../reviews/426-numeric-rejection.md) incorpora el rechazo síncrono de una propuesta numérica y el aviso al salir en la RC.5.

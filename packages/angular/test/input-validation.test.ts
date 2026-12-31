@@ -416,6 +416,12 @@ for (const condition of ['visibleWhen', 'enabledWhen'])
         typeText('1', inputs().at(-1));
         expect(editor.parseErrors()).toEqual([]);
         expect(inputs()[0]?.value).toBe('2');
+        host.edit = (op) => host.operations.push(op);
+        typeText('8', inputs()[0]);
+        expect(editor.pendingEdits()).toEqual([['n']]);
+        host.config.update((c) => ({ ...c, value: { n: 2, other: 2 } }));
+        f.detectChanges();
+        expect(editor.pendingEdits()).toEqual([]);
       },
     );
 
@@ -491,11 +497,11 @@ for (const custom of [true, false]) {
         f.componentInstance.config.set({ ...rest, value: { rows: items } });
         f.detectChanges();
       };
-      const write = () => {
+      const write = (value = 'abc') => {
         const el = (f.nativeElement as HTMLElement).querySelectorAll(
           'input',
         )[1]!;
-        el.value = 'abc';
+        el.value = value;
         el.dispatchEvent(new Event('input', { bubbles: true }));
         f.detectChanges();
       };
@@ -515,6 +521,21 @@ for (const custom of [true, false]) {
       expect(editor.snapshot()?.valid).toBe(false);
       show([]);
       expect(editor.parseErrors()).toEqual([]);
+      f.componentInstance.edit = (op) =>
+        f.componentInstance.operations.push(op);
+      show([a, b]);
+      write('8');
+      const first = editor.pendingEdits();
+      expect(first).toEqual([['rows', 1, 'n']]);
+      show([b, a]);
+      expect(editor.pendingEdits()).toEqual([['rows', 0, 'n']]);
+      expect(first).toEqual([['rows', 1, 'n']]);
+      write('9');
+      expect(editor.pendingEdits()).toHaveLength(2);
+      show([a]);
+      expect(editor.pendingEdits()).toEqual([['rows', 0, 'n']]);
+      show([]);
+      expect(editor.pendingEdits()).toEqual([]);
     },
   );
   it(
@@ -609,6 +630,184 @@ for (const mapped of [false, true]) {
     };
     return { ...m, queue, write, confirm };
   }
+  it(
+    'warns about withheld edits on blur without assuming a veto, mapped=' +
+      mapped,
+    () => {
+      const { editor, write, queue, input, f, host, confirm } = delayedNumber();
+      const diagnostics: unknown[] = [];
+      editor.schemaDiagnostics.subscribe((d) => diagnostics.push(...d));
+      write('1');
+      input.blur();
+      f.detectChanges();
+      expect(diagnostics).toEqual([]);
+      input.focus();
+      write('8');
+      input.blur();
+      f.detectChanges();
+      expect(diagnostics).toMatchObject([
+        {
+          code: 'PENDING_CONFIRMATION',
+          severity: 'warning',
+          parameters: { action: 'blur' },
+          dataPath: ['n'],
+        },
+      ]);
+      expect(queue).toHaveLength(1);
+      expect(editor.pendingEdits()).toEqual([['n']]);
+      confirm();
+      expect(queue).toMatchObject([{ value: 8 }]);
+      confirm();
+      expect(host.config().value).toEqual({ n: 8 });
+      expect(editor.pendingEdits()).toEqual([]);
+    },
+  );
+  it(
+    'guards close through the final decimal confirmation, mapped=' + mapped,
+    () => {
+      const { editor, write, input, f, host, confirm, queue } = delayedNumber();
+      const canClose = () =>
+        editor.snapshot()?.valid && !editor.pendingEdits().length;
+      for (const text of ['1', '12', '12,', '12,5']) {
+        write(text);
+        expect(editor.pendingEdits()).toEqual([['n']]);
+      }
+      input.blur();
+      f.detectChanges();
+      expect(editor.snapshot()?.valid).toBe(true);
+      expect(host.config().value).toEqual({ n: 5 });
+      expect(canClose()).toBe(false);
+      confirm();
+      expect(queue).toMatchObject([{ value: 12.5 }]);
+      expect(canClose()).toBe(false);
+      confirm();
+      expect(canClose()).toBe(true);
+      expect(host.config().value).toEqual({ n: 12.5 });
+    },
+  );
+  it(
+    'rejects only the live numeric output and releases the field, mapped=' +
+      mapped,
+    () => {
+      const { editor, write, host, f, input } = delayedNumber();
+      const decisions: boolean[] = [];
+      const ops: FormOperation[] = [];
+      host.edit = (op) => {
+        ops.push(op);
+        if (ops.length === 1) {
+          decisions.push(
+            editor.rejectOperation({ ...op }),
+            editor.rejectOperation(op),
+            editor.rejectOperation(op),
+            editor.confirmOperation(op, { n: 1 }).success,
+          );
+        } else {
+          const c = host.config();
+          const applied = applyFormOperation(c.definition, c.value, op);
+          if (!applied.success) throw Error('stale operation');
+          host.config.set({ ...c, value: applied.value });
+          decisions.push(
+            editor.confirmOperation(op, applied.value).success,
+            editor.rejectOperation(op),
+          );
+        }
+      };
+      write('1');
+      expect(decisions).toEqual([false, true, false, false]);
+      expect(editor.pendingEdits()).toEqual([]);
+      expect(editor.rejectOperation(ops[0]!)).toBe(false);
+      write('12');
+      write('123');
+      input.blur();
+      f.detectChanges();
+      expect(decisions.slice(4)).toEqual([true, false, true, false]);
+      expect(host.config().value).toEqual({ n: 123 });
+      expect(input.value).toBe('123');
+      expect(editor.pendingEdits()).toEqual([]);
+    },
+  );
+  it(
+    'drops only a refused head when successors are waiting, mapped=' + mapped,
+    () => {
+      const { editor, host, write, confirm, queue } = delayedNumber();
+      write('1');
+      write('12');
+      write('123');
+      const first = queue[0]!;
+      expect(editor.rejectOperation(first)).toBe(false);
+      const results: boolean[] = [];
+      host.edit = (op) => {
+        if (!results.length)
+          results.push(
+            editor.rejectOperation(first),
+            editor.rejectOperation(op),
+          );
+        else queue.push(op);
+      };
+      confirm();
+      expect(results).toEqual([false, true]);
+      expect(queue).toMatchObject([{ value: 123 }]);
+      confirm();
+      expect(host.config().value).toEqual({ n: 123 });
+      expect(editor.pendingEdits()).toEqual([]);
+    },
+  );
+  it(
+    'warns without erasing incomplete text or unrelated queues, mapped=' +
+      mapped,
+    () => {
+      const { editor, write, input, f, host, queue, confirm } = delayedNumber();
+      const seen: unknown[] = [];
+      editor.schemaDiagnostics.subscribe((d) => seen.push(...d));
+      write('1');
+      write('12');
+      write('12,');
+      input.blur();
+      f.detectChanges();
+      expect(seen).toMatchObject([
+        { code: 'PENDING_CONFIRMATION', parameters: { action: 'blur' } },
+      ]);
+      const other = (f.nativeElement as HTMLElement).querySelectorAll(
+        'input',
+      )[1]!;
+      const rejected: boolean[] = [];
+      host.edit = (op) => {
+        rejected.push(editor.rejectOperation(op));
+      };
+      other.focus();
+      other.value = '7';
+      other.dispatchEvent(new Event('input', { bubbles: true }));
+      other.blur();
+      f.detectChanges();
+      expect(rejected).toEqual([true]);
+      expect(editor.pendingEdits()).toEqual([['n']]);
+      expect(queue).toHaveLength(1);
+      confirm();
+      expect(rejected).toEqual([true, true]);
+      expect(input.value).toBe('12,');
+      expect(editor.snapshot()?.valid).toBe(false);
+      expect(editor.pendingEdits()).toEqual([]);
+    },
+  );
+  it(
+    'cannot refuse a nested programmatic operation or its superseded parent, mapped=' +
+      mapped,
+    () => {
+      const { editor, write, host } = delayedNumber();
+      const decisions: boolean[] = [];
+      let outer: FormOperation | undefined;
+      host.edit = (op) => {
+        if (!outer) {
+          outer = op;
+          editor.requestSetValue(['other'], 2);
+        }
+        decisions.push(editor.rejectOperation(op));
+      };
+      write('6');
+      expect(decisions).toEqual([false, false]);
+      expect(editor.pendingEdits()).toEqual([['n']]);
+    },
+  );
   it(
     'switches to synchronous confirmation without stranding later inputs, mapped=' +
       mapped,
@@ -823,6 +1022,7 @@ for (const mapped of [false, true]) {
       write('57');
       write('58');
       expect(queue).toHaveLength(1);
+      expect(editor.pendingEdits()).toEqual([['n']]);
       if (cancel === 'destroy') f.destroy();
       else if (cancel === 'discard') {
         editor.discardPendingInput();
@@ -837,6 +1037,7 @@ for (const mapped of [false, true]) {
             ?.code,
         ).toBe('STALE_OPERATION');
       }
+      expect(editor.pendingEdits()).toEqual([]);
       expect(host.operations).toHaveLength(1);
     });
   it(
@@ -921,6 +1122,7 @@ it('continues after an incompatible integer edit does not produce an operation',
   f.detectChanges();
   typeText('5,5');
   expect(input.value).toBe('5');
+  expect(host.editor.pendingEdits()).toEqual([]);
   expect(host.operations).toEqual([]);
   typeText('6');
   input.blur();
@@ -1004,3 +1206,335 @@ it('does not count a sibling operation emitted from a diagnostic as an integer a
   typeText('6');
   expect(host.config().value).toEqual({ n: 6, other: 1 });
 });
+
+for (const mapped of [false, true]) {
+  for (const step of ['n', 'other']) {
+    for (const last of ['5', ''])
+      it(
+        'guards pending wizard ' +
+          step +
+          ' through acknowledgement and ' +
+          (last || 'removal') +
+          ', mapped=' +
+          mapped,
+        () => {
+          const { host, f, input, editor } = mount(
+            mapped,
+            'es-ES',
+            'number',
+            { n: 5, other: 5 },
+            step,
+          );
+          const queue: FormOperation[] = [];
+          const seen: unknown[] = [];
+          host.edit = (op) => {
+            queue.push(op);
+            seen.push(editor.pendingEdits());
+          };
+          const request = () =>
+            step === 'n'
+              ? editor.requestWizardNext()
+              : editor.requestWizardComplete();
+          const action = step === 'n' ? 'next' : 'complete';
+          const button = (f.nativeElement as HTMLElement).querySelector(
+            'button[id$="--' + action + '"]',
+          ) as HTMLButtonElement;
+          const diagnostics: unknown[] = [];
+          editor.schemaDiagnostics.subscribe((d) => diagnostics.push(...d));
+          input.focus();
+          for (const text of ['57', last]) {
+            input.value = text;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            f.detectChanges();
+          }
+          input.blur();
+          f.detectChanges();
+          expect(diagnostics.shift()).toMatchObject({
+            code: 'PENDING_CONFIRMATION',
+            severity: 'warning',
+            parameters: { action: 'blur' },
+            dataPath: [step],
+          });
+          for (let i = 0; i < 2; i++) {
+            expect(editor.snapshot()?.valid).toBe(true);
+            expect(editor.snapshot()?.wizard?.controls[action]).toBe(false);
+            expect(button.disabled).toBe(true);
+            button.click();
+            expect(editor.pendingEdits()).toEqual([[step]]);
+            expect(Object.isFrozen(editor.pendingEdits())).toBe(true);
+            expect(Object.isFrozen(editor.pendingEdits()[0])).toBe(true);
+            const result = request();
+            expect(result.success).toBe(false);
+            expect(result.effects.intentionEmitted).toBe(false);
+            expect(result.diagnostics).toMatchObject([
+              {
+                code: 'PENDING_CONFIRMATION',
+                dataPath: [step],
+                parameters: { action },
+              },
+            ]);
+            expect(diagnostics).toHaveLength(i + 1);
+            expect(host.intentions).toEqual([]);
+            expect(queue).toHaveLength(1);
+            const c = host.config();
+            const applied = applyFormOperation(
+              c.definition,
+              c.value,
+              queue.shift()!,
+            );
+            if (!applied.success) throw Error('rejected');
+            host.config.set({ ...c, value: applied.value });
+            f.detectChanges();
+          }
+          expect(seen).toEqual([[[step]], [[step]]]);
+          expect(editor.pendingEdits()).toEqual([]);
+          expect(Object.hasOwn(host.config().value, step)).toBe(!!last);
+          expect(host.intentions).toEqual([]);
+          expect(button.disabled).toBe(false);
+          button.click();
+          expect(host.intentions).toHaveLength(1);
+        },
+      );
+  }
+  it(
+    'retains the pending field after Previous and allows Next on another step, mapped=' +
+      mapped,
+    () => {
+      const { host, editor, f, typeText } = mount(
+        mapped,
+        'es-ES',
+        'number',
+        { n: 5, other: 5 },
+        'other',
+      );
+      host.edit = (op) => host.operations.push(op);
+      typeText('8');
+      expect(editor.requestWizardPrevious().success).toBe(true);
+      const { requestId } = host.intentions[0] as { requestId: number };
+      expect(
+        editor.confirmWizardSelection({ requestId, selectedStepId: 'n' })
+          .success,
+      ).toBe(true);
+      f.detectChanges();
+      expect(editor.pendingEdits()).toEqual([['other']]);
+      expect(editor.snapshot()?.wizard?.controls.next).toBe(true);
+      expect(editor.requestWizardNext().success).toBe(true);
+      const next = host.intentions[1] as { requestId: number };
+      expect(
+        editor.confirmWizardSelection({
+          requestId: next.requestId,
+          selectedStepId: 'other',
+        }).success,
+      ).toBe(true);
+      f.detectChanges();
+      expect(editor.requestWizardComplete().diagnostics[0]?.code).toBe(
+        'PENDING_CONFIRMATION',
+      );
+      host.config.update((c) => ({ ...c, value: { n: 5, other: 8 } }));
+      f.detectChanges();
+      expect(editor.pendingEdits()).toEqual([]);
+      expect(editor.requestWizardComplete().success).toBe(true);
+    },
+  );
+  it(
+    'separates parse errors, independent pending fields and explicit cancellation, mapped=' +
+      mapped,
+    () => {
+      const { host, editor, input, f, typeText } = mount(
+        mapped,
+        'es-ES',
+        'number',
+        { n: 5, other: 5 },
+        'n',
+      );
+      host.edit = (op) => host.operations.push(op);
+      typeText('7');
+      typeText('bad');
+      expect(editor.requestWizardNext().diagnostics[0]?.code).toBe(
+        'PENDING_INPUT',
+      );
+      expect(editor.pendingEdits()).toEqual([['n']]);
+      expect(editor.snapshot()?.valid).toBe(false);
+      host.config.update((c) => ({ ...c, value: { n: 7, other: 8 } }));
+      f.detectChanges();
+      expect(editor.pendingEdits()).toEqual([]);
+      expect(editor.snapshot()?.valid).toBe(false);
+      expect(input.value).toBe('bad');
+      editor.discardPendingInput();
+      f.detectChanges();
+      expect(editor.snapshot()?.valid).toBe(true);
+    },
+  );
+  it(
+    'observes synchronous dispatch only until it returns, mapped=' + mapped,
+    () => {
+      const { host, editor, input } = mount(mapped, 'es-ES', 'number', {
+        n: 5,
+      });
+      const seen: unknown[] = [];
+      host.edit = (op) => {
+        seen.push(editor.pendingEdits());
+        const c = host.config();
+        const applied = applyFormOperation(c.definition, c.value, op);
+        if (!applied.success) throw Error('rejected');
+        host.config.set({ ...c, value: applied.value });
+        editor.confirmOperation(op, applied.value);
+      };
+      input.value = '57';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(seen).toEqual([[['n']]]);
+      expect(editor.pendingEdits()).toEqual([]);
+    },
+  );
+}
+
+it('keeps other queues through restore and handles equal copies and replacement', () => {
+  const { host, editor, f, typeText } = mount(true, 'es-ES', 'number', {
+    n: 5,
+    other: 5,
+  });
+  host.edit = (op) => host.operations.push(op);
+  const [first, second] = Array.from(
+    (f.nativeElement as HTMLElement).querySelectorAll('input'),
+  );
+  typeText('6', first);
+  typeText('7', second);
+  expect(editor.pendingEdits()).toEqual([['n'], ['other']]);
+  const state = (
+    f.debugElement.query(By.directive(Frame)).componentInstance as Frame
+  ).state;
+  state.restore();
+  f.detectChanges();
+  expect(editor.pendingEdits()).toEqual([['other']]);
+  host.config.update((c) => ({ ...c, value: { n: 9, other: 5 } }));
+  f.detectChanges();
+  expect(editor.pendingEdits()).toEqual([['other']]);
+  host.config.update((c) => ({ ...c, formId: 'replacement' }));
+  f.detectChanges();
+  expect(editor.pendingEdits()).toEqual([]);
+});
+for (const mapped of [false, true])
+  for (const action of ['reorder', 'remove', 'same'])
+    it('same-turn ' + action + ' pending path ' + mapped, () => {
+      TestBed.configureTestingModule({
+        providers: [
+          mapped
+            ? provideSchemaControls({
+                frame: Frame,
+                controls: { number: { use: LocalNumber } },
+              })
+            : provideSchemaEngineAngularNative(),
+        ],
+      });
+      const f = TestBed.createComponent(Host),
+        h = f.componentInstance;
+      const a = { id: 'a', n: 1 },
+        b = { id: 'b', n: 2 };
+      h.config.set({
+        schema,
+        definition,
+        locale: 'es',
+        formId: 'list',
+        baselineValue: { rows: [a, b] },
+        value: { rows: [a, b] },
+        validator: { validate: () => ({ valid: true, issues: [] }) },
+      });
+      f.detectChanges();
+      const e = h.editor;
+      let num = 0;
+      h.edit = (op) => {
+        num++;
+        if (num === 1) return;
+        const val = {
+          rows:
+            action === 'remove'
+              ? [{ ...b, n: 4 }]
+              : action === 'same'
+                ? [a, { ...b, n: 4 }]
+                : [{ ...b, n: 4 }, a],
+        };
+        h.config.update((c) => ({ ...c, value: val }));
+        const r = e.confirmOperation(op, val);
+        if (!r.success) throw Error('rejected');
+      };
+      const ins = Array.from(
+        (f.nativeElement as HTMLElement).querySelectorAll('input'),
+      );
+      const write = (index: number, t: string) => {
+        ins[index]!.value = t;
+        ins[index]!.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      write(0, '3');
+      f.detectChanges();
+      expect(e.pendingEdits()).toEqual([['rows', 0, 'n']]);
+      write(1, '4');
+      expect(num).toBe(2);
+      const before = e.pendingEdits();
+      const expected =
+        action === 'remove'
+          ? []
+          : [['rows', action === 'reorder' ? 1 : 0, 'n']];
+      f.detectChanges();
+      const after = e.pendingEdits();
+      expect(before).toEqual(expected);
+      expect(after).toEqual(expected);
+    });
+
+it('retains the correction submitted during a failed integer dispatch', () => {
+  const { host, f, editor, input } = mount(
+    true,
+    'es-ES',
+    'integer',
+    { n: 5 },
+    'n',
+  );
+  host.edit = (op) => host.operations.push(op);
+  let corrected = false;
+  const ctrl = (
+    f.debugElement.query(By.directive(Frame)).componentInstance as Frame
+  ).state;
+  editor.schemaDiagnostics.subscribe(() => {
+    if (!corrected) {
+      corrected = true;
+      editor.discardPendingInput();
+      ctrl.formField().value.set(6);
+    }
+  });
+  input.value = '5,6';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  f.detectChanges();
+  expect(host.operations).toMatchObject([{ type: 'set-value', value: 6 }]);
+  expect(editor.pendingEdits()).toEqual([['n']]);
+  expect(editor.requestWizardNext().success).toBe(false);
+  host.config.update((c) => ({ ...c, value: { n: 6 } }));
+  f.detectChanges();
+  expect(editor.pendingEdits()).toEqual([]);
+  expect(editor.requestWizardNext().success).toBe(true);
+});
+
+for (const key of ['n', 'other']) {
+  it(
+    'does not veto a programmatic correction from a diagnostic on ' + key,
+    () => {
+      const { host, editor, input, f } = mount(true, 'es-ES', 'integer', {
+        n: 5,
+      });
+      const decisions: boolean[] = [];
+      host.edit = (op) => {
+        decisions.push(editor.rejectOperation(op));
+        const value = { n: 5, [key]: 1 };
+        host.config.update((c) => ({ ...c, value }));
+        decisions.push(editor.confirmOperation(op, value).success);
+      };
+      editor.schemaDiagnostics.subscribe((d) => {
+        if (d.some((x) => x.code === 'INCOMPATIBLE_OPERATION_VALUE'))
+          editor.requestSetValue([key], 1);
+      });
+      input.value = '5,5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      f.detectChanges();
+      expect(decisions).toEqual([false, true]);
+      expect(editor.pendingEdits()).toEqual([]);
+    },
+  );
+}

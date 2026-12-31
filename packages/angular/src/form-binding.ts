@@ -115,10 +115,22 @@ export abstract class FormBinding<TData extends object> {
   readonly selectedItemMode = computed(() => !!this.#selectedNode());
   /** @internal Full forms serialize writes. Selected sessions decide immediately. */
   numericDraft?(
+    path: () => DataPath | undefined,
     read: () => unknown,
     send: (value: unknown) => void,
   ): NumericDraft;
   #pendingOperation: FormOperation | undefined;
+
+  protected consumeOperation(operation: FormOperation): boolean {
+    if (!this.#pendingOperation || operation !== this.#pendingOperation)
+      return false;
+    this.#pendingOperation = undefined;
+    return true;
+  }
+
+  protected emitOperation(operation: FormOperation): void {
+    this.schemaOperation.emit(operation);
+  }
 
   /** Acknowledge the exact output from the synchronous owner, before the next binding pass. */
   confirmOperation(
@@ -126,11 +138,7 @@ export abstract class FormBinding<TData extends object> {
     value: Readonly<TData>,
   ): RuntimeActionResult {
     const runtime = this.runtime;
-    if (
-      !runtime ||
-      !this.#pendingOperation ||
-      this.#pendingOperation !== operation
-    ) {
+    if (!runtime || !this.consumeOperation(operation)) {
       const result = unavailableResult(
         'confirmOperation',
         'STALE_CONFIRMATION',
@@ -138,7 +146,6 @@ export abstract class FormBinding<TData extends object> {
       this.reportDiagnostics(result.diagnostics);
       return result;
     }
-    this.#pendingOperation = undefined;
     const result = runtime.updateExternalState({ value });
     this.reportDiagnostics(result.diagnostics);
     return result;
@@ -176,15 +183,15 @@ export abstract class FormBinding<TData extends object> {
   readonly parseErrors = computed(() =>
     Object.freeze(this.#readers().flatMap((read) => read())),
   );
-  protected blockedByInput?(complete: boolean): InputError | undefined;
+  protected projectInput(snapshot: FormRuntimeSnapshot<TData>) {
+    return this.parseErrors().length
+      ? this.runtime?.getSnapshot({ invalidInput: true })
+      : snapshot;
+  }
   readonly snapshot: Signal<FormRuntimeSnapshot<TData> | undefined> = computed(
     () => {
       const snapshot = this.#snapshotState();
-      if (!snapshot || !this.parseErrors().length) return snapshot;
-      return this.runtime?.getSnapshot({
-        invalidInput: true,
-        invalidStepInput: !!this.blockedByInput?.(false),
-      });
+      return snapshot && this.projectInput(snapshot);
     },
   );
   readonly ready = computed(() => this.#snapshotState() !== undefined);
@@ -410,7 +417,7 @@ export abstract class FormBinding<TData extends object> {
         if (this.runtime !== creation.runtime) return;
         this.#pendingOperation = operation;
         try {
-          this.schemaOperation.emit(operation);
+          this.emitOperation(operation);
         } finally {
           this.#pendingOperation = undefined;
         }

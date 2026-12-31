@@ -1,6 +1,8 @@
 # Architecture Documentation
 
-## Private 0.10.0-rc.3 on develop
+## Private 0.10.0-rc.5 on develop
+
+[PLAN-070](./plans/070-pending-edits.md), [SPEC-065 v0.1.1](./specs/065-pending-edits.md) and [ADR-079](./adrs/079-pending-edits.md) cover outstanding numeric confirmations, explicit refusal and wizard action availability. [Review 426](./reviews/426-numeric-rejection.md) records the cumulative checks and open consumer measurements.
 
 [PLAN-069](./plans/069-ordered-numeric-input.md), [SPEC-064 v0.1.0](./specs/064-ordered-numeric-input.md) and [ADR-078](./adrs/078-ordered-numeric-input.md) cover ordered numeric edits and field paths. [Review 424](./reviews/424-ordered-numeric-input.md) separates local checks from consumer gates.
 

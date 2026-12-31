@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M67
+
+[SPEC-065](../specs/065-pending-edits.md) y [ADR-079](../adrs/079-pending-edits.md) amplían D-011 y D-024 solo para observar las confirmaciones numéricas de M66, rechazar la propuesta activa de forma síncrona, avisar de ediciones retenidas al salir y proteger el asistente. D-002, D-020 y D-032 siguen aplazados.
+
 ### Alcance promovido en M66
 
 [SPEC-064](../specs/064-ordered-numeric-input.md) y [ADR-078](../adrs/078-ordered-numeric-input.md) acotan D-011 y D-024 a la secuencia de entradas numéricas por campo y la resolución de rutas por identidad. Siguen fuera de alcance la persistencia, la cola general de operaciones y el veto asíncrono.

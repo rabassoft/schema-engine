@@ -3,9 +3,10 @@
 
 import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
 import { adapterDiagnostic } from './renderer.js';
-import { computed, Directive, output } from '@angular/core';
+import { computed, Directive, output, signal } from '@angular/core';
 import type {
   FormRuntime,
+  FormOperation,
   DataPath,
   ChildNodeAddress,
   RuntimeTreeSnapshot,
@@ -37,6 +38,12 @@ import {
   type ProjectedPresentation,
 } from './form-binding.js';
 
+interface NumericDispatch {
+  operation?: FormOperation;
+  rejected?: boolean;
+  live(): boolean;
+}
+
 const ROOT_PRESENTATION_OWNER = Object.freeze({
   kind: 'root' as const,
 });
@@ -46,25 +53,75 @@ const ROOT_PRESENTATION_OWNER = Object.freeze({
 export abstract class FullFormBinding<
   TData extends object,
 > extends FormBinding<TData> {
+  readonly #pending = signal<readonly (() => DataPath | undefined)[]>([]);
+  /** Concrete paths of live numeric inputs awaiting owner confirmation. */
+  readonly pendingEdits = computed(() =>
+    Object.freeze(
+      this.#pending()
+        .map((path) => path())
+        .filter((path) => path !== undefined),
+    ),
+  );
+
+  #dispatching: NumericDispatch | undefined;
+
+  protected override emitOperation(operation: FormOperation): void {
+    // A nested programmatic request cannot take over a numeric dispatch.
+    if (this.#dispatching) this.#dispatching.operation ??= operation;
+    super.emitOperation(operation);
+  }
+
+  /** Refuse the exact numeric proposal during its synchronous schemaOperation callback. */
+  rejectOperation(operation: FormOperation): boolean {
+    const current = this.#dispatching;
+    if (
+      !current ||
+      current.operation !== operation ||
+      !current.live() ||
+      !this.consumeOperation(operation)
+    )
+      return false;
+    current.rejected = true;
+    return true;
+  }
+
   /** @internal Only the head has been sent to the owner. Never guess its successor's expectation. */
   override numericDraft(
+    path: () => DataPath | undefined,
     read: () => unknown,
     send: (value: unknown) => void,
   ): NumericDraft {
-    const queue: unknown[] = [];
+    let queue: unknown[] = [];
     let confirmed: { value: unknown } | undefined;
+    const start = () => this.#pending.update((active) => [...active, path]);
+    const finish = () =>
+      this.#pending.update((active) =>
+        active.filter((entry) => entry !== path),
+      );
     const clear = () => {
       confirmed = undefined;
-      queue.length = 0;
+      if (queue.length) {
+        queue = [];
+        finish();
+      }
     };
     const dispatch = () => {
       while (queue.length) {
         const value = queue[0];
-        this.#fieldEmitted = false;
-        send(value);
+        const sent = queue;
+        const previous = this.#dispatching;
+        const current: NumericDispatch = { live: () => sent === queue };
+        this.#dispatching = current;
+        try {
+          send(value);
+        } finally {
+          this.#dispatching = previous;
+        }
+        // A synchronous handler can discard this queue and submit a correction.
+        if (queue !== sent) return;
         // An incompatible value (e.g. a fraction for an integer) emits
         // diagnostics but no operation. There is no echo to wait for.
-        if (!this.#fieldEmitted) {
+        if (!current.operation || current.rejected) {
           queue.shift();
           continue;
         }
@@ -73,6 +130,7 @@ export abstract class FullFormBinding<
         queue.shift();
         confirmed = { value };
       }
+      finish();
     };
     return {
       clear,
@@ -84,7 +142,10 @@ export abstract class FullFormBinding<
           if (Object.is(value, queue[0])) return true;
         }
         queue.push(value);
-        if (queue.length === 1) dispatch();
+        if (queue.length === 1) {
+          start();
+          dispatch();
+        }
         return true;
       },
       advance(value, changed) {
@@ -93,17 +154,30 @@ export abstract class FullFormBinding<
         if (!queue.length || !Object.is(queue[0], value))
           return !changed || !!sameTurn;
         queue.shift();
-        if (queue.length) dispatch();
+        dispatch();
         return true;
       },
       resume(value) {
         return queue.length ? queue.at(-1) : value;
       },
-      blur() {
+      blur: () => {
         if (queue.length > 2)
           queue.splice(
             1,
             queue.length - (Object.is(queue[0], queue.at(-1)) ? 1 : 2),
+          );
+        const field = queue.length > 1 && path();
+        if (field)
+          this.reportDiagnostics(
+            Object.freeze([
+              adapterDiagnostic(
+                'PENDING_CONFIRMATION',
+                'warning',
+                { action: 'blur' },
+                'Further numeric edits are waiting for confirmation.',
+                field,
+              ),
+            ]),
           );
       },
     };
@@ -216,20 +290,22 @@ export abstract class FullFormBinding<
     return this.finishAction(action, runtime && run(runtime));
   }
 
+  protected override finishAction(
+    action: string,
+    outcome: RuntimeActionResult | undefined,
+  ): RuntimeActionResult {
+    // A failed numeric request emits no operation. Its diagnostic listener
+    // may immediately submit a programmatic correction, even on this field.
+    if (!this.#dispatching?.operation) this.#dispatching = undefined;
+    return super.finishAction(action, outcome);
+  }
+
   /** @internal */
-  #fieldEmitted = false;
   override dispatchField(
     action: FieldAction,
     target: FieldTarget,
     value?: unknown,
   ) {
-    // Use this exact dispatch result. A diagnostic handler may synchronously
-    // request a different operation on the same form.
-    const result = this.#dispatch(action, target, value);
-    this.#fieldEmitted = result?.effects.operationEmitted ?? false;
-    return result;
-  }
-  #dispatch(action: FieldAction, target: FieldTarget, value?: unknown) {
     if ('collectionPath' in target)
       return super.dispatchField(action, target, value);
     if ('kind' in target) {
@@ -409,35 +485,63 @@ export abstract class FullFormBinding<
     return result;
   }
 
-  protected override blockedByInput(complete: boolean) {
-    const errors = this.parseErrors();
-    if (complete) return errors[0];
+  #blockingPath(paths: readonly DataPath[], complete: boolean) {
+    if (!paths.length || complete) return paths[0];
     const root = this.acceptedDefinitionState()?.presentation[0];
     if (root?.kind !== 'wizard') return;
     const id = this.documentSnapshot()?.wizard?.selectedStepId;
     const step = root.steps.find((s) => s.id === id);
-    return errors.find((e) =>
+    return paths.find((path) =>
       step?.scope.paths.some(
-        (p) =>
-          Array.isArray(p) && p.every((segment, i) => e.path[i] === segment),
+        (p) => Array.isArray(p) && p.every((segment, i) => path[i] === segment),
       ),
     );
+  }
+  #blockedByInput(complete: boolean) {
+    const errors = this.parseErrors();
+    const path = this.#blockingPath(
+      errors.map((error) => error.path),
+      complete,
+    );
+    return path && errors.find((error) => error.path === path);
+  }
+  protected override projectInput(snapshot: FormRuntimeSnapshot<TData>) {
+    if (!snapshot.wizard) return super.projectInput(snapshot);
+    const invalidInput = this.parseErrors().length > 0;
+    const pending = this.pendingEdits();
+    if (!invalidInput && !pending.length) return snapshot;
+    return this.runtime?.getSnapshot({
+      invalidInput,
+      invalidStepInput: !!this.#blockedByInput(false),
+      ...(pending.length
+        ? {
+            pendingConfirmation: this.#blockingPath(pending, false)
+              ? 'step'
+              : 'other',
+          }
+        : {}),
+    });
   }
   private runWizardAction(
     action: 'previous' | 'next' | 'complete',
   ): WizardActionResult {
     if (this.runtime === undefined)
       return unavailableWizardResult(`requestWizard${action}`);
+    const complete = action === 'complete';
     const issue =
-      action !== 'previous' && this.blockedByInput(action === 'complete');
-    if (issue) {
+      action === 'previous' ? undefined : this.#blockedByInput(complete);
+    const path =
+      issue?.path ??
+      (action !== 'previous' &&
+        this.#blockingPath(this.pendingEdits(), complete));
+    if (path) {
       const diagnostics = Object.freeze([
         adapterDiagnostic(
-          'PENDING_INPUT',
+          issue ? 'PENDING_INPUT' : 'PENDING_CONFIRMATION',
           'error',
-          { action, kind: issue.code },
-          issue.message,
-          issue.path,
+          issue ? { action, kind: issue.code } : { action },
+          issue?.message ?? 'Wait for numeric edits to be confirmed.',
+          path,
         ),
       ]);
       this.reportDiagnostics(diagnostics);

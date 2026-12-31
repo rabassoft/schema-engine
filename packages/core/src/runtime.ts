@@ -130,14 +130,23 @@ class ControlledRuntime<TData extends object>
   override getSnapshot(options?: {
     readonly invalidInput?: boolean;
     readonly invalidStepInput?: boolean;
+    /** Project unavailable wizard actions while an adapter awaits confirmation. */
+    readonly pendingConfirmation?: 'step' | 'other';
   }) {
     const current = super.getSnapshot(options);
-    if (!options?.invalidInput || !current.wizard) return current;
+    if (
+      !current.wizard ||
+      (!options?.invalidInput && !options?.pendingConfirmation)
+    )
+      return current;
     const wizard = current.wizard;
     const controls = Object.freeze({
       ...wizard.controls,
       complete: false,
-      next: wizard.controls.next && options.invalidStepInput === false,
+      next:
+        wizard.controls.next &&
+        (!options.invalidInput || options.invalidStepInput === false) &&
+        options.pendingConfirmation !== 'step',
     });
     const result = Object.freeze({
       ...current,

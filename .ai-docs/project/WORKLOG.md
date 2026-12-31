@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local M67 checkpoint
+
+Recorded the owner-authorized M67 commit on develop over cc9b793. The private 0.10.0-rc.5 ZIP and both tarballs match the hashes in [review 426](../reviews/426-numeric-rejection.md). All 450 packaged source and build files match the workspace. No push or publication.
+
+## 2026-12-31 — M67 explicit refusal and dialog guard
+
+Integrated RC.3 feedback E and F under SPEC-065 v0.1.1, ADR-079 and PLAN-070 revision 1. Added exact synchronous rejection and blur warnings for retained numeric edits. Tested the close guard through the last decimal confirmation. Fixed programmatic corrections from diagnostic handlers after independent review and repeated the full code review with zero findings. G remains under the existing selected owner contract. [Review 426](../reviews/426-numeric-rejection.md) records the private 0.10.0-rc.5 verification. No commit, push or publication.
+
+## 2026-12-31 — M67 pending numeric confirmations
+
+Prepared SPEC-065, ADR-079 and PLAN-070 before implementation. Added pendingEdits and wizard guards while retaining document validity. Corrected stale same-turn paths and reentrant corrections, then repeated independent review to zero findings. Built the private 0.10.0-rc.4 pair and ZIP twice. [Review 425](../reviews/425-pending-edits.md) records the hashes, tests and outstanding integrated pilot checks. No commit, push or publication.
+
 ## 2026-12-31 — Local M66 checkpoint
 
 Recorded the owner-authorized M66 commit on develop over 4c86237. The private 0.10.0-rc.3 ZIP and both tarballs match the hashes in [review 424](../reviews/424-ordered-numeric-input.md). All 450 packaged source and build files match the workspace. No push or publication.

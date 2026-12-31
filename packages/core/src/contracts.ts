@@ -1372,6 +1372,8 @@ export interface FormRuntime<TData extends object> {
     readonly invalidInput?: boolean;
     /** Whether pending input belongs to the selected wizard step. */
     readonly invalidStepInput?: boolean;
+    /** Project unavailable wizard actions while an adapter awaits confirmation. */
+    readonly pendingConfirmation?: 'step' | 'other';
   }): FormRuntimeSnapshot<TData>;
   getFieldSnapshot(path: DataPath): FieldRuntimeSnapshot | undefined;
   getNodeSnapshot(path: DataPath): RuntimeTreeSnapshot | undefined;

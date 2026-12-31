@@ -61,13 +61,23 @@ export function bindParser(
   const life = inject(DestroyRef);
 
   const context = inject(FIELD_INSTANCE_CONTEXT, { optional: true });
+  const current = () => currentFieldSnapshot(owner, context, snapshot());
   const read = () => {
-    const presence = currentFieldSnapshot(owner, context, snapshot())?.presence;
+    const presence = current()?.presence;
     return presence?.kind === 'value' ? presence.value : undefined;
   };
   const draft =
     owner && !owner.selectedItemMode() && owner.numericDraft
-      ? owner.numericDraft(read, send)
+      ? owner.numericDraft(
+          () => {
+            // A synchronous sibling confirmation can move or remove this row
+            // before the renderer receives its new inputs.
+            const state = current();
+            return state && fieldInteractive(state) ? state.path : undefined;
+          },
+          read,
+          send,
+        )
       : selectedDraft(owner, read, send);
   let key: string | undefined;
   const discard = () => {

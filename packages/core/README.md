@@ -829,3 +829,12 @@ locations follow row identities across reordering within the same definition
 and projection. An unknown or removed target returns `undefined`. Discard
 locations when changing documents or reusing identities. A serialized copy
 cannot carry the in-memory association. Both portable formats stay unchanged.
+
+### Projecting wizard controls on develop
+
+A full runtime adapter can pass `pendingConfirmation: 'step'` to
+`getSnapshot` to disable Next and Complete, or `'other'` to disable
+Complete only. This composes with the existing input-error projection.
+The frozen view retains field inspection, location and document validity.
+The adapter must also guard action requests. Core stores no pending writes
+and a plain `getSnapshot()` retains the ordinary wizard rules.

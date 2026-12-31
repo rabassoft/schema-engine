@@ -590,18 +590,96 @@ Apply operations against the current
 document and return accepted values in order. Prefer synchronous
 `confirmOperation` inside the output handler when possible.
 
-Validity alone cannot tell you that the owner has finished applying writes.
-Wait for your own writes and the binding to settle before saving. A silent
-refusal looks like a delayed reply, and an external value identical to a
-proposal looks like acceptance. Cancel outstanding callbacks and call
-`discardPendingInput()` to explicitly abandon drafts in these cases.
-Selected editors keep their synchronous session. Use `acceptItemChange`
-to refuse an edit. Ignoring `itemChange` leaves the session committed.
+### Pending edits in full forms on develop
+
+`SchemaFormDirective.pendingEdits()` returns a frozen list of concrete field
+paths, one per live numeric queue. It includes a removal or null proposal
+and stays populated between consecutive writes on that field. Read the
+signal again after a reorder. Paths reflect the current indices. A valid
+number waiting for confirmation leaves `snapshot().valid` unchanged. An
+incomplete number can coexist with a previous unconfirmed edit.
+
+For example, bind the submit button to `[disabled]="!canSave()"` and
+check the same condition in the submit handler. Here the owner uses
+`value` and `baseline` signals, and tracks its own asynchronous work.
+
+```ts
+readonly editor = viewChild(SchemaFormDirective);
+readonly saving = signal(false);
+readonly ownerBusy = signal(false);
+readonly canSave = computed(() => {
+  const editor = this.editor();
+  return editor?.snapshot()?.valid === true &&
+    editor.pendingEdits().length === 0 &&
+    !this.ownerBusy() && !this.saving();
+});
+
+apply(operation: FormOperation) {
+  const editor = this.editor();
+  if (!editor) return;
+  const result = applyFormOperation(this.definition, this.value(), operation);
+  if (!result.success) {
+    editor.rejectOperation(operation);
+    this.report(result.diagnostics);
+    return;
+  }
+  this.value.set(result.value);
+  const confirmed = editor.confirmOperation(operation, result.value);
+  if (!confirmed.success) this.report(confirmed.diagnostics);
+}
+
+async save(event: Event) {
+  event.preventDefault();
+  if (!this.canSave()) return;
+  const accepted = this.value();
+  this.saving.set(true);
+  try {
+    await this.persist(accepted);
+    this.baseline.set(accepted);
+  } finally {
+    this.saving.set(false);
+  }
+}
+```
+
+Check the same guard before closing a dialog or destroying the form.
+Destroying it drops unsent edits. For example, after typing `12,5`, the
+document can still contain 5 and the first proposal can be 1. Wait until
+the final value is reflected in the editor.
+
+In `(schemaOperation)`, call `editor.rejectOperation(operation)` to
+decline a numeric proposal synchronously. It returns true once for the
+exact active numeric output. A copy, a late call, a superseded or already
+decided operation, or an unrelated programmatic request returns false.
+A refusal releases only that proposal. The next edit uses the accepted
+document, and sibling drafts survive. Do not schedule a write for a
+refused operation. Handle the refusal in the application.
+
+The field is pending during dispatch and settles when dispatch returns. For a delayed
+owner, apply strict operations in order and pass the new document back
+through the binding. Track other controls, programmatic requests and
+external writes separately. Wait for the accepted document to reach the
+editor. When a later edit is still held behind an unanswered proposal on
+blur, `schemaDiagnostics` reports a `PENDING_CONFIRMATION` warning with
+`parameters.action` equal to `blur` and the field's `dataPath`. A single
+outstanding proposal is observable through the signal alone. A slow
+response and a silent refusal look alike. The warning neither cancels
+nor retries work. An external value identical to a proposal looks like
+acceptance. To abandon outstanding
+edits, cancel stale owner callbacks and call `discardPendingInput()` on
+the editor. This discards all drafts, including those in sibling fields.
+Handle rejected operations explicitly before allowing a save.
+
+The selected item editor keeps its synchronous session. Use
+`acceptItemChange` to refuse an edit. Ignoring `itemChange` leaves the
+session committed. Apply accepted item changes in order. A stale owner
+callback can replace a newer document.
 
 A wizard disables Next on the affected step and Complete while any parse
-error remains. A blocked request returns and reports `PENDING_INPUT` with
-the field path and the parse message. Previous remains available under
-the usual rules.
+error or numeric confirmation remains. A blocked request reports
+`PENDING_INPUT` for an applicable parse error, otherwise
+`PENDING_CONFIRMATION` with the field path and action. Previous retains
+its usual rules. Confirming an edit does not retry navigation.
 
 ### Configured controls in the second private candidate
 
