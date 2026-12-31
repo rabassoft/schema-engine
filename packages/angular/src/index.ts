@@ -69,3 +69,8 @@ export {
   type SchemaWizardModel,
   type SchemaWizardStepModel,
 } from './controls/config.js';
+export {
+  revealField,
+  type RevealFieldResult,
+  type RevealFieldOptions,
+} from './navigation.js';

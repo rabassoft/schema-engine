@@ -15,6 +15,7 @@ import type {
   AngularItemTextSnapshot,
 } from '../text.js';
 import type {
+  DataPath,
   FieldPresence,
   FieldDefinition,
   FieldTemplate,
@@ -39,6 +40,8 @@ import type {
 export type SchemaFieldDefinition = FieldDefinition | FieldTemplate;
 
 export interface SchemaControlState {
+  /** Concrete path in the current snapshot. Selected rows use index zero. */
+  readonly path: Signal<DataPath>;
   /** Effective runtime visibility, independent of application filters and CSS. */
   readonly visible: Signal<boolean>;
   readonly dirty: Signal<boolean>;
@@ -50,6 +53,9 @@ export interface SchemaControlState {
   readonly field: Signal<SchemaFieldDefinition>;
 
   readonly control: Signal<string>;
+  readonly config: Signal<
+    NonNullable<SchemaFieldDefinition['control']>['config']
+  >;
   readonly value: Signal<unknown>;
 
   readonly formField: FieldTree<unknown>;
@@ -193,6 +199,12 @@ export const SCHEMA_CONTROLS = new InjectionToken<SchemaControls>(
   'SCHEMA_CONTROLS',
 );
 
+// The tester runs before the outlet knows the concrete item path.
+// Carry its result in this registry only, without invoking choose twice.
+export const MISSING_CHOICE = new InjectionToken<
+  WeakMap<SchemaFieldDefinition, string>
+>('missing choice');
+
 export const SCHEMA_CONTROL = new InjectionToken<SchemaControlState>(
   'SCHEMA_CONTROL',
 );
@@ -200,9 +212,12 @@ export const SCHEMA_CONTROL = new InjectionToken<SchemaControlState>(
 export function controlName(
   config: SchemaControls,
   field: SchemaFieldDefinition,
-): string {
-  const chosen = config.choose?.(field);
-  if (chosen) return chosen;
+) {
+  const chosen = field.control?.name ?? config.choose?.(field);
+  if (chosen && controlFor(config, chosen)) return { name: chosen };
+  return { name: defaultControl(field), missing: chosen };
+}
+function defaultControl(field: SchemaFieldDefinition): string {
   if (field.kind === 'structured-value')
     return field.shape.kind === 'json' && field.shape.opaqueSchema !== undefined
       ? 'opaque'

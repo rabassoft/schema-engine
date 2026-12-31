@@ -165,8 +165,10 @@ for (const [mode, controls, loader = 'runtime'] of [
       );
       if (!baseline && page === 'selected' && loader === 'selection') {
         assert.ok(
-          !/getLineageValidationSnapshot|retryAsyncValidation/.test(file.text),
-          'The selected editor must not retain full-form validation actions',
+          !/getLineageValidationSnapshot|retryAsyncValidation|requestSetChildItemValue|getNodeSnapshot/.test(
+            file.text,
+          ),
+          'The selected editor must not retain full-form actions',
         );
       }
       bytes += file.contents.length;

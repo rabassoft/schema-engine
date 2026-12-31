@@ -2,7 +2,7 @@
 
 Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies.
 
-**0.8.0** · MIT License · Experimental API.
+**0.10.0** · MIT License · Experimental API.
 
 For a prepared single-item editor, import `loadFormDefinition` and
 `createItemSession` from `@rabassoft/schema-engine/selection`. The neutral
@@ -22,13 +22,13 @@ Angular users can bind `[schemaItem]` directly.
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.8.0
+npm install --save-exact @rabassoft/schema-engine@0.10.0
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.8.0 @rabassoft/schema-engine-angular@0.8.0
+npm install --save-exact @rabassoft/schema-engine@0.10.0 @rabassoft/schema-engine-angular@0.10.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -46,13 +46,15 @@ if (!result.success) throw Error(JSON.stringify(result.diagnostics));
 console.log(result.definition.fields, result.diagnostics);
 ```
 
-## Upgrading from 0.7.0 or 0.8.0-rc.2
+## Upgrading from 0.8.0
 
-Keep one shared core. Angular 0.8.0 requires exactly core 0.8.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. No control registration or schema change is required. Angular test doubles implementing `SchemaControlState` must supply the `visible` signal when upgrading from 0.6.0.
+Angular 0.10.0 requires exactly one shared core 0.10.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
+
+Use `locateField` to capture a field by identity before waiting for a render or a list reorder. Editors can report invalid input even when the accepted document still passes schema validation.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.8.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.10.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -66,7 +68,7 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 - Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
 - Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
 - For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
-- Regenerate v2 artifacts from original inputs with producer 12. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+- Regenerate v2 artifacts from original inputs. The compiler selects producer 12 or 13. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
 ## Validation-only allOf
 
@@ -431,7 +433,7 @@ requesting a single replacement with `edited.value` on the owning field.
 These local actions do not publish runtime events. Use an external validator
 on the entire document to enforce schema assertions and business rules.
 
-## Item editors in the development build
+## Item editors
 
 Set `unlisted: 'omit'` beside a local `presentation` to render only listed
 nodes at that owner. Repeat it inside objects and items as needed. The default
@@ -483,7 +485,7 @@ definitions and definitions with uninspectable source metadata serialize as
 v1. Regenerate from plain JSON before enabling either freshness check.
 The package root also supports these functions.
 
-## Definition command on develop
+## Definition command
 
 The experimental Node executable ships in the core package. Run these commands
 from package scripts or with the installed local binary.
@@ -513,11 +515,11 @@ before regeneration. It verifies the complete request and exact bytes without
 writing. Regenerate deliberately with `--out` when the sources change.
 
 **Migration from producers 1–11.** Regenerate v2 definitions from source with
-producer 12 and deploy them together with the matching runtime. Old v2 output
+the current compiler and deploy them together with the matching runtime. Old v2 output
 fails with `producer-mismatch` even without an expectation. Leave the producer
 revision to the compiler. The previous v1 compatibility rules still apply.
 
-## Application validation and editor rules on develop
+## Application validation and editor rules
 
 The default is `schemaPolicy: 'external'` for both the compiler and CLI.
 This enables structured fields. Keep the original schema in the application
@@ -769,3 +771,72 @@ Use a runtime snapshot and one of its field objects. An absent field or a field 
 A failure gives the normalized target, member, operator and false conditions. A successful any group contributes nothing. Inherited rules include compiled section targets. The original section id is unavailable. Each predicate carries its declared comparison, scope, declared path and resolved sourcePath. Explanations omit the actual value. Source availability is editable, disabled, hidden, omitted or unavailable. The latter includes identities, fixed values, incompatible ancestors, controls outside the selected projection and root or child edits unsupported by the reduced runtime. Editable describes the runtime field only. Check application permissions, navigation and filters separately.
 
 The issue list respects showIssues. It contains hidden targets, omitted targets (including objects bypassed by compact layouts) and selected item messages without a shell, with reasons `hidden`, `omitted` and `item`. Omission takes priority over hiding. Each entry retains its normalized issue and the field when applicable. The entry path identifies the owning node using string segments and frozen { itemId } segments, as in getFormChanges. The issue path retains numeric indices in the runtime document. In a selected projection the outer index is zero. Keep global issues separate. An empty list says nothing about validity. Use the existing validation result to decide whether to save.
+
+### Adapter input validity
+
+Adapters can read `runtime.getSnapshot({ invalidInput: true })` for an
+immutable view with aggregate validity set to false. Document validation,
+issues, subscriptions and the ordinary snapshot remain unchanged.
+The projected wizard disables Complete and Next. Pass
+`invalidStepInput: false` alongside `invalidInput: true` if all pending
+errors are outside the current step to retain its ordinary Next state.
+
+### Configured definitions
+
+A leaf in `uiSchema.fields` or an item template can declare
+`control: { name: 'relation', config: { source: 'customers' } }`.
+The name is a nonblank string. The optional config is JSON data. Sections,
+tabs, accordions, panels, grids and grid items also accept `config`.
+Read it from the compiled definition. Compact section items are flattened
+during compilation. When configured, their data is in the section's
+`itemConfigs` in cell order, with null for unspecified cells.
+
+The engine detaches and freezes metadata without interpreting it. Keep
+functions and component classes in the host registry. Non-JSON configuration
+fails with `INVALID_UI_CONFIG` at its document path. The v2 writer uses producer 13 only for emitted
+control or presentation metadata. Use fully JSON compiler input to export
+a configured definition. The loader accepts producers 12 and 13 and checks
+that metadata matches the declared producer. Existing producer 12 files
+need no regeneration. Upgrade readers before deploying producer 13.
+
+## Locate a field
+
+The experimental `locateField` query is available at the root, `/runtime` and
+`/selection`. Pass a current field, a concrete path from the same snapshot
+(for example a parse error path), a stable `FormChangePath` such as
+`inspectFieldState`'s condition `sourcePath`, or a location previously
+returned by the query. Capture positions before waiting. A stable path uses
+`{ itemId: 'price' }` at each list level. Do not mix indices and identities.
+
+```ts
+import { locateField } from '@rabassoft/schema-engine/selection';
+
+const destination = locateField(snapshot, [
+  'columns',
+  0,
+  'numberConfig',
+  'decimals',
+]);
+const current = locateField(nextSnapshot, destination);
+```
+
+The immutable result provides `path`, `stablePath`, `visible`, `enabled`,
+`presented` and outer-to-inner `containers`. Section IDs, zero-based grid
+cell indices, panel IDs and wizard step IDs describe the declared layout.
+Closed panels, application filters and DOM focus are outside the query.
+Omitted fields have an empty route. Use `inspectFieldState` for conditions.
+
+An item editor uses index zero and starts inside its item layout. Saved
+locations follow row identities across reordering within the same definition
+and projection. An unknown or removed target returns `undefined`. Discard
+locations when changing documents or reusing identities. A serialized copy
+cannot carry the in-memory association. Both portable formats stay unchanged.
+
+### Projecting wizard controls
+
+A full runtime adapter can pass `pendingConfirmation: 'step'` to
+`getSnapshot` to disable Next and Complete, or `'other'` to disable
+Complete only. This composes with the existing input-error projection.
+The frozen view retains field inspection, location and document validity.
+The adapter must also guard action requests. Core stores no pending writes
+and a plain `getSnapshot()` retains the ordinary wizard rules.

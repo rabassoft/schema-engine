@@ -6,6 +6,7 @@ import { isOrdinaryObject, readOwnArrayLength } from './path.js';
 
 // Bump on incompatible normalization or fingerprint changes, independently of wire versions.
 export const producerVersion = 12;
+export const configuredProducer = 13;
 export interface ArtifactMetadata {
   readonly producerVersion: number;
   readonly schemaFingerprint: string;

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import { adapterDiagnostic, sameIdentity } from './renderer.js';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -103,20 +104,20 @@ class PresentationContainerAdapterHostComponent {
       ) => ComponentRef<unknown>
     >();
 
-  private readonly form = inject(FormBinding);
-  private readonly resolver = inject(AngularPresentationContainerResolver);
-  private readonly projector = inject(AngularTextProjector);
-  private readonly environmentInjector = inject(EnvironmentInjector);
-  private readonly destroyRef = inject(DestroyRef);
+  readonly #form = inject(FormBinding);
+  readonly #resolver = inject(AngularPresentationContainerResolver);
+  readonly #projector = inject(AngularTextProjector);
+  readonly #environmentInjector = inject(EnvironmentInjector);
+  readonly #destroyRef = inject(DestroyRef);
   private readonly container = viewChild.required('container', {
     read: ViewContainerRef,
   });
-  private readonly modelState = signal<
+  readonly #modelState = signal<
     AngularPresentationContainerRenderModel | undefined
   >(undefined);
-  private componentRef: ComponentRef<unknown> | undefined;
-  private childInjector: EnvironmentInjector | undefined;
-  private claims:
+  #componentRef: ComponentRef<unknown> | undefined;
+  #childInjector: EnvironmentInjector | undefined;
+  #claims:
     | ExactPresentationClaims<
         PresentationEntryDefinition<AngularPresentationNode>
       >
@@ -124,22 +125,21 @@ class PresentationContainerAdapterHostComponent {
         PresentationPanelDefinition<AngularPresentationNode>
       >
     | undefined;
-  private selectedDefinition:
-    AngularPresentationContainerDefinition | undefined;
-  private lastProjectionIdentity: readonly unknown[] | undefined;
-  private claimLifecycle: { active: boolean } | undefined;
-  private hostFailureReported = false;
+  #selectedDefinition: AngularPresentationContainerDefinition | undefined;
+  #lastProjectionIdentity: readonly unknown[] | undefined;
+  #claimLifecycle: { active: boolean } | undefined;
+  #hostFailureReported = false;
 
   constructor() {
-    effect(() => this.synchronize());
-    this.destroyRef.onDestroy(() => this.destroySelected());
+    effect(() => this.#synchronize());
+    this.#destroyRef.onDestroy(() => this.#destroySelected());
   }
 
-  private synchronize(): void {
+  #synchronize(): void {
     const presentation = this.presentation();
     const owner = this.owner();
     const locale = this.locale();
-    const context = readRuntimeContext(this.form);
+    const context = readRuntimeContext(this.#form);
     const formId = context?.formId ?? '';
     const children =
       presentation.kind === 'grid'
@@ -169,58 +169,56 @@ class PresentationContainerAdapterHostComponent {
       owner,
       formId,
       locale,
-      this.projector.revision(),
+      this.#projector.revision(),
       ...visibility,
     ] as const;
-    if (!sameIdentity(this.lastProjectionIdentity, projectionIdentity)) {
-      this.lastProjectionIdentity = projectionIdentity;
-      this.projector.projectPresentationSubtree(presentation, formId, locale);
+    if (!sameIdentity(this.#lastProjectionIdentity, projectionIdentity)) {
+      this.#lastProjectionIdentity = projectionIdentity;
+      this.#projector.projectPresentationSubtree(presentation, formId, locale);
       const projected = projectPresentationContainer(
         presentation,
         formId,
         locale,
-        this.projector,
+        this.#projector,
         owner,
         visibility,
       );
-      this.modelState.set(projected.model);
-      this.form.reportDiagnostics(projected.diagnostics);
+      this.#modelState.set(projected.model);
+      this.#form.reportDiagnostics(projected.diagnostics);
     }
-    if (this.selectedDefinition === presentation) return;
+    if (this.#selectedDefinition === presentation) return;
 
-    this.destroySelected();
-    this.selectedDefinition = presentation;
-    this.hostFailureReported = false;
-    const resolved = this.resolver.resolve(presentation, owner);
-    this.form.reportDiagnostics(resolved.diagnostics);
+    this.#destroySelected();
+    this.#selectedDefinition = presentation;
+    this.#hostFailureReported = false;
+    const resolved = this.#resolver.resolve(presentation, owner);
+    this.#form.reportDiagnostics(resolved.diagnostics);
     if (!resolved.success) return;
 
-    const providers = this.claimProviders(presentation);
-    this.childInjector = createEnvironmentInjector(
+    const providers = this.#claimProviders(presentation);
+    this.#childInjector = createEnvironmentInjector(
       providers,
-      this.environmentInjector,
+      this.#environmentInjector,
     );
     try {
-      this.componentRef = this.container().createComponent(
+      this.#componentRef = this.container().createComponent(
         resolved.registration.renderer,
         {
-          environmentInjector: this.childInjector,
-          injector: this.childInjector,
+          environmentInjector: this.#childInjector,
+          injector: this.#childInjector,
           bindings: [
-            inputBinding('presentation', () => this.modelState() as never),
+            inputBinding('presentation', () => this.#modelState() as never),
           ],
         },
       );
-      this.componentRef.changeDetectorRef.detectChanges();
-      this.claims?.audit();
+      this.#componentRef.changeDetectorRef.detectChanges();
+      this.#claims?.audit();
     } catch {
-      this.failSelected(presentation);
+      this.#failSelected(presentation);
     }
   }
 
-  private claimProviders(
-    presentation: AngularPresentationContainerDefinition,
-  ): Array<{
+  #claimProviders(presentation: AngularPresentationContainerDefinition): Array<{
     provide:
       | typeof PRESENTATION_ENTRY_CLAIM_CONTEXT
       | typeof PRESENTATION_PANEL_CLAIM_CONTEXT;
@@ -236,15 +234,15 @@ class PresentationContainerAdapterHostComponent {
       ) => this.render()(entry, container),
     };
     const lifecycle = { active: true };
-    this.claimLifecycle = lifecycle;
+    this.#claimLifecycle = lifecycle;
     const onRelease = () => {
       // Angular tears down descendant outlets before the owning host. A
       // retiring selection must not report a missing presentation entry.
-      if (this.form.selectedItemMode()) {
+      if (this.#form.selectedItemMode()) {
         queueMicrotask(() => {
-          if (lifecycle.active) this.failSelected(presentation);
+          if (lifecycle.active) this.#failSelected(presentation);
         });
-      } else this.failSelected(presentation);
+      } else this.#failSelected(presentation);
     };
     if (presentation.kind === 'section' || presentation.kind === 'grid') {
       const expected =
@@ -252,7 +250,7 @@ class PresentationContainerAdapterHostComponent {
           ? presentation.children
           : presentation.items.map(({ child }) => child);
       const claims = new ExactPresentationClaims(expected);
-      this.claims = claims;
+      this.#claims = claims;
       return [
         {
           provide: PRESENTATION_ENTRY_CLAIM_CONTEXT,
@@ -264,7 +262,7 @@ class PresentationContainerAdapterHostComponent {
               try {
                 claims.claim(entry);
               } catch (error) {
-                this.failSelected(presentation);
+                this.#failSelected(presentation);
                 throw error;
               }
             },
@@ -279,7 +277,7 @@ class PresentationContainerAdapterHostComponent {
       ];
     }
     const claims = new ExactPresentationClaims(presentation.panels);
-    this.claims = claims;
+    this.#claims = claims;
     return [
       {
         provide: PRESENTATION_PANEL_CLAIM_CONTEXT,
@@ -291,7 +289,7 @@ class PresentationContainerAdapterHostComponent {
             try {
               claims.claim(panel);
             } catch (error) {
-              this.failSelected(presentation);
+              this.#failSelected(presentation);
               throw error;
             }
           },
@@ -301,7 +299,7 @@ class PresentationContainerAdapterHostComponent {
             if (lifecycle.active && claims.release(panel)) onRelease();
           },
           fail: (panel: PresentationPanelDefinition<AngularPresentationNode>) =>
-            this.form.reportDiagnostics([
+            this.#form.reportDiagnostics([
               panelHostDiagnostic(presentation, panel, this.owner()),
             ]),
           audit: () => claims.audit(),
@@ -310,26 +308,24 @@ class PresentationContainerAdapterHostComponent {
     ];
   }
 
-  private destroySelected(): void {
-    if (this.claimLifecycle !== undefined) this.claimLifecycle.active = false;
-    this.claimLifecycle = undefined;
-    const ref = this.componentRef;
-    this.componentRef = undefined;
+  #destroySelected(): void {
+    if (this.#claimLifecycle !== undefined) this.#claimLifecycle.active = false;
+    this.#claimLifecycle = undefined;
+    const ref = this.#componentRef;
+    this.#componentRef = undefined;
     if (ref !== undefined && !ref.hostView.destroyed) ref.destroy();
     this.container().clear();
-    this.childInjector?.destroy();
-    this.childInjector = undefined;
-    this.claims = undefined;
-    this.selectedDefinition = undefined;
+    this.#childInjector?.destroy();
+    this.#childInjector = undefined;
+    this.#claims = undefined;
+    this.#selectedDefinition = undefined;
   }
 
-  private failSelected(
-    presentation: AngularPresentationContainerDefinition,
-  ): void {
-    if (this.hostFailureReported) return;
-    this.hostFailureReported = true;
-    this.destroySelected();
-    this.form.reportDiagnostics([
+  #failSelected(presentation: AngularPresentationContainerDefinition): void {
+    if (this.#hostFailureReported) return;
+    this.#hostFailureReported = true;
+    this.#destroySelected();
+    this.#form.reportDiagnostics([
       presentationHostDiagnostic(presentation, this.owner()),
     ]);
   }
@@ -341,20 +337,19 @@ export function panelHostDiagnostic(
   panel: PresentationPanelDefinition<AngularPresentationNode>,
   projectionOwner?: PresentationProjectionOwner,
 ): Diagnostic {
-  return Object.freeze({
-    code: 'PANEL_HOST_INSTANTIATION_FAILED',
-    severity: 'error',
-    source: 'runtime',
-    parameters: Object.freeze({
+  return adapterDiagnostic(
+    'PANEL_HOST_INSTANTIATION_FAILED',
+    'error',
+    {
       ownerKind: owner.kind,
       ownerId: owner.id,
       panelId: panel.id,
       ...(projectionOwner === undefined
         ? {}
         : presentationOwnerDiagnosticParameters(projectionOwner)),
-    }),
-    fallbackMessage: 'Presentation panel host could not be instantiated.',
-  });
+    },
+    'Presentation panel host could not be instantiated.',
+  );
 }
 
 /** @internal */
@@ -362,56 +357,24 @@ export function presentationHostDiagnostic(
   definition: AngularPresentationContainerDefinition,
   owner?: PresentationProjectionOwner,
 ): Diagnostic {
-  const common = {
-    severity: 'error' as const,
-    source: 'runtime' as const,
-  };
-  if (definition.kind === 'section') {
-    return Object.freeze({
-      ...common,
-      code: 'SECTION_HOST_INSTANTIATION_FAILED',
-      parameters: Object.freeze({
-        sectionId: definition.id,
-        ...(owner === undefined
-          ? {}
-          : presentationOwnerDiagnosticParameters(owner)),
-      }),
-      fallbackMessage: 'Section host could not be instantiated.',
-    });
-  }
-  const code =
-    definition.kind === 'tabs'
-      ? 'TABS_HOST_INSTANTIATION_FAILED'
-      : definition.kind === 'accordion'
-        ? 'ACCORDION_HOST_INSTANTIATION_FAILED'
-        : 'GRID_HOST_INSTANTIATION_FAILED';
-  const fallbackMessage =
-    definition.kind === 'tabs'
-      ? 'Tabs host could not be instantiated.'
-      : definition.kind === 'accordion'
-        ? 'Accordion host could not be instantiated.'
-        : 'Grid host could not be instantiated.';
-  return Object.freeze({
-    ...common,
-    code,
-    parameters: Object.freeze({
-      presentationKind: definition.kind,
-      presentationId: definition.id,
+  const { kind, id } = definition;
+  const label = {
+    section: 'Section',
+    tabs: 'Tabs',
+    accordion: 'Accordion',
+    grid: 'Grid',
+  }[kind];
+  return adapterDiagnostic(
+    label.toUpperCase() + '_HOST_INSTANTIATION_FAILED',
+    'error',
+    {
+      ...(kind === 'section'
+        ? { sectionId: id }
+        : { presentationKind: kind, presentationId: id }),
       ...(owner === undefined
         ? {}
         : presentationOwnerDiagnosticParameters(owner)),
-    }),
-    fallbackMessage,
-  });
-}
-
-function sameIdentity(
-  left: readonly unknown[] | undefined,
-  right: readonly unknown[],
-): boolean {
-  return (
-    left !== undefined &&
-    left.length === right.length &&
-    left.every((value, index) => value === right[index])
+    },
+    label + ' host could not be instantiated.',
   );
 }

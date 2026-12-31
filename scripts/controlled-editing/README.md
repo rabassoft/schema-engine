@@ -1,0 +1,52 @@
+# Controlled numeric editing
+
+These development checks run against the built workspace. They need no handoff ZIP, consumer checkout, service or private data. Use the repository toolchain and a Playwright Chromium installation. From a clean checkout on macOS or Linux run
+
+```sh
+pnpm install --frozen-lockfile
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright-browsers"
+pnpm exec playwright install chromium
+pnpm test:editing
+pnpm test:editing:browser
+pnpm size:editing
+```
+
+The fast Node checks also run in `pnpm test`. The browser and size commands are separate. The browser runner builds both workspace packages, installs Angular 22.0.6 and 22.3.4 in separate temporary directories with npm (registry or a populated cache), bundles the synthetic application and checks the running Angular version. It removes its temporary installations on exit.
+
+## What the checks prove
+
+Each version runs 240 keyboard scenarios in Chromium. The matrix crosses full and selected editors, native and transformed controls, three Spanish number sequences, four inter-key intervals and five ordered reply delays. The cases start at 5, visit 57 and return to 5, delete to absence, or replace the selection with 12,5. The checks include writes, visible text, presence, validity, diagnostics and settlement. Only a full form reporting held edits on blur may skip an intermediate unsent write. Intervals are requested delays, not latency measurements.
+
+There are ten more scenarios per control. They cover ignoring a proposal, explicit synchronous rejection, delayed rejection with a queued successor, rejecting three edits before a render and retrying, restoration, guarded submit and close, forced teardown, Next, Complete and reversed save replies after switching and reordering rows. Four additional cases select the entire transformed number immediately after refocusing. They force a render before typing 8 and require 8 after either a rejected 1 or a pending 57, both with and without a render before blur. Two selected-item cases append characters to the live transformed input with 16 ms of synchronous work per character and ordered 20 ms echoes. They check the integer and decimal drafts, the next keystroke and the saved value. The burst deliberately dispatches input and blur in one JavaScript turn. The transformed frame uses its restore action. The native example explicitly discards pending input and supplies the baseline from the application.
+
+The other 37 cases bring the lifecycle total to 63. Twenty use Tab and Shift+Tab in the full form with both controls and five response delays. They type before or after settlement using the selection Chromium created on entry. Two restore a selected number by mouse or Enter, return focus from the frame after paint and append a digit. Six check the native Clear and Set null buttons, including an outstanding edit. Six switch rows before the first paint of invalid or equivalent input (abc, 05 and 5,0). They verify both rows after the next keystroke. The remaining three cover focus on an empty display and a locale change before typing.
+
+A valid snapshot alone does not mean a full form is ready to save. Check `pendingEdits()`, application work and validity again before submit or close. Use `rejectOperation(op)` synchronously to decline a numeric proposal. After dispatch, use `rejectPendingOperation(op)` with the exact outstanding output to decline only that numeric proposal. A missing reply can keep the queue pending. Use global discard for an intentional reload. Destruction cannot flush unsent work.
+
+## Selected rows and late saves
+
+In the timing matrix, the host echoes rows in order to exercise delayed feedback. For real persistence, see the `revisions` case in [fixture.mjs](./fixture.mjs) and [TableOwner](./owner.mjs). A selected editor has already accepted the row when `itemChange` fires. Use `acceptItemChange` for synchronous refusal, including while a row has an unresolved conflict.
+
+For example, the application can handle an accepted row as follows. Here `save` resolves only on success and `publish` updates the host synchronously.
+
+```js
+async function onItemChange(row) {
+  const request = owner.edit(row);
+  publish(owner.rows);
+  let ok = false;
+  try {
+    await save(row, request.revision);
+    ok = true;
+  } finally {
+    if (request.finish(ok)) showStatus(row.id, owner.status(row.id));
+  }
+}
+```
+
+Keep rows immutable and handle failures in the caller. A late reply for an older revision, a removed row or a destroyed owner cannot overwrite a newer row or finish its request. Call `destroy()` at teardown. Use `replace()` for an intentional reload. Deliver authoritative updates separately through `external()`. On conflict, show the disagreement and require a decision before `useExternal(id)` discards the local draft. Publish the resulting rows after an applied update or explicit resolution.
+
+This example protects the client from out-of-order acknowledgements. The server still needs ordered or version-checked writes. Local revisions alone do not order different sessions or clients. There is no transport, retry policy or automatic merge in the library.
+
+## Transfer
+
+The production model compares selected gzip 9 bytes against [RC.6](../../.ai-docs/reviews/428-refocus-candidate.md) on Angular 22.0.6. Both five-route builds use the selection loader, item controls, changes and inspection. The second includes navigation. Missing, duplicate, malformed or larger results fail. Angular Forms is included. The model excludes consumer code and definitions. Measure the actual rbTable builds separately against 85,000 bytes with Restore and 87,000 with links and the issue list.

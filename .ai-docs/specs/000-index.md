@@ -51,3 +51,12 @@
 45. [SPEC-058: Whole-document change report](./058-form-changes.md) — **Accepted 0.1.0.**
 46. [SPEC-059: Mapped control visibility and selected transfer](./059-control-visibility.md) — **Accepted 0.1.0.**
 47. [SPEC-060: Field inspection and unrepresented validation issues](./060-field-inspection.md) — **Accepted 0.1.1.**
+48. [SPEC-061: Pending input validation](./061-input-validation.md) — **Accepted 0.1.1.**
+49. [SPEC-062: Declarative controls and presentation metadata](./062-control-config.md) — **Accepted 0.1.1.**
+50. [SPEC-063: Locate and reveal a field](./063-field-navigation.md) — **Accepted 0.1.0.**
+51. [SPEC-064: Ordered numeric input and field paths](./064-ordered-numeric-input.md) — **Accepted 0.1.0.**
+52. [SPEC-065: Pending numeric edits in Angular full forms](./065-pending-edits.md) — **Accepted 0.1.1.**
+53. [SPEC-066: Reproducible controlled editing checks](./066-controlled-editing.md) — **Accepted 0.1.0.**
+54. [SPEC-067: Reject an outstanding numeric proposal](./067-pending-rejection.md) — **Accepted 0.1.0.**
+55. [SPEC-068: Controlled editing in the Angular reference application](./068-reference-editing.md) — **Accepted 0.1.0.**
+56. [SPEC-069: Protect drafts in the Angular reference application](./069-draft-transitions.md) — **Accepted 0.1.0.**

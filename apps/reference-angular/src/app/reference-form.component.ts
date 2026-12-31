@@ -6,6 +6,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  linkedSignal,
   signal,
   type ElementRef,
 } from '@angular/core';
@@ -14,6 +15,7 @@ import {
   commitScopeToBaseline,
   compileFormDefinition,
   deriveSchemaDefaultCandidate,
+  getFormChanges,
   type CompileFormDefinitionInput,
   type CompileFormResult,
   type Diagnostic,
@@ -37,7 +39,6 @@ import {
 import { InspectorPanelComponent } from './inspector-panel.component.js';
 import { ReferenceCodeExampleComponent } from './reference-code-example.component.js';
 import { referenceSnippets } from './generated/reference-snippets.js';
-import { serializeInspector } from './inspector-serialization.js';
 import { ReferenceJsonEditorComponent } from './reference-json-editor.component.js';
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
 import {
@@ -120,7 +121,15 @@ export interface ConfigurationDraftResult {
   readonly diagnostics: readonly Diagnostic[];
 }
 
-type PendingConfigurationAction = 'apply' | 'restore';
+type TransitionAction =
+  | { readonly kind: 'apply' | 'restore' }
+  | { readonly kind: 'switch'; readonly target: ReferenceScenario };
+
+type Transition = TransitionAction & {
+  readonly key: symbol;
+  readonly trigger: HTMLElement | undefined;
+  readonly losses: string;
+};
 
 type DraftEvaluation =
   | {
@@ -212,6 +221,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @let shown = editGeneration();
     <section
       class="reference-workspace"
       aria-labelledby="reference-scenario-heading"
@@ -236,6 +246,33 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                   <option [value]="scenario.id">{{ scenario.title }}</option>
                 }
               </select>
+              @for (request of scenarioRequests(); track request.key) {
+                <section
+                  #transitionPrompt
+                  class="configuration-confirmation"
+                  role="alertdialog"
+                  aria-modal="false"
+                  aria-labelledby="scenario-switch-heading"
+                  aria-describedby="scenario-switch-description"
+                  (keydown.escape)="cancelTransition(request)"
+                >
+                  <h4 id="scenario-switch-heading">
+                    Switch to {{ request.target.title }}?
+                  </h4>
+                  <p id="scenario-switch-description">
+                    Switching resets the current form, local baseline,
+                    configuration and history. {{ request.losses }}
+                  </p>
+                  <div class="button-row">
+                    <button type="button" (click)="cancelTransition(request)">
+                      Keep current scenario
+                    </button>
+                    <button type="button" (click)="confirmTransition(request)">
+                      Switch scenario
+                    </button>
+                  </div>
+                </section>
+              }
               <p id="scenario-summary">{{ selectedScenario().summary }}</p>
               <div class="explanation-grid">
                 @for (entry of selectedScenario().explanation; track entry.id) {
@@ -287,19 +324,35 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                       Application controls
                     </h4>
                     <p class="scope-guidance">
-                      Reset keeps the applied configuration and unapplied editor
-                      text while restoring scenario and shell state.
+                      Commit baseline saves in memory. Close keeps the saved
+                      document. Reset discards form edits and decisions but
+                      keeps the applied configuration and configuration drafts.
                     </p>
                   </div>
                   <div class="button-row">
                     <button type="button" (click)="resetScenario()">
                       Reset scenario
                     </button>
-                    <button type="button" (click)="commitBaseline()">
+                    <button
+                      type="button"
+                      [disabled]="!canSave()"
+                      (click)="commitBaseline()"
+                    >
                       Commit baseline
                     </button>
+                    <button
+                      type="button"
+                      [disabled]="!closed() && !canClose()"
+                      (click)="closed() ? reopenEditor() : closeEditor()"
+                    >
+                      {{ closed() ? 'Reopen editor' : 'Close editor' }}
+                    </button>
                     @if (selectedScenario().id === 'identified-sections') {
-                      <button type="button" (click)="rebuildIdentifiedEditor()">
+                      <button
+                        type="button"
+                        [disabled]="closed()"
+                        (click)="rebuildIdentifiedEditor()"
+                      >
                         Rebuild identified editor
                       </button>
                     }
@@ -332,13 +385,32 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                       All issues
                     </button>
                   </div>
+                  <div
+                    class="scope-guidance"
+                    role="status"
+                    data-testid="editing-status"
+                  >
+                    <p>{{ readiness() }}</p>
+                    <p>
+                      Pending decisions: {{ pendingEntries().length }} · Numeric
+                      fields awaiting confirmation:
+                      {{ pendingPaths().length }} · Input errors:
+                      {{ inputErrors().length }}
+                    </p>
+                    @for (path of pendingPaths(); track $index) {
+                      <p>Waiting for {{ path.join('.') }}</p>
+                    }
+                    @for (error of inputErrors(); track $index) {
+                      <p>Check {{ error.path.join('.') }}</p>
+                    }
+                  </div>
                 </section>
 
                 <div class="preview-heading">
                   <div>
                     <h4 id="form-preview-heading">Form preview</h4>
                   </div>
-                  <fieldset class="decision-control">
+                  <fieldset class="decision-control" [disabled]="closed()">
                     <legend>Operation decision</legend>
                     <button
                       type="button"
@@ -368,37 +440,53 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                 </div>
 
                 @if (selectedScenario().id === 'stable-team') {
-                  <fieldset class="collection-controls">
+                  <fieldset class="collection-controls" [disabled]="closed()">
                     <legend>Team collection controls</legend>
                     <div class="field-grid">
                       <label for="team-item-id">New member ID</label>
                       <input
                         id="team-item-id"
                         [value]="collectionDraftId()"
-                        (input)="updateCollectionDraftId($event)"
+                        (input)="
+                          shown === editGeneration() &&
+                            updateCollectionDraftId($event)
+                        "
                       />
                       <label for="team-item-name">New member name</label>
                       <input
                         id="team-item-name"
                         [value]="collectionDraftName()"
-                        (input)="updateCollectionDraftName($event)"
+                        (input)="
+                          shown === editGeneration() &&
+                            updateCollectionDraftName($event)
+                        "
                       />
                     </div>
                     <div class="button-row">
-                      <button type="button" (click)="insertTeamMember()">
+                      <button
+                        type="button"
+                        (click)="
+                          shown === editGeneration() && insertTeamMember()
+                        "
+                      >
                         Insert member at end
                       </button>
                       <button
                         type="button"
                         [disabled]="teamMembers().length < 2"
-                        (click)="moveFirstTeamMemberLater()"
+                        (click)="
+                          shown === editGeneration() &&
+                            moveFirstTeamMemberLater()
+                        "
                       >
                         Move first member after second
                       </button>
                       <button
                         type="button"
                         [disabled]="teamMembers().length === 0"
-                        (click)="removeLastTeamMember()"
+                        (click)="
+                          shown === editGeneration() && removeLastTeamMember()
+                        "
                       >
                         Remove last member
                       </button>
@@ -407,15 +495,23 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                 }
 
                 @if (selectedScenario().id === 'identified-sections') {
-                  <fieldset class="collection-controls">
+                  <fieldset class="collection-controls" [disabled]="closed()">
                     <legend>Identified section controls</legend>
-                    <button type="button" (click)="insertExampleSection()">
+                    <button
+                      type="button"
+                      (click)="
+                        shown === editGeneration() && insertExampleSection()
+                      "
+                    >
                       Insert example section
                     </button>
                     @for (section of identifiedSections(); track section.id) {
                       <button
                         type="button"
-                        (click)="insertExampleField(section.id)"
+                        (click)="
+                          shown === editGeneration() &&
+                            insertExampleField(section.id)
+                        "
                       >
                         Insert example field in {{ section.name }} ({{
                           section.id
@@ -426,14 +522,17 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                 }
 
                 @if (selectedScenario().id === 'fixed-values') {
-                  <fieldset class="collection-controls">
+                  <fieldset class="collection-controls" [disabled]="closed()">
                     <legend>Fixed value controls</legend>
                     <div class="button-row">
                       @for (control of fixedValueControls; track control.id) {
                         <button
                           type="button"
                           [attr.data-testid]="'fixed-control-' + control.id"
-                          (click)="replaceValue(control.value)"
+                          (click)="
+                            shown === editGeneration() &&
+                              replaceValue(control.value)
+                          "
                         >
                           {{ control.label }}
                         </button>
@@ -444,6 +543,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
 
                 @if (selectedScenario().serviceValidation; as service) {
                   <fieldset
+                    [disabled]="closed()"
                     class="collection-controls service-validation-controls"
                     data-testid="service-validation-controls"
                   >
@@ -476,28 +576,47 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                       <button
                         type="button"
                         [disabled]="!hasPendingServiceRequest()"
-                        (click)="resolveServiceValidation(true)"
+                        (click)="
+                          shown === editGeneration() &&
+                            resolveServiceValidation(true)
+                        "
                       >
                         {{ service.labels.settleValid }}
                       </button>
                       <button
                         type="button"
                         [disabled]="!hasPendingServiceRequest()"
-                        (click)="resolveServiceValidation(false)"
+                        (click)="
+                          shown === editGeneration() &&
+                            resolveServiceValidation(false)
+                        "
                       >
                         {{ service.labels.settleInvalid }}
                       </button>
                       <button
                         type="button"
                         [disabled]="!hasPendingServiceRequest()"
-                        (click)="rejectServiceValidation()"
+                        (click)="
+                          shown === editGeneration() &&
+                            rejectServiceValidation()
+                        "
                       >
                         {{ service.labels.reject }}
                       </button>
-                      <button type="button" (click)="throwOnNextValidation()">
+                      <button
+                        type="button"
+                        (click)="
+                          shown === editGeneration() && throwOnNextValidation()
+                        "
+                      >
                         {{ service.labels.throwNext }}
                       </button>
-                      <button type="button" (click)="retryAsyncValidation()">
+                      <button
+                        type="button"
+                        (click)="
+                          shown === editGeneration() && retryAsyncValidation()
+                        "
+                      >
                         {{ service.labels.retry }}
                       </button>
                     </div>
@@ -512,6 +631,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
 
                 @if (selectedScenario().scopeConfirmation; as confirmation) {
                   <fieldset
+                    [disabled]="closed()"
                     class="collection-controls scope-confirmation-controls"
                     data-testid="scope-confirmation-controls"
                   >
@@ -524,7 +644,10 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                         <button
                           type="button"
                           [attr.data-testid]="'prepare-scope-' + target.id"
-                          (click)="prepareScopeCandidate(target)"
+                          (click)="
+                            shown === editGeneration() &&
+                              prepareScopeCandidate(target)
+                          "
                         >
                           {{ target.label }}
                         </button>
@@ -533,7 +656,9 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                         type="button"
                         data-testid="accept-scope-candidate"
                         [disabled]="scopeCandidate()?.status !== 'available'"
-                        (click)="acceptScopeCandidate()"
+                        (click)="
+                          shown === editGeneration() && acceptScopeCandidate()
+                        "
                       >
                         {{ confirmation.labels.accept }}
                       </button>
@@ -556,6 +681,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
 
                 @if (selectedScenario().schemaDefaults; as defaults) {
                   <fieldset
+                    [disabled]="closed()"
                     class="collection-controls schema-default-controls"
                     data-testid="schema-default-controls"
                   >
@@ -565,7 +691,9 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                       <button
                         type="button"
                         data-testid="derive-default-candidate"
-                        (click)="deriveDefaultCandidate()"
+                        (click)="
+                          shown === editGeneration() && deriveDefaultCandidate()
+                        "
                       >
                         {{ defaults.labels.derive }}
                       </button>
@@ -573,7 +701,9 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                         type="button"
                         data-testid="cancel-default-candidate"
                         [disabled]="defaultCandidate()?.status !== 'available'"
-                        (click)="cancelDefaultCandidate()"
+                        (click)="
+                          shown === editGeneration() && cancelDefaultCandidate()
+                        "
                       >
                         {{ defaults.labels.cancel }}
                       </button>
@@ -581,7 +711,9 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                         type="button"
                         data-testid="accept-default-candidate"
                         [disabled]="defaultCandidate()?.status !== 'available'"
-                        (click)="acceptDefaultCandidate()"
+                        (click)="
+                          shown === editGeneration() && acceptDefaultCandidate()
+                        "
                       >
                         {{ defaults.labels.accept }}
                       </button>
@@ -602,21 +734,36 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                   </fieldset>
                 }
 
-                <div class="form-surface">
+                <div
+                  class="form-surface"
+                  (input)="shown === editGeneration() && dismissTransition()"
+                >
                   @for (mount of formMounts(); track mount.epoch) {
                     <!-- reference-snippet:start controlled-form-template -->
                     <form
                       aria-label="Selected schema form"
+                      #editor="schemaForm"
                       [schemaForm]="mount.config"
-                      (schemaOperation)="handleOperation($event)"
-                      (schemaWizardIntention)="handleWizardIntention($event)"
-                      (schemaDiagnostics)="recordRuntimeDiagnostics($event)"
+                      (submit)="$event.preventDefault()"
+                      (schemaOperation)="
+                        handleOperation($event, editor, mount.generation)
+                      "
+                      (schemaWizardIntention)="
+                        handleWizardIntention($event, mount.generation)
+                      "
+                      (schemaDiagnostics)="
+                        recordRuntimeDiagnostics($event, mount.generation)
+                      "
                     ></form>
                     <!-- reference-snippet:end controlled-form-template -->
                   } @empty {
-                    <p role="alert">
-                      The selected scenario could not be compiled.
-                    </p>
+                    @if (closed()) {
+                      <p>Editor closed. Reopen to continue editing.</p>
+                    } @else {
+                      <p role="alert">
+                        The selected scenario could not be compiled.
+                      </p>
+                    }
                   }
                 </div>
 
@@ -638,7 +785,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                             ': ' +
                             entry.operation.type
                           "
-                          (click)="resolvePending(entry.id, 'confirm')"
+                          (click)="resolvePending(entry, 'confirm')"
                         >
                           Confirm pending
                         </button>
@@ -650,7 +797,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                             ': ' +
                             entry.operation.type
                           "
-                          (click)="resolvePending(entry.id, 'reject')"
+                          (click)="resolvePending(entry, 'reject')"
                         >
                           Reject pending
                         </button>
@@ -711,50 +858,58 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                   (activeIdChange)="setConfigurationTab($event)"
                 />
 
-                @switch (configurationTab()) {
-                  @case ('schema') {
-                    <section
-                      class="tab-panel"
-                      id="configuration-panel-schema"
-                      role="tabpanel"
-                      aria-labelledby="configuration-tab-schema"
-                      tabindex="0"
-                    >
-                      <h4>JSON Schema draft</h4>
-                      <p id="schema-editor-help">
-                        Edit JSON, then validate or apply the complete
-                        configuration.
-                      </p>
-                      <reference-json-editor
-                        #schemaEditor
-                        label="JSON Schema editor"
-                        instructionsId="schema-editor-help"
-                        [value]="schemaDraft()"
-                        (valueChange)="updateSchemaDraft($event)"
-                      />
-                    </section>
-                  }
-                  @case ('ui-schema') {
-                    <section
-                      class="tab-panel"
-                      id="configuration-panel-ui-schema"
-                      role="tabpanel"
-                      aria-labelledby="configuration-tab-ui-schema"
-                      tabindex="0"
-                    >
-                      <h4>UI Schema draft</h4>
-                      <p id="ui-schema-editor-help">
-                        Presentation metadata is compiled together with the
-                        current JSON Schema draft.
-                      </p>
-                      <reference-json-editor
-                        #uiSchemaEditor
-                        label="UI Schema editor"
-                        instructionsId="ui-schema-editor-help"
-                        [value]="uiSchemaDraft()"
-                        (valueChange)="updateUiSchemaDraft($event)"
-                      />
-                    </section>
+                @for (epoch of [runtimeEpoch()]; track epoch) {
+                  @switch (configurationTab()) {
+                    @case ('schema') {
+                      <section
+                        class="tab-panel"
+                        id="configuration-panel-schema"
+                        role="tabpanel"
+                        aria-labelledby="configuration-tab-schema"
+                        tabindex="0"
+                      >
+                        <h4>JSON Schema draft</h4>
+                        <p id="schema-editor-help">
+                          Edit JSON, then validate or apply the complete
+                          configuration.
+                        </p>
+                        <reference-json-editor
+                          #schemaEditor
+                          label="JSON Schema editor"
+                          instructionsId="schema-editor-help"
+                          [value]="schemaDraft()"
+                          (valueChange)="
+                            epoch === runtimeEpoch() &&
+                              updateSchemaDraft($event)
+                          "
+                        />
+                      </section>
+                    }
+                    @case ('ui-schema') {
+                      <section
+                        class="tab-panel"
+                        id="configuration-panel-ui-schema"
+                        role="tabpanel"
+                        aria-labelledby="configuration-tab-ui-schema"
+                        tabindex="0"
+                      >
+                        <h4>UI Schema draft</h4>
+                        <p id="ui-schema-editor-help">
+                          Presentation metadata is compiled together with the
+                          current JSON Schema draft.
+                        </p>
+                        <reference-json-editor
+                          #uiSchemaEditor
+                          label="UI Schema editor"
+                          instructionsId="ui-schema-editor-help"
+                          [value]="uiSchemaDraft()"
+                          (valueChange)="
+                            epoch === runtimeEpoch() &&
+                              updateUiSchemaDraft($event)
+                          "
+                        />
+                      </section>
+                    }
                   }
                 }
               </div>
@@ -784,9 +939,10 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                   Restore original
                 </button>
               </div>
-              @if (pendingConfigurationAction(); as action) {
+              @for (request of configurationRequests(); track request.key) {
                 <section
-                  #configurationConfirmation
+                  #transitionPrompt
+                  (keydown.escape)="cancelTransition(request)"
                   class="configuration-confirmation"
                   role="alertdialog"
                   aria-labelledby="configuration-confirmation-heading"
@@ -798,22 +954,21 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                     Confirm configuration reset
                   </h4>
                   <p id="configuration-confirmation-description">
-                    @if (action === 'apply') {
+                    @if (request.kind === 'apply') {
                       Applying this configuration will reset the form value,
                       baseline, operation history and shell controls.
                     } @else {
-                      Restoring the scenario will discard active configuration,
-                      draft text and current form state.
+                      Restoring the original configuration resets the form,
+                      local baseline, operation history and both configuration
+                      editors.
                     }
+                    {{ request.losses }}
                   </p>
                   <div class="button-row">
-                    <button
-                      type="button"
-                      (click)="confirmConfigurationAction()"
-                    >
+                    <button type="button" (click)="confirmTransition(request)">
                       Confirm configuration
                     </button>
-                    <button type="button" (click)="cancelConfigurationAction()">
+                    <button type="button" (click)="cancelTransition(request)">
                       Keep current configuration
                     </button>
                   </div>
@@ -937,6 +1092,11 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                       label="Baseline value"
                       testId="inspector-baseline"
                       [value]="baselineValue()"
+                    />
+                    <reference-inspector-panel
+                      label="Editing state"
+                      testId="inspector-editing"
+                      [value]="editingState()"
                     />
                   </section>
                 }
@@ -1131,6 +1291,7 @@ export class ReferenceFormComponent {
   private readonly defaultCandidateState = signal<
     DefaultCandidateState | undefined
   >(undefined);
+  readonly closed = signal(false);
   // reference-snippet:end application-signals
   private readonly formState = signal<SchemaFormDirective<object> | undefined>(
     undefined,
@@ -1153,10 +1314,8 @@ export class ReferenceFormComponent {
   private readonly draftResultState =
     signal<ConfigurationDraftResult>(emptyDraftResult());
   private readonly runtimeEpochState = signal(0);
-  private readonly pendingConfigurationActionState = signal<
-    PendingConfigurationAction | undefined
-  >(undefined);
-  private configurationActionTrigger: HTMLElement | undefined;
+  // Reset invalidates earlier outputs without remounting tabs or accordions.
+  protected readonly editGeneration = signal(0);
   private readonly configurationTabState = signal<ConfigurationTabId>('schema');
   private readonly evidenceTabState = signal<EvidenceTabId>('state');
   private readonly integrationTabState = signal<IntegrationTabId>(
@@ -1191,8 +1350,6 @@ export class ReferenceFormComponent {
   readonly uiSchemaDraft = this.uiSchemaDraftState.asReadonly();
   readonly draftResult = this.draftResultState.asReadonly();
   readonly runtimeEpoch = this.runtimeEpochState.asReadonly();
-  readonly pendingConfigurationAction =
-    this.pendingConfigurationActionState.asReadonly();
   readonly configurationTab = this.configurationTabState.asReadonly();
   readonly evidenceTab = this.evidenceTabState.asReadonly();
   readonly integrationTab = this.integrationTabState.asReadonly();
@@ -1240,11 +1397,20 @@ export class ReferenceFormComponent {
   readonly pendingEntries = computed(() =>
     Object.freeze(this.history().filter(({ status }) => status === 'pending')),
   );
-  readonly dirty = computed(
-    () =>
-      serializeInspector(this.value()) !==
-      serializeInspector(this.baselineValue()),
+  readonly dirty = computed(() =>
+    this.documentsDiffer(this.baselineValue(), this.value()),
   );
+
+  private documentsDiffer(
+    baselineValue: Readonly<object>,
+    value: Readonly<object>,
+  ): boolean {
+    if (value === baselineValue) return false;
+    const definition = this.definition();
+    if (!definition) return true;
+    const report = getFormChanges({ definition, value, baselineValue });
+    return !report.complete || report.hasChanges;
+  }
   readonly validationIssues = computed(
     () =>
       this.validator.validate(this.activeCompileInput().schema, this.value())
@@ -1274,9 +1440,13 @@ export class ReferenceFormComponent {
   });
   readonly formMounts = computed(() => {
     const config = this.formConfig();
-    if (config === undefined) return Object.freeze([]);
+    if (config === undefined || this.closed()) return Object.freeze([]);
     return Object.freeze([
-      Object.freeze({ epoch: this.runtimeEpoch(), config }),
+      Object.freeze({
+        epoch: this.runtimeEpoch(),
+        generation: this.editGeneration(),
+        config,
+      }),
     ]);
   });
   readonly runtimeSnapshot = computed(() => this.formDirective?.snapshot());
@@ -1339,15 +1509,18 @@ export class ReferenceFormComponent {
   @ViewChild('uiSchemaEditor')
   private uiSchemaEditor?: ReferenceJsonEditorComponent;
 
-  @ViewChild('configurationConfirmation')
-  private configurationConfirmation?: ElementRef<HTMLElement>;
+  @ViewChild('transitionPrompt')
+  private transitionPrompt?: ElementRef<HTMLElement>;
 
   @ViewChild('configurationStatus')
   private configurationStatus?: ElementRef<HTMLElement>;
 
-  selectScenario(id: string): void {
-    const scenario = this.scenarios.find((candidate) => candidate.id === id);
-    if (scenario !== undefined) this.loadScenario(scenario);
+  selectScenario(id: string, trigger?: HTMLSelectElement): void {
+    const target = this.scenarios.find((scenario) => scenario.id === id);
+    this.dismissTransition();
+    if (!target || target === this.selectedScenario()) return;
+    if (this.requestTransition({ kind: 'switch', target }, trigger)) return;
+    this.loadScenario(target);
   }
 
   loadScenario(scenario: ReferenceScenario): void {
@@ -1361,21 +1534,20 @@ export class ReferenceFormComponent {
     this.schemaDraftState.set(configuration.schemaText);
     this.uiSchemaDraftState.set(configuration.uiSchemaText);
     this.draftResultState.set(emptyDraftResult());
-    this.pendingConfigurationActionState.set(undefined);
-    this.runtimeEpochState.update((epoch) => epoch + 1);
+    this.dismissTransition();
+    this.remountPreview();
     this.resetApplicationState(scenario);
   }
 
   resetScenario(): void {
+    this.formDirective?.discardPendingInput();
+    this.installAsyncValidator(this.selectedScenario().serviceValidation);
     this.resetApplicationState(this.selectedScenario());
   }
 
   rebuildIdentifiedEditor(): void {
-    this.runtimeEpochState.update((epoch) => epoch + 1);
-  }
-
-  commitBaseline(): void {
-    this.baselineValueState.set(this.value());
+    this.editGeneration.update((generation) => generation + 1);
+    this.remountPreview();
   }
 
   prepareScopeCandidate(target: ReferenceScopeConfirmationTarget): void {
@@ -1407,6 +1579,7 @@ export class ReferenceFormComponent {
   }
 
   acceptScopeCandidate(): void {
+    if (this.closed()) return;
     const candidate = this.scopeCandidate();
     if (candidate?.status !== 'available') return;
     this.baselineValueState.set(candidate.value);
@@ -1458,6 +1631,7 @@ export class ReferenceFormComponent {
   }
 
   acceptDefaultCandidate(): void {
+    if (this.closed()) return;
     const candidate = this.defaultCandidate();
     if (candidate?.status !== 'available') return;
     this.valueState.set(candidate.value);
@@ -1470,6 +1644,7 @@ export class ReferenceFormComponent {
   }
 
   replaceValue(value: Readonly<object>): void {
+    if (this.closed()) return;
     this.valueState.set(value);
   }
 
@@ -1489,8 +1664,11 @@ export class ReferenceFormComponent {
     this.asyncValidatorState()?.resolveCurrent(valid);
   }
 
-  resolveServiceRequest(id: number, valid: boolean): boolean {
-    return this.asyncValidatorState()?.resolveRequest(id, valid) ?? false;
+  resolveServiceRequest(
+    request: AngularServiceRequestEvidence,
+    valid: boolean,
+  ): boolean {
+    return this.asyncValidatorState()?.resolveRequest(request, valid) ?? false;
   }
 
   rejectServiceValidation(): void {
@@ -1527,30 +1705,25 @@ export class ReferenceFormComponent {
     this.invalidateDraftResult();
   }
 
-  validateConfiguration(): boolean {
+  private evaluateConfiguration(): DraftEvaluation {
     const evaluation = evaluateDraft(
       this.schemaDraft(),
       this.uiSchemaDraft(),
       this.activeCompileInput(),
     );
     this.draftResultState.set(evaluation.result);
-    return evaluation.success;
+    return evaluation;
+  }
+
+  validateConfiguration(): boolean {
+    return this.evaluateConfiguration().success;
   }
 
   applyConfiguration(trigger?: EventTarget | null): boolean {
-    const evaluation = evaluateDraft(
-      this.schemaDraft(),
-      this.uiSchemaDraft(),
-      this.activeCompileInput(),
-    );
-    this.draftResultState.set(evaluation.result);
+    this.dismissTransition();
+    const evaluation = this.evaluateConfiguration();
     if (!evaluation.success) return false;
-    if (this.requiresApplicationResetConfirmation()) {
-      this.rememberConfigurationActionTrigger(trigger);
-      this.pendingConfigurationActionState.set('apply');
-      this.focusConfigurationConfirmationAfterRender();
-      return false;
-    }
+    if (this.requestTransition({ kind: 'apply' }, trigger)) return false;
     this.installConfiguration(evaluation.configuration, evaluation.compilation);
     return true;
   }
@@ -1560,30 +1733,25 @@ export class ReferenceFormComponent {
     this.schemaDraftState.set(active.schemaText);
     this.uiSchemaDraftState.set(active.uiSchemaText);
     this.draftResultState.set(emptyDraftResult());
-    this.pendingConfigurationActionState.set(undefined);
+    this.dismissTransition();
   }
 
   restoreScenarioConfiguration(trigger?: EventTarget | null): void {
     if (!this.canRestoreOriginalConfiguration()) return;
-    this.rememberConfigurationActionTrigger(trigger);
-    this.pendingConfigurationActionState.set('restore');
-    this.focusConfigurationConfirmationAfterRender();
+    this.requestTransition({ kind: 'restore' }, trigger);
   }
 
-  confirmConfigurationAction(): boolean {
-    const action = this.pendingConfigurationAction();
-    if (action === undefined) return false;
-    if (action === 'apply') {
-      const evaluation = evaluateDraft(
-        this.schemaDraft(),
-        this.uiSchemaDraft(),
-        this.activeCompileInput(),
-      );
-      this.draftResultState.set(evaluation.result);
-      if (!evaluation.success) {
-        this.pendingConfigurationActionState.set(undefined);
-        return false;
-      }
+  confirmTransition(request: Transition): boolean {
+    if (request !== this.pendingTransition()) return false;
+    this.dismissTransition();
+    if (request.kind === 'switch') {
+      this.loadScenario(request.target);
+      this.returnTransitionFocus(request);
+      return true;
+    }
+    if (request.kind === 'apply') {
+      const evaluation = this.evaluateConfiguration();
+      if (!evaluation.success) return false;
       this.installConfiguration(
         evaluation.configuration,
         evaluation.compilation,
@@ -1602,16 +1770,16 @@ export class ReferenceFormComponent {
           diagnostics: compilation.diagnostics,
         }),
       );
-      this.pendingConfigurationActionState.set(undefined);
       return false;
     }
     this.installConfiguration(restored, compilation);
     return true;
   }
 
-  cancelConfigurationAction(): void {
-    this.pendingConfigurationActionState.set(undefined);
-    this.returnConfigurationActionFocusAfterRender();
+  cancelTransition(request: Transition): void {
+    if (request !== this.pendingTransition()) return;
+    this.dismissTransition();
+    this.returnTransitionFocus(request);
   }
 
   protected focusConfigurationDocument(document: 'schema' | 'ui-schema'): void {
@@ -1634,20 +1802,44 @@ export class ReferenceFormComponent {
   }
 
   // reference-snippet:start operation-decisions
-  handleOperation(operation: FormOperation): void {
-    switch (this.decisionMode()) {
-      case 'confirm':
-        this.applyAndAppend(operation);
-        return;
-      case 'reject':
-        this.appendHistory(operation, 'rejected', []);
-        return;
-      case 'pending':
-        this.appendHistory(operation, 'pending', []);
+  handleOperation(
+    operation: FormOperation,
+    editor?: SchemaFormDirective<object>,
+    generation = this.editGeneration(),
+  ): void {
+    if (this.closed() || generation !== this.editGeneration()) {
+      editor?.rejectOperation(operation);
+      return;
     }
+    const mode = this.decisionMode();
+    if (mode === 'pending') {
+      this.appendHistory(operation, 'pending', []);
+      return;
+    }
+    if (mode === 'reject') {
+      this.appendHistory(operation, 'rejected', []);
+      editor?.rejectOperation(operation);
+      return;
+    }
+    const definition = this.definition();
+    if (!definition) return;
+    const applied = applyFormOperation(definition, this.value(), operation);
+    if (!applied.success) {
+      this.appendHistory(operation, 'failed', applied.diagnostics);
+      editor?.rejectOperation(operation);
+      return;
+    }
+    const result = editor?.confirmOperation(operation, applied.value);
+    if (result && !result.success) {
+      this.appendHistory(operation, 'failed', result.diagnostics);
+      return;
+    }
+    this.valueState.set(applied.value);
+    this.appendHistory(operation, 'applied', applied.diagnostics);
   }
 
-  handleWizardIntention(intention: WizardIntention): void {
+  handleWizardIntention(intention: WizardIntention, generation: number): void {
+    if (this.closed() || generation !== this.editGeneration()) return;
     if (intention.kind === 'complete') return;
     if (this.decisionMode() === 'reject') {
       this.formDirective?.rejectWizardIntention(intention.requestId);
@@ -1660,13 +1852,16 @@ export class ReferenceFormComponent {
     });
   }
 
-  resolvePending(id: number, decision: 'confirm' | 'reject'): void {
-    const entry = this.history().find(
-      (candidate) => candidate.id === id && candidate.status === 'pending',
-    );
-    if (entry === undefined) return;
+  resolvePending(
+    entry: OperationHistoryEntry,
+    decision: 'confirm' | 'reject',
+  ): void {
+    // IDs restart on reset. Only the original live entry can settle.
+    if (!this.pendingEntries().includes(entry)) return;
     if (decision === 'reject') {
+      // A late veto may synchronously dispatch the next edit.
       this.replaceHistory(entry.id, 'rejected', []);
+      this.formDirective?.rejectPendingOperation(entry.operation);
       return;
     }
     const definition = this.definition();
@@ -1682,8 +1877,65 @@ export class ReferenceFormComponent {
       applied.success ? 'applied' : 'failed',
       applied.diagnostics,
     );
+    if (!applied.success)
+      this.formDirective?.rejectPendingOperation(entry.operation);
+  }
+
+  readonly pendingPaths = computed(
+    () => this.formDirective?.pendingEdits() ?? [],
+  );
+  readonly inputErrors = computed(
+    () => this.formDirective?.parseErrors() ?? [],
+  );
+  readonly saveBlocker = computed(() => {
+    if (this.closed()) return 'Editor closed.';
+    const snapshot = this.runtimeSnapshot();
+    if (!snapshot || !this.formConfig()) return 'Editor unavailable.';
+    if (this.inputErrors().length)
+      return 'Correct the input errors before saving.';
+    if (this.pendingEntries().length || this.pendingPaths().length)
+      return 'Resolve pending edits before saving.';
+    if (
+      snapshot.value !== this.value() ||
+      this.formDirective?.schemaForm() !== this.formConfig()
+    )
+      return 'Updating the editor.';
+    if (snapshot.asyncValidation?.status === 'pending')
+      return 'Waiting for validation.';
+    if (snapshot.asyncValidation?.status === 'failed')
+      return 'Retry validation before saving.';
+    if (!snapshot.valid) return 'Resolve validation issues before saving.';
+    return null;
+  });
+  readonly canSave = computed(() => this.saveBlocker() === null);
+  readonly canClose = computed(() => this.canSave() && !this.dirty());
+  readonly readiness = computed(
+    () =>
+      this.saveBlocker() ??
+      (this.dirty() ? 'Commit baseline before closing.' : 'Ready to close.'),
+  );
+
+  commitBaseline(): void {
+    if (this.canSave()) this.baselineValueState.set(this.value());
+  }
+
+  closeEditor(): void {
+    if (this.canClose()) this.closed.set(true);
+  }
+
+  reopenEditor(): void {
+    this.closed.set(false);
   }
   // reference-snippet:end operation-decisions
+
+  readonly editingState = computed(() => ({
+    pendingDecisions: this.pendingEntries().map((entry) => entry.id),
+    pendingEdits: this.pendingPaths(),
+    parseErrors: this.inputErrors(),
+    canSave: this.canSave(),
+    canClose: this.canClose(),
+    status: this.readiness(),
+  }));
 
   insertTeamMember(): void {
     const id = this.collectionDraftId().trim();
@@ -1752,13 +2004,21 @@ export class ReferenceFormComponent {
     });
   }
 
-  recordRuntimeDiagnostics(diagnostics: readonly Diagnostic[]): void {
+  recordRuntimeDiagnostics(
+    diagnostics: readonly Diagnostic[],
+    generation: number,
+  ): void {
+    if (this.closed() || generation !== this.editGeneration()) return;
     this.runtimeDiagnosticsState.set(Object.freeze([...diagnostics]));
   }
 
   protected selectFromEvent(event: Event): void {
     const target = event.target;
-    if (target instanceof HTMLSelectElement) this.selectScenario(target.value);
+    if (!(target instanceof HTMLSelectElement)) return;
+    const destination = target.value;
+    // The browser has changed the select, but the owner has not switched yet.
+    target.value = this.selectedScenario().id;
+    this.selectScenario(destination, target);
   }
 
   protected updateCollectionDraftId(event: Event): void {
@@ -1773,18 +2033,6 @@ export class ReferenceFormComponent {
     if (target instanceof HTMLInputElement) {
       this.collectionDraftNameState.set(target.value);
     }
-  }
-
-  private applyAndAppend(operation: FormOperation): void {
-    const definition = this.definition();
-    if (definition === undefined) return;
-    const applied = applyFormOperation(definition, this.value(), operation);
-    if (applied.success) this.valueState.set(applied.value);
-    this.appendHistory(
-      operation,
-      applied.success ? 'applied' : 'failed',
-      applied.diagnostics,
-    );
   }
 
   private appendHistory(
@@ -1830,40 +2078,118 @@ export class ReferenceFormComponent {
 
   private invalidateDraftResult(): void {
     this.draftResultState.set(emptyDraftResult());
-    this.pendingConfigurationActionState.set(undefined);
+    this.dismissTransition();
   }
 
-  private rememberConfigurationActionTrigger(
-    trigger: EventTarget | null | undefined,
-  ): void {
-    this.configurationActionTrigger =
-      trigger instanceof HTMLElement ? trigger : undefined;
+  // Tie each decision to its source. Raw input can change without an operation,
+  // so the preview's input event dismisses the prompt as well.
+  private readonly transitionState = linkedSignal<Transition | undefined>(
+    () => {
+      this.editGeneration();
+      this.history();
+      this.value();
+      this.baselineValue();
+      this.collectionDraftId();
+      this.collectionDraftName();
+      this.closed();
+      return undefined;
+    },
+  );
+  readonly pendingTransition = this.transitionState.asReadonly();
+  readonly scenarioRequests = computed(() => {
+    const request = this.pendingTransition();
+    return request?.kind === 'switch' ? [request] : [];
+  });
+  readonly configurationRequests = computed(() => {
+    const request = this.pendingTransition();
+    return request && request.kind !== 'switch' ? [request] : [];
+  });
+
+  protected dismissTransition(): void {
+    this.transitionState.set(undefined);
   }
 
-  private focusConfigurationConfirmationAfterRender(): void {
+  private readonly formLosses = computed(() => {
+    const losses: string[] = [];
+    const initial = this.selectedScenario().initialState;
+    if (this.documentsDiffer(initial.value, this.value()))
+      losses.push('form changes');
+    if (this.documentsDiffer(initial.baselineValue, this.baselineValue()))
+      losses.push('saved baseline changes');
+    if (this.inputErrors().length)
+      losses.push(
+        'unparsed input in ' +
+          this.inputErrors()
+            .map((error) => error.path.join('.'))
+            .join(', '),
+      );
+    if (this.pendingPaths().length)
+      losses.push(
+        'numeric edits awaiting confirmation in ' +
+          this.pendingPaths()
+            .map((path) => path.join('.'))
+            .join(', '),
+      );
+    if (this.pendingEntries().length)
+      losses.push('pending operation decisions');
+    if (
+      this.collectionDraftId() !== 'new-member' ||
+      this.collectionDraftName() !== 'New member'
+    )
+      losses.push('new team member details');
+    return losses;
+  });
+
+  private requestTransition(
+    action: TransitionAction,
+    trigger?: EventTarget | null,
+  ): boolean {
+    const losses = [...this.formLosses()];
+    if (action.kind !== 'apply') {
+      const active = this.activeConfigurationState();
+      if (this.schemaDraft() !== active.schemaText)
+        losses.push('unapplied JSON Schema text');
+      if (this.uiSchemaDraft() !== active.uiSchemaText)
+        losses.push('unapplied UI Schema text');
+      if (this.activeConfigurationDiffersFromOriginal())
+        losses.push('custom configuration');
+    }
+    const resetHistory =
+      action.kind === 'apply' && (this.dirty() || this.history().length > 0);
+    if (!losses.length && !resetHistory && action.kind !== 'restore')
+      return false;
+    const request = {
+      ...action,
+      key: Symbol(action.kind),
+      trigger: trigger instanceof HTMLElement ? trigger : undefined,
+      losses: losses.length ? 'You will lose ' + losses.join(', ') + '.' : '',
+    };
+    this.transitionState.set(request);
     afterNextRender(
-      () =>
-        this.configurationConfirmation?.nativeElement
-          .querySelector<HTMLElement>('button')
-          ?.focus(),
+      () => {
+        if (request === this.pendingTransition())
+          this.transitionPrompt?.nativeElement
+            .querySelector<HTMLElement>('button')
+            ?.focus();
+      },
       { injector: this.injector },
     );
+    return true;
   }
 
-  private returnConfigurationActionFocusAfterRender(): void {
-    const trigger = this.configurationActionTrigger;
-    this.configurationActionTrigger = undefined;
-    afterNextRender(() => trigger?.focus(), { injector: this.injector });
+  private returnTransitionFocus(request: Transition): void {
+    afterNextRender(
+      () => {
+        if (!this.pendingTransition()) request.trigger?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   private focusConfigurationStatusAfterRender(): void {
     afterNextRender(() => this.configurationStatus?.nativeElement.focus(), {
       injector: this.injector,
     });
-  }
-
-  private requiresApplicationResetConfirmation(): boolean {
-    return this.dirty() || this.history().length > 0;
   }
 
   private installConfiguration(
@@ -1883,15 +2209,23 @@ export class ReferenceFormComponent {
         diagnostics: compilation.diagnostics,
       }),
     );
-    this.pendingConfigurationActionState.set(undefined);
-    this.configurationActionTrigger = undefined;
+    this.dismissTransition();
     this.installAsyncValidator(this.selectedScenario().serviceValidation);
-    this.runtimeEpochState.update((epoch) => epoch + 1);
+    this.remountPreview();
     this.resetApplicationState(this.selectedScenario());
     this.focusConfigurationStatusAfterRender();
   }
 
+  private remountPreview(): void {
+    // The old view still exists until Angular renders. Stop reading its
+    // pending paths and errors as soon as its owner changes.
+    this.formState.set(undefined);
+    this.runtimeEpochState.update((epoch) => epoch + 1);
+  }
+
   private resetApplicationState(scenario: ReferenceScenario): void {
+    this.editGeneration.update((generation) => generation + 1);
+    this.closed.set(false);
     this.valueState.set(scenario.initialState.value);
     this.baselineValueState.set(scenario.initialState.baselineValue);
     this.localeState.set(scenario.initialState.locale);

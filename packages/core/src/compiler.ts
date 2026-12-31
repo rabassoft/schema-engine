@@ -6,7 +6,10 @@ import {
   rememberMetadata,
 } from './internal/artifact-metadata.js';
 import { registerCompiledDefinition } from './internal/definition-view.js';
+import { inspectStructuredValueJson } from './internal/structured-value-json.js';
+import { isControl } from './internal/capture-definition.js';
 import type {
+  StructuredJsonValue,
   StructuredShape,
   ArrayNodeDefinition,
   ArrayNodeTemplate,
@@ -238,6 +241,7 @@ export type DefaultCandidateSchemaResult =
     };
 
 interface ParsedFieldUi {
+  readonly control?: NonNullable<FieldDefinition['control']>;
   itemVisibility?: NonNullable<FieldTemplate['visibleWhen']>;
 
   readonly label?: string;
@@ -291,46 +295,49 @@ interface ParsedWizardStep {
   readonly nodeNames: readonly string[];
 }
 
-type ParsedPresentationEntry =
-  | {
-      readonly kind: 'form-node';
-      readonly name: string;
-      readonly segments?: readonly string[];
-    }
-  | {
-      readonly kind: 'section';
-      readonly id: string;
-      readonly label: string;
-      readonly children: readonly ParsedPresentationEntry[];
-    }
-  | {
-      readonly kind: 'tabs';
-      readonly id: string;
-      readonly label: string;
-      readonly panels: readonly ParsedPresentationPanel[];
-    }
-  | {
-      readonly kind: 'accordion';
-      readonly id: string;
-      readonly label: string;
-      readonly panels: readonly ParsedPresentationPanel[];
-    }
-  | {
-      readonly kind: 'grid';
-      readonly compact?: boolean;
-      readonly id: string;
-      readonly label: string;
-      readonly columns: 1 | 2 | 3 | 4;
-      readonly items: readonly ParsedGridItem[];
-    };
+type Configured = { readonly config?: StructuredJsonValue };
+type ParsedPresentationEntry = Configured &
+  (
+    | {
+        readonly kind: 'form-node';
+        readonly name: string;
+        readonly segments?: readonly string[];
+      }
+    | {
+        readonly kind: 'section';
+        readonly id: string;
+        readonly label: string;
+        readonly children: readonly ParsedPresentationEntry[];
+      }
+    | {
+        readonly kind: 'tabs';
+        readonly id: string;
+        readonly label: string;
+        readonly panels: readonly ParsedPresentationPanel[];
+      }
+    | {
+        readonly kind: 'accordion';
+        readonly id: string;
+        readonly label: string;
+        readonly panels: readonly ParsedPresentationPanel[];
+      }
+    | {
+        readonly kind: 'grid';
+        readonly compact?: boolean;
+        readonly id: string;
+        readonly label: string;
+        readonly columns: 1 | 2 | 3 | 4;
+        readonly items: readonly ParsedGridItem[];
+      }
+  );
 
-interface ParsedPresentationPanel {
+interface ParsedPresentationPanel extends Configured {
   readonly id: string;
   readonly label: string;
   readonly children: readonly ParsedPresentationEntry[];
 }
 
-interface ParsedGridItem {
+interface ParsedGridItem extends Configured {
   readonly span: 1 | 2 | 3 | 4;
   readonly child: readonly ParsedPresentationEntry[];
 }
@@ -437,6 +444,7 @@ function omitUnlisted(
   return false;
 }
 const UI_FIELD_KEYS = new Set([
+  'control',
   'label',
   'description',
   'hint',
@@ -504,20 +512,30 @@ function compileAttempt(
               : "Expected 'strict' or 'external' schema policy.",
       }),
     ]);
-  const invalidRules = (error: unknown) =>
-    failedResult([
+  const invalidRules = (error: unknown) => {
+    const path =
+      error instanceof InvalidEditorCondition ? error.documentPath : undefined;
+    const config = path?.some(
+      (key, i) =>
+        key === 'config' &&
+        (path[i - 1] === 'control' || typeof path[i - 1] === 'number'),
+    );
+    return failedResult([
       ...diagnostics,
       diagnostic({
-        code: 'INVALID_UI_FIELD_CONDITION',
+        code: config ? 'INVALID_UI_CONFIG' : 'INVALID_UI_FIELD_CONDITION',
         source: 'ui-schema',
         severity: 'error',
         ...(error instanceof InvalidEditorCondition && {
           documentPath: error.documentPath,
         }),
-        parameters: { reason: 'invalid-editor-rule' },
-        fallbackMessage: 'Invalid editor condition or path.',
+        parameters: { reason: config ? 'invalid-json' : 'invalid-editor-rule' },
+        fallbackMessage: config
+          ? 'Expected JSON configuration.'
+          : 'Invalid editor condition or path.',
       }),
     ]);
+  };
   const external = options.schemaPolicy === 'external';
   const rawSchema = retry
     ? retry.schema
@@ -8102,6 +8120,7 @@ function inspectPresentationSectionFrame(
     frame.output.push({
       kind: 'section',
       id: sectionId,
+      ...uiMetadata(section, 'config', frame.path, diagnostics),
       label: sectionLabel,
       children: parsedChildren,
     });
@@ -8193,6 +8212,7 @@ function inspectPresentationPanelsContainerFrame(
     frame.output.push({
       kind: containerKind,
       id: containerId,
+      ...uiMetadata(container, 'config', frame.path, diagnostics),
       label: containerLabel,
       panels: parsedPanels,
     });
@@ -8304,6 +8324,7 @@ function inspectPresentationGridFrame(
       kind: 'grid',
       compact,
       id: gridId,
+      ...uiMetadata(grid, 'config', frame.path, diagnostics),
       label: gridLabel,
       columns: gridColumns,
       items: parsedItems,
@@ -8449,6 +8470,7 @@ function inspectPresentationPanelFrame(
   ) {
     frame.output.push({
       id: panelId,
+      ...uiMetadata(panel, 'config', frame.path, diagnostics),
       label: panelLabel,
       children: parsedChildren,
     });
@@ -8626,7 +8648,11 @@ function inspectPresentationGridItemFrame(
   if (!childInspectable || child.kind !== 'value') return invalid;
 
   const parsedChild: ParsedPresentationEntry[] = [];
-  frame.output.push({ span: normalizedSpan, child: parsedChild });
+  frame.output.push({
+    ...uiMetadata(item, 'config', frame.path, diagnostics),
+    span: normalizedSpan,
+    child: parsedChild,
+  });
   active.set(item, frame.path);
   stack.push({ kind: 'exit', value: item });
   stack.push({
@@ -9065,7 +9091,7 @@ function inspectUnknownPresentationKeys(
   path: readonly (string | number)[],
   diagnostics: Diagnostic[],
 ): void {
-  const known = new Set([...knownKeys, 'visibleWhen', 'enabledWhen']);
+  const known = new Set([...knownKeys, 'visibleWhen', 'enabledWhen', 'config']);
   for (const key of Object.keys(value)) {
     if (!known.has(key)) diagnostics.push(unknownUiKey(key, [...path, key]));
   }
@@ -9208,6 +9234,62 @@ function inspectUiFields(
   }
 }
 
+// Capture only JSON data. Neither a getter nor a component belongs in the definition.
+function uiMetadata(
+  owner: object,
+  key: 'control' | 'config',
+  path: readonly (string | number)[],
+  diagnostics: Diagnostic[],
+) {
+  const member = ownDataValue(owner, key);
+  if (!member.present) return {};
+  const checked = inspectStructuredValueJson(
+    member.value,
+    Infinity,
+    undefined,
+    new Map(),
+  );
+  if (checked.success) {
+    if (key === 'config') return { config: checked.value };
+    if (isControl(checked.value)) return { control: checked.value };
+  }
+  let suffix: readonly (string | number)[] = [];
+  if (!checked.success) suffix = checked.defect.path;
+  else if (
+    checked.value &&
+    typeof checked.value === 'object' &&
+    !Array.isArray(checked.value)
+  ) {
+    suffix = [
+      Object.keys(checked.value).find((k) => k !== 'name' && k !== 'config') ??
+        'name',
+    ];
+  }
+  diagnostics.push(
+    diagnostic({
+      code:
+        key === 'config' || suffix[0] === 'config'
+          ? 'INVALID_UI_CONFIG'
+          : 'INVALID_UI_SCHEMA_VALUE',
+      source: 'ui-schema',
+      severity: 'error',
+      documentPath: [...path, key, ...suffix],
+      parameters: {
+        key,
+        expected: key === 'control' ? 'named JSON control' : 'JSON',
+        actualType: checked.success
+          ? typeof checked.value
+          : checked.defect.actualType,
+      },
+      fallbackMessage: 'Invalid UI configuration.',
+    }),
+  );
+  return {};
+}
+function configuration({ config }: Configured) {
+  return config === undefined ? {} : { config };
+}
+
 function inspectFieldUi(
   name: string,
   value: Record<string, unknown>,
@@ -9250,6 +9332,13 @@ function inspectFieldUi(
       continue;
     }
 
+    if (key === 'control') {
+      Object.assign(
+        parsed,
+        uiMetadata(value, key, ['fields', name], diagnostics),
+      );
+      continue;
+    }
     if (key === 'enumLabels') {
       inspectEnumLabels(name, value, candidate, parsed, diagnostics);
       continue;
@@ -10159,6 +10248,11 @@ function inspectNestedNodeUi(
   if (value === undefined) {
     return parsed;
   }
+  if (!isObjectCandidate(candidate) && candidate.type !== 'array')
+    Object.assign(
+      parsed,
+      uiMetadata(value, 'control', documentPath, diagnostics),
+    );
   const visibleWhenCapture = captureConditionMember(value, 'visibleWhen', [
     ...documentPath,
     'visibleWhen',
@@ -10213,7 +10307,10 @@ function inspectNestedNodeUi(
         : [...UI_FIELD_KEYS, 'order', 'fields', 'item'],
   );
   for (const key of Object.keys(value)) {
-    if (!allowed.has(key)) {
+    if (
+      !allowed.has(key) ||
+      (key === 'control' && candidate.type === 'array')
+    ) {
       diagnostics.push(unknownUiKey(key, [...documentPath, key], dataPath));
     }
   }
@@ -12275,6 +12372,7 @@ function buildFieldTemplate(
         : { description: candidate.schemaDescription }),
     ...(ui?.hint === undefined ? {} : { hint: ui.hint }),
     ...(ui?.tooltip === undefined ? {} : { tooltip: ui.tooltip }),
+    ...(ui?.control ? { control: ui.control } : {}),
     ...(ui?.placeholder === undefined ? {} : { placeholder: ui.placeholder }),
     ...(candidate.fixedValue.kind === 'valid'
       ? { fixedValue: candidate.fixedValue.value }
@@ -12506,11 +12604,17 @@ function createPresentationDefinition<
             ? JSON.stringify(['section', entry.id])
             : JSON.stringify(['presentation', owner, 'section', entry.id]),
         label: entry.label,
+        ...configuration(entry),
         children,
         ...(entry.kind === 'grid'
           ? {
               columns: entry.columns,
               spans: entry.items.map((item) => item.span),
+              ...(entry.items.some((item) => item.config !== undefined)
+                ? {
+                    itemConfigs: entry.items.map((item) => item.config ?? null),
+                  }
+                : {}),
             }
           : {}),
       };
@@ -12541,6 +12645,7 @@ function createPresentationDefinition<
                   panel.id,
                 ]),
           label: panel.label,
+          ...configuration(panel),
           children: [],
         }),
       );
@@ -12554,6 +12659,7 @@ function createPresentationDefinition<
             ? JSON.stringify([entry.kind, entry.id])
             : JSON.stringify(['presentation', owner, entry.kind, entry.id]),
         label: entry.label,
+        ...configuration(entry),
         panels,
       };
       frame.output.push(container);
@@ -12594,6 +12700,7 @@ function createPresentationDefinition<
                   itemIndex,
                 ]),
           span: item.span,
+          ...configuration(item),
         };
         pendingGridItems.push({ target, childOutput });
         return target as PresentationGridItemDefinition<TNode>;
@@ -12607,6 +12714,7 @@ function createPresentationDefinition<
           ? JSON.stringify(['grid', entry.id])
           : JSON.stringify(['presentation', owner, 'grid', entry.id]),
       label: entry.label,
+      ...configuration(entry),
       columns: entry.columns,
       items,
     };
@@ -12660,6 +12768,7 @@ function buildFieldDefinition(
           : { description: candidate.schemaDescription }),
       ...(ui?.hint === undefined ? {} : { hint: ui.hint }),
       ...(ui?.tooltip === undefined ? {} : { tooltip: ui.tooltip }),
+      ...(ui?.control ? { control: ui.control } : {}),
       ...(candidate.type === 'structured-value'
         ? {
             kind: 'structured-value' as const,
@@ -12684,6 +12793,7 @@ function buildFieldDefinition(
           : { description: candidate.schemaDescription }),
       ...(ui?.hint === undefined ? {} : { hint: ui.hint }),
       ...(ui?.tooltip === undefined ? {} : { tooltip: ui.tooltip }),
+      ...(ui?.control ? { control: ui.control } : {}),
       kind: 'string-enum-array',
       choices:
         candidate.stringEnum.kind === 'valid'
@@ -12712,6 +12822,7 @@ function buildFieldDefinition(
         : { description: candidate.schemaDescription }),
     ...(ui?.hint === undefined ? {} : { hint: ui.hint }),
     ...(ui?.tooltip === undefined ? {} : { tooltip: ui.tooltip }),
+    ...(ui?.control ? { control: ui.control } : {}),
     ...(ui?.placeholder === undefined ? {} : { placeholder: ui.placeholder }),
     ...(candidate.fixedValue.kind === 'valid'
       ? { fixedValue: candidate.fixedValue.value }

@@ -1,5 +1,39 @@
 # Architecture Documentation
 
+## Local 0.10.0 verification
+
+The [operator guide](./releases/0.10.0.md) covers migration from 0.8.0 and publication gates. See the [corrected RC.7 integration](./reviews/434-rc7-integration.md) and [final file comparison](./reviews/435-final-010.md). The [local rehearsal](./reviews/436-m69-release-rehearsal.md) selects M69. Publication remains separate.
+
+## M71 Angular reference draft protection
+
+[PLAN-074](./plans/074-draft-transitions.md), [SPEC-069 v0.1.0](./specs/069-draft-transitions.md) and [ADR-083](./adrs/083-draft-transitions.md) cover configuration replacement, scenario selection, cancellation and reset. [Review 433](./reviews/433-draft-transitions.md) records the application checks and preservation of both RC.7 handoffs.
+
+## M70 Angular reference editing
+
+[PLAN-073](./plans/073-reference-editing.md), [SPEC-068 v0.1.0](./specs/068-reference-editing.md) and [ADR-082](./adrs/082-reference-editing.md) cover immediate and deferred decisions, in-memory save and safe close in the reference application. [Review 432](./reviews/432-reference-editing.md) separates the application checks from the private candidate.
+
+## Corrected private 0.10.0-rc.7
+
+[PLAN-072](./plans/072-pending-rejection.md), [SPEC-067 v0.1.0](./specs/067-pending-rejection.md) and [ADR-081](./adrs/081-pending-rejection.md) cover selective rejection of outstanding numeric proposals. [Review 429](./reviews/429-pending-rejection.md) covers the changes since the private RC.6 handoff. [Review 430](./reviews/430-private-pending-rejection.md) records the first RC.7. [Review 431](./reviews/431-numeric-focus.md) identifies the corrected RC.7, the consumer findings and the updated browser and transfer results.
+
+## Private 0.10.0-rc.6
+
+[PLAN-071](./plans/071-controlled-editing.md), [SPEC-066 v0.1.0](./specs/066-controlled-editing.md) and [ADR-080](./adrs/080-controlled-editing.md) cover the [browser matrix and owner example](../scripts/controlled-editing/README.md). [Review 427](./reviews/427-controlled-editing.md) records the transformed input correction after RC.5. [Review 428](./reviews/428-refocus-candidate.md) covers the consumer feedback, rapid refocus, delayed echoes, production measurements and private archives.
+
+## Private 0.10.0-rc.5
+
+[PLAN-070](./plans/070-pending-edits.md), [SPEC-065 v0.1.1](./specs/065-pending-edits.md) and [ADR-079](./adrs/079-pending-edits.md) cover outstanding numeric confirmations, explicit refusal and wizard action availability. [Review 426](./reviews/426-numeric-rejection.md) records the cumulative checks and open consumer measurements.
+
+[PLAN-069](./plans/069-ordered-numeric-input.md), [SPEC-064 v0.1.0](./specs/064-ordered-numeric-input.md) and [ADR-078](./adrs/078-ordered-numeric-input.md) cover ordered numeric edits and field paths. [Review 424](./reviews/424-ordered-numeric-input.md) separates local checks from consumer gates.
+
+[PLAN-068](./plans/068-input-reconciliation.md) corrects delayed confirmations, draft lifetime, wizard feedback and configuration diagnostics. [Review 423](./reviews/423-input-reconciliation.md) records the cumulative private pair and consumer checks.
+
+[PLAN-067](./plans/067-field-navigation.md), [SPEC-063 v0.1.0](./specs/063-field-navigation.md) and [ADR-077](./adrs/077-field-navigation.md) cover field location and optional Angular navigation. [Review 422](./reviews/422-field-navigation.md) separates the incremental cost from consumer measurements.
+
+## M63 and M64 contracts on develop
+
+[PLAN-065](./plans/065-input-validation.md) covers [SPEC-061 v0.1.1](./specs/061-input-validation.md) and [ADR-075](./adrs/075-input-validation.md). [PLAN-066](./plans/066-control-config.md) covers [SPEC-062 v0.1.1](./specs/062-control-config.md) and [ADR-076](./adrs/076-control-config.md). Read [Review 421](./reviews/421-private-input-controls.md) for the two local handoffs and their separate size measurements.
+
 ## Published 0.8.0 release — M62
 
 The [published pair](./releases/0.8.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [migration guide](./releases/0.8.0.md#migration), [final archive hashes](./reviews/419-m62-final-pair.md) and [offline rehearsal](./reviews/420-m62-release-rehearsal.md).

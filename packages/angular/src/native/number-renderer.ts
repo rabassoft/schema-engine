@@ -3,6 +3,7 @@
 
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   effect,
@@ -21,6 +22,7 @@ import type {
 import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
+  bindParser,
   FIELD_INSTANCE_CONTEXT,
   injectSelectedField,
   describedBy,
@@ -63,7 +65,7 @@ import { createNumberCodec } from './number-codec.js';
         [attr.aria-invalid]="ariaInvalid()"
         [attr.aria-required]="field().required ? 'true' : null"
         (input)="onInput($event)"
-        (focus)="onFocus()"
+        (focus)="onFocus($event)"
         (blur)="onBlur()"
       />
       @if (canSetNull()) {
@@ -91,9 +93,18 @@ import { createNumberCodec } from './number-codec.js';
           {{ texts().clearLabel }}
         </button>
       }
-      @if (snapshot().showIssues && texts().issueMessages.length > 0) {
+      @if (
+        parseIssues().length ||
+        (snapshot().showIssues && texts().issueMessages.length > 0)
+      ) {
         <ul [id]="ids().errors" aria-live="polite">
-          @for (message of texts().issueMessages; track $index) {
+          @for (issue of parseIssues(); track $index) {
+            <li>{{ issue.message }}</li>
+          }
+          @for (
+            message of snapshot().showIssues ? texts().issueMessages : [];
+            track $index
+          ) {
             <li>{{ message }}</li>
           }
         </ul>
@@ -125,11 +136,53 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
   protected readonly ids = computed(() =>
     fieldIds(this.formId(), this.field(), this.instanceContext?.address()),
   );
+  private readonly draft = signal<'invalid' | 'incomplete' | undefined>(
+    undefined,
+  );
+  protected readonly parseIssues: ReturnType<typeof bindParser> = bindParser(
+    this.field,
+    this.snapshot,
+    this.formId,
+    this.locale,
+    () => {
+      const kind = this.draft();
+      return kind
+        ? [
+            {
+              kind,
+              message:
+                kind === 'incomplete' ? 'Incomplete number' : 'Invalid number',
+            },
+          ]
+        : [];
+    },
+    (lateRejection) => {
+      this.#editing = false;
+      this.draft.set(undefined);
+      const value = this.confirmedValue();
+      this.controlField().reset(
+        lateRejection && this.focused() && value !== undefined
+          ? this.codec().formatEditing(value, this.numberField()).text
+          : this.formatConfirmed(this.snapshot(), this.codec()).text,
+      );
+    },
+    (value) =>
+      value === undefined ? this.removeValue.emit() : this.setValue.emit(value),
+  );
   protected readonly describedBy = computed(() =>
-    describedBy(this.ids(), this.texts(), this.snapshot(), this.field()),
+    describedBy(
+      this.ids(),
+      this.texts(),
+      this.snapshot(),
+      this.field(),
+      this.parseIssues().length > 0,
+    ),
   );
   protected readonly ariaInvalid = computed(() =>
-    this.snapshot().showIssues && !this.snapshot().valid ? 'true' : null,
+    this.parseIssues().length ||
+    (this.snapshot().showIssues && !this.snapshot().valid)
+      ? 'true'
+      : null,
   );
   protected readonly confirmedNull = computed(() => {
     const presence = this.snapshot().presence;
@@ -159,18 +212,22 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
   );
   private readNumber(snapshot: FieldRuntimeSnapshot) {
     const presence = snapshot.presence;
-    const field = this.numberField();
-    return presence.kind === 'value' &&
-      typeof presence.value === 'number' &&
-      Number.isFinite(presence.value) &&
-      (field.numericType !== 'integer' || Number.isInteger(presence.value))
-      ? presence.value
+    return this.numberValue(
+      presence.kind === 'value' ? presence.value : undefined,
+    );
+  }
+  private numberValue(value: unknown) {
+    return typeof value === 'number' &&
+      Number.isFinite(value) &&
+      (this.numberField().numericType !== 'integer' || Number.isInteger(value))
+      ? value
       : undefined;
   }
   private readonly focused = computed(() => this.snapshot().focused);
   // Each rejection requests reconciliation, even when the owner value is
   // unchanged. A later keystroke (including an incomplete draft) supersedes it.
   private readonly rejected = signal<string | undefined>(undefined);
+  #editing = false;
   private lastDiagnosticKey: string | undefined;
 
   constructor() {
@@ -190,8 +247,9 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
       this.lastDiagnosticKey = diagnosticKey;
       const rejected = this.rejected();
       if (rejected !== undefined) this.rejected.set(undefined);
+      if (this.draft()) return;
       if (!this.focused()) this.controlField().reset(formatted.text);
-      else if (rejected === this.snapshot().key)
+      else if (!this.#editing || rejected === this.snapshot().key)
         this.controlField().reset(
           value === undefined
             ? ''
@@ -202,68 +260,87 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
 
   protected onInput(event: Event): void {
     if (!fieldInteractive(this.snapshot())) return;
+    this.#editing = true;
     this.rejected.set(undefined);
     const text = (event.target as HTMLInputElement).value;
-    const snapshot = this.selectedField() ?? this.snapshot();
     const parsed = this.codec().parse(
       text,
       this.numberField().numericType === 'integer',
     );
-    if (parsed.kind === 'empty') {
-      if (snapshot.presence.kind !== 'value') return;
-      this.removeValue.emit();
-    } else {
-      if (
-        parsed.kind !== 'value' ||
-        (snapshot.presence.kind === 'value' &&
-          Object.is(snapshot.presence.value, parsed.value))
-      )
-        return;
-      this.setValue.emit(parsed.value);
-    }
+    this.draft.set(
+      parsed.kind === 'invalid' || parsed.kind === 'incomplete'
+        ? parsed.kind
+        : undefined,
+    );
+    if (parsed.kind !== 'empty' && parsed.kind !== 'value') return;
+    this.propose(parsed.kind === 'empty' ? undefined : parsed.value);
+  }
+
+  private propose(value: number | null | undefined): void {
+    if (!this.parseIssues.propose(value)) return;
     const latest = this.selectedField();
     if (!latest) return;
-    const value = this.readNumber(latest);
+    const presence = latest.presence;
     if (
-      parsed.kind === 'empty'
-        ? latest.presence.kind === 'value'
-        : !Object.is(value, parsed.value)
-    )
+      value === undefined
+        ? presence.kind === 'value'
+        : presence.kind !== 'value' || !Object.is(presence.value, value)
+    ) {
       this.rejected.set(latest.key);
+    }
   }
 
   protected onBlur(): void {
+    this.#editing = false;
+    this.parseIssues.blur();
     const formatted = this.formatConfirmed(
       this.selectedField() ?? this.snapshot(),
       this.codec(),
     );
-    this.controlField().reset(formatted.text);
+    if (!this.draft()) this.controlField().reset(formatted.text);
     if (!fieldInteractive(this.snapshot())) return;
     this.fieldBlur.emit();
   }
 
-  protected onFocus(): void {
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  protected onFocus(event: FocusEvent): void {
     if (!fieldInteractive(this.snapshot())) return;
-    const value = this.readNumber(this.selectedField() ?? this.snapshot());
-    if (value !== undefined) {
-      const formatted = this.codec().formatEditing(value, this.numberField());
-      this.controlField().reset(formatted.text);
-    }
     this.fieldFocus.emit();
+    if (this.draft()) return;
+    const edit = (value: number | undefined) => {
+      this.controlField().reset(
+        value === undefined
+          ? ''
+          : this.codec().formatEditing(value, this.numberField()).text,
+      );
+    };
+    if (this.parseIssues.resume) {
+      this.parseIssues.resume(event.target, (value, pending) => {
+        // Finish restoring the pending text before the next keystroke.
+        // Its echo must leave the editing selection intact.
+        this.#editing = pending;
+        edit(this.numberValue(value));
+        this.changeDetector.detectChanges();
+      });
+    } else edit(this.readNumber(this.selectedField() ?? this.snapshot()));
   }
 
   protected onClear(): void {
     if (!fieldInteractive(this.snapshot())) return;
+    this.draft.set(undefined);
     this.controlField().focusBoundControl();
-    this.removeValue.emit();
+    this.#editing = false;
+    this.propose(undefined);
   }
 
   protected onSetNull(): void {
     if (!fieldInteractive(this.snapshot())) return;
+    this.draft.set(undefined);
     try {
       this.controlField().focusBoundControl();
     } finally {
-      this.setValue.emit(null);
+      this.#editing = false;
+      this.propose(null);
     }
   }
 

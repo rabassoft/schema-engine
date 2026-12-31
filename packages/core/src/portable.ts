@@ -21,6 +21,7 @@ import {
   schemaFingerprint,
   metadataFor,
   producerVersion,
+  configuredProducer,
   provenance,
   type ArtifactMetadata,
 } from './internal/artifact-metadata.js';
@@ -33,6 +34,24 @@ export type FormDefinitionArtifact = {
 export type FormDefinitionExpectation =
   | { readonly schema: unknown; readonly input?: never }
   | { readonly input: CompileFormDefinitionInput; readonly schema?: never };
+
+// Inspect emitted nodes, not application property names or opaque JSON Schema.
+function configured(root: FormDefinition) {
+  const stack: object[] = [root];
+  const seen = new Set<object>();
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (seen.has(node)) continue;
+    seen.add(node);
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'control' || key === 'config' || key === 'itemConfigs')
+        return true;
+      if (key !== 'shape' && value !== null && typeof value === 'object')
+        stack.push(value as object);
+    }
+  }
+  return false;
+}
 
 // A flat postorder table keeps even deep trees JSON-serializable. A single
 // integer in an array is a backward reference. [] preserves negative zero.
@@ -81,9 +100,19 @@ export function serializeFormDefinition(
     );
   }
   const source = provenance.get(definition);
+  const usesConfig = configured(definition);
+  if (!source && usesConfig)
+    throw new TypeError('Configured definitions require JSON compiler input.');
+
   return deepFreeze(
     source
-      ? ({ format: 'schema-engine', version: 2, records, ...source } as const)
+      ? ({
+          format: 'schema-engine',
+          version: 2,
+          records,
+          ...source,
+          producerVersion: usesConfig ? configuredProducer : producerVersion,
+        } as const)
       : ({ format: 'schema-engine', version: 1, records } as const),
   );
 }
@@ -123,7 +152,11 @@ function validOptions(node: Record<string, unknown>) {
 // The manual-definition inspector permits application metadata. The portable format
 // only transports members managed by the engine. Check that capturing the
 // validated graph would not discard any of the supplied records.
-function managedMembersOnly(definition: FormDefinition): boolean {
+function managedMembersOnly(
+  definition: FormDefinition,
+  revision: number,
+): boolean {
+  let configured = false;
   const pending: [object, object][] = [
     [definition, captureDefinition(definition).definition],
   ];
@@ -142,6 +175,20 @@ function managedMembersOnly(definition: FormDefinition): boolean {
     if (keys.length !== Object.keys(target).length) return false;
     for (const key of keys) {
       if (!Object.hasOwn(target, key)) return false;
+      // Capture checked this JSON. Application keys are independent of engine options.
+      if (key === 'config' || key === 'control' || key === 'itemConfigs') {
+        if (
+          key === 'itemConfigs' &&
+          (!('spans' in source) ||
+            !Array.isArray(source.spans) ||
+            !('itemConfigs' in source) ||
+            !Array.isArray(source.itemConfigs) ||
+            source.spans.length !== source.itemConfigs.length)
+        )
+          return false;
+        configured = true;
+        continue;
+      }
       // The structured shape inspector already validated the detached JSON.
       // Its application keys (for example showLabel) are not engine options.
       if (
@@ -161,7 +208,7 @@ function managedMembersOnly(definition: FormDefinition): boolean {
       else if (!Object.is(value, copy)) return false;
     }
   }
-  return true;
+  return configured === (revision === configuredProducer);
 }
 
 function validFingerprint(value: unknown): value is string {
@@ -218,9 +265,13 @@ export function loadFormDefinition(
         !validFingerprint(inputFingerprint)
       )
         return invalid('invalid-envelope');
-      if (revision !== producerVersion)
+      if (revision !== producerVersion && revision !== configuredProducer)
         return invalid('producer-mismatch', true);
-      source = { producerVersion, schemaFingerprint, inputFingerprint };
+      source = {
+        producerVersion: revision,
+        schemaFingerprint,
+        inputFingerprint,
+      };
     } else if (envelope.version !== 1) return invalid('unsupported-version');
     else if (Object.keys(envelope).length !== 3)
       return invalid('invalid-envelope');
@@ -310,7 +361,13 @@ function restore(
       !knownRules(definition.nodes, readRules(definition.editorRules))
     )
       return invalid('invalid-options');
-    if (!managedMembersOnly(definition)) return invalid('unexpected-members');
+    if (
+      !managedMembersOnly(
+        definition,
+        source?.producerVersion ?? producerVersion,
+      )
+    )
+      return invalid('unexpected-members');
   } catch {
     return invalid('inspection-failed');
   }

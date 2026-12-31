@@ -153,6 +153,12 @@ is explicit because Playwright binaries are local machine state and are never
 installed by a package lifecycle script. Each E2E command runs only its named
 target and neither substitutes for the other.
 
+To try [controlled editing](.ai-docs/specs/068-reference-editing.md) in the Angular app on develop, select **Controlled primitive fields** and **Pending**. Replace Age 37 with 40, then 41. Reject the first pending operation and confirm the second. The accepted value becomes 41. The same edit can appear in the application decisions and the numeric queue. Check both separately, along with input errors and validation, before saving.
+
+**Commit baseline** saves the document in memory. **Close editor** unmounts the preview only after the document is saved and valid. Reopen to keep editing. Reset deliberately clears pending decisions and input errors. The operation decisions excerpt shows where to call `confirmOperation`, `rejectOperation` and `rejectPendingOperation`.
+
+To try [draft protection](.ai-docs/specs/069-draft-transitions.md), type `abc` in **Age** and select another scenario. The selector keeps the original scenario until you confirm. Press Escape to return to the selector and keep the text. **Apply** and **Restore original** explain which form edits will be discarded. **Reset scenario** deliberately clears form edits and pending operations while keeping both configuration drafts. A scenario change replaces the entire example, including in-memory saves. No data is persisted across page reloads.
+
 This reference workspace is not a Public package, hosted product, compatibility
 matrix, exhaustive conformance suite, visual baseline or accessibility
 certification. The independent React shell runs with `pnpm reference:react:dev`. Vue and legacy Angular shells remain deferred.
@@ -182,6 +188,20 @@ manually add definition members.
 The published 0.5.0 pair includes these changes. Previously distributed archives
 remain unchanged.
 
+## Local 0.10.0 verification
+
+**0.10.0** is ready for local integration checks. The npm instructions above still refer to the published 0.8.0. See the [verification guide](.ai-docs/releases/0.10.0.md) and [corrected RC.7](.ai-docs/reviews/431-numeric-focus.md).
+
+The new pair supports [pending input validation](packages/angular/README.md#pending-input),
+[configured controls](packages/angular/README.md#configured-controls),
+[producer 13 for configured definitions](packages/core/README.md#configured-definitions),
+[field location](packages/core/README.md#locate-a-field) and [optional Angular navigation](packages/angular/README.md#reveal-a-field).
+Full forms now serialize pending numeric edits per field. Conditions can link directly to their source by identity.
+Across unrelated updates, both editors keep pending input. Use `discardPendingInput()` for an intentional reload and check `snapshot()?.valid === true` before saving.
+In a full Angular form, also check [pendingEdits()](packages/angular/README.md#pending-edits-in-full-forms) and your own outstanding writes. Recheck before closing a dialog. Use `rejectOperation(operation)` inside the output handler to refuse a numeric edit. Wizard actions observe pending numeric confirmations.
+The [controlled editing checks](scripts/controlled-editing/README.md) include a selected-row example for out-of-order save replies. Update the local row by identity inside `itemChange` before starting an asynchronous save. [RC.6](.ai-docs/reviews/428-refocus-candidate.md) keeps transformed numeric input in sync after a rejected burst and preserves the selection when a user immediately returns to the field.
+A full form also accepts [late refusal of one numeric proposal](packages/angular/README.md#late-refusal) without losing edits in other fields.
+
 ## Accepted contracts
 
 See the [specification index](.ai-docs/specs/000-index.md) for each document's scope.
@@ -191,7 +211,7 @@ v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
 v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
 v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
 v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0 and SPEC-060 v0.1.1.
+SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0 and SPEC-069 v0.1.0.
 
 ## Branch workflow
 

@@ -737,26 +737,22 @@ function collectWizardDefinitionDefects(
 ): readonly NestedDefinitionDefect[] {
   if ((readOwnArrayLength(presentation) ?? 0) !== 1 || wizardIndex !== 0)
     return [makeDefect('invalid-wizard-membership')];
-  const wizardMember = readOwnDataMember(presentation, '0');
-  if (wizardMember.kind !== 'value' || !isOrdinaryObject(wizardMember.value))
-    return [makeDefect('invalid-wizard')];
-  const wizard = wizardMember.value;
-  const id = readOwnDataMember(wizard, 'id');
-  const key = readOwnDataMember(wizard, 'key');
-  const label = readOwnDataMember(wizard, 'label');
-  const steps = readOwnDataMember(wizard, 'steps');
+  const wizard = readValue(presentation, '0');
+  if (!isOrdinaryObject(wizard)) return [makeDefect('invalid-wizard')];
+
+  const id = readValue(wizard, 'id');
+  const key = readValue(wizard, 'key');
+  const label = readValue(wizard, 'label');
+  const steps = readValue(wizard, 'steps');
   const completionScope = readOwnDataMember(wizard, 'completionScope');
   if (
     readValue(wizard, 'kind') !== 'wizard' ||
-    id.kind !== 'value' ||
-    typeof id.value !== 'string' ||
-    id.value.length === 0 ||
-    label.kind !== 'value' ||
-    typeof label.value !== 'string' ||
-    label.value.trim().length === 0 ||
-    steps.kind !== 'value' ||
-    !Array.isArray(steps.value) ||
-    (readOwnArrayLength(steps.value) ?? 0) < 2 ||
+    typeof id !== 'string' ||
+    id.length === 0 ||
+    typeof label !== 'string' ||
+    label.trim().length === 0 ||
+    !Array.isArray(steps) ||
+    (readOwnArrayLength(steps) ?? 0) < 2 ||
     !hasExactEnumerableKeys(wizard, [
       'kind',
       'id',
@@ -768,10 +764,7 @@ function collectWizardDefinitionDefects(
   ) {
     return [makeDefect('invalid-wizard')];
   }
-  if (
-    key.kind !== 'value' ||
-    key.value !== JSON.stringify(['wizard', id.value])
-  ) {
+  if (key !== JSON.stringify(['wizard', id])) {
     return [makeDefect('invalid-wizard-key', { member: 'key' })];
   }
 
@@ -787,37 +780,34 @@ function collectWizardDefinitionDefects(
   const completionTargets: string[][] = [];
   for (
     let stepIndex = 0;
-    stepIndex < (readOwnArrayLength(steps.value) ?? 0);
+    stepIndex < (readOwnArrayLength(steps) ?? 0);
     stepIndex += 1
   ) {
-    const stepMember = readOwnDataMember(steps.value, String(stepIndex));
-    if (stepMember.kind !== 'value' || !isOrdinaryObject(stepMember.value))
+    const step = readValue(steps, String(stepIndex));
+    if (!isOrdinaryObject(step))
       return [
         makeDefect('invalid-wizard-step', { wizardStepIndex: stepIndex }),
       ];
-    const step = stepMember.value;
+
     if (seenSteps.has(step))
       return [
         makeDefect('invalid-wizard-step', { wizardStepIndex: stepIndex }),
       ];
     seenSteps.add(step);
-    const stepId = readOwnDataMember(step, 'id');
-    const stepKey = readOwnDataMember(step, 'key');
-    const stepLabel = readOwnDataMember(step, 'label');
-    const children = readOwnDataMember(step, 'children');
+    const stepId = readValue(step, 'id');
+    const stepKey = readValue(step, 'key');
+    const stepLabel = readValue(step, 'label');
+    const children = readValue(step, 'children');
     const scope = readOwnDataMember(step, 'scope');
     if (
       readValue(step, 'kind') !== 'wizard-step' ||
-      stepId.kind !== 'value' ||
-      typeof stepId.value !== 'string' ||
-      stepId.value.length === 0 ||
-      stepIds.has(stepId.value) ||
-      stepLabel.kind !== 'value' ||
-      typeof stepLabel.value !== 'string' ||
-      stepLabel.value.trim().length === 0 ||
-      children.kind !== 'value' ||
-      !Array.isArray(children.value) ||
-      (readOwnArrayLength(children.value) ?? 0) === 0 ||
+      typeof stepId !== 'string' ||
+      stepId.length === 0 ||
+      stepIds.has(stepId) ||
+      typeof stepLabel !== 'string' ||
+      stepLabel.trim().length === 0 ||
+      !Array.isArray(children) ||
+      (readOwnArrayLength(children) ?? 0) === 0 ||
       !hasExactEnumerableKeys(step, [
         'kind',
         'id',
@@ -831,12 +821,8 @@ function collectWizardDefinitionDefects(
         makeDefect('invalid-wizard-step', { wizardStepIndex: stepIndex }),
       ];
     }
-    stepIds.add(stepId.value);
-    if (
-      stepKey.kind !== 'value' ||
-      stepKey.value !==
-        JSON.stringify(['wizard', id.value, 'step', stepId.value])
-    ) {
+    stepIds.add(stepId);
+    if (stepKey !== JSON.stringify(['wizard', id, 'step', stepId])) {
       return [
         makeDefect('invalid-wizard-key', {
           wizardStepIndex: stepIndex,
@@ -845,7 +831,7 @@ function collectWizardDefinitionDefects(
       ];
     }
     const childDefects = collectPresentationDefects(
-      { presentation: children.value },
+      { presentation: children },
       nodes,
       undefined,
       { expected, seen, containerIds, requireComplete: false },
@@ -861,26 +847,22 @@ function collectWizardDefinitionDefects(
               }),
         }),
       ];
-    const stepNodes = collectPresentedNodes(children.value);
+    const stepNodes = collectPresentedNodes(children);
     const stepPaths: (readonly string[])[] = [];
     for (const node of stepNodes) {
-      const path = readOwnDataMember(node, 'path');
-      if (
-        path.kind !== 'value' ||
-        !Array.isArray(path.value) ||
-        copyStringDataPath(path.value, true) === undefined
-      ) {
+      const path = copyStringDataPath(readValue(node, 'path'), true);
+      if (!path) {
         return [
           makeDefect('invalid-wizard-membership', {
             wizardStepIndex: stepIndex,
           }),
         ];
       }
-      stepPaths.push(copyStringDataPath(path.value, true)!);
+      stepPaths.push(path);
     }
     const scopeDefect = validateWizardScope(
       scope,
-      JSON.stringify(['wizard', id.value, 'step', stepId.value, 'scope']),
+      JSON.stringify(['wizard', id, 'step', stepId, 'scope']),
       stepPaths,
       false,
       stepIndex,
@@ -892,7 +874,7 @@ function collectWizardDefinitionDefects(
     return [makeDefect('invalid-wizard-membership')];
   const completionDefect = validateWizardScope(
     completionScope,
-    JSON.stringify(['wizard', id.value, 'completion', 'scope']),
+    JSON.stringify(['wizard', id, 'completion', 'scope']),
     completionTargets,
     true,
   );
@@ -912,17 +894,14 @@ function validateWizardScope(
       member: wizardStepIndex === undefined ? 'completionScope' : 'scope',
     });
   const scope = member.value;
-  const id = readOwnDataMember(scope, 'id');
-  const paths = readOwnDataMember(scope, 'paths');
-  const globals = readOwnDataMember(scope, 'includeGlobalIssues');
+  const id = readValue(scope, 'id');
+  const paths = readValue(scope, 'paths');
+  const globals = readValue(scope, 'includeGlobalIssues');
   if (
-    id.kind !== 'value' ||
-    id.value !== expectedId ||
-    paths.kind !== 'value' ||
-    !Array.isArray(paths.value) ||
-    (readOwnArrayLength(paths.value) ?? 0) !== expectedPaths.length ||
-    globals.kind !== 'value' ||
-    globals.value !== includeGlobalIssues ||
+    id !== expectedId ||
+    !Array.isArray(paths) ||
+    (readOwnArrayLength(paths) ?? 0) !== expectedPaths.length ||
+    globals !== includeGlobalIssues ||
     !hasExactEnumerableKeys(scope, ['id', 'paths', 'includeGlobalIssues'])
   ) {
     return makeDefect('invalid-wizard-scope', {
@@ -930,16 +909,8 @@ function validateWizardScope(
     });
   }
   for (let index = 0; index < expectedPaths.length; index += 1) {
-    const target = readOwnDataMember(paths.value, String(index));
-    if (
-      target.kind !== 'value' ||
-      !Array.isArray(target.value) ||
-      copyStringDataPath(target.value, true) === undefined ||
-      !sameDataPath(
-        copyStringDataPath(target.value, true)!,
-        expectedPaths[index] ?? [],
-      )
-    ) {
+    const target = copyStringDataPath(readValue(paths, String(index)), true);
+    if (!target || !sameDataPath(target, expectedPaths[index] ?? [])) {
       return makeDefect('invalid-wizard-scope', {
         ...(wizardStepIndex === undefined ? {} : { wizardStepIndex }),
         wizardTargetIndex: index,
@@ -1152,23 +1123,11 @@ function collectUnscopedPresentationDefects(
         stack.push({
           phase: 'enter',
           value: child.kind === 'value' ? child.value : undefined,
-          path: Object.freeze([...parentPath, index]),
+          path: currentPath,
         });
       }
     };
-    for (
-      let index = (readOwnArrayLength(member.value) ?? 0) - 1;
-      index >= 0;
-      index -= 1
-    ) {
-      currentPath = Object.freeze([index]);
-      const entry = readOwnDataMember(member.value, String(index));
-      stack.push({
-        phase: 'enter',
-        value: entry.kind === 'value' ? entry.value : undefined,
-        path: Object.freeze([index]),
-      });
-    }
+    pushEntries(member.value, []);
     while (stack.length > 0) {
       const frame = stack.pop();
       if (frame === undefined) break;
@@ -1177,13 +1136,12 @@ function collectUnscopedPresentationDefects(
         continue;
       }
       currentPath = frame.path;
+      const invalid = (reason: NestedDefinitionReason) => [
+        makeDefect(reason, { presentationIndexPath: frame.path }),
+      ];
       if (frame.phase === 'panel') {
         if (!isOrdinaryObject(frame.value)) {
-          return [
-            makeDefect('invalid-presentation-panel', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('invalid-presentation-panel');
         }
         const panel = frame.value;
         const kind = readOwnDataMember(panel, 'kind');
@@ -1198,18 +1156,10 @@ function collectUnscopedPresentationDefects(
           !isNonBlankStringMember(label) ||
           !isDenseNonEmptyArrayMember(children)
         ) {
-          return [
-            makeDefect('invalid-presentation-panel', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('invalid-presentation-panel');
         }
         if (active.has(panel)) {
-          return [
-            makeDefect('cyclic-presentation', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('cyclic-presentation');
         }
         if (
           key.kind !== 'value' ||
@@ -1221,18 +1171,10 @@ function collectUnscopedPresentationDefects(
               id.value,
             ])
         ) {
-          return [
-            makeDefect('invalid-presentation-entry-key', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('invalid-presentation-entry-key');
         }
         if (frame.panelIds.has(id.value)) {
-          return [
-            makeDefect('duplicate-presentation-panel-id', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('duplicate-presentation-panel-id');
         }
         frame.panelIds.add(id.value);
         active.add(panel);
@@ -1242,11 +1184,7 @@ function collectUnscopedPresentationDefects(
       }
       if (frame.phase === 'grid-item') {
         if (!isOrdinaryObject(frame.value)) {
-          return [
-            makeDefect('invalid-presentation-grid-item', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('invalid-presentation-grid-item');
         }
         const item = frame.value;
         const kind = readOwnDataMember(item, 'kind');
@@ -1261,18 +1199,10 @@ function collectUnscopedPresentationDefects(
           child.kind !== 'value' ||
           !isOrdinaryObject(child.value)
         ) {
-          return [
-            makeDefect('invalid-presentation-grid-item', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('invalid-presentation-grid-item');
         }
         if (active.has(item)) {
-          return [
-            makeDefect('cyclic-presentation', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('cyclic-presentation');
         }
         if (
           key.kind !== 'value' ||
@@ -1284,11 +1214,7 @@ function collectUnscopedPresentationDefects(
               frame.itemIndex,
             ])
         ) {
-          return [
-            makeDefect('invalid-presentation-entry-key', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('invalid-presentation-entry-key');
         }
         active.add(item);
         stack.push({ phase: 'exit', value: item });
@@ -1300,29 +1226,17 @@ function collectUnscopedPresentationDefects(
         continue;
       }
       if (!isOrdinaryObject(frame.value)) {
-        return [
-          makeDefect('invalid-presentation-entry', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
+        return invalid('invalid-presentation-entry');
       }
       const entry = frame.value;
       const kind = readOwnDataMember(entry, 'kind');
       if (kind.kind !== 'value') {
-        return [
-          makeDefect('invalid-presentation-entry', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
+        return invalid('invalid-presentation-entry');
       }
       if (kind.value === 'form-node') {
         const node = readOwnDataMember(entry, 'node');
         if (node.kind !== 'value' || !isOrdinaryObject(node.value)) {
-          return [
-            makeDefect('unknown-presented-node', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('unknown-presented-node');
         }
         const reason = membership(node.value);
         if (reason)
@@ -1336,18 +1250,10 @@ function collectUnscopedPresentationDefects(
         kind.value !== 'accordion' &&
         kind.value !== 'grid'
       ) {
-        return [
-          makeDefect('invalid-presentation-entry', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
+        return invalid('invalid-presentation-entry');
       }
       if (active.has(entry)) {
-        return [
-          makeDefect('cyclic-presentation', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
+        return invalid('cyclic-presentation');
       }
       const id = readOwnDataMember(entry, 'id');
       const key = readOwnDataMember(entry, 'key');
@@ -1372,18 +1278,10 @@ function collectUnscopedPresentationDefects(
           key.kind !== 'value' ||
           key.value !== presentationEntryKey(owner, [kind.value, id.value])
         ) {
-          return [
-            makeDefect('invalid-presentation-entry-key', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('invalid-presentation-entry-key');
         }
         if (containerIds.has(id.value)) {
-          return [
-            makeDefect('duplicate-presentation-container-id', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('duplicate-presentation-container-id');
         }
         containerIds.add(id.value);
         active.add(entry);
@@ -1416,28 +1314,16 @@ function collectUnscopedPresentationDefects(
           !isGridColumns(columns.value) ||
           !isDenseNonEmptyArrayMember(items)
         ) {
-          return [
-            makeDefect('invalid-presentation-grid', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('invalid-presentation-grid');
         }
         if (
           key.kind !== 'value' ||
           key.value !== presentationEntryKey(owner, ['grid', id.value])
         ) {
-          return [
-            makeDefect('invalid-presentation-entry-key', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('invalid-presentation-entry-key');
         }
         if (containerIds.has(id.value)) {
-          return [
-            makeDefect('duplicate-presentation-container-id', {
-              presentationIndexPath: frame.path,
-            }),
-          ];
+          return invalid('duplicate-presentation-container-id');
         }
         containerIds.add(id.value);
         active.add(entry);
@@ -1471,28 +1357,16 @@ function collectUnscopedPresentationDefects(
           (columns.kind !== 'value' ||
             !validSectionSpans(columns.value, spans, children.value)))
       ) {
-        return [
-          makeDefect('invalid-presentation-section', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
+        return invalid('invalid-presentation-section');
       }
       if (
         key.kind !== 'value' ||
         key.value !== presentationEntryKey(owner, ['section', id.value])
       ) {
-        return [
-          makeDefect('invalid-presentation-section-key', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
+        return invalid('invalid-presentation-section-key');
       }
       if (containerIds.has(id.value)) {
-        return [
-          makeDefect('duplicate-presentation-section-id', {
-            presentationIndexPath: frame.path,
-          }),
-        ];
+        return invalid('duplicate-presentation-section-id');
       }
       containerIds.add(id.value);
       active.add(entry);
@@ -1783,40 +1657,44 @@ function inspectDiscriminatedObjectNode(
     };
   }
 
-  const discriminator = readOwnDataMember(node, 'discriminator');
-  if (
-    discriminator.kind !== 'value' ||
-    typeof discriminator.value !== 'string'
-  ) {
-    return {
-      success: false,
-      reason: 'invalid-discriminated-object',
-      path,
-      member: 'discriminator',
-    };
+  type Detail = Pick<
+    Extract<InspectedNode, { success: false }>,
+    'member' | 'childIndex' | 'alternativeIndex'
+  >;
+  const invalidObject = (detail: Detail): InspectedNode => ({
+    success: false,
+    reason: 'invalid-discriminated-object',
+    path,
+    ...detail,
+  });
+  const invalidAlternative = (detail: Detail): InspectedNode => ({
+    success: false,
+    reason: 'invalid-object-alternative',
+    path,
+    ...detail,
+  });
+  const inconsistent = (detail: Detail): InspectedNode => ({
+    success: false,
+    reason: 'inconsistent-alternative-projection',
+    path,
+    ...detail,
+  });
+
+  const discriminator = readValue(node, 'discriminator');
+  if (typeof discriminator !== 'string') {
+    return invalidObject({ member: 'discriminator' });
   }
 
-  const childrenMember = readOwnDataMember(node, 'children');
-  if (childrenMember.kind !== 'value' || !Array.isArray(childrenMember.value)) {
-    return {
-      success: false,
-      reason: 'invalid-discriminated-object',
-      path,
-      member: 'children',
-    };
+  const childrenMember = readValue(node, 'children');
+  if (!Array.isArray(childrenMember)) {
+    return invalidObject({ member: 'children' });
   }
-  const children = childrenMember.value;
+  const children = childrenMember;
   const directByName = new Map<string, { value: object; index: number }>();
   for (let index = 0; index < children.length; index += 1) {
     const child = readOwnDataMember(children, String(index));
     if (child.kind !== 'value' || !isOrdinaryObject(child.value)) {
-      return {
-        success: false,
-        reason: 'invalid-discriminated-object',
-        path,
-        member: 'children',
-        childIndex: index,
-      };
+      return invalidObject({ member: 'children', childIndex: index });
     }
     const childName = readValue(child.value, 'name');
     const childPath = copyStringDataPath(readValue(child.value, 'path'));
@@ -1825,97 +1703,57 @@ function inspectDiscriminatedObjectNode(
       childPath === undefined ||
       !sameDataPath(childPath, [...path, childName])
     ) {
-      return {
-        success: false,
-        reason: 'invalid-discriminated-object',
-        path,
-        member: 'children',
-        childIndex: index,
-      };
+      return invalidObject({ member: 'children', childIndex: index });
     }
     if (directByName.has(childName)) {
-      return {
-        success: false,
-        reason: 'inconsistent-alternative-projection',
-        path,
-        member: 'children',
-        childIndex: index,
-      };
+      return inconsistent({ member: 'children', childIndex: index });
     }
     directByName.set(childName, { value: child.value, index });
   }
 
-  const discriminatorChild = directByName.get(discriminator.value);
+  const discriminatorChild = directByName.get(discriminator);
   if (discriminatorChild === undefined) {
-    return {
-      success: false,
-      reason: 'invalid-discriminated-object',
-      path,
-      member: 'discriminator',
-    };
+    return invalidObject({ member: 'discriminator' });
   }
   const discriminatorDefinition = discriminatorChild.value;
-  const choices = readOwnDataMember(discriminatorDefinition, 'choices');
+  const choices = readValue(discriminatorDefinition, 'choices');
   if (
     readValue(discriminatorDefinition, 'kind') !== 'string' ||
     readValue(discriminatorDefinition, 'required') !== true ||
     readValue(discriminatorDefinition, 'nullable') !== false ||
     readOwnDataMember(discriminatorDefinition, 'fixedValue').kind !==
       'missing' ||
-    choices.kind !== 'value' ||
-    !Array.isArray(choices.value) ||
-    choices.value.length < 2 ||
+    !Array.isArray(choices) ||
+    choices.length < 2 ||
     !validStringField(discriminatorDefinition)
   ) {
-    return {
-      success: false,
-      reason: 'invalid-discriminated-object',
-      path,
+    return invalidObject({
       member: 'discriminator',
       childIndex: discriminatorChild.index,
-    };
+    });
   }
   const choiceValues: string[] = [];
-  for (
-    let index = 0;
-    index < (readOwnArrayLength(choices.value) ?? 0);
-    index += 1
-  ) {
-    const choice = readOwnDataMember(choices.value, String(index));
+  for (let index = 0; index < (readOwnArrayLength(choices) ?? 0); index += 1) {
+    const choice = readOwnDataMember(choices, String(index));
     if (choice.kind !== 'value' || !isOrdinaryObject(choice.value)) {
-      return {
-        success: false,
-        reason: 'invalid-discriminated-object',
-        path,
+      return invalidObject({
         member: 'discriminator',
         childIndex: discriminatorChild.index,
-      };
+      });
     }
     const value = readValue(choice.value, 'value');
     if (typeof value !== 'string') {
-      return {
-        success: false,
-        reason: 'invalid-discriminated-object',
-        path,
+      return invalidObject({
         member: 'discriminator',
         childIndex: discriminatorChild.index,
-      };
+      });
     }
     choiceValues.push(value);
   }
 
-  const alternatives = readOwnDataMember(node, 'alternatives');
-  if (
-    alternatives.kind !== 'value' ||
-    !Array.isArray(alternatives.value) ||
-    alternatives.value.length < 2
-  ) {
-    return {
-      success: false,
-      reason: 'invalid-object-alternative',
-      path,
-      member: 'alternatives',
-    };
+  const alternatives = readValue(node, 'alternatives');
+  if (!Array.isArray(alternatives) || alternatives.length < 2) {
+    return invalidAlternative({ member: 'alternatives' });
   }
   const inspectedAlternatives: Array<{
     readonly value: string;
@@ -1923,67 +1761,38 @@ function inspectDiscriminatedObjectNode(
   }> = [];
   for (
     let alternativeIndex = 0;
-    alternativeIndex < alternatives.value.length;
+    alternativeIndex < alternatives.length;
     alternativeIndex += 1
   ) {
     const alternativeMember = readOwnDataMember(
-      alternatives.value,
+      alternatives,
       String(alternativeIndex),
     );
     if (
       alternativeMember.kind !== 'value' ||
       !isOrdinaryObject(alternativeMember.value)
     ) {
-      return {
-        success: false,
-        reason: 'invalid-object-alternative',
-        path,
-        member: 'alternatives',
-        alternativeIndex,
-      };
+      return invalidAlternative({ member: 'alternatives', alternativeIndex });
     }
     const alternative = alternativeMember.value;
-    const discriminatorValue = readOwnDataMember(
-      alternative,
-      'discriminatorValue',
-    );
-    const alternativeChildren = readOwnDataMember(alternative, 'children');
-    if (
-      discriminatorValue.kind !== 'value' ||
-      typeof discriminatorValue.value !== 'string'
-    ) {
-      return {
-        success: false,
-        reason: 'invalid-object-alternative',
-        path,
+    const discriminatorValue = readValue(alternative, 'discriminatorValue');
+    const alternativeChildren = readValue(alternative, 'children');
+    if (typeof discriminatorValue !== 'string') {
+      return invalidAlternative({
         member: 'discriminatorValue',
         alternativeIndex,
-      };
+      });
     }
-    if (
-      alternativeChildren.kind !== 'value' ||
-      !Array.isArray(alternativeChildren.value)
-    ) {
-      return {
-        success: false,
-        reason: 'invalid-object-alternative',
-        path,
-        member: 'children',
-        alternativeIndex,
-      };
+    if (!Array.isArray(alternativeChildren)) {
+      return invalidAlternative({ member: 'children', alternativeIndex });
     }
     inspectedAlternatives.push({
-      value: discriminatorValue.value,
-      children: alternativeChildren.value,
+      value: discriminatorValue,
+      children: alternativeChildren,
     });
   }
   if (inspectedAlternatives.length !== choiceValues.length) {
-    return {
-      success: false,
-      reason: 'inconsistent-alternative-projection',
-      path,
-      member: 'alternatives',
-    };
+    return inconsistent({ member: 'alternatives' });
   }
   for (
     let alternativeIndex = 0;
@@ -1994,13 +1803,7 @@ function inspectDiscriminatedObjectNode(
       inspectedAlternatives[alternativeIndex]?.value !==
       choiceValues[alternativeIndex]
     ) {
-      return {
-        success: false,
-        reason: 'inconsistent-alternative-projection',
-        path,
-        member: 'discriminatorValue',
-        alternativeIndex,
-      };
+      return inconsistent({ member: 'discriminatorValue', alternativeIndex });
     }
   }
 
@@ -2027,30 +1830,24 @@ function inspectDiscriminatedObjectNode(
       if (
         child.kind !== 'value' ||
         typeof child.value !== 'string' ||
-        child.value === discriminator.value ||
+        child.value === discriminator ||
         direct === undefined ||
         local.has(child.value) ||
         direct.index <= previousDefinitionIndex
       ) {
-        return {
-          success: false,
-          reason: 'invalid-object-alternative',
-          path,
+        return invalidAlternative({
           member: 'children',
           alternativeIndex,
           childIndex,
-        };
+        });
       }
       previousDefinitionIndex = direct.index;
       if (owned.has(child.value)) {
-        return {
-          success: false,
-          reason: 'inconsistent-alternative-projection',
-          path,
+        return inconsistent({
           member: 'children',
           alternativeIndex,
           childIndex,
-        };
+        });
       }
       local.add(child.value);
       owned.add(child.value);
@@ -2086,22 +1883,13 @@ function inspectDiscriminatedObjectNode(
       continue;
     }
     if (!isOrdinaryObject(entry.value)) {
-      return {
-        success: false,
-        reason: 'invalid-discriminated-object',
-        path,
+      return invalidObject({
         member: 'children',
         childIndex: entry.childIndex,
-      };
+      });
     }
     if (active.has(entry.value) || seen.has(entry.value)) {
-      return {
-        success: false,
-        reason: 'inconsistent-alternative-projection',
-        path,
-        member: 'children',
-        childIndex: entry.childIndex,
-      };
+      return inconsistent({ member: 'children', childIndex: entry.childIndex });
     }
     seen.add(entry.value);
     const kind = readValue(entry.value, 'kind');
@@ -2112,43 +1900,25 @@ function inspectDiscriminatedObjectNode(
       kind === 'primitive-array' ||
       kind === 'discriminated-object'
     ) {
-      return {
-        success: false,
-        reason: 'invalid-discriminated-object',
-        path,
+      return invalidObject({
         member: 'children',
         childIndex: entry.childIndex,
-      };
+      });
     }
     for (const member of ['visibleWhen', 'enabledWhen'] as const) {
       if (readOwnDataMember(entry.value, member).kind !== 'missing') {
-        return {
-          success: false,
-          reason: 'invalid-discriminated-object',
-          path,
-          member,
-          childIndex: entry.childIndex,
-        };
+        return invalidObject({ member, childIndex: entry.childIndex });
       }
     }
     const inspectedChild = inspectNode(entry.value, entry.parentPath, true);
     if (!inspectedChild.success) {
-      return {
-        success: false,
-        reason: 'invalid-discriminated-object',
-        path,
+      return invalidObject({
         member: 'children',
         childIndex: entry.childIndex,
-      };
+      });
     }
     if (seenKeys.has(inspectedChild.key)) {
-      return {
-        success: false,
-        reason: 'inconsistent-alternative-projection',
-        path,
-        member: 'children',
-        childIndex: entry.childIndex,
-      };
+      return inconsistent({ member: 'children', childIndex: entry.childIndex });
     }
     seenKeys.add(inspectedChild.key);
     if (inspectedChild.kind !== 'object') continue;

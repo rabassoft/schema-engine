@@ -101,6 +101,15 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 62. [ADR 072: Compare the two owner documents by identity](./072-form-changes.md) — **Accepted revision 0.**
 63. [ADR 073: Effective control visibility and selected transfer](./073-control-visibility.md) — **Accepted revision 0.**
 64. [ADR 074: Snapshot field inspection](./074-field-inspection.md) — **Accepted revision 1.**
+65. [ADR 075: Compose validity at the editor boundary](./075-input-validation.md) — **Accepted revision 1.**
+66. [ADR 076: Version only definitions carrying new metadata](./076-control-config.md) — **Accepted revision 1.**
+67. [ADR 077: Separate field location from optional DOM navigation](./077-field-navigation.md) — **Accepted revision 0.**
+68. [ADR 078: Serialize numeric intent at the full form boundary](./078-ordered-numeric-input.md) — **Accepted revision 0.**
+69. [ADR 079: Separate input validity from outstanding confirmations](./079-pending-edits.md) — **Accepted revision 1.**
+70. [ADR 080: Test ordered editing and owner revisions outside the packages](./080-controlled-editing.md) — **Accepted revision 0.**
+71. [ADR 081: Bind a late refusal to the outstanding numeric operation](./081-pending-rejection.md) — **Accepted revision 0.**
+72. [ADR 082: Resolve numeric decisions in the Angular reference owner](./082-reference-editing.md) — **Accepted revision 0.**
+73. [ADR 083: Decide destructive transitions in the Angular reference owner](./083-draft-transitions.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

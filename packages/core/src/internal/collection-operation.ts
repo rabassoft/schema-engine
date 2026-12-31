@@ -18,6 +18,7 @@ import {
 } from './nested-definition.js';
 import {
   canonicalDataPathKey,
+  copyOwnArray,
   copyStringDataPath,
   isOrdinaryObject,
   readOwnDataMember,
@@ -752,96 +753,68 @@ function findManagedCollection(
   return managed;
 }
 
+// The descriptor view has already passed inspectCollectionDefinition. Only
+// index own data, never borrowed array iterators or inherited members.
 function inspectManagedCollection(
   definition: object,
   path: readonly string[],
 ): ManagedCollection | undefined {
-  const nodes = readOwnDataMember(definition, 'nodes');
-  if (nodes.kind !== 'value' || !Array.isArray(nodes.value)) return undefined;
-  const stack: unknown[] = [];
-  for (let index = nodes.value.length - 1; index >= 0; index -= 1) {
-    const entry = readOwnDataMember(nodes.value, String(index));
-    if (entry.kind === 'value') stack.push(entry.value);
+  function member(node: object, key: string): unknown {
+    const entry = readOwnDataMember(node, key);
+    return entry.kind === 'value' ? entry.value : undefined;
   }
-  while (stack.length > 0) {
+  function children(node: object, key: string): unknown[] {
+    const array = member(node, key);
+    return Array.isArray(array) ? copyOwnArray<unknown>(array) : [];
+  }
+  const stack = children(definition, 'nodes').reverse();
+  const key = canonicalDataPathKey(path);
+  while (stack.length) {
     const node = stack.pop();
     if (!isOrdinaryObject(node)) continue;
-    const kind = readOwnDataMember(node, 'kind');
-    const nodePath = readOwnDataMember(node, 'path');
-    const copied =
-      nodePath.kind === 'value'
-        ? copyStringDataPath(nodePath.value)
-        : undefined;
-    if (
-      kind.kind === 'value' &&
-      kind.value === 'array' &&
-      copied !== undefined &&
-      canonicalDataPathKey(copied) === canonicalDataPathKey(path)
-    ) {
-      const identity = readOwnDataMember(node, 'identity');
-      const property =
-        identity.kind === 'value' && isOrdinaryObject(identity.value)
-          ? readOwnDataMember(identity.value, 'property')
-          : { kind: 'missing' as const };
-      const item = readOwnDataMember(node, 'item');
-      const fields = new Map<string, ManagedTemplateField>();
-      if (item.kind === 'value' && isOrdinaryObject(item.value)) {
-        const projected = readOwnDataMember(item.value, 'fields');
-        if (projected.kind === 'value' && Array.isArray(projected.value)) {
-          for (let index = 0; index < projected.value.length; index += 1) {
-            const entry = readOwnDataMember(projected.value, String(index));
-            if (entry.kind !== 'value') continue;
-            const field = entry.value;
-            if (!isOrdinaryObject(field)) continue;
-            const relative = readOwnDataMember(field, 'relativePath');
-            const fieldPath =
-              relative.kind === 'value'
-                ? copyStringDataPath(relative.value, true)
-                : undefined;
-            const fieldKind = readOwnDataMember(field, 'kind');
-            if (fieldPath === undefined || fieldKind.kind !== 'value') continue;
-            let fieldType: ManagedTemplateField['type'] | undefined;
-            if (
-              fieldKind.value === 'structured-value' ||
-              fieldKind.value === 'string' ||
-              fieldKind.value === 'boolean'
-            )
-              fieldType = fieldKind.value;
-            else if (fieldKind.value === 'number') {
-              const numeric = readOwnDataMember(field, 'numericType');
-              if (
-                numeric.kind === 'value' &&
-                (numeric.value === 'number' || numeric.value === 'integer')
-              )
-                fieldType = numeric.value;
-            }
-            if (fieldType !== undefined) {
-              const nullable = readOwnDataMember(field, 'nullable');
-              fields.set(canonicalDataPathKey(fieldPath), {
-                name: fieldPath.at(-1) as string,
-                type: fieldType,
-                ...(fieldType === 'structured-value'
-                  ? { shape: readStructuredShape(field) }
-                  : {}),
-                nullable: nullable.kind === 'value' && nullable.value === true,
-              });
-            }
-          }
-        }
-      }
-      return property.kind === 'value' && typeof property.value === 'string'
-        ? { identityProperty: property.value, fields }
-        : undefined;
+    const kind = member(node, 'kind');
+    if (kind === 'object') {
+      const nested = children(node, 'children');
+      for (let i = nested.length - 1; i >= 0; i--) stack.push(nested[i]);
     }
-    if (kind.kind === 'value' && kind.value === 'object') {
-      const children = readOwnDataMember(node, 'children');
-      if (children.kind === 'value' && Array.isArray(children.value)) {
-        for (let index = children.value.length - 1; index >= 0; index -= 1) {
-          const entry = readOwnDataMember(children.value, String(index));
-          if (entry.kind === 'value') stack.push(entry.value);
-        }
+    if (kind !== 'array') continue;
+    const target = copyStringDataPath(member(node, 'path'));
+    if (!target || canonicalDataPathKey(target) !== key) continue;
+    const identity = member(node, 'identity');
+    const identityProperty =
+      isOrdinaryObject(identity) && member(identity, 'property');
+    if (typeof identityProperty !== 'string') return;
+    const item = member(node, 'item');
+    const fields = new Map<string, ManagedTemplateField>();
+    if (isOrdinaryObject(item))
+      for (const field of children(item, 'fields')) {
+        if (!isOrdinaryObject(field)) continue;
+        const relative = copyStringDataPath(
+          member(field, 'relativePath'),
+          true,
+        );
+        if (!relative) continue;
+        const fieldKind = member(field, 'kind');
+        const type =
+          fieldKind === 'number' ? member(field, 'numericType') : fieldKind;
+        if (
+          fieldKind === 'number'
+            ? type !== 'integer' && type !== 'number'
+            : type !== 'structured-value' &&
+              type !== 'boolean' &&
+              type !== 'string'
+        )
+          continue;
+        fields.set(canonicalDataPathKey(relative), {
+          name: relative.at(-1) as string,
+          type: type as ManagedTemplateField['type'],
+          ...(type === 'structured-value'
+            ? { shape: readStructuredShape(field) }
+            : {}),
+          nullable: member(field, 'nullable') === true,
+        });
       }
-    }
+    return { identityProperty, fields };
   }
   return undefined;
 }

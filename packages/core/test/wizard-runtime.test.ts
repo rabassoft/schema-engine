@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   compileFormDefinition,
+  locateField,
   createControlledFormRuntime,
   type AsyncSchemaValidator,
   type FormRuntime,
@@ -1096,4 +1097,37 @@ describe('wizard validation boundaries during draft restoration', () => {
       expect(wizard(r).showGlobalIssues).toBe(true);
     },
   );
+});
+
+it('projects outstanding confirmations without invalidating the document or losing location', () => {
+  const values = { first: 'x', second: 'y', third: 'z' };
+  const form = runtime(values);
+  const original = form.getSnapshot();
+  const here = form.getSnapshot({ pendingConfirmation: 'step' });
+  expect(here.wizard?.controls.next).toBe(false);
+  expect(here.valid).toBe(true);
+  expect(here.value).toBe(original.value);
+  expect(Object.isFrozen(here.wizard?.controls)).toBe(true);
+  expect(locateField(here, ['first'])?.path).toEqual(['first']);
+  expect(form.getSnapshot()).toBe(original);
+  expect(original.wizard?.controls.next).toBe(true);
+  expect(
+    form.getSnapshot({ pendingConfirmation: 'other' }).wizard?.controls.next,
+  ).toBe(true);
+  expect(
+    form.getSnapshot({
+      pendingConfirmation: 'step',
+      invalidInput: true,
+      invalidStepInput: false,
+    }).wizard?.controls.next,
+  ).toBe(false);
+  expect(
+    form.getSnapshot({ pendingConfirmation: 'other', invalidInput: true })
+      .wizard?.controls.next,
+  ).toBe(false);
+  const end = runtime(values, 'three');
+  expect(end.getSnapshot().wizard?.controls.complete).toBe(true);
+  expect(
+    end.getSnapshot({ pendingConfirmation: 'other' }).wizard?.controls,
+  ).toMatchObject({ previous: true, next: false, complete: false });
 });

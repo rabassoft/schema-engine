@@ -1,0 +1,107 @@
+// Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
+// SPDX-License-Identifier: MIT
+
+import assert from 'node:assert/strict';
+
+export const scenarios = {
+  return: { keys: ['7', 'Backspace'], writes: [57, 5], text: '5' },
+  clear: {
+    keys: ['7', 'Backspace', 'Backspace'],
+    writes: [57, 5, 'absent'],
+    text: '',
+  },
+  decimal: {
+    keys: ['Shift+Home', '1', '2', ',', '5'],
+    writes: [1, 12, 12.5],
+    text: '12,5',
+  },
+};
+
+export const matrix = [];
+for (const editor of ['form', 'item'])
+  for (const control of ['native', 'mapped'])
+    for (const gap of [30, 60, 110, 200])
+      for (const delay of [0, 100, 150, 250, 400])
+        for (const action of Object.keys(scenarios))
+          matrix.push({ editor, control, gap, delay, action });
+
+export function verifyCoverage(completed) {
+  const keys = (rows) => new Set(rows.map((row) => JSON.stringify(row)));
+  assert.equal(completed.length, 240);
+  assert.equal(keys(completed).size, 240);
+  assert.deepEqual(keys(completed), keys(matrix));
+}
+
+export function checkEdits(action, edits, editor, heldAtBlur) {
+  const { writes } = scenarios[action];
+  if (
+    editor === 'form' &&
+    heldAtBlur &&
+    writes.length === 3 &&
+    edits.length === 2
+  )
+    assert.deepEqual(edits, [writes[0], writes[2]]);
+  else assert.deepEqual(edits, writes);
+}
+
+export function extraCases() {
+  const jobs = [];
+  for (const control of ['native', 'mapped']) {
+    for (const action of [
+      'ignore',
+      'reject',
+      'late',
+      'burst',
+      'restore',
+      'close',
+      'teardown',
+    ])
+      jobs.push({ control, editor: 'form', action });
+    for (const step of ['n', 'other'])
+      jobs.push({ control, editor: 'form', action: 'wizard', step });
+    jobs.push({ control, editor: 'item', action: 'revisions' });
+  }
+  for (const action of ['reject', 'close'])
+    for (const renderBeforeBlur of [false, true])
+      jobs.push({
+        control: 'mapped',
+        editor: 'form',
+        action,
+        renderBeforeBlur,
+      });
+  for (const text of ['1234', '12,5'])
+    jobs.push({
+      control: 'mapped',
+      editor: 'item',
+      action: 'busy',
+      delay: 20,
+      text,
+    });
+  for (const keyboard of [false, true])
+    jobs.push({
+      editor: 'item',
+      control: 'mapped',
+      action: 'restoreCursor',
+      keyboard,
+    });
+  for (const control of ['native', 'mapped'])
+    for (const delay of [0, 100, 150, 250, 400])
+      for (const wait of [false, true])
+        jobs.push({ editor: 'form', control, action: 'tabBack', delay, wait });
+  for (const action of ['clearButton', 'setNull'])
+    for (const delay of [0, 100, 400])
+      jobs.push({
+        action,
+        editor: 'form',
+        control: 'native',
+        delay,
+        pending: delay === 400,
+      });
+  for (const control of ['native', 'mapped'])
+    jobs.push({ editor: 'form', control, action: 'emptyReturn' });
+  jobs.push({ editor: 'form', control: 'native', action: 'locale' });
+  for (const control of ['native', 'mapped'])
+    for (const text of ['abc', '05', '5,0'])
+      jobs.push({ editor: 'item', control, action: 'switchDraft', text });
+  return jobs;
+}

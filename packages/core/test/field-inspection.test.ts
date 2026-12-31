@@ -10,6 +10,7 @@ import {
   compileFormDefinition,
   createControlledFormRuntime,
   inspectFieldState,
+  locateField,
   getUnrepresentedIssues,
   type ValidationVisibility,
 } from '../src/index.js';
@@ -160,6 +161,9 @@ it('locates hidden and omitted issues without treating a disabled field or globa
       },
     ],
   });
+  expect(
+    locateField(s, state.failures[0]!.conditions[0]!.sourcePath)?.path,
+  ).toEqual(['columns', 0, 'displayType']);
   expect(Object.isFrozen(state.failures[0]!.conditions[0]!.sourcePath)).toBe(
     true,
   );

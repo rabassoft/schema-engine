@@ -1245,3 +1245,45 @@ La [revisión 354](../reviews/354-nullable-string-enums.md) cerró M37 en el wor
 [PLAN-064](../plans/064-field-inspection.md), [SPEC-060](../specs/060-field-inspection.md) y [ADR-074](../adrs/074-field-inspection.md) cubren la explicación de las condiciones y la consulta de incidencias sin representación. Tras la [revisión 415](../reviews/415-field-inspection.md) y el [dictamen sobre la RC.1](../reviews/416-m62-integration.md), la [RC.2 privada](../reviews/417-m62-closure.md) permite delegar el aviso accesible, reexporta el tipo de la instantánea y reduce el peso del editor. La [integración de la RC.2](../reviews/418-m62-rc2-integration.md) cumplió ambos objetivos de peso en rbTable con 83 936 bytes gzip para la explicación y 84 214 al añadir la restauración. Continúan en la aplicación las decisiones de presentación, corrección y guardado.
 
 La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [revisión 419](../reviews/419-m62-final-pair.md) identifica la pareja para la comprobación final en el template. La [revisión 420](../reviews/420-m62-release-rehearsal.md) documenta el ensayo local con los archivos originales. Los [paquetes publicados](../releases/0.8.0.md#published-pair) coinciden con esos archivos. Se verificaron las firmas, la procedencia y la instalación conjunta por versión exacta, con `next` y sin indicar versión.
+
+### M63 — Entradas numéricas pendientes
+
+[PLAN-065](../plans/065-input-validation.md), [SPEC-061](../specs/061-input-validation.md) y [ADR-075](../adrs/075-input-validation.md) cubren la primera candidata privada. Los errores de lectura afectan a la validez del editor y el documento conserva su valor aceptado.
+
+### M64 — Controles configurados
+
+[PLAN-066](../plans/066-control-config.md), [SPEC-062](../specs/062-control-config.md) y [ADR-076](../adrs/076-control-config.md) cubren la segunda candidata. El formato de productor 13 se reserva a las definiciones configuradas. La [verificación local](../reviews/421-private-input-controls.md) separa las mediciones del modelo de las del piloto.
+
+### M65 — Ubicación de campos y navegación explícita
+
+[PLAN-067](../plans/067-field-navigation.md), [SPEC-063](../specs/063-field-navigation.md) y [ADR-077](../adrs/077-field-navigation.md) cubren la resolución por identidad, la apertura de paneles y la gestión del foco en Angular. La [revisión 422](../reviews/422-field-navigation.md) recoge la comprobación de la candidata acumulativa privada 0.10.0-rc.1.
+
+[PLAN-068](../plans/068-input-reconciliation.md) incorpora las correcciones de M63 y M64 sobre M65 en la pareja privada 0.10.0-rc.2. Las confirmaciones se contrastan por campo y el descarte de una recarga intencionada es explícito. La [revisión 423](../reviews/423-input-reconciliation.md) distingue la medición local del presupuesto del piloto.
+
+### M66 — Edición numérica con confirmación diferida
+
+[PLAN-069](../plans/069-ordered-numeric-input.md), [SPEC-064](../specs/064-ordered-numeric-input.md) y [ADR-078](../adrs/078-ordered-numeric-input.md) cubren la vuelta al valor inicial, el borrado y las rutas de los campos. La [revisión 424](../reviews/424-ordered-numeric-input.md) recoge las pruebas y las medidas de la 0.10.0-rc.3 privada.
+
+### M67 — Ediciones numéricas pendientes de confirmación
+
+[PLAN-070](../plans/070-pending-edits.md), [SPEC-065](../specs/065-pending-edits.md) y [ADR-079](../adrs/079-pending-edits.md) cubren la señal pendingEdits del formulario Angular y el bloqueo de Siguiente y Finalizar mientras se confirma la edición correspondiente. La aplicación controla el guardado y el cierre. La [revisión 425](../reviews/425-pending-edits.md) cubre la RC.4 y la [revisión 426](../reviews/426-numeric-rejection.md) incorpora el rechazo síncrono de una propuesta numérica y el aviso al salir en la RC.5.
+
+### M68 — Verificación de la edición controlada
+
+[PLAN-071](../plans/071-controlled-editing.md), [SPEC-066](../specs/066-controlled-editing.md) y [ADR-080](../adrs/080-controlled-editing.md) cubren la matriz de edición en Chromium, el ejemplo de guardado por revisión de fila y la comparación de peso. La [revisión 427](../reviews/427-controlled-editing.md) recoge también la corrección del control transformado cuando se rechazan varias entradas y se pierde el foco antes del repintado. La RC.5 conserva sus archivos originales.
+
+### M69 — Rechazo de una edición numérica pendiente
+
+[PLAN-072](../plans/072-pending-rejection.md), [SPEC-067](../specs/067-pending-rejection.md) y [ADR-081](../adrs/081-pending-rejection.md) permiten rechazar una operación numérica concreta después del evento en el formulario Angular. Se conservan las ediciones posteriores y los borradores de otros campos. La [revisión 429](../reviews/429-pending-rejection.md) distingue este trabajo de la RC.6 privada.
+
+### M70 — Edición controlada en la aplicación Angular de referencia
+
+[PLAN-073](../plans/073-reference-editing.md), [SPEC-068](../specs/068-reference-editing.md) y [ADR-082](../adrs/082-reference-editing.md) integran la confirmación y los dos modos de rechazo. La aplicación distingue las decisiones pendientes de las ediciones numéricas en espera y protege el guardado en memoria y el cierre. La [revisión 432](../reviews/432-reference-editing.md) recoge las pruebas de la aplicación y la conservación de la RC.7.
+
+### M71 — Protección de borradores al cambiar de configuración o de escenario
+
+[PLAN-074](../plans/074-draft-transitions.md), [SPEC-069](../specs/069-draft-transitions.md) y [ADR-083](../adrs/083-draft-transitions.md) protegen los borradores locales de la aplicación Angular de referencia. El aviso identifica el trabajo que se descartará. Cancelar mantiene el formulario y devuelve el foco. La [revisión 433](../reviews/433-draft-transitions.md) recoge los casos de regresión.
+
+### Preparación local de la 0.10.0 — M63 a M69
+
+El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite preparar la [pareja definitiva](../releases/0.10.0.md) con el código de `497fc7e`. M70 y M71 se limitan a la aplicación de referencia y su documentación. La [revisión 435](../reviews/435-final-010.md) identifica los archivos finales. La publicación queda pendiente.
