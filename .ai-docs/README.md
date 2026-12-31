@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## Local 0.10.0 verification
+## Published 0.10.0 release — M63–M69
 
-The [operator guide](./releases/0.10.0.md) covers migration from 0.8.0 and publication gates. See the [corrected RC.7 integration](./reviews/434-rc7-integration.md) and [final file comparison](./reviews/435-final-010.md). The [local rehearsal](./reviews/436-m69-release-rehearsal.md) selects M69. Publication remains separate.
+The [published pair](./releases/0.10.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [migration from 0.8.0](./releases/0.10.0.md#migration), [corrected RC.7 integration](./reviews/434-rc7-integration.md), [final archive hashes](./reviews/435-final-010.md) and [local rehearsal](./reviews/436-m69-release-rehearsal.md).
 
 ## M71 Angular reference draft protection
 
