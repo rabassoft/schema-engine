@@ -45,9 +45,31 @@ test('a short sequence requires a full form with edits held at blur', () => {
   }
 });
 test('both controls cover the complete lifecycle', () => {
-  const keys = extraCases().map((c) =>
-    [c.editor, c.control, c.action, c.step].join('/'),
+  const jobs = extraCases();
+  assert.deepEqual(
+    jobs.filter((j) => j.renderBeforeBlur !== undefined),
+    ['reject', 'close'].flatMap((action) =>
+      [false, true].map((renderBeforeBlur) => ({
+        control: 'mapped',
+        editor: 'form',
+        action,
+        renderBeforeBlur,
+      })),
+    ),
   );
+  assert.deepEqual(
+    jobs.filter((j) => j.action === 'busy'),
+    ['1234', '12,5'].map((text) => ({
+      control: 'mapped',
+      editor: 'item',
+      action: 'busy',
+      delay: 20,
+      text,
+    })),
+  );
+  const keys = jobs
+    .filter((j) => j.renderBeforeBlur === undefined && j.action !== 'busy')
+    .map((c) => [c.editor, c.control, c.action, c.step].join('/'));
   assert.equal(keys.length, 18);
   for (const control of ['native', 'mapped']) {
     for (const action of [

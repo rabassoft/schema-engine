@@ -44,7 +44,76 @@ async function exercise(page, field, job) {
 }
 
 const held = ['PENDING_CONFIRMATION', 'warning', ['n'], 'blur'];
+async function refocus(page, field, paint, pending) {
+  // Force a render between selecting the resumed draft and typing 8.
+  const proposal = pending ? 57 : 1;
+  const selection = await field.evaluate(
+    (el, { paint, proposal }) => {
+      el.value = String(proposal);
+      el.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+      if (paint) globalThis.app.tick();
+      el.blur();
+      el.focus();
+      el.select();
+      globalThis.app.tick();
+      return [el.value, el.selectionStart, el.selectionEnd];
+    },
+    { paint, proposal },
+  );
+  assert.deepEqual(selection, pending ? ['57', 0, 2] : ['5', 0, 1]);
+  await field.press('8');
+  await field.press('Tab');
+  if (pending) {
+    for (const value of [5, 57]) {
+      const current = await read(page);
+      assert.deepEqual(current.rows, [value]);
+      assert.deepEqual(current.pending, [['n']]);
+      await page.evaluate(() => globalThis.host.reply());
+      await page.waitForFunction(() => globalThis.host.stable);
+    }
+  }
+  await settle(page);
+  const state = await read(page);
+  assert.deepEqual(state.edits, [proposal, 8]);
+  if (!pending) assert.equal(state.refused, true);
+  assert.deepEqual(state.rows, [8]);
+  assert.equal(state.canLeave, true);
+  assert.equal(await field.inputValue(), '8');
+}
+
 const lifecycle = {
+  async busy(page, field, { text }) {
+    // H: let ordered echoes compete with a render on a busy main thread.
+    await field.evaluate(async (el, text) => {
+      el.value = '';
+      for (const char of text) {
+        el.value += char;
+        el.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+        const until = globalThis.performance.now() + 16;
+        while (globalThis.performance.now() < until) {
+          // Simulate synchronous application work during the input event.
+        }
+        await new Promise((resolve) => globalThis.setTimeout(resolve, 0));
+      }
+    }, text);
+    await settle(page);
+    const writes = text === '1234' ? [1, 12, 123, 1234] : [1, 12, 12.5];
+    const state = await read(page);
+    assert.deepEqual(state.edits, writes);
+    assert.deepEqual(state.rows, [writes.at(-1)]);
+    assert.equal(await field.inputValue(), text);
+    await field.press('9');
+    await settle(page);
+    await field.press('Tab');
+    await settle(page);
+    const final = await read(page);
+    const next = Number(text.replace(',', '.') + '9');
+    assert.deepEqual(final.edits, [...writes, next]);
+    assert.deepEqual(final.rows, [next]);
+    assert.equal(final.valid, true);
+    assert.equal(final.errors, 0);
+    assert.equal(await field.inputValue(), text + '9');
+  },
   async burst(page, field) {
     // One JavaScript turn, including blur, without an intervening render.
     await field.evaluate((el) => {
@@ -70,7 +139,9 @@ const lifecycle = {
     );
     assert.equal(await field.inputValue(), '123');
   },
-  async reject(page, field) {
+  async reject(page, field, { renderBeforeBlur }) {
+    if (renderBeforeBlur !== undefined)
+      return refocus(page, field, renderBeforeBlur, false);
     await field.pressSequentially('123', { delay: 30 });
     await field.press('Tab');
     await settle(page);
@@ -97,7 +168,9 @@ const lifecycle = {
 
     assert.equal(await field.inputValue(), '5');
   },
-  async close(page, field) {
+  async close(page, field, { renderBeforeBlur }) {
+    if (renderBeforeBlur !== undefined)
+      return refocus(page, field, renderBeforeBlur, true);
     await field.pressSequentially('12,5');
     await field.press('Tab');
     const submit = () =>

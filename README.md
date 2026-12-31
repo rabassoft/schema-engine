@@ -187,11 +187,11 @@ remain unchanged.
 The first local candidate adds [pending input validation](packages/angular/README.md#pending-input-in-the-next-private-pair).
 The second also supports [configured controls](packages/angular/README.md#configured-controls-in-the-second-private-candidate)
 and [producer 13 for configured definitions](packages/core/README.md#configured-definitions-in-the-second-private-candidate).
-The cumulative 0.10.0-rc.5 preview includes both and adds [field location](packages/core/README.md#locate-a-field-on-develop) and [optional Angular navigation](packages/angular/README.md#reveal-a-field-on-develop).
+The cumulative 0.10.0-rc.6 preview includes both and adds [field location](packages/core/README.md#locate-a-field-on-develop) and [optional Angular navigation](packages/angular/README.md#reveal-a-field-on-develop).
 Full forms now serialize pending numeric edits per field. Conditions can link directly to their source by identity.
 Across unrelated updates, both editors keep pending input. Use `discardPendingInput()` for an intentional reload and check `snapshot()?.valid === true` before saving.
 In a full Angular form, also check [pendingEdits()](packages/angular/README.md#pending-edits-in-full-forms-on-develop) and your own outstanding writes. Recheck before closing a dialog. Use `rejectOperation(operation)` inside the output handler to refuse a numeric edit. Wizard actions observe pending numeric confirmations.
-The [controlled editing checks](scripts/controlled-editing/README.md) include a selected-row example for out-of-order save replies. The working version on develop also corrects a rejected numeric burst followed by blur before rendering. The original RC.5 ZIP predates this fix.
+The [controlled editing checks](scripts/controlled-editing/README.md) include a selected-row example for out-of-order save replies. Update the local row by identity inside `itemChange` before starting an asynchronous save. [RC.6](.ai-docs/reviews/428-refocus-candidate.md) keeps transformed numeric input in sync after a rejected burst and preserves the selection when a user immediately returns to the field.
 The npm installation instructions above still refer to 0.8.0.
 
 ## Accepted contracts

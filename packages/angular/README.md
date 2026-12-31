@@ -672,8 +672,12 @@ Handle rejected operations explicitly before allowing a save.
 
 The selected item editor keeps its synchronous session. Use
 `acceptItemChange` to refuse an edit. Ignoring `itemChange` leaves the
-session committed. Apply accepted item changes in order. A stale owner
-callback can replace a newer document.
+session committed. In `/item`, apply each accepted row to the local
+document immediately inside `itemChange`, by identity, before starting
+asynchronous persistence. Delaying that update can interrupt a fast
+sequence of keystrokes in a transformed control. A stale reply can replace
+a newer document. Track the revision per row and ignore stale replies.
+Order or version-check writes on the server as well.
 
 A wizard disables Next on the affected step and Complete while any parse
 error or numeric confirmation remains. A blocked request reports

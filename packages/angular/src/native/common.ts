@@ -80,8 +80,10 @@ export function bindParser(
         )
       : selectedDraft(owner, read, send);
   let key: string | undefined;
-  const discard = () => {
-    const active = field().kind === 'number' || errors().length;
+  const discard = (reused = false) => {
+    // A reused control must clear touch and draft state even when both
+    // rows have the same valid value.
+    const active = reused || field().kind === 'number' || errors().length;
     draft.clear();
     if (active) reset();
   };
@@ -95,13 +97,14 @@ export function bindParser(
       state.presence.kind === 'value' ? state.presence.value : undefined;
     if (key !== undefined)
       untracked(() => {
+        const reused = key !== state.key;
         const changed = !Object.is(previous, value);
         if (
-          key !== state.key ||
+          reused ||
           !fieldInteractive(state) ||
           !draft.advance(value, changed)
         )
-          discard();
+          discard(reused);
         else if (changed) acknowledged?.();
       });
     key = state.key;

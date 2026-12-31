@@ -60,5 +60,21 @@ export function extraCases() {
       jobs.push({ control, editor: 'form', action: 'wizard', step });
     jobs.push({ control, editor: 'item', action: 'revisions' });
   }
+  for (const action of ['reject', 'close'])
+    for (const renderBeforeBlur of [false, true])
+      jobs.push({
+        control: 'mapped',
+        editor: 'form',
+        action,
+        renderBeforeBlur,
+      });
+  for (const text of ['1234', '12,5'])
+    jobs.push({
+      control: 'mapped',
+      editor: 'item',
+      action: 'busy',
+      delay: 20,
+      text,
+    });
   return jobs;
 }

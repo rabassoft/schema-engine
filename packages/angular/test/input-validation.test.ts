@@ -422,6 +422,21 @@ for (const condition of ['visibleWhen', 'enabledWhen'])
         host.config.update((c) => ({ ...c, value: { n: 2, other: 2 } }));
         f.detectChanges();
         expect(editor.pendingEdits()).toEqual([]);
+        if (custom) {
+          // A condition can change before FormField has observed the new model.
+          const enable = (other: number) => {
+            host.config.update((c) => ({ ...c, value: { n: 2, other } }));
+            f.detectChanges();
+          };
+          enable(1);
+          typeNumber(inputs()[0]!)('9');
+          enable(2);
+          enable(1);
+          expect(editor.pendingEdits()).toEqual([]);
+          expect(inputs()[0]?.value).toBe('2');
+          typeNumber(inputs()[0]!)('9');
+          expect(editor.pendingEdits()).toEqual([['n']]);
+        }
       },
     );
 
@@ -1720,4 +1735,113 @@ it('preserves selected decimal input when the first echo shares the second edit 
   write('12,');
   f.detectChanges();
   expect(input.value).toBe('12,');
+});
+
+for (const painted of [false, true]) {
+  for (const rejected of [false, true])
+    it(
+      'preserves selection on immediate refocus, rejected=' +
+        rejected +
+        ', rendered=' +
+        painted,
+      async () => {
+        const { host, editor, input, f } = mount(true, 'es-ES', 'number', {
+          n: 5,
+        });
+        const accept = host.edit.bind(host);
+        const queue: FormOperation[] = [];
+        const seen: unknown[] = [];
+        host.edit = (op) => {
+          seen.push(op.type === 'set-value' ? op.value : undefined);
+          if (!rejected) queue.push(op);
+          else if (seen.length === 1)
+            expect(editor.rejectOperation(op)).toBe(true);
+          else accept(op);
+        };
+        input.focus();
+        f.detectChanges();
+        const write = typeNumber(input);
+        write(rejected ? '1' : '57');
+        if (painted) f.detectChanges();
+        input.blur();
+        input.focus();
+        input.select();
+        const resumed = rejected ? '5' : '57';
+        expect(input.value).toBe(resumed);
+        f.detectChanges();
+        await f.whenStable();
+        expect([input.selectionStart, input.selectionEnd]).toEqual([
+          0,
+          resumed.length,
+        ]);
+        write(
+          input.value.slice(0, input.selectionStart!) +
+            '8' +
+            input.value.slice(input.selectionEnd!),
+        );
+        input.blur();
+        f.detectChanges();
+        await f.whenStable();
+        for (let i = 0; i < 2 && queue.length; i++) {
+          accept(queue.shift()!);
+          f.detectChanges();
+          await f.whenStable();
+        }
+        expect(seen).toEqual([rejected ? 1 : 57, 8]);
+        expect(host.config().value).toEqual({ n: 8 });
+        expect(input.value).toBe('8');
+        expect(editor.pendingEdits()).toEqual([]);
+      },
+    );
+}
+
+it('replaces the full selection immediately after discarding a pending edit', async () => {
+  const { host, editor, input, f } = mount(true, 'es-ES', 'number', { n: 5 });
+  const accept = host.edit.bind(host);
+  const seen: unknown[] = [];
+  host.edit = (op) => {
+    seen.push(op.type === 'set-value' ? op.value : undefined);
+    if (seen.length > 1) accept(op);
+  };
+  const write = typeNumber(input);
+  input.focus();
+  f.detectChanges();
+  write('157');
+  editor.discardPendingInput();
+  input.blur();
+  input.focus();
+  input.select();
+  f.detectChanges();
+  await f.whenStable();
+  write(
+    input.value.slice(0, input.selectionStart!) +
+      '8' +
+      input.value.slice(input.selectionEnd!),
+  );
+  input.blur();
+  f.detectChanges();
+  await f.whenStable();
+  expect([seen, host.config().value, input.value]).toEqual([
+    [157, 8],
+    { n: 8 },
+    '8',
+  ]);
+});
+
+it('preserves selection after explicitly discarding a rejected item edit', async () => {
+  const { f, input } = mountSelectedNumber(() => false);
+  input.focus();
+  f.detectChanges();
+  typeNumber(input)('157');
+  f.componentInstance.editor.discardPendingInput();
+  input.blur();
+  input.focus();
+  input.select();
+  f.detectChanges();
+  await f.whenStable();
+  expect([input.value, input.selectionStart, input.selectionEnd]).toEqual([
+    '2',
+    0,
+    1,
+  ]);
 });

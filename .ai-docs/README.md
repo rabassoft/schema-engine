@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## Controlled editing on develop
+## Private 0.10.0-rc.6
 
-[PLAN-071](./plans/071-controlled-editing.md), [SPEC-066 v0.1.0](./specs/066-controlled-editing.md) and [ADR-080](./adrs/080-controlled-editing.md) cover the [browser matrix and owner example](../scripts/controlled-editing/README.md). [Review 427](./reviews/427-controlled-editing.md) records the transformed input correction after RC.5.
+[PLAN-071](./plans/071-controlled-editing.md), [SPEC-066 v0.1.0](./specs/066-controlled-editing.md) and [ADR-080](./adrs/080-controlled-editing.md) cover the [browser matrix and owner example](../scripts/controlled-editing/README.md). [Review 427](./reviews/427-controlled-editing.md) records the transformed input correction after RC.5. [Review 428](./reviews/428-refocus-candidate.md) covers the consumer feedback, rapid refocus, delayed echoes, production measurements and private archives.
 
 ## Private 0.10.0-rc.5
 

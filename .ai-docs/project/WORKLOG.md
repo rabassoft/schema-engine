@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local M68 correction checkpoint
+
+Recorded the owner-authorized RC.6 corrections on develop over 16a17ee. Rechecked the ZIP and both package hashes against [review 428](../reviews/428-refocus-candidate.md). All 42 ZIP entries and 450 packaged source and distribution files matched the local delivery and workspace respectively. No push or publication.
+
+## 2026-12-31 — Private 0.10.0-rc.6 and RC.5 feedback
+
+Recorded the consumer's RC.5 verdict. Integrated M68 with the owner-authorized Angular refocus correction over 16a17ee. Fixed the supplementary pending and discard cases found by independent review, repeated the full review with zero findings and added busy selected-input checks. Documented immediate local row updates and made the handoff rejection check wait for a stable view. [Review 428](../reviews/428-refocus-candidate.md) records the verified private archives, ZIP, regression results and transfer checks. RC.5 is unchanged. The integrated RC.6 measurements remain with the consumer. No commit, push or publication.
+
 ## 2026-12-31 — Local M68 checkpoint
 
 Recorded the owner-authorized M68 commit on develop over a2aaf81. The Angular changes, test harness and workspace scripts match the clean copy verified in [review 427](../reviews/427-controlled-editing.md). Rechecked the original RC.5 ZIP and both archive checksums. No push or publication.

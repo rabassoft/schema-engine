@@ -23,27 +23,27 @@
 
 ## Current objective
 
-Verify the Angular changes after RC.5 with the consumer before preparing a final pair. The protected release workflow remains on 0.8.0.
+Verify the private 0.10.0-rc.6 pair in the consumer before preparing a final pair. The protected release workflow remains on 0.8.0.
 
 ## In progress
 
-None. M68 is committed locally on develop over a2aaf81.
+None.
 
 ## Latest completed work
 
-- M68 adds a clean-checkout editing matrix, a selected-row example for reversed save replies and a repeatable comparison against the two RC.5 transfer baselines.
-- The Angular adapter reconciles rejected numeric bursts with the transformed control after render. It preserves the latest draft on immediate refocus and ordered delayed feedback.
-- M67 exposes pendingEdits, supports synchronous rejection of a numeric proposal and guards wizard actions while confirmation is outstanding.
-- M66 serializes numeric operations and resolves condition paths by identity. The RC.3 pilot met both transfer limits.
+- The M68 corrections for RC.6 are committed locally on develop. Angular preserves the numeric selection across rejection, resumed pending input and explicit discard. The browser suite covers rapid refocus and delayed echoes on a busy main thread.
+- RC.5 passed consumer integration, including the two transfer limits. Its original ZIP remains unchanged.
+- M68 adds the editing matrix, a selected-row example for reversed save replies and two transfer comparisons.
+- M66–M67 cover ordered numeric editing, synchronous rejection, pending confirmations, wizard guards and source paths.
 - M63–M65 cover parse errors, control configuration and field navigation. Only definitions with new metadata require producer 13.
 
 ## Exact next action
 
-Review the consumer's RC.5 feedback before preparing a distinct candidate with the M68 Angular fix. Keep the existing RC.5 as a comparison.
+Have the consumer compare RC.6 with RC.5, including immediate refocus, delayed transformed input, reversed persistence replies, transfer and typing cost.
 
 ## Blockers and boundaries
 
-The private RC.5 ZIP predates the fix. No replacement candidate, push or publication authorized. Server ordering, stale callbacks and conflict resolution remain application responsibilities.
+No push or publication authorized. Server ordering, stale callbacks and conflict resolution remain application responsibilities. Pending edits cover full-form numeric operations. Explicit discard clears all drafts.
 
 ## Open questions
 
@@ -51,11 +51,11 @@ Do the integrated rbTable builds stay below 85,000 and 87,000 gzip bytes, and wh
 
 ## Latest verification
 
-[Review 427](../reviews/427-controlled-editing.md) records 2,251 workspace tests, 12 fast checks and 31 reference browser tests. Both Angular versions passed 240 keyboard and 18 lifecycle cases each. The two production models decreased by 1 and 17 gzip bytes. RC.5 checksums are unchanged.
+[Review 428](../reviews/428-refocus-candidate.md) records 2,257 workspace tests, 12 fast checks and 31 reference browser tests. Each Angular installation passed 309 packaged tests and 240 keyboard plus 24 lifecycle cases. The production models decreased by 13 and 23 gzip bytes against RC.5.
 
 ## Task document map
 
-- [SPEC-066](../specs/066-controlled-editing.md), [ADR-080](../adrs/080-controlled-editing.md), [PLAN-071](../plans/071-controlled-editing.md), [review 427](../reviews/427-controlled-editing.md) and [commands](../../scripts/controlled-editing/README.md).
+- [SPEC-066](../specs/066-controlled-editing.md), [ADR-080](../adrs/080-controlled-editing.md), [PLAN-071](../plans/071-controlled-editing.md), [review 427](../reviews/427-controlled-editing.md), [review 428](../reviews/428-refocus-candidate.md) and [commands](../../scripts/controlled-editing/README.md).
 - [SPEC-065](../specs/065-pending-edits.md), [ADR-079](../adrs/079-pending-edits.md), [PLAN-070](../plans/070-pending-edits.md), [review 425](../reviews/425-pending-edits.md) and [review 426](../reviews/426-numeric-rejection.md).
 - [SPEC-064](../specs/064-ordered-numeric-input.md), [ADR-078](../adrs/078-ordered-numeric-input.md), [PLAN-069](../plans/069-ordered-numeric-input.md) and [review 424](../reviews/424-ordered-numeric-input.md).
 - [PLAN-068](../plans/068-input-reconciliation.md) and [corrected candidate](../reviews/423-input-reconciliation.md).

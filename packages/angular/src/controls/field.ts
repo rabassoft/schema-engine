@@ -198,16 +198,17 @@ export class SchemaGenericField
     return field.kind === 'string' && !field.choices?.length ? '' : null;
   }
 
-  readonly #ownerKey = computed(() => this.snapshot().key);
   #editing = false;
-  #renderPending = false;
-  // Let FormField observe the emitted model before returning it to the
-  // accepted value. Otherwise Angular can skip the unchanged binding and
-  // the transformed control will suppress an identical retry.
-  #syncBuffer() {
+  #syncBuffer(value = this.#bufferValue(this.value())) {
     this.#editing = false;
-    if (!this.#renderPending)
-      this.#resetBuffer(this.#bufferValue(this.value()));
+    if (Object.is(this.#model(), value)) return;
+    // FormField must observe the proposal before rollback, even when both
+    // happen in one turn. Finish focus transitions before a new selection.
+    const frame =
+      this.field().kind === 'number' ? this.frameHost().get(0) : null;
+    frame?.detectChanges();
+    this.#resetBuffer(value);
+    frame?.detectChanges();
   }
   #acknowledge() {
     if (!this.#editing && !this.#parseIssues().length) this.#syncBuffer();
@@ -217,7 +218,6 @@ export class SchemaGenericField
   readonly #model = linkedSignal<unknown>(() => {
     if (this.field().kind === 'number')
       return this.#bufferValue(untracked(this.value));
-    this.#ownerKey();
     return this.#bufferValue(this.value());
   });
   readonly #resetBuffer = this.#model.set.bind(this.#model);
@@ -242,8 +242,7 @@ export class SchemaGenericField
       }
       const field = this.#current();
       if (!field || !fieldInteractive(field)) return;
-      const current =
-        field.presence.kind === 'value' ? field.presence.value : undefined;
+      const current = this.value();
       const next = update(
         this.#immediate() ? this.#bufferValue(current) : this.#model(),
       );
@@ -318,13 +317,6 @@ export class SchemaGenericField
       const next = this.#model();
       untracked(() => this.#propose(next, this.value()));
     });
-    let previous: string | undefined;
-    effect(() => {
-      const key = this.#ownerKey();
-      if (previous !== undefined && previous !== key)
-        untracked(() => this.formField().reset());
-      previous = key;
-    });
     // A control may report touch without a bubbling focusout. Validation
     // visibility is independent of interaction and must never synthesize blur.
     effect(() => {
@@ -337,11 +329,14 @@ export class SchemaGenericField
     if (!this.enabled()) return;
     if (this.field().kind === 'number') {
       this.#editing = true;
-      this.#renderPending = true;
       this.#parseIssues.propose(next ?? undefined);
       // A selected owner decides now. An older echo can arrive before paint.
-      if (this.#immediate())
-        this.#editing = Object.is(next, this.#bufferValue(this.value()));
+      if (
+        !this.#immediate() ||
+        Object.is(next, this.#bufferValue(this.value()))
+      )
+        return;
+      this.#editing = false;
     } else if (Object.is(next, this.#bufferValue(current))) return;
     else if (
       next === undefined ||
@@ -352,7 +347,6 @@ export class SchemaGenericField
     else this.setValue.emit(next);
     afterNextRender(
       () => {
-        this.#renderPending = false;
         if (Object.is(this.#model(), next)) this.#acknowledge();
       },
       { injector: this.#injector },
@@ -376,9 +370,10 @@ export class SchemaGenericField
       this.#parseIssues.resume &&
       !this.#parseIssues().length
     ) {
-      const resume = this.#bufferValue(this.#parseIssues.resume(this.value()));
-      if (!this.#renderPending) this.#resetBuffer(resume);
-      this.#editing = Object.is(this.#model(), resume);
+      this.#syncBuffer(
+        this.#bufferValue(this.#parseIssues.resume(this.value())),
+      );
+      this.#editing = true;
     }
     this.fieldFocus.emit();
   }
