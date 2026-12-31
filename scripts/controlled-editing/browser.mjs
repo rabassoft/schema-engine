@@ -81,7 +81,103 @@ async function refocus(page, field, paint, pending) {
   assert.equal(await field.inputValue(), '8');
 }
 
+async function clearNumber(page, field, { action, pending }) {
+  if (pending) {
+    await field.press('End');
+    await field.press('7');
+  }
+  await page.locator('form button').first().click();
+  await settle(page);
+  assert.equal(await field.inputValue(), '');
+  await page.keyboard.press('3');
+  await settle(page);
+  const state = await read(page);
+  assert.deepEqual(state.edits, [
+    ...(pending ? [57] : []),
+    action === 'clearButton' ? 'absent' : null,
+    3,
+  ]);
+  assert.deepEqual(state.rows, [3]);
+  assert.equal(state.canLeave, true);
+}
+
 const lifecycle = {
+  async emptyReturn(page, field) {
+    await page.evaluate(() => {
+      globalThis.host.config.update((c) => ({ ...c, value: {} }));
+      globalThis.app.tick();
+    });
+    await field.press('5');
+    await field.press('Tab');
+    await page.waitForFunction(() => globalThis.host.stable);
+    assert.equal(await field.inputValue(), '');
+    await field.click();
+    assert.deepEqual(
+      await field.evaluate((el) => [
+        el.value,
+        el.selectionStart === el.selectionEnd,
+      ]),
+      ['5', true],
+    );
+    await page.evaluate(() => globalThis.host.reply());
+    await settle(page);
+    assert.deepEqual((await read(page)).rows, [5]);
+  },
+  async locale(page, field) {
+    await page.evaluate(() => {
+      globalThis.host.config.update((c) => ({ ...c, value: { n: 12.5 } }));
+      globalThis.app.tick();
+    });
+    await field.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await field.inputValue(), '12,5');
+    await page.evaluate(() => {
+      globalThis.host.config.update((c) => ({ ...c, locale: 'en-US' }));
+      globalThis.app.tick();
+    });
+    assert.equal(await field.inputValue(), '12.5');
+    await field.press('End');
+    await field.press('3');
+    await settle(page);
+    assert.deepEqual((await read(page)).rows, [12.53]);
+  },
+  clearButton: clearNumber,
+  setNull: clearNumber,
+  async tabBack(page, field, { wait }) {
+    await field.press('End');
+    await field.press('7');
+    await field.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    if (wait) await settle(page);
+    // Keep Chromium's own selection. Reselecting here masks a lost range.
+    await page.keyboard.press('8');
+    await settle(page);
+    assert.equal(await field.inputValue(), '8');
+    const state = await read(page);
+    assert.deepEqual(state.edits, [57, 8]);
+    assert.deepEqual(state.rows, [8]);
+    assert.equal(state.canLeave, true);
+  },
+  async restoreCursor(page, field, { keyboard }) {
+    await field.press('7');
+    await settle(page);
+    const button = page.locator('#restore');
+    if (keyboard) await button.press('Enter');
+    else await button.click();
+    await page.waitForFunction(
+      () =>
+        globalThis.document.activeElement ===
+        globalThis.document.querySelector('input'),
+    );
+    assert.equal(await field.inputValue(), '5');
+    await page.keyboard.press('3');
+    await settle(page);
+    assert.equal(await field.inputValue(), '53');
+    const state = await read(page);
+    assert.deepEqual(state.edits, [7, 5, 53]);
+    assert.deepEqual(state.rows, [53]);
+    assert.equal(state.canLeave, true);
+  },
   async late(page, field) {
     await field.press('7');
     await page.waitForFunction(() => globalThis.host.stable);
@@ -266,6 +362,25 @@ const lifecycle = {
     assert.deepEqual(final.rows, [5]);
     await button.click();
     assert.equal((await read(page)).intentions, 1);
+  },
+  async switchDraft(page, field, { text }) {
+    // No render between typing into A and selecting the same value in B.
+    await field.evaluate((el, raw) => {
+      el.value = raw;
+      el.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+      globalThis.host.config.update((c) => ({ ...c, itemId: 'b' }));
+    }, text);
+    await settle(page);
+    const state = await read(page);
+    assert.deepEqual(state.rows, [5, 5]);
+    assert.deepEqual(state.edits, []);
+    assert.equal(state.errors, 0);
+    assert.equal(state.canLeave, true);
+    assert.equal(await field.inputValue(), '5');
+    await field.press('End');
+    await field.press('3');
+    await settle(page);
+    assert.deepEqual((await read(page)).rows, [5, 53]);
   },
   async revisions(page, field) {
     await field.pressSequentially('12,5', { delay: 30 });

@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Keep the private 0.10.0-rc.6 consumer evaluation separate from the M69 commit. The protected release workflow remains on 0.8.0.
+Obtain the consumer verdict on the corrected private 0.10.0-rc.7 with M69. The protected release workflow remains on 0.8.0.
 
 ## In progress
 
@@ -31,31 +31,32 @@ None.
 
 ## Latest completed work
 
+- The corrected RC.7 fixes the numeric cursor after Restore, selection on keyboard return and raw text retained across a row switch. Both original private ZIPs remain available for comparison.
 - M69 adds rejectPendingOperation for one outstanding Angular full-form numeric proposal. New checks cover input isolation, pending navigation, rejection after reorder and stale callbacks.
 - The M68 corrections for RC.6 are committed locally on develop. Angular preserves the numeric selection across rejection, resumed pending input and explicit discard. The browser suite covers rapid refocus and delayed echoes on a busy main thread.
-- RC.5 passed consumer integration, including the two transfer limits. Its original ZIP remains unchanged.
 - M66–M67 cover ordered numeric editing, synchronous rejection, pending confirmations, wizard guards and source paths.
 - M63–M65 cover parse errors, control configuration and field navigation. Only definitions with new metadata require producer 13.
 
 ## Exact next action
 
-Review the RC.6 consumer report against the committed M68 baseline (0ff0a9b). Verify M69 separately before including it in any release.
+Use only schema-engine-0.10.0-rc.7-corregida.zip from [review 431](../reviews/431-numeric-focus.md) in a new directory. Compare it with RC.6 for focus, row switching, late rejection, wizard navigation, integrated transfer and typing cost.
 
 ## Blockers and boundaries
 
-M69 is committed locally on develop. No push or publication authorized. Server ordering, stale callbacks and conflict resolution remain application responsibilities. Pending edits cover full-form numeric operations. A late refusal targets one live numeric operation. Explicit discard clears all drafts.
+M69 and the corrected RC.7 are committed locally on develop. Both private RC.7 handoffs use the same version and different Angular hashes. No push or publication authorized. Server ordering, stale callbacks and conflict resolution remain application responsibilities. Pending edits cover full-form numeric operations. A late refusal targets one live numeric operation. Explicit discard clears all drafts.
 
 ## Open questions
 
-Do the integrated rbTable builds stay below 85,000 and 87,000 gzip bytes, and what is the cost per keystroke after the fix?
+Does the consumer reproduce the corrected pilot results in its own build, and what is the cost per keystroke?
 
 ## Latest verification
 
-[Review 429](../reviews/429-pending-rejection.md) records 2,318 workspace tests, 12 fast checks and 31 Chromium reference tests. Angular 22.0.6 and 22.3.4 each passed 240 keyboard and 26 lifecycle cases. Both selected builds decreased by 20 gzip bytes against RC.6. The full-form routes grew by 491–492 bytes without navigation. Independent implementation review closed with zero findings.
+[Review 431](../reviews/431-numeric-focus.md) records clean installations on Angular 22.0.6 and 22.3.4, 370 candidate tests and 240 keyboard plus 63 lifecycle cases per version. Both temporary pilot variants passed 89 tests. The builds measured 84,404 and 86,342 gzip bytes including the definition. The final independent review closed with zero findings.
 
 ## Task document map
 
-- [SPEC-067](../specs/067-pending-rejection.md), [ADR-081](../adrs/081-pending-rejection.md), [PLAN-072](../plans/072-pending-rejection.md) and [review 429](../reviews/429-pending-rejection.md).
+- [Corrected RC.7](../reviews/431-numeric-focus.md) and [controlled editing bank](../../scripts/controlled-editing/README.md).
+- [SPEC-067](../specs/067-pending-rejection.md), [ADR-081](../adrs/081-pending-rejection.md), [PLAN-072](../plans/072-pending-rejection.md), [review 429](../reviews/429-pending-rejection.md) and [review 430](../reviews/430-private-pending-rejection.md).
 - [SPEC-066](../specs/066-controlled-editing.md), [ADR-080](../adrs/080-controlled-editing.md), [PLAN-071](../plans/071-controlled-editing.md), [review 427](../reviews/427-controlled-editing.md), [review 428](../reviews/428-refocus-candidate.md) and [commands](../../scripts/controlled-editing/README.md).
 - [SPEC-065](../specs/065-pending-edits.md), [ADR-079](../adrs/079-pending-edits.md), [PLAN-070](../plans/070-pending-edits.md), [review 425](../reviews/425-pending-edits.md) and [review 426](../reviews/426-numeric-rejection.md).
 - [SPEC-064](../specs/064-ordered-numeric-input.md), [ADR-078](../adrs/078-ordered-numeric-input.md), [PLAN-069](../plans/069-ordered-numeric-input.md) and [review 424](../reviews/424-ordered-numeric-input.md).

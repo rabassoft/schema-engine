@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## M69 on develop
+## Corrected private 0.10.0-rc.7
 
-[PLAN-072](./plans/072-pending-rejection.md), [SPEC-067 v0.1.0](./specs/067-pending-rejection.md) and [ADR-081](./adrs/081-pending-rejection.md) cover selective rejection of outstanding numeric proposals. [Review 429](./reviews/429-pending-rejection.md) covers the changes since the private RC.6 handoff.
+[PLAN-072](./plans/072-pending-rejection.md), [SPEC-067 v0.1.0](./specs/067-pending-rejection.md) and [ADR-081](./adrs/081-pending-rejection.md) cover selective rejection of outstanding numeric proposals. [Review 429](./reviews/429-pending-rejection.md) covers the changes since the private RC.6 handoff. [Review 430](./reviews/430-private-pending-rejection.md) records the first RC.7. [Review 431](./reviews/431-numeric-focus.md) identifies the corrected RC.7, the consumer findings and the updated browser and transfer results.
 
 ## Private 0.10.0-rc.6
 

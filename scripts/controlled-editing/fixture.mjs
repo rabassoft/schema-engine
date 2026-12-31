@@ -4,6 +4,8 @@
 import '@angular/compiler';
 import {
   Component,
+  Injector,
+  afterNextRender,
   Input,
   Output,
   ViewChild,
@@ -36,6 +38,7 @@ const initial = selected
       rows: [
         { id: 'a', n: 5 },
         ...(action === 'revisions' ? [{ id: 'b', n: 9 }] : []),
+        ...(action === 'switchDraft' ? [{ id: 'b', n: 5 }] : []),
       ],
     }
   : wizard
@@ -62,6 +65,17 @@ Component({
 })(Decimal);
 class Frame {
   state = inject(SCHEMA_CONTROL);
+  injector = inject(Injector);
+  restore() {
+    this.state.restore();
+    afterNextRender(
+      () => {
+        if (globalThis.document.activeElement === globalThis.document.body)
+          globalThis.document.querySelector('input').focus();
+      },
+      { injector: this.injector },
+    );
+  }
 }
 Component({
   imports: [SchemaControlOutlet],
@@ -69,10 +83,12 @@ Component({
     '<ng-container schemaControl />' +
     (action === 'restore'
       ? '<button type="button" id="restore" (click)="state.restore()">Restore</button>'
-      : ''),
+      : action === 'restoreCursor'
+        ? '@if(state.canRestore()){<button type="button" id="restore" (click)="restore()">Restore</button>}'
+        : ''),
 })(Frame);
 
-const number = { type: 'number' };
+const number = { type: action === 'setNull' ? ['number', 'null'] : 'number' };
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
@@ -175,6 +191,17 @@ class Host {
       this.saves.push(save);
       return;
     }
+    if (action === 'switchDraft') {
+      this.config.update((c) => ({
+        ...c,
+        value: {
+          rows: c.value.rows.map((current) =>
+            current.id === row.id ? row : current,
+          ),
+        },
+      }));
+      return;
+    }
     // Separate compatibility stress case: the original ordered delayed echoes.
     this.schedule(() =>
       this.config.update((c) => ({ ...c, value: { rows: [row] } })),
@@ -227,7 +254,7 @@ class Host {
       apply();
       return true;
     };
-    if (['close', 'teardown', 'wizard'].includes(action))
+    if (['close', 'teardown', 'wizard', 'emptyReturn'].includes(action))
       this.replies.push(reply);
     else if (delay) globalThis.setTimeout(reply, delay);
     else reply();
@@ -286,7 +313,7 @@ Component({
     (selected
       ? '#editor="schemaItem" [schemaItem]="config()" (itemChange)="change($event)"'
       : '#editor="schemaForm" [schemaForm]="config()" (schemaOperation)="operation($event)" (schemaWizardIntention)="intentions.push($event)"') +
-    '></form>}',
+    '></form><button id="nextControl">Next</button>}',
 })(Host);
 void bootstrapApplication(Host, {
   providers: [

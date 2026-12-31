@@ -45,7 +45,60 @@ test('a short sequence requires a full form with edits held at blur', () => {
   }
 });
 test('both controls cover the complete lifecycle', () => {
-  const jobs = extraCases();
+  const all = extraCases();
+  const actions = new Set(matrix.map((job) => job.action));
+  for (const job of all) assert.ok(!actions.has(job.action));
+  for (const action of ['clearButton', 'setNull'])
+    assert.deepEqual(
+      all.filter((job) => job.action === action).map((job) => job.delay),
+      [0, 100, 400],
+    );
+  assert.deepEqual(
+    all.filter((job) => job.action === 'emptyReturn').map((job) => job.control),
+    ['native', 'mapped'],
+  );
+  assert.equal(all.filter((job) => job.action === 'locale').length, 1);
+  for (const control of ['native', 'mapped'])
+    assert.deepEqual(
+      all
+        .filter(
+          (job) => job.action === 'switchDraft' && job.control === control,
+        )
+        .map((job) => job.text),
+      ['abc', '05', '5,0'],
+    );
+  const jobs = all.filter(
+    (job) =>
+      ![
+        'switchDraft',
+        'locale',
+        'emptyReturn',
+        'clearButton',
+        'setNull',
+        'restoreCursor',
+        'tabBack',
+      ].includes(job.action),
+  );
+  assert.deepEqual(
+    all
+      .filter((job) => job.action === 'restoreCursor')
+      .map((job) => job.keyboard),
+    [false, true],
+  );
+  const returns = all.filter((job) => job.action === 'tabBack');
+  assert.equal(returns.length, 20);
+  for (const control of ['native', 'mapped'])
+    for (const delay of [0, 100, 150, 250, 400])
+      for (const wait of [false, true])
+        assert.ok(
+          returns.some(
+            (job) =>
+              job.editor === 'form' &&
+              job.control === control &&
+              job.delay === delay &&
+              job.wait === wait,
+          ),
+        );
   assert.deepEqual(
     jobs.filter((j) => j.renderBeforeBlur !== undefined),
     ['reject', 'close'].flatMap((action) =>

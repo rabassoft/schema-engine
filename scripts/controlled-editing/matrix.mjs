@@ -77,5 +77,31 @@ export function extraCases() {
       delay: 20,
       text,
     });
+  for (const keyboard of [false, true])
+    jobs.push({
+      editor: 'item',
+      control: 'mapped',
+      action: 'restoreCursor',
+      keyboard,
+    });
+  for (const control of ['native', 'mapped'])
+    for (const delay of [0, 100, 150, 250, 400])
+      for (const wait of [false, true])
+        jobs.push({ editor: 'form', control, action: 'tabBack', delay, wait });
+  for (const action of ['clearButton', 'setNull'])
+    for (const delay of [0, 100, 400])
+      jobs.push({
+        action,
+        editor: 'form',
+        control: 'native',
+        delay,
+        pending: delay === 400,
+      });
+  for (const control of ['native', 'mapped'])
+    jobs.push({ editor: 'form', control, action: 'emptyReturn' });
+  jobs.push({ editor: 'form', control: 'native', action: 'locale' });
+  for (const control of ['native', 'mapped'])
+    for (const text of ['abc', '05', '5,0'])
+      jobs.push({ editor: 'item', control, action: 'switchDraft', text });
   return jobs;
 }

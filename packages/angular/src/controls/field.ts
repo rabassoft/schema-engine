@@ -66,7 +66,7 @@ import { SchemaNativeInput, SchemaNativeTextarea } from './native.js';
   ],
   host: {
     '[attr.inert]': "enabled()?null:''",
-    '(focusin)': 'enter()',
+    '(focusin)': 'enter($event)',
     '(focusout)': 'leave(true)',
   },
   template: `<ng-template #frameHost />`,
@@ -144,7 +144,9 @@ export class SchemaGenericField
         this.#syncBuffer();
         if (saved.kind === 'value') this.setValue.emit(saved.value);
         else this.removeValue.emit();
-        if (!this.#lifetime.destroyed && this.#current()) this.#syncBuffer();
+        // Let Angular paint the restored value together with the button removal.
+        if (!this.#lifetime.destroyed && this.#current())
+          this.#resetBuffer(this.#acceptedBuffer());
       });
   }
 
@@ -191,6 +193,14 @@ export class SchemaGenericField
     );
   });
 
+  #numeric() {
+    return this.field().kind === 'number';
+  }
+
+  #acceptedBuffer() {
+    return this.#bufferValue(this.value());
+  }
+
   #bufferValue(value: unknown) {
     if (this.jsonValues() || value != null) return value;
     const field = this.field();
@@ -199,13 +209,14 @@ export class SchemaGenericField
   }
 
   #editing = false;
-  #syncBuffer(value = this.#bufferValue(this.value())) {
+  #syncBuffer(value = this.#acceptedBuffer(), discard?: boolean) {
     this.#editing = false;
-    if (Object.is(this.#model(), value)) return;
+    // A discarded draft may still be unpainted. Its text can differ even
+    // when the next row has the same number (for example 5,0 and 5).
+    if (!discard && Object.is(this.#model(), value)) return;
     // FormField must observe the proposal before rollback, even when both
     // happen in one turn. Finish focus transitions before a new selection.
-    const frame =
-      this.field().kind === 'number' ? this.frameHost().get(0) : null;
+    const frame = this.#numeric() ? this.frameHost().get(0) : null;
     frame?.detectChanges();
     this.#resetBuffer(value);
     frame?.detectChanges();
@@ -216,9 +227,8 @@ export class SchemaGenericField
   // Numeric owners may acknowledge older inputs. Synchronize those in
   // bindParser after classifying the echo and reading any new parse error.
   readonly #model = linkedSignal<unknown>(() => {
-    if (this.field().kind === 'number')
-      return this.#bufferValue(untracked(this.value));
-    return this.#bufferValue(this.value());
+    if (this.#numeric()) return this.#bufferValue(untracked(this.value));
+    return this.#acceptedBuffer();
   });
   readonly #resetBuffer = this.#model.set.bind(this.#model);
   // JSON and selected items must deliver each write before another signal
@@ -236,7 +246,7 @@ export class SchemaGenericField
   #write(update: (value: unknown) => unknown) {
     untracked(() => {
       if (!this.enabled()) return;
-      if (!this.#immediate() && this.field().kind !== 'number') {
+      if (!this.#immediate() && !this.#numeric()) {
         this.#resetBuffer(update(this.#model()));
         return;
       }
@@ -277,7 +287,7 @@ export class SchemaGenericField
         .errors()
         .filter((e) => e.kind !== 'schema'),
     () => {
-      this.#syncBuffer();
+      this.#syncBuffer(undefined, true);
       this.formField().reset();
     },
     (value) =>
@@ -313,7 +323,7 @@ export class SchemaGenericField
     });
 
     effect(() => {
-      if (this.#immediate() || this.field().kind === 'number') return;
+      if (this.#immediate() || this.#numeric()) return;
       const next = this.#model();
       untracked(() => this.#propose(next, this.value()));
     });
@@ -327,15 +337,11 @@ export class SchemaGenericField
   readonly #injector = inject(Injector);
   #propose(next: unknown, current: unknown) {
     if (!this.enabled()) return;
-    if (this.field().kind === 'number') {
+    if (this.#numeric()) {
       this.#editing = true;
       this.#parseIssues.propose(next ?? undefined);
       // A selected owner decides now. An older echo can arrive before paint.
-      if (
-        !this.#immediate() ||
-        Object.is(next, this.#bufferValue(this.value()))
-      )
-        return;
+      if (!this.#immediate() || Object.is(next, this.#acceptedBuffer())) return;
       this.#editing = false;
     } else if (Object.is(next, this.#bufferValue(current))) return;
     else if (
@@ -362,16 +368,16 @@ export class SchemaGenericField
     );
   }
 
-  protected enter() {
+  protected enter(event: FocusEvent) {
     // A transformed control suppresses equal writes. Resume the last intent
     // so returning to the displayed owner value still counts as a new edit.
     if (
-      this.field().kind === 'number' &&
+      this.#numeric() &&
       this.#parseIssues.resume &&
       !this.#parseIssues().length
     ) {
-      this.#syncBuffer(
-        this.#bufferValue(this.#parseIssues.resume(this.value())),
+      this.#parseIssues.resume(event.target, (value) =>
+        this.#syncBuffer(this.#bufferValue(value)),
       );
       this.#editing = true;
     }
@@ -380,7 +386,7 @@ export class SchemaGenericField
   protected leave(blur = false): void {
     // When the owner ignores a valid edit, do not leave a different value
     // displayed after blur. Keep incomplete text and blur-only writes intact.
-    if (blur && this.field().kind === 'number') {
+    if (blur && this.#numeric()) {
       this.#parseIssues.blur();
       if (!this.#parseIssues().length) this.#syncBuffer();
     }

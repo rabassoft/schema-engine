@@ -514,7 +514,10 @@ function isFullRuntime<TData extends object>(
 export interface NumericDraft {
   propose(value: unknown): boolean;
   advance(value: unknown, changed: boolean): boolean;
-  resume?(value: unknown): unknown;
+  resume?(
+    target: EventTarget | null,
+    sync: (value: unknown, pending: boolean) => void,
+  ): void;
   blur(): void;
   clear(this: void): void;
 }

@@ -297,8 +297,21 @@ export abstract class FullFormBinding<
         dispatch();
         return true;
       },
-      resume(value) {
-        return queue.length ? queue.at(-1) : value;
+      resume(target, sync) {
+        // Keyboard entry can already have selected all the text. Replacing
+        // the accepted display with the pending edit collapses that range.
+        const input =
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLTextAreaElement
+            ? target
+            : null;
+        const selected =
+          input?.selectionStart === 0 &&
+          input.value.length > 0 &&
+          input.selectionEnd === input.value.length;
+        sync(queue.length ? queue.at(-1) : read(), queue.length > 0);
+        if (selected && input.matches(':focus') && input.selectionStart !== 0)
+          input.select();
       },
       blur: () => {
         if (queue.length > 2)

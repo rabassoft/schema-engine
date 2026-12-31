@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local corrected RC.7 checkpoint
+
+Recorded the owner-authorized Angular focus corrections and regression bank on develop over bfb6289. Verified the sources against the corrected ZIP in [review 431](../reviews/431-numeric-focus.md) and reran the 12 fast editing checks. The original and corrected handoffs remain local. No push or publication.
+
+## 2026-12-31 — Corrected private RC.7 after the RC.6 consumer report
+
+Fixed numeric focus after Restore, keyboard selection while resuming a pending edit and raw text carried to an equal-valued row before paint. Added 37 lifecycle cases, including Clear, Set null and locale changes found during independent review. Replaced the handoff with a separate corrected ZIP and preserved the original archives. [Review 431](../reviews/431-numeric-focus.md) records the package checks, independent review and both pilot runs. No commit, push or publication.
+
+## 2026-12-31 — Private M69 candidate
+
+Prepared 0.10.0-rc.7 from bfb6289 for the consumer. Verified reproducible archives, clean installations on both Angular versions, browser checks, retained definitions and transfer against RC.6. [Review 430](../reviews/430-private-pending-rejection.md) records the handoff. No commit, push or publication.
+
 ## 2026-12-31 — Local M69 checkpoint
 
 Recorded the owner-authorized M69 commit on develop over 0ff0a9b, including the implementation, tests and [review 429](../reviews/429-pending-rejection.md). The private RC.6 remains the M68 baseline. No push or publication.

@@ -3,6 +3,7 @@
 
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   effect,
@@ -64,7 +65,7 @@ import { createNumberCodec } from './number-codec.js';
         [attr.aria-invalid]="ariaInvalid()"
         [attr.aria-required]="field().required ? 'true' : null"
         (input)="onInput($event)"
-        (focus)="onFocus()"
+        (focus)="onFocus($event)"
         (blur)="onBlur()"
       />
       @if (canSetNull()) {
@@ -211,12 +212,15 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
   );
   private readNumber(snapshot: FieldRuntimeSnapshot) {
     const presence = snapshot.presence;
-    const field = this.numberField();
-    return presence.kind === 'value' &&
-      typeof presence.value === 'number' &&
-      Number.isFinite(presence.value) &&
-      (field.numericType !== 'integer' || Number.isInteger(presence.value))
-      ? presence.value
+    return this.numberValue(
+      presence.kind === 'value' ? presence.value : undefined,
+    );
+  }
+  private numberValue(value: unknown) {
+    return typeof value === 'number' &&
+      Number.isFinite(value) &&
+      (this.numberField().numericType !== 'integer' || Number.isInteger(value))
+      ? value
       : undefined;
   }
   private readonly focused = computed(() => this.snapshot().focused);
@@ -298,20 +302,34 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
     this.fieldBlur.emit();
   }
 
-  protected onFocus(): void {
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  protected onFocus(event: FocusEvent): void {
     if (!fieldInteractive(this.snapshot())) return;
-    const value = this.readNumber(this.selectedField() ?? this.snapshot());
-    if (!this.draft() && value !== undefined) {
-      const formatted = this.codec().formatEditing(value, this.numberField());
-      this.controlField().reset(formatted.text);
-    }
     this.fieldFocus.emit();
+    if (this.draft()) return;
+    const edit = (value: number | undefined) => {
+      this.controlField().reset(
+        value === undefined
+          ? ''
+          : this.codec().formatEditing(value, this.numberField()).text,
+      );
+    };
+    if (this.parseIssues.resume) {
+      this.parseIssues.resume(event.target, (value, pending) => {
+        // Finish restoring the pending text before the next keystroke.
+        // Its echo must leave the editing selection intact.
+        this.#editing = pending;
+        edit(this.numberValue(value));
+        this.changeDetector.detectChanges();
+      });
+    } else edit(this.readNumber(this.selectedField() ?? this.snapshot()));
   }
 
   protected onClear(): void {
     if (!fieldInteractive(this.snapshot())) return;
     this.draft.set(undefined);
     this.controlField().focusBoundControl();
+    this.#editing = false;
     this.propose(undefined);
   }
 
@@ -321,6 +339,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
     try {
       this.controlField().focusBoundControl();
     } finally {
+      this.#editing = false;
       this.propose(null);
     }
   }
