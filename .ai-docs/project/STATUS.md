@@ -18,12 +18,12 @@
 - **Active implementation task:** None
 - **Last accepted ADR:** ADR-083 revision 0
 - **Implemented capability:** M1–M71 and G0
-- **Last verified published packages:** core and Angular `0.8.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.8.0. Aria stays on the 0.4.x adapter line.
-- **Published source:** protected `main@247951ff2e0d9e6aed6047d5f85db4b022d766bb`, [run 52814446017, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52814446017/attempts/1).
+- **Last verified published packages:** core and Angular `0.10.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.10.0. Aria stays on the 0.4.x adapter line.
+- **Published source:** protected `main@e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e`, [run 53018664602, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53018664602/attempts/1).
 
 ## Current objective
 
-Obtain consumer verification of the final local 0.10.0 pair with the implementation approved at 497fc7e. The proposed publication target is M69. The remote workflow remains on 0.8.0.
+The 0.10.0 publication record is ready for integration from develop. No implementation milestone is active.
 
 ## In progress
 
@@ -31,27 +31,26 @@ None.
 
 ## Latest completed work
 
-- Phase A selects M69 for core and Angular 0.10.0. Two offline rehearsals reused the review 435 archives and produced identical local evidence. The independent review closed with zero findings and no unresolved requests.
-- Core and Angular 0.10.0 are prepared locally from the approved RC.7 implementation. All 468 package entries match in path and mode. Only package.json and README.md differ in each archive.
-- Claude accepted the corrected RC.7. The consumer measured 84,406 bytes with Restore and 86,354 with links and the issue list. The consumer observed no appreciable typing cost change from RC.6.
-- M71 protects local work on Apply, Restore and scenario changes in the Angular reference. Cancel keeps the current editor. Obsolete prompts and events cannot affect a replacement.
-- M70 integrates controlled editing in the Angular reference. The application handles immediate and deferred decisions, guards local save and close and keeps navigation on reset. Package code and delivery files remain unchanged.
+- Verified the public MIT pair against the clean main build and Review 435. Verified registry signatures and SLSA provenance for both packages. Promoted Angular first and core second.
+- Verified clean installs by exact version, via `@next` and without version specifiers. All three used one shared core with Angular 22.3.4.
+- M63–M69 shipped the corrected RC.7 implementation. The [consumer measurements](../reviews/434-rc7-integration.md) refer to that candidate.
+- M70 and M71 cover controlled editing and draft protection in the Angular reference application.
 
 ## Exact next action
 
-Check the consumer verdict on schema-engine-0.10.0.zip against [review 435](../reviews/435-final-010.md) before requesting integration. After authorized integration and CI, generate fresh evidence from the protected main commit.
+Await authorization to integrate the documentation through the protected develop and main branches. Do not repeat the 0.10.0 release.
 
 ## Blockers and boundaries
 
-Phase A is committed locally on develop over 607f2e4. The final archives have public metadata but are not published. The rehearsal cannot serve as protected main evidence. No push, staging or publication authorized. Never reuse a candidate number for different package contents. Owner code still orders selected-row persistence replies. Pending edits cover full-form numeric operations.
+No release blocker. The application orders selected-row persistence replies. Pending edits cover full-form numeric operations.
 
 ## Open questions
 
-Does the consumer confirm the final files? Keep delayed text selection and zero-pause input failures for separate investigation. Neither was a blocker in [review 434](../reviews/434-rc7-integration.md).
+Investigate delayed text selection and zero-pause input separately. Neither was a blocker in [review 434](../reviews/434-rc7-integration.md).
 
 ## Latest verification
 
-[Review 436](../reviews/436-m69-release-rehearsal.md) records 69 release tooling tests, 25 public repository tests, strict offline installations on Angular 22.0.6 and 22.3.4, 370 bundled tests and ten controlled editing tests per version. The original delivery is unchanged. [Review 435](../reviews/435-final-010.md) covers the earlier builds, browsers and size checks.
+The [release record](../releases/0.10.0.md#published-pair) covers the protected build, staging downloads and npm verification. The unqualified installation used an empty cache, strict peers and npm 11.18.0. The installation, functional and configuration checks passed. Both packages matched the verified digests.
 
 ## Task document map
 

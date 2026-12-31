@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local 0.10.0 publication documentation checkpoint
+
+Reviewed the [publication record](../releases/0.10.0.md#published-pair) and migration guidance for the local documentation commit on develop over `fed3666`. The change covers nine Markdown files. No push or further registry changes.
+
+## 2026-12-31 — Core and Angular 0.10.0 published on npm
+
+After PRs #54 and #55 and successful main CI, rebuilt the [Review 435 archives](../reviews/435-final-010.md) from protected `main@e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e`. Both downloads from [run 53018664602, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53018664602/attempts/1) matched the clean build and the reviewed files byte for byte. Approved core first and Angular separately under `next`. Verified the registry signatures, publication attestations and SLSA subjects, digests, workflow, branch, commit and run.
+
+After checking the exact and `@next` installations, promoted `latest` on Angular and then core with separate interactive approvals. Confirmed both tags at 0.10.0 for each package. A fresh-cache installation without version specifiers and both earlier installs passed strict peer resolution, the shared core check and both probes with Angular 22.3.4. npm reported no missing or invalid signatures and no known vulnerabilities in those installations.
+
+Updated the [release record](../releases/0.10.0.md#published-pair), migration instructions and project indexes. The packaged files remain unchanged.
+
 ## 2026-12-31 — Local 0.10.0 phase A checkpoint
 
 Recorded the owner-authorized phase A commit on develop over 607f2e4. Rechecked the [delivery hashes](../reviews/435-final-010.md), the ZIP contents and the [workflow and rehearsal evidence](../reviews/436-m69-release-rehearsal.md). The final consumer verdict remains pending. No push, staging or publication.
