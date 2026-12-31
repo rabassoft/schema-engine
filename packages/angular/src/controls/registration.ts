@@ -45,11 +45,11 @@ class SchemaControlSection {
 class SchemaControlPanels {
   readonly presentation =
     input.required<AngularPresentationContainerRenderModel>();
-  private readonly config = inject(SCHEMA_CONTROLS);
+  readonly #config = inject(SCHEMA_CONTROLS);
   protected renderer() {
     return this.presentation().kind === 'tabs'
-      ? this.config.tabs!
-      : this.config.accordion!;
+      ? this.#config.tabs!
+      : this.#config.accordion!;
   }
 }
 

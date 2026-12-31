@@ -124,6 +124,13 @@ it('keeps both identities after reorder and rejects a removed parent with an ide
     value: { rows: [b, { ...a, sub: [...a.sub].reverse() }] },
   });
   const next = locateField(r.getSnapshot(), loc)!;
+  expect(full(r.getSnapshot(), loc.stablePath)?.path).toEqual([
+    'rows',
+    1,
+    'sub',
+    1,
+    'name',
+  ]);
   expect(next.path).toEqual(['rows', 1, 'sub', 1, 'name']);
   expect(next.containers).toBe(loc.containers);
   r.updateExternalState({ value: { rows: [b] } });
@@ -146,6 +153,10 @@ it('only reports the selected presentation, checks paths without invoking getter
   });
   if (!m.success) throw Error(JSON.stringify(m.diagnostics));
   const s = m.runtime.getSnapshot();
+  expect(
+    selected(s, ['rows', { itemId: 'b' }, 'sub', { itemId: '0' }, 'name'])
+      ?.path,
+  ).toEqual(path);
   expect(selected(s, path)).toMatchObject({
     containers: [{ kind: 'tabs', id: 'details', panelId: 'contact' }],
     stablePath: ['rows', { itemId: 'b' }, 'sub', { itemId: '0' }, 'name'],
@@ -219,4 +230,41 @@ it('locates compact descendants and literal dotted keys in different grid cells'
     { kind: 'section', id: 's' },
   ]);
   made.runtime.dispose();
+});
+
+it('refuses mixed paths and never reads an itemId accessor', () => {
+  const { r } = setup();
+  let reads = 0;
+  const segment = {
+    get itemId() {
+      reads++;
+      return 'a.b';
+    },
+  };
+  for (const key of [
+    segment,
+    { itemId: 'a.b', extra: true },
+    { itemId: 'missing' },
+  ]) {
+    expect(
+      locateField(r.getSnapshot(), [
+        'rows',
+        key,
+        'sub',
+        { itemId: '0' },
+        'name',
+      ]),
+    ).toBeUndefined();
+  }
+  expect(
+    locateField(r.getSnapshot(), [
+      'rows',
+      { itemId: 'a.b' },
+      'sub',
+      0,
+      'name',
+    ] as never),
+  ).toBeUndefined();
+  expect(reads).toBe(0);
+  r.dispose();
 });

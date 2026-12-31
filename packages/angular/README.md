@@ -578,9 +578,25 @@ Changing that field externally, hiding or disabling it, restoring it or
 switching identities discards its draft. When intentionally reloading even
 equal data, call `editor.discardPendingInput()` on the form or item editor
 and let Angular render. Cancel outstanding owner writes before reloading.
-Numeric controls recognize ordered echoes of their last 64 outstanding
-proposals. A matching external value is indistinguishable from an echo.
-Use the explicit discard for that case. The editor never resends an echo.
+In a full form, each numeric control waits for the owner's accepted value
+before sending the next operation on that field. For example, entering 57
+and returning to 5 while 57 is outstanding still proposes 5 after 57 is
+accepted. Clearing the number proposes removal. The editor tracks up to 64
+values per leaf and may combine unsent edits at that limit or on blur.
+An unfocused valid input shows the accepted value. A mapped numeric control
+resumes the last outstanding intent on refocus so that entering the previous
+value is observable. It never retries an emitted operation.
+Apply operations against the current
+document and return accepted values in order. Prefer synchronous
+`confirmOperation` inside the output handler when possible.
+
+Validity alone cannot tell you that the owner has finished applying writes.
+Wait for your own writes and the binding to settle before saving. A silent
+refusal looks like a delayed reply, and an external value identical to a
+proposal looks like acceptance. Cancel outstanding callbacks and call
+`discardPendingInput()` to explicitly abandon drafts in these cases.
+Selected editors keep their synchronous session. Use `acceptItemChange`
+to refuse an edit. Ignoring `itemChange` leaves the session committed.
 
 A wizard disables Next on the affected step and Complete while any parse
 error remains. A blocked request returns and reports `PENDING_INPUT` with
@@ -609,6 +625,12 @@ A custom section reads `section.definition.config`. A panel renderer reads
 `panel.definition.config`. Render child outlets as usual.
 
 ## Reveal a field on develop
+
+In a mapped control, `inject(SCHEMA_CONTROL).path` is a read-only signal
+of the current concrete path. Read it against the current snapshot before
+a reorder. Selected editors project the selected row to index zero. Test
+doubles implementing `SchemaControlState` must supply the path signal.
+For a condition, pass its stable `sourcePath` straight to `locateField` instead.
 
 Use the experimental `revealField` helper from the root or `/item` after
 the editor has rendered. Capture the location when building an error link.

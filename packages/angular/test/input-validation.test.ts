@@ -15,6 +15,7 @@ import { By } from '@angular/platform-browser';
 import { transformedValue } from '@angular/forms/signals';
 import {
   compileFormDefinition,
+  applyFormOperation,
   type FormOperation,
 } from '@rabassoft/schema-engine';
 import {
@@ -334,6 +335,11 @@ it('resets transformed input between equal rows in /item', () => {
   f.detectChanges();
   expect(editor.snapshot()?.valid).toBe(false);
   expect(editor.parseErrors()[0]?.path).toEqual(['rows', 0, 'n']);
+  const state = (
+    f.debugElement.query(By.directive(Frame)).componentInstance as Frame
+  ).state;
+  expect(state.path()).toEqual(['rows', 0, 'n']);
+  expect(Object.isFrozen(state.path())).toBe(true);
   config.update((c) => ({ ...c, itemId: 'b' }));
   f.detectChanges();
   expect(editor.snapshot()?.valid).toBe(true);
@@ -427,10 +433,14 @@ for (const custom of [false, true])
         let now = 0;
         host.edit = (op) => queue.push({ time: now + delay, op });
         function flush() {
-          while (queue.length && queue[0]!.time <= now) {
+          const deadline = now;
+          while (queue.length && queue[0]!.time <= deadline) {
+            // Acknowledgements may release a later intent at this instant.
+            now = queue[0]!.time;
             send(queue.shift()!.op);
             f.detectChanges();
           }
+          now = deadline;
         }
         input.focus();
         f.detectChanges();
@@ -572,4 +582,425 @@ it('returns a valid unconfirmed transformed number to the owner value on blur', 
   input.blur();
   f.detectChanges();
   expect(input.value).toBe('5');
+});
+
+for (const mapped of [false, true]) {
+  function delayedNumber() {
+    const m = mount(mapped, 'es-ES', 'number', { n: 5 });
+    const { host, f, input } = m;
+    const queue: FormOperation[] = [];
+    host.edit = (op) => {
+      queue.push(op);
+      host.operations.push(op);
+    };
+    input.focus();
+    f.detectChanges();
+    const write = (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      f.detectChanges();
+    };
+    const confirm = () => {
+      const c = host.config();
+      const result = applyFormOperation(c.definition, c.value, queue.shift()!);
+      if (!result.success) throw Error(JSON.stringify(result.diagnostics));
+      host.config.set({ ...c, value: result.value });
+      f.detectChanges();
+    };
+    return { ...m, queue, write, confirm };
+  }
+  it(
+    'switches to synchronous confirmation without stranding later inputs, mapped=' +
+      mapped,
+    () => {
+      const { host, editor, write, confirm, input, queue } = delayedNumber();
+      write('57');
+      write('58');
+      write('59');
+      write('59,');
+      host.edit = (op) => {
+        const c = host.config();
+        const result = applyFormOperation(c.definition, c.value, op);
+        if (!result.success) throw Error('rejected');
+        host.config.set({ ...c, value: result.value });
+        expect(editor.confirmOperation(op, result.value).success).toBe(true);
+      };
+      confirm();
+      expect(host.config().value).toEqual({ n: 59 });
+      expect(queue).toEqual([]);
+      expect(input.value).toBe('59,');
+      expect(editor.snapshot()?.valid).toBe(false);
+    },
+  );
+  it(
+    'coalesces unsent values at the bound without losing the last edit, mapped=' +
+      mapped,
+    () => {
+      const { host, write, confirm, queue } = delayedNumber();
+      for (let i = 10; i < 74; i++) write(String(i));
+      write('10');
+      write('5');
+      expect(queue).toHaveLength(1);
+      confirm();
+      confirm();
+      expect(queue).toEqual([]);
+      expect(host.config().value).toEqual({ n: 5 });
+    },
+  );
+  it(
+    'displays the latest confirmed value between replies after blur, mapped=' +
+      mapped,
+    () => {
+      const { host, write, confirm, input, f } = delayedNumber();
+      write('57');
+      write('58');
+      input.blur();
+      f.detectChanges();
+      expect(input.value).toBe('5');
+      confirm();
+      expect(host.config().value).toEqual({ n: 57 });
+      expect(input.value).toBe('57');
+      confirm();
+      expect(input.value).toBe('58');
+    },
+  );
+  for (const invalid of [false, true])
+    it(
+      'can refocus while awaiting replies, mapped=' +
+        mapped +
+        ', invalid=' +
+        invalid,
+      () => {
+        const { host, write, confirm, input, f, editor } = delayedNumber();
+        write('57');
+        write('58');
+        input.blur();
+        f.detectChanges();
+        input.focus();
+        f.detectChanges();
+        if (invalid) write('5,');
+        confirm();
+        confirm();
+        expect(host.config().value).toEqual({ n: 58 });
+        expect(input.value).toBe(invalid ? '5,' : '58');
+        expect(editor.snapshot()?.valid).toBe(!invalid);
+      },
+    );
+  it(
+    'cancels the tail inside synchronous acknowledgement, mapped=' + mapped,
+    () => {
+      const { host, editor, input, write, confirm } = delayedNumber();
+      write('57');
+      write('58');
+      write('59');
+      host.edit = (op) => {
+        const c = host.config();
+        const result = applyFormOperation(c.definition, c.value, op);
+        if (!result.success) throw Error('rejected');
+        host.config.set({ ...c, value: result.value });
+        expect(editor.confirmOperation(op, result.value).success).toBe(true);
+        editor.discardPendingInput();
+      };
+      confirm();
+      expect(host.config().value).toEqual({ n: 58 });
+      expect(input.value).toBe('58');
+    },
+  );
+  it('allows immediate re-entry after cancellation, mapped=' + mapped, () => {
+    const { host, editor, write, queue, confirm } = delayedNumber();
+    write('57');
+    write('58');
+    queue.length = 0;
+    editor.discardPendingInput();
+    write('59');
+    expect(queue).toHaveLength(1);
+    confirm();
+    expect(host.config().value).toEqual({ n: 59 });
+  });
+  it(
+    'retains a refocused draft even if the first echo shares the next render, mapped=' +
+      mapped,
+    () => {
+      const { write, confirm, input, f, editor } = delayedNumber();
+      write('57');
+      write('58');
+      input.blur();
+      f.detectChanges();
+      input.focus();
+      f.detectChanges();
+      input.value = '5,';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      confirm();
+      confirm();
+      expect(input.value).toBe('5,');
+      expect(editor.snapshot()?.valid).toBe(false);
+    },
+  );
+  it(
+    'replaces a focused confirmed number on an external edit, mapped=' + mapped,
+    () => {
+      const { host, write, confirm, input, f } = delayedNumber();
+      write('57');
+      confirm();
+      host.config.update((c) => ({ ...c, value: { n: 9 } }));
+      f.detectChanges();
+      expect(input.value).toBe('9');
+    },
+  );
+  it(
+    'can re-enter the accepted number while refocused before the echo, mapped=' +
+      mapped,
+    () => {
+      const { host, write, confirm, input, f, queue } = delayedNumber();
+      write('57');
+      input.blur();
+      f.detectChanges();
+      input.focus();
+      f.detectChanges();
+      write('5,0');
+      input.blur();
+      f.detectChanges();
+      confirm();
+      if (queue.length) confirm();
+      expect(host.config().value).toEqual({ n: 5 });
+      expect(input.value).toBe('5');
+    },
+  );
+  it(
+    'can finish a refocused draft by removing a decimal separator, mapped=' +
+      mapped,
+    () => {
+      const { host, write, confirm, input, f, queue, editor } = delayedNumber();
+      write('57');
+      input.blur();
+      f.detectChanges();
+      input.focus();
+      f.detectChanges();
+      write('5,');
+      confirm();
+      expect(input.value).toBe('5,');
+      write('5');
+      input.blur();
+      f.detectChanges();
+      if (queue.length) confirm();
+      expect(editor.snapshot()?.valid).toBe(true);
+      expect(host.config().value).toEqual({ n: 5 });
+      expect(input.value).toBe('5');
+    },
+  );
+  for (const clear of [false, true])
+    for (const early of [false, true])
+      it(
+        'serializes a return to the accepted number, mapped=' +
+          mapped +
+          ', clear=' +
+          clear +
+          ', early=' +
+          early,
+        () => {
+          const { write, confirm, queue, editor, host, f, input } =
+            delayedNumber();
+          write('57');
+          write('5');
+          expect(queue).toHaveLength(1);
+          if (early) {
+            confirm();
+            expect(input.value).toBe('5');
+          }
+          if (clear) write('');
+          input.blur();
+          f.detectChanges();
+          for (let i = 0; i < 4 && queue.length; i++) confirm();
+          expect(queue).toEqual([]);
+          expect(host.config().value).toEqual(clear ? {} : { n: 5 });
+          expect(input.value).toBe(clear ? '' : '5');
+          expect(editor.snapshot()?.valid).toBe(true);
+        },
+      );
+  for (const cancel of ['discard', 'conflict', 'destroy'])
+    it('drops unsent edits on ' + cancel + ' mapped=' + mapped, () => {
+      const { host, f, write, queue, confirm, editor } = delayedNumber();
+      write('57');
+      write('58');
+      expect(queue).toHaveLength(1);
+      if (cancel === 'destroy') f.destroy();
+      else if (cancel === 'discard') {
+        editor.discardPendingInput();
+        f.detectChanges();
+        confirm();
+      } else {
+        const c = host.config();
+        host.config.set({ ...c, value: { n: 9 } });
+        f.detectChanges();
+        expect(
+          applyFormOperation(c.definition, { n: 9 }, queue[0]!).diagnostics[0]
+            ?.code,
+        ).toBe('STALE_OPERATION');
+      }
+      expect(host.operations).toHaveLength(1);
+    });
+  it(
+    'retains a later parse error through ordered strict writes, mapped=' +
+      mapped,
+    () => {
+      const { write, confirm, queue, host, editor, input } = delayedNumber();
+      write('57');
+      write('5');
+      write('5,');
+      confirm();
+      expect(queue).toHaveLength(1);
+      confirm();
+      expect(host.config().value).toEqual({ n: 5 });
+      expect(input.value).toBe('5,');
+      expect(editor.snapshot()?.valid).toBe(false);
+    },
+  );
+}
+
+for (const mapped of [false, true])
+  it(
+    'preserves invalid input after same-turn confirmation, mapped=' + mapped,
+    () => {
+      const { host, editor, input, f } = mount(mapped, 'es-ES', 'number', {
+        n: 5,
+      });
+      const sent: FormOperation[] = [];
+      host.edit = (op) => {
+        const c = host.config();
+        const result = applyFormOperation(c.definition, c.value, op);
+        if (!result.success) throw Error('rejected');
+        sent.push(op);
+        host.config.set({ ...c, value: result.value });
+        expect(editor.confirmOperation(op, result.value).success).toBe(true);
+      };
+      input.focus();
+      f.detectChanges();
+      for (const text of ['57', '58', '58,']) {
+        input.value = text;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      f.detectChanges();
+      expect(sent).toHaveLength(2);
+      expect(host.config().value).toEqual({ n: 58 });
+      expect(input.value).toBe('58,');
+      expect(editor.snapshot()?.valid).toBe(false);
+    },
+  );
+
+it('a selected rejection cannot overwrite a later incomplete transformed edit', () => {
+  TestBed.configureTestingModule({
+    providers: [
+      provideSchemaControls({
+        frame: Frame,
+        controls: { number: { use: LocalNumber } },
+      }),
+    ],
+  });
+  const f = TestBed.createComponent(Selected);
+  document.body.append(f.nativeElement as HTMLElement);
+  const { config } = f.componentInstance;
+  config.update((c) => ({ ...c, acceptItemChange: () => false }));
+  f.detectChanges();
+  const input = (f.nativeElement as HTMLElement).querySelector('input')!;
+  input.focus();
+  f.detectChanges();
+  for (const text of ['35', '35,']) {
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  f.detectChanges();
+  expect(input.value).toBe('35,');
+  expect(f.componentInstance.editor.snapshot()?.valid).toBe(false);
+  expect(config().value.rows[0]?.n).toBe(2);
+});
+it('continues after an incompatible integer edit does not produce an operation', () => {
+  const { host, f, input, typeText } = mount(true, 'es-ES', 'integer', {
+    n: 5,
+  });
+  input.focus();
+  f.detectChanges();
+  typeText('5,5');
+  expect(input.value).toBe('5');
+  expect(host.operations).toEqual([]);
+  typeText('6');
+  input.blur();
+  f.detectChanges();
+  expect(host.config().value).toEqual({ n: 6 });
+  expect(input.value).toBe('6');
+});
+it('shows only accepted selected numbers when an older echo arrives after blur', () => {
+  TestBed.configureTestingModule({
+    providers: [
+      provideSchemaControls({
+        frame: Frame,
+        controls: { number: { use: LocalNumber } },
+      }),
+    ],
+  });
+  const f = TestBed.createComponent(Selected);
+  document.body.append(f.nativeElement as HTMLElement);
+  const { config } = f.componentInstance;
+  f.detectChanges();
+  const input = (f.nativeElement as HTMLElement).querySelector('input')!;
+  input.focus();
+  f.detectChanges();
+  for (const text of ['35', '37']) {
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    f.detectChanges();
+  }
+  input.blur();
+  f.detectChanges();
+  config.update((c) => ({ ...c, value: { rows: [{ id: 'a', n: 35 }] } }));
+  f.detectChanges();
+  expect(input.value).toBe('35');
+});
+for (const count of [2, 64])
+  it(
+    'a rejection does not forget ' + count + ' earlier accepted row edits',
+    () => {
+      TestBed.configureTestingModule({
+        providers: [
+          provideSchemaControls({
+            frame: Frame,
+            controls: { number: { use: LocalNumber } },
+          }),
+        ],
+      });
+      const f = TestBed.createComponent(Selected);
+      document.body.append(f.nativeElement as HTMLElement);
+      const { config } = f.componentInstance;
+      config.update((c) => ({
+        ...c,
+        acceptItemChange: (op: { value: number }) => op.value !== 99,
+      }));
+      f.detectChanges();
+      const input = (f.nativeElement as HTMLElement).querySelector('input')!;
+      input.focus();
+      f.detectChanges();
+      const values = Array.from({ length: count }, (_, i) => 10 + i);
+      const last = String(values.at(-1));
+      for (const text of [...values.map(String), '99', last + ',']) {
+        input.value = text;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        f.detectChanges();
+        if (text === '99') expect(input.value).toBe(last);
+      }
+      for (const n of values) {
+        config.update((c) => ({ ...c, value: { rows: [{ id: 'a', n }] } }));
+        f.detectChanges();
+        expect(input.value).toBe(last + ',');
+        expect(f.componentInstance.editor.snapshot()?.valid).toBe(false);
+      }
+    },
+  );
+it('does not count a sibling operation emitted from a diagnostic as an integer acknowledgement', () => {
+  const { host, editor, typeText } = mount(true, 'es-ES', 'integer', { n: 5 });
+  editor.schemaDiagnostics.subscribe((d) => {
+    if (d.some((x) => x.code === 'INCOMPATIBLE_OPERATION_VALUE'))
+      editor.requestSetValue(['other'], 1);
+  });
+  typeText('5,5');
+  typeText('6');
+  expect(host.config().value).toEqual({ n: 6, other: 1 });
 });

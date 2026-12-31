@@ -801,8 +801,10 @@ need no regeneration. Upgrade readers before deploying producer 13.
 
 The experimental `locateField` query is available at the root, `/runtime` and
 `/selection`. Pass a current field, a concrete path from the same snapshot
-(for example a parse error path), or a location previously returned by the
-query. Capture positions before waiting.
+(for example a parse error path), a stable `FormChangePath` such as
+`inspectFieldState`'s condition `sourcePath`, or a location previously
+returned by the query. Capture positions before waiting. A stable path uses
+`{ itemId: 'price' }` at each list level. Do not mix indices and identities.
 
 ```ts
 import { locateField } from '@rabassoft/schema-engine/selection';

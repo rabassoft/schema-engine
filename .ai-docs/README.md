@@ -1,6 +1,8 @@
 # Architecture Documentation
 
-## Private 0.10.0-rc.2 on develop
+## Private 0.10.0-rc.3 on develop
+
+[PLAN-069](./plans/069-ordered-numeric-input.md), [SPEC-064 v0.1.0](./specs/064-ordered-numeric-input.md) and [ADR-078](./adrs/078-ordered-numeric-input.md) cover ordered numeric edits and field paths. [Review 424](./reviews/424-ordered-numeric-input.md) separates local checks from consumer gates.
 
 [PLAN-068](./plans/068-input-reconciliation.md) corrects delayed confirmations, draft lifetime, wizard feedback and configuration diagnostics. [Review 423](./reviews/423-input-reconciliation.md) records the cumulative private pair and consumer checks.
 

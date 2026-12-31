@@ -153,7 +153,7 @@ export type PresentationContainerResolutionResult =
 export class AngularPresentationContainerResolver {
   readonly ready: boolean;
   readonly configurationDiagnostics: readonly Diagnostic[];
-  private readonly registrations: readonly AngularPresentationContainerRegistration[];
+  readonly #registrations: readonly AngularPresentationContainerRegistration[];
 
   constructor() {
     const injected = inject(SCHEMA_PRESENTATION_CONTAINER_REGISTRATIONS, {
@@ -166,7 +166,7 @@ export class AngularPresentationContainerResolver {
       );
     this.ready = parsed.diagnostics.length === 0;
     this.configurationDiagnostics = parsed.diagnostics;
-    this.registrations = this.ready ? parsed.registrations : Object.freeze([]);
+    this.#registrations = this.ready ? parsed.registrations : Object.freeze([]);
     Object.freeze(this);
   }
 
@@ -190,7 +190,7 @@ export class AngularPresentationContainerResolver {
         : presentationOwnerDiagnosticParameters(owner)),
     });
     const selected = selectRenderer(
-      this.registrations,
+      this.#registrations,
       definition,
       (exception, index, id, rank) =>
         diagnostics.push(

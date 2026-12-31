@@ -113,11 +113,11 @@ export abstract class ItemBinding<
   readonly changedFields = computed(
     () => this.editor()?.changedFields() ?? Object.freeze([]),
   );
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly session = createItemSession<TData>();
-  private readonly id = 'schema-item-' + nextId++;
-  private previous: SchemaItemConfig<TData> | undefined;
-  private switching = false;
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly #session = createItemSession<TData>();
+  readonly #id = 'schema-item-' + nextId++;
+  #previous: SchemaItemConfig<TData> | undefined;
+  #switching = false;
 
   constructor() {
     items.set(this, this.editor);
@@ -125,8 +125,8 @@ export abstract class ItemBinding<
 
   ngOnChanges() {
     const config = this.schemaItem();
-    const before = this.previous;
-    this.previous = config;
+    const before = this.#previous;
+    this.#previous = config;
     if (
       before &&
       (before.itemId !== config.itemId ||
@@ -134,14 +134,14 @@ export abstract class ItemBinding<
         JSON.stringify(before.collection) !== JSON.stringify(config.collection))
     ) {
       requests.get(this.editor() ?? this)?.abort();
-      const host = this.host.nativeElement;
+      const host = this.#host.nativeElement;
       const active = host.ownerDocument?.activeElement;
       if (active && host.contains(active)) {
-        this.switching = true;
+        this.#switching = true;
         try {
           (active as HTMLElement).blur?.();
         } finally {
-          this.switching = false;
+          this.#switching = false;
         }
       }
     }
@@ -149,14 +149,14 @@ export abstract class ItemBinding<
 
   protected readonly projection = computed(() => {
     const input = this.schemaItem();
-    const state = this.session.project(input);
+    const state = this.#session.project(input);
     if (!state) return;
     const config: AngularControlledFormConfig<object> & {
       [SELECTED_ITEM]: SelectedPresentation;
     } = {
       schema: input.schema,
       definition: state.definition,
-      formId: input.formId ?? this.id,
+      formId: input.formId ?? this.#id,
       value: state.value,
       baselineValue: state.baselineValue,
       validator: state.validator,
@@ -173,7 +173,7 @@ export abstract class ItemBinding<
 
   protected apply(operation: FormOperation) {
     const editor = this.editor();
-    if (this.switching) {
+    if (this.#switching) {
       if (
         operation.type === 'set-item-value' ||
         operation.type === 'remove-item-value'
@@ -200,8 +200,8 @@ export abstract class ItemBinding<
     )
       return;
     const input = this.schemaItem();
-    const result = this.session.apply(operation, (projection) => {
-      if (!this.accepts(input, operation)) return false;
+    const result = this.#session.apply(operation, (projection) => {
+      if (!this.#accepts(input, operation)) return false;
       return (
         input === this.schemaItem() &&
         editor === this.editor() &&
@@ -214,7 +214,7 @@ export abstract class ItemBinding<
       this.schemaDiagnostics.emit(result.diagnostics);
   }
 
-  private accepts(
+  #accepts(
     input: SchemaItemConfig<TData>,
     operation: SetItemValueOperation | RemoveItemValueOperation,
   ): boolean {

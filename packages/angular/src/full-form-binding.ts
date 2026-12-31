@@ -31,6 +31,7 @@ import type {
 import {
   FormBinding,
   type FieldAction,
+  type NumericDraft,
   type FieldTarget,
   unavailableResult,
   type ProjectedPresentation,
@@ -45,6 +46,68 @@ const ROOT_PRESENTATION_OWNER = Object.freeze({
 export abstract class FullFormBinding<
   TData extends object,
 > extends FormBinding<TData> {
+  /** @internal Only the head has been sent to the owner. Never guess its successor's expectation. */
+  override numericDraft(
+    read: () => unknown,
+    send: (value: unknown) => void,
+  ): NumericDraft {
+    const queue: unknown[] = [];
+    let confirmed: { value: unknown } | undefined;
+    const clear = () => {
+      confirmed = undefined;
+      queue.length = 0;
+    };
+    const dispatch = () => {
+      while (queue.length) {
+        const value = queue[0];
+        this.#fieldEmitted = false;
+        send(value);
+        // An incompatible value (e.g. a fraction for an integer) emits
+        // diagnostics but no operation. There is no echo to wait for.
+        if (!this.#fieldEmitted) {
+          queue.shift();
+          continue;
+        }
+        // confirmOperation can update the live document before Angular renders.
+        if (!queue.length || !Object.is(read(), value)) return;
+        queue.shift();
+        confirmed = { value };
+      }
+    };
+    return {
+      clear,
+      propose(value) {
+        if (Object.is(value, queue.length ? queue.at(-1) : read()))
+          return false;
+        if (queue.length === 64) {
+          queue.splice(1);
+          if (Object.is(value, queue[0])) return true;
+        }
+        queue.push(value);
+        if (queue.length === 1) dispatch();
+        return true;
+      },
+      advance(value, changed) {
+        const sameTurn = confirmed && Object.is(value, confirmed.value);
+        confirmed = undefined;
+        if (!queue.length || !Object.is(queue[0], value))
+          return !changed || !!sameTurn;
+        queue.shift();
+        if (queue.length) dispatch();
+        return true;
+      },
+      resume(value) {
+        return queue.length ? queue.at(-1) : value;
+      },
+      blur() {
+        if (queue.length > 2)
+          queue.splice(
+            1,
+            queue.length - (Object.is(queue[0], queue.at(-1)) ? 1 : 2),
+          );
+      },
+    };
+  }
   declare protected runtime: FormRuntime<TData> | undefined;
   protected override readonly createRuntime =
     createControlledFormRuntime<TData>;
@@ -154,23 +217,33 @@ export abstract class FullFormBinding<
   }
 
   /** @internal */
+  #fieldEmitted = false;
   override dispatchField(
     action: FieldAction,
     target: FieldTarget,
     value?: unknown,
   ) {
+    // Use this exact dispatch result. A diagnostic handler may synchronously
+    // request a different operation on the same form.
+    const result = this.#dispatch(action, target, value);
+    this.#fieldEmitted = result?.effects.operationEmitted ?? false;
+    return result;
+  }
+  #dispatch(action: FieldAction, target: FieldTarget, value?: unknown) {
     if ('collectionPath' in target)
       return super.dispatchField(action, target, value);
     if ('kind' in target) {
-      if (action === 'setValue') this.requestSetChildItemValue(target, value);
+      if (action === 'setValue')
+        return this.requestSetChildItemValue(target, value);
       else if (action === 'removeValue')
-        this.requestRemoveChildItemValue(target);
-      else if (action === 'fieldFocus') this.focusChild(target);
-      else this.blurChild(target);
-    } else if (action === 'setValue') this.requestSetValue(target, value);
-    else if (action === 'removeValue') this.requestRemoveValue(target);
-    else if (action === 'fieldFocus') this.focus(target);
-    else this.blur(target);
+        return this.requestRemoveChildItemValue(target);
+      else if (action === 'fieldFocus') return this.focusChild(target);
+      else return this.blurChild(target);
+    } else if (action === 'setValue')
+      return this.requestSetValue(target, value);
+    else if (action === 'removeValue') return this.requestRemoveValue(target);
+    else if (action === 'fieldFocus') return this.focus(target);
+    else return this.blur(target);
   }
   getItemSnapshot(
     address: CollectionItemAddress,

@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M66
+
+[SPEC-064](../specs/064-ordered-numeric-input.md) y [ADR-078](../adrs/078-ordered-numeric-input.md) acotan D-011 y D-024 a la secuencia de entradas numéricas por campo y la resolución de rutas por identidad. Siguen fuera de alcance la persistencia, la cola general de operaciones y el veto asíncrono.
+
 ### Alcance promovido en M65
 
 [SPEC-063](../specs/063-field-navigation.md) y [ADR-077](../adrs/077-field-navigation.md) amplían D-011 con la ubicación de campos y la navegación explícita en Angular. El filtro y los cambios de paso siguen a cargo de la aplicación. La visibilidad de un campo sigue siendo independiente de qué panel esté abierto.

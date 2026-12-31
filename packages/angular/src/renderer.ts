@@ -69,7 +69,7 @@ export function provideSchemaRenderer(
 export class AngularRendererResolver {
   readonly ready: boolean;
   readonly configurationDiagnostics: readonly Diagnostic[];
-  private readonly registrations: readonly AngularRendererRegistration[];
+  readonly #registrations: readonly AngularRendererRegistration[];
 
   constructor() {
     const injected = inject(SCHEMA_RENDERER_REGISTRATIONS, { optional: true });
@@ -77,7 +77,7 @@ export class AngularRendererResolver {
     const parsed = validateRegistrations(raw);
     this.ready = parsed.diagnostics.length === 0;
     this.configurationDiagnostics = parsed.diagnostics;
-    this.registrations = this.ready ? parsed.registrations : Object.freeze([]);
+    this.#registrations = this.ready ? parsed.registrations : Object.freeze([]);
     Object.freeze(this);
   }
 
@@ -91,7 +91,7 @@ export class AngularRendererResolver {
 
     const diagnostics: Diagnostic[] = [];
     const selected = selectRenderer(
-      this.registrations,
+      this.#registrations,
       field,
       (exception, index, id, rank) =>
         diagnostics.push(

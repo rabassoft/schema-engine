@@ -208,8 +208,8 @@ function localText(
 @Injectable({ providedIn: 'root' })
 export class AngularTextProjector {
   protected readonly candidate: unknown = inject(SCHEMA_TEXT_RESOLVER);
-  private readonly global = parseResolver(this.candidate);
-  protected parsed = this.global;
+  readonly #global = parseResolver(this.candidate);
+  protected parsed = this.#global;
   protected callback: SchemaText | undefined;
   readonly revision = signal(0);
   configure(text: SchemaText | undefined): void {
@@ -220,11 +220,11 @@ export class AngularTextProjector {
           diagnostics: [],
           resolver: (source, context) => localText(text, source, context),
         }
-      : this.global;
-    this.presentationLabels = new WeakMap();
+      : this.#global;
+    this.#presentationLabels = new WeakMap();
     this.revision.update((n) => n + 1);
   }
-  private presentationLabels = new WeakMap<
+  #presentationLabels = new WeakMap<
     object,
     Map<string, SectionTextProjectionResult>
   >();
@@ -236,52 +236,11 @@ export class AngularTextProjector {
     formId: string,
     locale: string,
   ): SectionTextProjectionResult {
-    const cached = this.cachedPresentationLabel(section, formId, locale);
-    if (cached !== undefined) return cached;
-    const diagnostics: Diagnostic[] = [...this.parsed.diagnostics];
-    const context: SectionTextResolutionContext = Object.freeze({
+    return this.#presentationLabel({
       formId,
       locale,
       section,
       member: 'label',
-    });
-    let result: unknown;
-    let reason:
-      'exception' | 'non-string-result' | 'blank-string-result' | undefined;
-    try {
-      result = this.parsed.resolver(section.label, context);
-    } catch {
-      reason = 'exception';
-    }
-    if (reason === undefined && typeof result !== 'string')
-      reason = 'non-string-result';
-    if (
-      reason === undefined &&
-      typeof result === 'string' &&
-      result.trim().length === 0
-    )
-      reason = 'blank-string-result';
-    if (reason !== undefined) {
-      diagnostics.push(
-        adapterDiagnostic(
-          'TEXT_RESOLUTION_FAILED',
-          'warning',
-          {
-            sectionId: section.id,
-            ...(section.key.startsWith('["presentation",')
-              ? { sectionKey: section.key }
-              : {}),
-            member: 'label',
-            reason,
-          },
-          'Section text resolution failed.',
-        ),
-      );
-      result = section.label;
-    }
-    return this.storePresentationLabel(section, formId, locale, {
-      text: result as string,
-      diagnostics: Object.freeze(diagnostics),
     });
   }
 
@@ -291,51 +250,45 @@ export class AngularTextProjector {
     formId: string,
     locale: string,
   ): SectionTextProjectionResult {
-    const cached = this.cachedPresentationLabel(presentation, formId, locale);
-    if (cached !== undefined) return cached;
-    const diagnostics: Diagnostic[] = [...this.parsed.diagnostics];
-    const context: AdvancedPresentationTextResolutionContext = Object.freeze({
+    return this.#presentationLabel({
       formId,
       locale,
       presentation,
       member: 'label',
     });
-    let result: unknown;
-    let reason:
-      'exception' | 'non-string-result' | 'blank-string-result' | undefined;
-    try {
-      result = this.parsed.resolver(presentation.label, context);
-    } catch {
-      reason = 'exception';
-    }
-    if (reason === undefined && typeof result !== 'string')
-      reason = 'non-string-result';
-    if (
-      reason === undefined &&
-      typeof result === 'string' &&
-      result.trim().length === 0
-    )
-      reason = 'blank-string-result';
-    if (reason !== undefined) {
-      diagnostics.push(
-        adapterDiagnostic(
-          'TEXT_RESOLUTION_FAILED',
-          'warning',
-          {
-            presentationKind: presentation.kind,
-            presentationKey: presentation.key,
-            member: 'label',
-            reason,
-          },
-          'Advanced presentation text resolution failed.',
-        ),
-      );
-      result = presentation.label;
-    }
-    return this.storePresentationLabel(presentation, formId, locale, {
-      text: result as string,
+  }
+
+  #presentationLabel(
+    context:
+      SectionTextResolutionContext | AdvancedPresentationTextResolutionContext,
+  ): SectionTextProjectionResult {
+    const definition =
+      'section' in context ? context.section : context.presentation;
+    const key = JSON.stringify([context.formId, context.locale]);
+    let cache = this.#presentationLabels.get(definition);
+    const cached = cache?.get(key);
+    if (cached) return cached;
+    const diagnostics = [...this.parsed.diagnostics];
+    const text = resolveText(
+      this.parsed.resolver,
+      definition.label,
+      Object.freeze(context),
+      diagnostics,
+      undefined,
+      true,
+    );
+    const projected = Object.freeze({
+      text,
       diagnostics: Object.freeze(diagnostics),
     });
+    if (!cache) {
+      cache =
+        this.#presentationLabels.get(definition) ??
+        new Map<string, SectionTextProjectionResult>();
+      this.#presentationLabels.set(definition, cache);
+    }
+    cache.set(key, projected);
+    return projected;
   }
 
   /** @internal */
@@ -362,32 +315,6 @@ export class AngularTextProjector {
       for (const child of panel.children)
         this.projectPresentationSubtree(child, formId, locale);
     }
-  }
-
-  private cachedPresentationLabel(
-    definition: object,
-    formId: string,
-    locale: string,
-  ): SectionTextProjectionResult | undefined {
-    return this.presentationLabels
-      .get(definition)
-      ?.get(JSON.stringify([formId, locale]));
-  }
-
-  private storePresentationLabel(
-    definition: object,
-    formId: string,
-    locale: string,
-    result: SectionTextProjectionResult,
-  ): SectionTextProjectionResult {
-    const frozen = Object.freeze(result);
-    let labels = this.presentationLabels.get(definition);
-    if (labels === undefined) {
-      labels = new Map();
-      this.presentationLabels.set(definition, labels);
-    }
-    labels.set(JSON.stringify([formId, locale]), frozen);
-    return frozen;
   }
 
   project(
@@ -611,6 +538,8 @@ export function resolveText(
   resolver: (text: string, context: TextResolutionContext) => unknown,
   source: string,
   context:
+    | SectionTextResolutionContext
+    | AdvancedPresentationTextResolutionContext
     | FieldTextResolutionContext
     | PrimitiveArrayTextResolutionContext
     | ObjectTextResolutionContext
@@ -644,6 +573,8 @@ export function resolveText(
 
 function textDiagnostic(
   context:
+    | SectionTextResolutionContext
+    | AdvancedPresentationTextResolutionContext
     | FieldTextResolutionContext
     | PrimitiveArrayTextResolutionContext
     | ObjectTextResolutionContext
@@ -652,39 +583,41 @@ function textDiagnostic(
   reason: string,
   diagnosticPath?: readonly (string | number)[],
 ): Diagnostic {
-  if (
-    'contextKind' in context &&
-    (context.contextKind === 'child-collection' ||
-      context.contextKind === 'child-collection-node')
-  ) {
-    const collection =
-      'collection' in context ? context.collection : context.node;
-    const item = 'item' in context ? context.item : undefined;
+  if ('section' in context || 'presentation' in context) {
+    const section = 'section' in context;
     return adapterDiagnostic(
       'TEXT_RESOLUTION_FAILED',
       'warning',
       {
-        node: collection.name,
-        nodeKind: 'array',
-        member: context.member,
-        ...(item === undefined ? {} : { itemId: item.address.itemId }),
-        ...(context.member === 'issue'
-          ? { issueCode: context.issue.code }
-          : {}),
+        ...(section
+          ? {
+              sectionId: context.section.id,
+              ...(context.section.key.startsWith('["presentation",')
+                ? { sectionKey: context.section.key }
+                : {}),
+            }
+          : {
+              presentationKind: context.presentation.kind,
+              presentationKey: context.presentation.key,
+            }),
+        member: 'label',
         reason,
       },
-      `Text resolution failed for collection "${collection.name}".`,
-      context.instance.path,
+      section
+        ? 'Section text resolution failed.'
+        : 'Advanced presentation text resolution failed.',
     );
   }
-  if ('collection' in context) {
-    const itemId = context.item?.address.itemId;
+  if ('collection' in context || 'node' in context) {
+    const node = 'collection' in context ? context.collection : context.node;
+    const isArray = node.kind === 'array';
+    const itemId = 'item' in context ? context.item?.address.itemId : undefined;
     return adapterDiagnostic(
       'TEXT_RESOLUTION_FAILED',
       'warning',
       {
-        node: context.collection.name,
-        nodeKind: 'array',
+        node: node.name,
+        nodeKind: isArray ? 'array' : 'object',
         member: context.member,
         ...(itemId === undefined ? {} : { itemId }),
         ...(context.member === 'issue'
@@ -692,28 +625,12 @@ function textDiagnostic(
           : {}),
         reason,
       },
-      `Text resolution failed for collection "${context.collection.name}".`,
-      context.collection.path,
-    );
-  }
-  if ('node' in context) {
-    const isArray = context.node.kind === 'array';
-    return adapterDiagnostic(
-      'TEXT_RESOLUTION_FAILED',
-      'warning',
-      {
-        node: context.node.name,
-        nodeKind: isArray ? 'array' : 'object',
-        member: context.member,
-        ...(context.member === 'issue'
-          ? { issueCode: context.issue.code }
-          : {}),
-        reason,
-      },
-      isArray
-        ? `Text resolution failed for collection "${context.node.name}".`
-        : `Text resolution failed for object "${context.node.name}".`,
-      context.node.path,
+      `Text resolution failed for ${isArray ? 'collection' : 'object'} "${node.name}".`,
+      'instance' in context
+        ? context.instance.path
+        : 'path' in node
+          ? node.path
+          : undefined,
     );
   }
   return adapterDiagnostic(

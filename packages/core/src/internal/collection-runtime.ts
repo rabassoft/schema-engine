@@ -487,7 +487,7 @@ function collectionOwnIssues(
   const length = current.identity.ids.length;
   return Object.freeze(
     issues.filter((issue) => {
-      if (samePath(issue.path, path)) return true;
+      if (sameReferences(issue.path, path)) return true;
       if (!startsWithPath(issue.path, path)) return false;
       if (current.identity.state.kind === 'invalid') return true;
       const index = issue.path[path.length];
@@ -901,7 +901,7 @@ function collectionShellDirty(
   ) {
     if (
       current.presence.reason !== baseline.presence.reason ||
-      !samePath(current.presence.at, baseline.presence.at)
+      !sameReferences(current.presence.at, baseline.presence.at)
     )
       return true;
     return (
@@ -956,8 +956,21 @@ function resolveTemplateFieldPresence(
   field: Pick<FieldTemplate, 'relativePath'>,
   positionalPrefix: DataPath,
 ): FieldPresence {
+  return resolveFieldPresence(
+    item,
+    copyOwnArray(field.relativePath),
+    positionalPrefix,
+  );
+}
+
+// Root fields and both item levels share descriptor-only traversal. Prefixes
+// affect the diagnostic path, never the object being read.
+export function resolveFieldPresence(
+  item: object,
+  relativePath: DataPath,
+  positionalPrefix: DataPath = [],
+): FieldPresence {
   let current = item;
-  const relativePath = copyOwnArray(field.relativePath);
   for (let index = 0; index < relativePath.length; index += 1) {
     const property = relativePath[index] as string;
     const entry = readOwnDataMember(current, property);
@@ -999,13 +1012,6 @@ function fieldPresenceDirty(
     current.kind === 'value' &&
     baseline.kind === 'value' &&
     !Object.is(current.value, baseline.value)
-  );
-}
-
-function samePath(left: DataPath, right: DataPath): boolean {
-  return (
-    left.length === right.length &&
-    left.every((segment, index) => segment === right[index])
   );
 }
 
@@ -1076,7 +1082,7 @@ function sameItemSnapshot(
   return (
     left.key === right.key &&
     left.index === right.index &&
-    samePath(left.dataPath, right.dataPath) &&
+    sameReferences(left.dataPath, right.dataPath) &&
     left.dirty === right.dirty &&
     left.touched === right.touched &&
     left.focused === right.focused &&
@@ -1117,7 +1123,7 @@ function sameNodeSnapshot(
   if (left.nodeKind !== 'object' || right.nodeKind !== 'object') return false;
   return (
     left.key === right.key &&
-    samePath(left.path, right.path) &&
+    sameReferences(left.path, right.path) &&
     sameObjectPresence(left.presence, right.presence) &&
     left.dirty === right.dirty &&
     left.touched === right.touched &&
@@ -1129,13 +1135,13 @@ function sameNodeSnapshot(
   );
 }
 
-function sameFieldSnapshot(
+export function sameFieldSnapshot(
   left: FieldRuntimeSnapshot,
   right: FieldRuntimeSnapshot,
 ): boolean {
   return (
     left.key === right.key &&
-    samePath(left.path, right.path) &&
+    sameReferences(left.path, right.path) &&
     sameFieldPresence(left.presence, right.presence) &&
     sameBaseline(left, right) &&
     left.dirty === right.dirty &&
@@ -1158,11 +1164,11 @@ function sameFieldPresence(left: FieldPresence, right: FieldPresence): boolean {
   return (
     right.kind === 'blocked' &&
     left.reason === right.reason &&
-    samePath(left.at, right.at)
+    sameReferences(left.at, right.at)
   );
 }
 
-function sameObjectPresence(
+export function sameObjectPresence(
   left: ObjectPresence,
   right: ObjectPresence,
 ): boolean {
@@ -1174,11 +1180,11 @@ function sameObjectPresence(
   return (
     right.kind === 'blocked' &&
     left.reason === right.reason &&
-    samePath(left.at, right.at)
+    sameReferences(left.at, right.at)
   );
 }
 
-function sameReferences(
+export function sameReferences(
   left: readonly unknown[],
   right: readonly unknown[],
 ): boolean {
@@ -1333,7 +1339,7 @@ function buildTemplateSnapshots(
       dirty:
         baselinePresence === undefined
           ? false
-          : templateObjectDirty(presence, baselinePresence, children),
+          : objectDirty(presence, baselinePresence, children),
       touched: objectTouched,
       focused: children.some((child) => child.focused),
       valid: ownIssues.length === 0 && children.every((child) => child.valid),
@@ -1416,7 +1422,7 @@ function resolveTemplateObjectPresence(
   return Object.freeze({ kind: 'missing' });
 }
 
-function templateObjectDirty(
+export function objectDirty(
   current: ObjectPresence,
   baseline: ObjectPresence,
   children: readonly NodeRuntimeSnapshot[],
@@ -1504,7 +1510,7 @@ function buildChildCollectionSnapshot(
             old.baseline === base &&
             prior.index === index &&
             previous &&
-            samePath(previous.path, path) &&
+            sameReferences(previous.path, path) &&
             unchangedInteraction(prior, touched, focused)
           ) {
             reuse.next!.set(prior, old);
@@ -1536,7 +1542,7 @@ function buildChildCollectionSnapshot(
   );
   const ownIssues = Object.freeze(
     issues.filter((issue) => {
-      if (samePath(issue.path, path)) return true;
+      if (sameReferences(issue.path, path)) return true;
       if (!startsWithPath(issue.path, path)) return false;
       if (!currentValid) return true;
       const index = issue.path[path.length];
@@ -1746,7 +1752,7 @@ function buildChildItemSnapshot(
       dirty:
         baselinePresence === undefined
           ? false
-          : templateObjectDirty(presence, baselinePresence, nested),
+          : objectDirty(presence, baselinePresence, nested),
       touched: nodeTouched,
       focused: nested.some((node) => node.focused),
       valid: nodeIssues.length === 0 && nested.every((node) => node.valid),
@@ -1786,7 +1792,7 @@ function buildChildItemSnapshot(
   return previous !== undefined &&
     previous.key === candidate.key &&
     previous.index === index &&
-    samePath(previous.dataPath, dataPath) &&
+    sameReferences(previous.dataPath, dataPath) &&
     previous.dirty === candidate.dirty &&
     previous.touched === candidate.touched &&
     previous.focused === candidate.focused &&
@@ -1804,7 +1810,7 @@ function sameChildCollection(
 ): boolean {
   return (
     left.key === right.key &&
-    samePath(left.path, right.path) &&
+    sameReferences(left.path, right.path) &&
     sameArrayPresence(left.presence, right.presence) &&
     left.identityState.kind === right.identityState.kind &&
     (left.identityState.kind === 'valid' ||

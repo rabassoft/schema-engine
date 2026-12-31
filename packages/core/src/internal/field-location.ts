@@ -11,6 +11,7 @@ import type {
   WizardDefinition,
 } from '../contracts.js';
 import { safePath } from '../selection-runtime.js';
+import { readOwnArrayLength, isOrdinaryObject } from './path.js';
 import { fieldIndex, snapshotContexts } from './field-inspection.js';
 import { sourceDocuments } from './editor-rules.js';
 import type { FormChangePath } from './form-changes.js';
@@ -99,19 +100,26 @@ function presentation(snapshot: Snapshot, path: DataPath) {
 
 // Re-read both list identities in the current snapshot before using numeric positions.
 function resolve(snapshot: Snapshot, path: FormChangePath) {
+  const length = readOwnArrayLength(path);
+  if (!length) return;
+  const at = (index: number): unknown =>
+    Object.getOwnPropertyDescriptor(path, index)?.value;
   let nodes = snapshot.nodes;
-  for (let i = 0; i < path.length; i++) {
-    const name = path[i];
+  for (let i = 0; i < length; i++) {
+    const name = at(i);
+    if (typeof name !== 'string') return;
     const node = nodes.find((n) => n.path.at(-1) === name);
     if (!node) return;
-    if (node.nodeKind === 'field')
-      return i === path.length - 1 ? node : undefined;
+    if (node.nodeKind === 'field') return i === length - 1 ? node : undefined;
     if ('items' in node) {
-      const segment = path[++i];
-      if (!segment || typeof segment === 'string') return;
-      const row = node.items.find(
-        (item) => item.address.itemId === segment.itemId,
-      );
+      const segment = at(++i);
+      if (!isOrdinaryObject(segment) || Reflect.ownKeys(segment).length !== 1)
+        return;
+      const id: unknown = Object.getOwnPropertyDescriptor(
+        segment,
+        'itemId',
+      )?.value;
+      const row = node.items.find((item) => item.address.itemId === id);
       if (!row) return;
       nodes = row.children;
     } else nodes = node.children;
@@ -122,16 +130,24 @@ function resolve(snapshot: Snapshot, path: FormChangePath) {
 /** Resolve positional paths immediately. Keep the returned location across reorders. */
 export function locateField(
   snapshot: Snapshot,
-  target: FieldRuntimeSnapshot | DataPath | FieldLocation | undefined,
+  target:
+    | FieldRuntimeSnapshot
+    | DataPath
+    | FormChangePath
+    | FieldLocation
+    | undefined,
 ): FieldLocation | undefined {
   if (!target || typeof target !== 'object' || !snapshotContexts.has(snapshot))
     return;
   const fields = fieldIndex(snapshot);
   const origin = origins.get(target);
+  const concrete = Array.isArray(target) ? safePath(target) : undefined;
   const key = origin
     ? resolve(snapshot, (target as FieldLocation).stablePath)
     : Array.isArray(target)
-      ? JSON.stringify(safePath(target))
+      ? concrete
+        ? JSON.stringify(concrete)
+        : resolve(snapshot, target)
       : (target as FieldRuntimeSnapshot);
   const found = key && fields.get(key);
   if (!found || found.node.nodeKind !== 'field') return;

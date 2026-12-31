@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local M66 checkpoint
+
+Recorded the owner-authorized M66 commit on develop over 4c86237. The private 0.10.0-rc.3 ZIP and both tarballs match the hashes in [review 424](../reviews/424-ordered-numeric-input.md). All 450 packaged source and build files match the workspace. No push or publication.
+
+## 2026-12-31 — M66 ordered numeric input and field paths
+
+Prepared SPEC-064, ADR-078 and PLAN-069 before implementation. Corrected pending returns and clears without weakening strict operations. Added stable condition lookup and the current mapped field path. Repeated independent review until clean and assembled the private 0.10.0-rc.3 twice. The integrated pilot measured 84,403 bytes with Restore and 86,312 with linked issues. [Review 424](../reviews/424-ordered-numeric-input.md) records hashes, regression evidence and outstanding consumer checks. No commit, push or publication.
+
 ## 2026-12-31 — Local M63 and M64 correction checkpoint
 
 Recorded the owner-authorized PLAN-068 checkpoint on develop over M65. The private 0.10.0-rc.2 ZIP and both archives match [review 423](../reviews/423-input-reconciliation.md). All 450 packaged source and dist files match the workspace. The consumer confirmed the original seven fixes. Further delayed deletion cases and the 73-byte excess with Restore remain open. No push or publication.

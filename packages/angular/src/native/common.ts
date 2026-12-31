@@ -18,7 +18,7 @@ import type {
   FieldTemplate,
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
-import { FormBinding } from '../form-binding.js';
+import { FormBinding, type NumericDraft } from '../form-binding.js';
 import {
   AngularTextProjector,
   type AngularFieldTextSnapshot,
@@ -32,15 +32,12 @@ export function bindParser(
   locale: Signal<string>,
   errors: () => readonly { kind: string; message?: string | undefined }[],
   reset: () => void,
+  send: (value: unknown) => void,
+  acknowledged?: () => void,
 ): Signal<
   readonly Readonly<{ path: DataPath; code: string; message: string }>[]
-> & {
-  pending(): boolean;
-  propose(value: unknown): void;
-  clear(): void;
-  reject(): void;
-  display(value: unknown): unknown;
-} {
+> &
+  NumericDraft {
   const owner = inject(FormBinding, { optional: true });
   const projector = inject(AngularTextProjector);
   const issues = computed(() => {
@@ -62,59 +59,76 @@ export function bindParser(
     });
   });
   const life = inject(DestroyRef);
-  owner?.registerInput(issues, life);
-  // Only proposals made by this leaf can acknowledge an in-flight edit.
-  // Never retain an unbounded history when the owner ignores changes.
-  const pending: unknown[] = [];
-  let key: string | undefined;
-  let revision: number | undefined;
-  let previous: unknown;
 
+  const context = inject(FIELD_INSTANCE_CONTEXT, { optional: true });
+  const read = () => {
+    const presence = currentFieldSnapshot(owner, context, snapshot())?.presence;
+    return presence?.kind === 'value' ? presence.value : undefined;
+  };
+  const draft =
+    owner && !owner.selectedItemMode() && owner.numericDraft
+      ? owner.numericDraft(read, send)
+      : selectedDraft(owner, read, send);
+  let key: string | undefined;
+  const discard = () => {
+    const active = field().kind === 'number' || errors().length;
+    draft.clear();
+    if (active) reset();
+  };
+  owner?.registerInput(Object.assign(issues, { discard }), life);
+  life.onDestroy(() => draft.clear());
+  let previous: unknown;
   effect(() => {
     const state = snapshot();
-    const version = owner?.inputRevision();
+
     const value =
       state.presence.kind === 'value' ? state.presence.value : undefined;
-
-    const index = pending.findIndex((v) => Object.is(v, value));
-    if (
-      key !== undefined &&
-      (key !== state.key ||
-        version !== revision ||
-        !fieldInteractive(state) ||
-        (!Object.is(previous, value) && index < 0))
-    ) {
+    if (key !== undefined)
       untracked(() => {
-        if (pending.length || errors().length) reset();
+        const changed = !Object.is(previous, value);
+        if (
+          key !== state.key ||
+          !fieldInteractive(state) ||
+          !draft.advance(value, changed)
+        )
+          discard();
+        else if (changed) acknowledged?.();
       });
-      pending.length = 0;
-    } else if (
-      index >= 0 &&
-      owner?.documentSnapshot()?.value === owner?.schemaForm().value
-    ) {
-      pending.splice(0, index + 1);
-    }
-
     key = state.key;
-    revision = version;
     previous = value;
   });
-  return Object.assign(issues, {
-    pending: () => pending.length > 0,
-    propose(value: unknown) {
-      if (pending.length === 64) pending.shift();
+  return Object.assign(issues, draft);
+}
+
+// A selected editor has already accepted the write when itemChange fires.
+// Track recent values only to distinguish delayed echoes from replacement.
+function selectedDraft(
+  owner: FormBinding<object> | null,
+  read: () => unknown,
+  send: (value: unknown) => void,
+): NumericDraft {
+  const pending: unknown[] = [];
+  return {
+    propose(value) {
+      if (Object.is(value, read())) return false;
       pending.push(value);
+      send(value);
+      if (owner?.selectedItemMode() && !Object.is(value, read())) pending.pop();
+      if (pending.length > 64) pending.shift();
+      return true;
+    },
+    advance(value, changed) {
+      const index = pending.findIndex((v) => Object.is(v, value));
+      if (index < 0) return !changed;
+      if (owner?.documentSnapshot()?.value === owner?.schemaForm().value)
+        pending.splice(0, index + 1);
+      return true;
     },
     clear() {
       pending.length = 0;
     },
-    reject() {
-      pending.pop();
-    },
-    display(value: unknown) {
-      return pending.some((v) => Object.is(v, value)) ? pending.at(-1) : value;
-    },
-  });
+    blur() {},
+  };
 }
 
 export interface FieldIds {

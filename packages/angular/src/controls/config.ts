@@ -15,6 +15,7 @@ import type {
   AngularItemTextSnapshot,
 } from '../text.js';
 import type {
+  DataPath,
   FieldPresence,
   FieldDefinition,
   FieldTemplate,
@@ -39,6 +40,8 @@ import type {
 export type SchemaFieldDefinition = FieldDefinition | FieldTemplate;
 
 export interface SchemaControlState {
+  /** Concrete path in the current snapshot. Selected rows use index zero. */
+  readonly path: Signal<DataPath>;
   /** Effective runtime visibility, independent of application filters and CSS. */
   readonly visible: Signal<boolean>;
   readonly dirty: Signal<boolean>;

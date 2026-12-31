@@ -54,3 +54,4 @@
 48. [SPEC-061: Pending input validation](./061-input-validation.md) — **Accepted 0.1.1.**
 49. [SPEC-062: Declarative controls and presentation metadata](./062-control-config.md) — **Accepted 0.1.1.**
 50. [SPEC-063: Locate and reveal a field](./063-field-navigation.md) — **Accepted 0.1.0.**
+51. [SPEC-064: Ordered numeric input and field paths](./064-ordered-numeric-input.md) — **Accepted 0.1.0.**

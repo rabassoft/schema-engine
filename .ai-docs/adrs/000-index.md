@@ -104,6 +104,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 65. [ADR 075: Compose validity at the editor boundary](./075-input-validation.md) — **Accepted revision 1.**
 66. [ADR 076: Version only definitions carrying new metadata](./076-control-config.md) — **Accepted revision 1.**
 67. [ADR 077: Separate field location from optional DOM navigation](./077-field-navigation.md) — **Accepted revision 0.**
+68. [ADR 078: Serialize numeric intent at the full form boundary](./078-ordered-numeric-input.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 
