@@ -1,6 +1,10 @@
 # Architecture Documentation
 
-## Private 0.10.0-rc.5 on develop
+## Controlled editing on develop
+
+[PLAN-071](./plans/071-controlled-editing.md), [SPEC-066 v0.1.0](./specs/066-controlled-editing.md) and [ADR-080](./adrs/080-controlled-editing.md) cover the [browser matrix and owner example](../scripts/controlled-editing/README.md). [Review 427](./reviews/427-controlled-editing.md) records the transformed input correction after RC.5.
+
+## Private 0.10.0-rc.5
 
 [PLAN-070](./plans/070-pending-edits.md), [SPEC-065 v0.1.1](./specs/065-pending-edits.md) and [ADR-079](./adrs/079-pending-edits.md) cover outstanding numeric confirmations, explicit refusal and wizard action availability. [Review 426](./reviews/426-numeric-rejection.md) records the cumulative checks and open consumer measurements.
 

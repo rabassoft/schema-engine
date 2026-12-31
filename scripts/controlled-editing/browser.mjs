@@ -1,0 +1,305 @@
+// Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
+// SPDX-License-Identifier: MIT
+
+import assert from 'node:assert/strict';
+import { setTimeout as pause } from 'node:timers/promises';
+import {
+  extraCases,
+  matrix,
+  verifyCoverage,
+  checkEdits,
+  scenarios,
+} from './matrix.mjs';
+
+const read = (page) => page.evaluate(() => globalThis.host.state());
+const settle = async (page) => {
+  await page.waitForFunction(() => globalThis.host.idle());
+  await page.waitForFunction(() => globalThis.host.stable);
+};
+
+async function exercise(page, field, job) {
+  const scenario = scenarios[job.action];
+  await field.press('End');
+  for (const key of scenario.keys) {
+    await field.press(key);
+    if (key !== 'Shift+Home') await pause(job.gap);
+  }
+  await field.press('Tab');
+  await settle(page);
+  const state = await read(page);
+  checkEdits(
+    job.action,
+    state.edits,
+    job.editor,
+    state.feedback.some(
+      ([code, , , action]) =>
+        code === 'PENDING_CONFIRMATION' && action === 'blur',
+    ),
+  );
+  assert.deepEqual(state.rows, [scenario.writes.at(-1)]);
+  assert.equal(await field.inputValue(), scenario.text);
+  assert.equal(state.valid, true);
+  assert.equal(state.errors, 0);
+  assert.deepEqual(state.pending, []);
+}
+
+const held = ['PENDING_CONFIRMATION', 'warning', ['n'], 'blur'];
+const lifecycle = {
+  async burst(page, field) {
+    // One JavaScript turn, including blur, without an intervening render.
+    await field.evaluate((el) => {
+      for (const value of ['1', '12', '123']) {
+        el.value = value;
+        el.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+      }
+      el.blur();
+    });
+    await settle(page);
+    const first = await field.inputValue();
+    const refused = await read(page);
+    assert.deepEqual(refused.edits, [1, 12, 123]);
+    assert.deepEqual(refused.rows, [5]);
+    assert.deepEqual(refused.pending, []);
+    await field.fill('123');
+    await field.press('Tab');
+    await settle(page);
+    const retry = await read(page);
+    assert.deepEqual(
+      { first, retry: retry.edits, rows: retry.rows },
+      { first: '5', retry: [1, 12, 123, 123], rows: [123] },
+    );
+    assert.equal(await field.inputValue(), '123');
+  },
+  async reject(page, field) {
+    await field.pressSequentially('123', { delay: 30 });
+    await field.press('Tab');
+    await settle(page);
+    const state = await read(page);
+    assert.deepEqual(state.edits, [1, 12, 123]);
+    assert.equal(state.refused, true);
+    assert.deepEqual(state.feedback, []);
+    assert.deepEqual(state.rows, [123]);
+    assert.equal(await field.inputValue(), '123');
+  },
+  async ignore(page, field) {
+    for (const key of ['1', '2', '3']) {
+      await field.press(key);
+      await page.waitForFunction(() => globalThis.host.stable);
+    }
+    await field.press('Tab');
+    const state = await read(page);
+    assert.deepEqual(state.rows, [5]);
+    assert.deepEqual(state.edits, [1]);
+    assert.deepEqual(state.feedback, [held]);
+    assert.equal(state.canLeave, false);
+    await page.evaluate(() => globalThis.host.editor.discardPendingInput());
+    await settle(page);
+
+    assert.equal(await field.inputValue(), '5');
+  },
+  async close(page, field) {
+    await field.pressSequentially('12,5');
+    await field.press('Tab');
+    const submit = () =>
+      page.evaluate(() => {
+        globalThis.document.querySelector('form').requestSubmit();
+        return globalThis.host.submissions;
+      });
+    let attempts = 0;
+    for (const value of [5, 1]) {
+      assert.deepEqual(await submit(), Array(++attempts).fill('blocked'));
+      const state = await read(page);
+      assert.deepEqual(state.rows, [value]);
+      assert.deepEqual(state.pending, [['n']]);
+      assert.equal(state.valid, true);
+      assert.equal(await page.evaluate(() => globalThis.host.close()), false);
+      await page.evaluate(() => globalThis.host.reply());
+    }
+    await settle(page);
+    assert.deepEqual((await read(page)).rows, [12.5]);
+    assert.deepEqual(await submit(), ['blocked', 'blocked', 12.5]);
+    assert.equal(await page.evaluate(() => globalThis.host.close()), true);
+    await field.waitFor({ state: 'detached' });
+  },
+  async teardown(page, field) {
+    await field.pressSequentially('12');
+    assert.deepEqual((await read(page)).pending, [['n']]);
+    await page.evaluate(() => globalThis.host.unmount());
+    await field.waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => globalThis.host.reply()), false);
+    assert.deepEqual(await page.evaluate(() => globalThis.host.edits), [1]);
+    assert.equal(
+      await page.evaluate(() => globalThis.host.config().value.n),
+      5,
+    );
+    assert.equal(await field.count(), 0);
+  },
+  async wizard(page, field, { step }) {
+    const action = step === 'n' ? 'next' : 'complete';
+    const button = page.locator('button[id$="--' + action + '"]');
+    await field.pressSequentially('57');
+    await field.press('Backspace');
+    await field.press('Tab');
+    for (const value of [5, 57]) {
+      const state = await read(page);
+      assert.deepEqual(state.rows, [value]);
+      assert.equal(await button.isDisabled(), true);
+      assert.equal(
+        await page.evaluate(() => globalThis.host.navigate().success),
+        false,
+      );
+      assert.deepEqual((await read(page)).feedback.at(-1), [
+        'PENDING_CONFIRMATION',
+        'error',
+        [step],
+        action,
+      ]);
+      await page.evaluate(() => globalThis.host.reply());
+    }
+    await settle(page);
+    const final = await read(page);
+    assert.equal(final.intentions, 0);
+    assert.deepEqual(final.edits, [57, 5]);
+    assert.deepEqual(final.rows, [5]);
+    await button.click();
+    assert.equal((await read(page)).intentions, 1);
+  },
+  async revisions(page, field) {
+    await field.pressSequentially('12,5', { delay: 30 });
+    await field.press('Tab');
+    const local = await read(page);
+    assert.deepEqual(local.edits, [1, 12, 12.5]);
+    assert.deepEqual(local.rows, [12.5, 9]);
+    await page.evaluate(() => globalThis.host.selectB());
+    await page.waitForFunction(
+      () => globalThis.document.querySelector('input')?.value === '9',
+    );
+    assert.deepEqual(
+      await page.evaluate(() =>
+        globalThis.host.saves.reverse().map((s) => s.finish(true)),
+      ),
+      [true, false, false],
+    );
+    assert.deepEqual((await read(page)).rows, [9, 12.5]);
+    assert.equal(await field.inputValue(), '9');
+    assert.equal(
+      await page.evaluate(() => globalThis.host.owner.saved('a').n),
+      12.5,
+    );
+  },
+  async restore(page, field, { control }) {
+    await field.press('7');
+    await field.press('Tab');
+    await settle(page);
+    assert.deepEqual((await read(page)).rows, [7]);
+    if (control === 'mapped') await page.locator('#restore').click();
+    else
+      await page.evaluate(() => {
+        const host = globalThis.host;
+        host.editor.discardPendingInput();
+        host.config.update((c) => ({ ...c, value: c.baselineValue }));
+      });
+    await settle(page);
+    const state = await read(page);
+    assert.deepEqual(state.rows, [5]);
+    assert.deepEqual(state.edits, control === 'mapped' ? [7, 5] : [7]);
+    assert.equal(await field.inputValue(), '5');
+  },
+};
+
+export async function runCases(browser, js, version) {
+  const extra = extraCases();
+  const burst = process.argv.includes('--burst');
+  const jobs = burst
+    ? ['native', 'mapped'].map((control) => ({
+        control,
+        editor: 'form',
+        action: 'burst',
+      }))
+    : [...extra, ...matrix];
+  const completed = [];
+  let done = 0;
+  const run = async (job) => {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.setDefaultTimeout(8000);
+    try {
+      await page.setContent('<editing-app></editing-app>');
+      await page.evaluate((options) => {
+        globalThis.options = options;
+      }, job);
+      await page.addScriptTag({ content: js });
+      const field = page.locator('input').nth(job.step === 'other' ? 1 : 0);
+      await field.waitFor();
+      assert.equal(await page.evaluate(() => globalThis.host.version), version);
+      assert.equal(await field.inputValue(), '5');
+      await field.focus();
+      if (job.action in lifecycle) {
+        await field.press('Shift+Home');
+        await lifecycle[job.action](page, field, job);
+        done++;
+      } else {
+        await exercise(page, field, job);
+        completed.push(job);
+      }
+      const feedback = await page.evaluate(() => globalThis.host.feedback);
+      if (job.action === 'wizard') {
+        const block = [
+          'PENDING_CONFIRMATION',
+          'error',
+          [job.step],
+          job.step === 'n' ? 'next' : 'complete',
+        ];
+        assert.deepEqual(feedback, [
+          [held[0], held[1], [job.step], 'blur'],
+          block,
+          block,
+        ]);
+      } else if (['ignore', 'close'].includes(job.action))
+        assert.deepEqual(feedback, [held]);
+      else if (job.action in lifecycle && job.action !== 'teardown')
+        assert.deepEqual(feedback, []);
+      else {
+        assert.ok(feedback.length <= 1);
+        for (const diagnostic of feedback) assert.deepEqual(diagnostic, held);
+      }
+      assert.deepEqual(errors, []);
+    } catch (error) {
+      throw new Error(
+        JSON.stringify({
+          version,
+          job,
+          errors,
+          state: await read(page).catch(() => null),
+        }),
+        { cause: error },
+      );
+    } finally {
+      await page.close();
+    }
+  };
+  await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      while (jobs.length) await run(jobs.shift());
+    }),
+  );
+  if (burst) {
+    assert.equal(done, 2);
+    console.log('Angular', version, 'same-turn refusal and retry passed');
+    return;
+  }
+  assert.equal(done, extra.length);
+  verifyCoverage(completed);
+  console.log(
+    'Angular',
+    version,
+    completed.length,
+    'keyboard cases and',
+    done,
+    'lifecycle cases passed',
+  );
+}

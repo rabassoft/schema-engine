@@ -106,6 +106,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 67. [ADR 077: Separate field location from optional DOM navigation](./077-field-navigation.md) — **Accepted revision 0.**
 68. [ADR 078: Serialize numeric intent at the full form boundary](./078-ordered-numeric-input.md) — **Accepted revision 0.**
 69. [ADR 079: Separate input validity from outstanding confirmations](./079-pending-edits.md) — **Accepted revision 1.**
+70. [ADR 080: Test ordered editing and owner revisions outside the packages](./080-controlled-editing.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

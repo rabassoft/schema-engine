@@ -1538,3 +1538,186 @@ for (const key of ['n', 'other']) {
     },
   );
 }
+
+function typeNumber(input: HTMLInputElement) {
+  return (text: string) => {
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+}
+
+function mountSelectedNumber(acceptItemChange: () => boolean) {
+  TestBed.configureTestingModule({
+    providers: [
+      provideSchemaControls({
+        frame: Frame,
+        controls: { number: { use: LocalNumber } },
+      }),
+    ],
+  });
+  const f = TestBed.createComponent(Selected);
+  document.body.append(f.nativeElement as HTMLElement);
+  const { config } = f.componentInstance;
+  config.update((c) => ({ ...c, acceptItemChange }));
+  f.detectChanges();
+  const input = (f.nativeElement as HTMLElement).querySelector('input')!;
+  return { f, input, config };
+}
+
+for (const mode of ['reject', 'ignore', 'discard'] as const) {
+  it(
+    'resynchronizes a transformed burst before identical retry after ' + mode,
+    async () => {
+      const { host, editor, input, f } = mount(true, 'es-ES', 'number', {
+        n: 5,
+      });
+      const seen: unknown[] = [];
+      const accept = host.edit.bind(host);
+      let retry = false;
+      host.edit = (op) => {
+        seen.push(op.type === 'set-value' ? op.value : undefined);
+        if (retry) accept(op);
+        else if (mode === 'reject') editor.rejectOperation(op);
+      };
+      const write = typeNumber(input);
+      input.focus();
+      f.detectChanges();
+      for (const text of ['1', '12', '123']) write(text);
+      if (mode === 'discard') editor.discardPendingInput();
+      input.blur();
+      f.detectChanges();
+      await f.whenStable();
+      const control = f.debugElement.query(By.directive(LocalNumber))
+        .componentInstance as LocalNumber;
+      expect([input.value, control.value()]).toEqual(['5', 5]);
+      expect(seen).toEqual(mode === 'reject' ? [1, 12, 123] : [1]);
+      if (mode === 'ignore') editor.discardPendingInput();
+      retry = true;
+      input.focus();
+      write('123');
+      input.blur();
+      f.detectChanges();
+      await f.whenStable();
+      expect(seen.at(-1)).toBe(123);
+      expect(host.config().value).toEqual({ n: 123 });
+    },
+  );
+}
+it('restores a rejected selected burst in the transformed model and allows retry', async () => {
+  let allow = false;
+  const { f, input } = mountSelectedNumber(() => allow);
+  const write = (texts: string[]) => {
+    input.focus();
+    texts.forEach(typeNumber(input));
+    input.blur();
+    f.detectChanges();
+  };
+  write(['1', '12', '123']);
+  await f.whenStable();
+  const control = f.debugElement.query(By.directive(LocalNumber))
+    .componentInstance as LocalNumber;
+  expect([input.value, control.value()]).toEqual(['2', 2]);
+  allow = true;
+  const changes: unknown[] = [];
+  f.componentInstance.editor.itemChange.subscribe((item) => changes.push(item));
+  write(['123']);
+  await f.whenStable();
+  expect(changes).toEqual([{ id: 'a', n: 123 }]);
+});
+
+for (const following of ['', '6', '6,']) {
+  it(
+    'keeps the newest draft on immediate refocus after a refusal: ' +
+      JSON.stringify(following),
+    async () => {
+      const { host, editor, input, f } = mount(true, 'es-ES', 'number', {
+        n: 5,
+      });
+      const accept = host.edit.bind(host);
+      host.edit = (op) => {
+        editor.rejectOperation(op);
+      };
+      const write = typeNumber(input);
+      input.focus();
+      f.detectChanges();
+      write('123');
+      input.blur();
+      input.focus();
+      host.edit = accept;
+      if (following) write(following);
+      f.detectChanges();
+      await f.whenStable();
+      const control = f.debugElement.query(By.directive(LocalNumber))
+        .componentInstance as LocalNumber;
+      const expected = following === '6' ? 6 : 5;
+      expect(input.value).toBe(following || '5');
+      expect(host.config().value).toEqual({ n: expected });
+      if (following !== '6,') expect(control.value()).toBe(expected);
+      expect(editor.snapshot()?.valid).toBe(following !== '6,');
+    },
+  );
+}
+it('handles selected rejection followed by same-turn selection to equal row', async () => {
+  const { f, input, config } = mountSelectedNumber(() => false);
+  input.focus();
+  input.value = '123';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.blur();
+  config.update((c) => ({ ...c, itemId: 'b' }));
+  f.detectChanges();
+  await f.whenStable();
+  const control = f.debugElement.query(By.directive(LocalNumber))
+    .componentInstance as LocalNumber;
+  expect([
+    (f.nativeElement as HTMLElement).querySelector('input')!.value,
+    control.value(),
+  ]).toEqual(['2', 2]);
+});
+it('resumes 57 on same-turn re-entry and then proposes the return to 5', async () => {
+  const { host, editor, input, f } = mount(true, 'es-ES', 'number', { n: 5 });
+  const queue: FormOperation[] = [];
+  const accept = host.edit.bind(host);
+  host.edit = (op) => queue.push(op);
+  const write = typeNumber(input);
+  input.focus();
+  f.detectChanges();
+  write('57');
+  input.blur();
+  input.focus();
+  f.detectChanges();
+  await f.whenStable();
+  expect(input.value).toBe('57');
+  write('5,0');
+  input.blur();
+  f.detectChanges();
+  await f.whenStable();
+  const seen: unknown[] = [];
+  while (queue.length && seen.length < 3) {
+    const op = queue.shift()!;
+    seen.push(op.type === 'set-value' ? op.value : undefined);
+    accept(op);
+    f.detectChanges();
+    await f.whenStable();
+  }
+  expect(editor.pendingEdits()).toEqual([]);
+  expect([seen, host.config().value, input.value]).toEqual([
+    [57, 5],
+    { n: 5 },
+    '5',
+  ]);
+});
+it('preserves selected decimal input when the first echo shares the second edit render', async () => {
+  const { f, input, config } = mountSelectedNumber(() => true);
+  input.focus();
+  const write = typeNumber(input);
+  write('1');
+  f.detectChanges();
+  write('12');
+  config.update((c) => ({ ...c, value: { rows: [{ id: 'a', n: 1 }] } }));
+  f.detectChanges();
+  await f.whenStable();
+  expect(input.value).toBe('12');
+  write('12,');
+  f.detectChanges();
+  expect(input.value).toBe('12,');
+});

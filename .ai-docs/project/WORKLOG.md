@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local M68 checkpoint
+
+Recorded the owner-authorized M68 commit on develop over a2aaf81. The Angular changes, test harness and workspace scripts match the clean copy verified in [review 427](../reviews/427-controlled-editing.md). Rechecked the original RC.5 ZIP and both archive checksums. No push or publication.
+
+## 2026-12-31 — M68 controlled editing on develop
+
+Prepared [SPEC-066](../specs/066-controlled-editing.md), [ADR-080](../adrs/080-controlled-editing.md) and [PLAN-071](../plans/071-controlled-editing.md) before implementation. Added a public development harness and an application-owned example for reversed save replies. The browser checks exposed a rejected numeric edit stuck in a transformed control. With owner approval, corrected Angular, added ten regression cases and extended the checks after independent review. The clean Chromium runs each passed 240 keyboard and 18 lifecycle cases. Both local transfer comparisons stayed within the RC.5 baselines. [Review 427](../reviews/427-controlled-editing.md) distinguishes those results from the outstanding consumer measurements. The original ZIP and both archives remain unchanged. No new candidate, commit, push or publication.
+
 ## 2026-12-31 — Local M67 checkpoint
 
 Recorded the owner-authorized M67 commit on develop over cc9b793. The private 0.10.0-rc.5 ZIP and both tarballs match the hashes in [review 426](../reviews/426-numeric-rejection.md). All 450 packaged source and build files match the workspace. No push or publication.

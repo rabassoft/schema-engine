@@ -1,0 +1,50 @@
+# Controlled numeric editing
+
+These development checks run against the built workspace. They need no handoff ZIP, consumer checkout, service or private data. Use the repository toolchain and a Playwright Chromium installation. From a clean checkout on macOS or Linux run
+
+```sh
+pnpm install --frozen-lockfile
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright-browsers"
+pnpm exec playwright install chromium
+pnpm test:editing
+pnpm test:editing:browser
+pnpm size:editing
+```
+
+The fast Node checks also run in `pnpm test`. The browser and size commands are separate. The browser runner builds both workspace packages, installs Angular 22.0.6 and 22.3.4 in separate temporary directories with npm (registry or a populated cache), bundles the synthetic application and checks the running Angular version. It removes its temporary installations on exit.
+
+## What the checks prove
+
+Each version runs 240 keyboard scenarios in Chromium. The matrix crosses full and selected editors, native and transformed controls, three Spanish number sequences, four inter-key intervals and five ordered reply delays. The cases start at 5, visit 57 and return to 5, delete to absence, or replace the selection with 12,5. The checks include writes, visible text, presence, validity, diagnostics and settlement. Only a full form reporting held edits on blur may skip an intermediate unsent write. Intervals are requested delays, not latency measurements.
+
+There are nine more scenarios per control. They cover ignoring a proposal, explicit rejection, rejecting three edits before a render and retrying, restoration, guarded submit and close, forced teardown, Next, Complete and reversed save replies after switching and reordering rows. The burst deliberately dispatches input and blur in one JavaScript turn. The transformed frame uses its restore action. The native example explicitly discards pending input and supplies the baseline from the application.
+
+A valid snapshot alone does not mean a full form is ready to save. Check `pendingEdits()`, application work and validity again before submit or close. Use `rejectOperation(op)` synchronously to decline a numeric proposal. A missing reply can keep the queue pending. Resolve it or explicitly discard on an intentional reload. Destruction cannot flush unsent work.
+
+## Selected rows and late saves
+
+In the timing matrix, the host echoes rows in order to exercise delayed feedback. For real persistence, see the `revisions` case in [fixture.mjs](./fixture.mjs) and [TableOwner](./owner.mjs). A selected editor has already accepted the row when `itemChange` fires. Use `acceptItemChange` for synchronous refusal, including while a row has an unresolved conflict.
+
+For example, the application can handle an accepted row as follows. Here `save` resolves only on success and `publish` updates the host synchronously.
+
+```js
+async function onItemChange(row) {
+  const request = owner.edit(row);
+  publish(owner.rows);
+  let ok = false;
+  try {
+    await save(row, request.revision);
+    ok = true;
+  } finally {
+    if (request.finish(ok)) showStatus(row.id, owner.status(row.id));
+  }
+}
+```
+
+Keep rows immutable and handle failures in the caller. A late reply for an older revision, a removed row or a destroyed owner cannot overwrite a newer row or finish its request. Call `destroy()` at teardown. Use `replace()` for an intentional reload. Deliver authoritative updates separately through `external()`. On conflict, show the disagreement and require a decision before `useExternal(id)` discards the local draft. Publish the resulting rows after an applied update or explicit resolution.
+
+This example protects the client from out-of-order acknowledgements. The server still needs ordered or version-checked writes. Local revisions alone do not order different sessions or clients. There is no transport, retry policy or automatic merge in the library.
+
+## Transfer
+
+The production model compares selected gzip 9 bytes against [RC.5](../../.ai-docs/reviews/426-numeric-rejection.md) on Angular 22.0.6. Both five-route builds use the selection loader, item controls, changes and inspection. The second includes navigation. Missing, duplicate, malformed or larger results fail. Angular Forms is included. The model excludes consumer code and definitions. Measure the actual rbTable builds separately against 85,000 bytes with Restore and 87,000 with links and the issue list.

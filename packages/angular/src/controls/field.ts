@@ -141,11 +141,10 @@ export class SchemaGenericField
           this.formField().reset();
         if (!change?.canRestore || !saved) return;
         // Supersede any buffered input without turning a literal null or '' into remove.
-        this.#resetBuffer(this.#bufferValue(this.value()));
+        this.#syncBuffer();
         if (saved.kind === 'value') this.setValue.emit(saved.value);
         else this.removeValue.emit();
-        if (!this.#lifetime.destroyed && this.#current())
-          this.#resetBuffer(this.#bufferValue(this.value()));
+        if (!this.#lifetime.destroyed && this.#current()) this.#syncBuffer();
       });
   }
 
@@ -171,16 +170,13 @@ export class SchemaGenericField
         .filter(Boolean)
         .join(' ') || null,
   );
-  readonly options = computed(() => {
+  #choices() {
     const field = this.field();
+    return 'choices' in field ? (field.choices ?? []) : [];
+  }
+  readonly options = computed(() => {
     const labels = this.texts().choiceLabels;
-    return (
-      ((field.kind === 'string' ||
-        field.kind === 'structured-value' ||
-        field.kind === 'string-enum-array') &&
-        field.choices) ||
-      []
-    ).map(({ value }, index) => ({
+    return this.#choices().map(({ value }, index) => ({
       value,
       label: labels[index] ?? value,
     }));
@@ -204,13 +200,25 @@ export class SchemaGenericField
 
   readonly #ownerKey = computed(() => this.snapshot().key);
   #editing = false;
+  #renderPending = false;
+  // Let FormField observe the emitted model before returning it to the
+  // accepted value. Otherwise Angular can skip the unchanged binding and
+  // the transformed control will suppress an identical retry.
+  #syncBuffer() {
+    this.#editing = false;
+    if (!this.#renderPending)
+      this.#resetBuffer(this.#bufferValue(this.value()));
+  }
+  #acknowledge() {
+    if (!this.#editing && !this.#parseIssues().length) this.#syncBuffer();
+  }
   // Numeric owners may acknowledge older inputs. Synchronize those in
   // bindParser after classifying the echo and reading any new parse error.
   readonly #model = linkedSignal<unknown>(() => {
+    if (this.field().kind === 'number')
+      return this.#bufferValue(untracked(this.value));
     this.#ownerKey();
-    return this.#bufferValue(
-      this.field().kind === 'number' ? untracked(this.value) : this.value(),
-    );
+    return this.#bufferValue(this.value());
   });
   readonly #resetBuffer = this.#model.set.bind(this.#model);
   // JSON and selected items must deliver each write before another signal
@@ -239,7 +247,6 @@ export class SchemaGenericField
       const next = update(
         this.#immediate() ? this.#bufferValue(current) : this.#model(),
       );
-      this.#editing = true;
       this.#resetBuffer(next);
       this.#propose(next, current);
     });
@@ -271,16 +278,12 @@ export class SchemaGenericField
         .errors()
         .filter((e) => e.kind !== 'schema'),
     () => {
-      this.#editing = false;
-      this.#resetBuffer(this.#bufferValue(this.value()));
+      this.#syncBuffer();
       this.formField().reset();
     },
     (value) =>
       value === undefined ? this.removeValue.emit() : this.setValue.emit(value),
-    () => {
-      if (!this.#editing && !this.#parseIssues().length)
-        this.#resetBuffer(this.#bufferValue(this.value()));
-    },
+    () => this.#acknowledge(),
   );
   private readonly frameHost = viewChild.required('frameHost', {
     read: ViewContainerRef,
@@ -333,8 +336,12 @@ export class SchemaGenericField
   #propose(next: unknown, current: unknown) {
     if (!this.enabled()) return;
     if (this.field().kind === 'number') {
-      if (!this.#parseIssues.propose(next ?? undefined) || !this.#immediate())
-        return;
+      this.#editing = true;
+      this.#renderPending = true;
+      this.#parseIssues.propose(next ?? undefined);
+      // A selected owner decides now. An older echo can arrive before paint.
+      if (this.#immediate())
+        this.#editing = Object.is(next, this.#bufferValue(this.value()));
     } else if (Object.is(next, this.#bufferValue(current))) return;
     else if (
       next === undefined ||
@@ -343,19 +350,10 @@ export class SchemaGenericField
     )
       this.removeValue.emit();
     else this.setValue.emit(next);
-    const key = this.#ownerKey();
     afterNextRender(
       () => {
-        if (
-          key === this.#ownerKey() &&
-          Object.is(this.#model(), next) &&
-          !this.#parseIssues().length
-        ) {
-          const value = this.#bufferValue(this.value());
-          if (!Object.is(value, next)) {
-            this.#resetBuffer(value);
-          }
-        }
+        this.#renderPending = false;
+        if (Object.is(this.#model(), next)) this.#acknowledge();
       },
       { injector: this.#injector },
     );
@@ -366,7 +364,7 @@ export class SchemaGenericField
     return (
       (field.kind === 'string' ||
         (field.kind === 'structured-value' && field.shape.kind === 'union')) &&
-      !!field.choices?.some((choice) => choice.value === '')
+      this.#choices().some(({ value }) => value === '')
     );
   }
 
@@ -378,10 +376,9 @@ export class SchemaGenericField
       this.#parseIssues.resume &&
       !this.#parseIssues().length
     ) {
-      this.#resetBuffer(
-        this.#bufferValue(this.#parseIssues.resume(this.value())),
-      );
-      this.#editing = true;
+      const resume = this.#bufferValue(this.#parseIssues.resume(this.value()));
+      if (!this.#renderPending) this.#resetBuffer(resume);
+      this.#editing = Object.is(this.#model(), resume);
     }
     this.fieldFocus.emit();
   }
@@ -390,16 +387,9 @@ export class SchemaGenericField
     // displayed after blur. Keep incomplete text and blur-only writes intact.
     if (blur && this.field().kind === 'number') {
       this.#parseIssues.blur();
-      if (!this.#parseIssues().length) {
-        this.#editing = false;
-        this.#resetBuffer(this.#bufferValue(this.value()));
-      }
+      if (!this.#parseIssues().length) this.#syncBuffer();
     }
-    const field = currentFieldSnapshot(
-      this.#formDirective,
-      this.#context,
-      this.snapshot(),
-    );
+    const field = this.#current();
     if (field?.focused && fieldInteractive(field) && this.formField().touched())
       this.fieldBlur.emit();
   }
