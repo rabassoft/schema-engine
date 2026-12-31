@@ -12,18 +12,18 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0 and SPEC-069 v0.1.0
-- **Last implementation plan:** PLAN-074 revision 1, Completed
-- **Last completed implementation plan:** PLAN-074 revision 1
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0 and SPEC-070 v0.1.0
+- **Last implementation plan:** PLAN-075 revision 1, Completed
+- **Last completed implementation plan:** PLAN-075 revision 1
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-083 revision 0
-- **Implemented capability:** M1–M71 and G0
+- **Last accepted ADR:** ADR-084 revision 0
+- **Implemented capability:** M1–M72 and G0
 - **Last verified published packages:** core and Angular `0.10.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.10.0. Aria stays on the 0.4.x adapter line.
 - **Published source:** protected `main@e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e`, [run 53018664602, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53018664602/attempts/1).
 
 ## Current objective
 
-The 0.10.0 publication record is ready for integration from develop. No implementation milestone is active.
+Review the private 0.10.1-rc.1 candidate with the consumer. Public installations remain on 0.10.0.
 
 ## In progress
 
@@ -31,29 +31,30 @@ None.
 
 ## Latest completed work
 
-- Verified the public MIT pair against the clean main build and Review 435. Verified registry signatures and SLSA provenance for both packages. Promoted Angular first and core second.
-- Verified clean installs by exact version, via `@next` and without version specifiers. All three used one shared core with Angular 22.3.4.
-- M63–M69 shipped the corrected RC.7 implementation. The [consumer measurements](../reviews/434-rc7-integration.md) refer to that candidate.
+- M72 preserves text selection across an ordered acknowledgement and protects replacement and newer numeric drafts during rapid editing. The [private handoff and review](../reviews/437-input-selection.md) record the exact artifacts and browser coverage.
+- PR #57 integrated the [0.10.0 publication record](../releases/0.10.0.md#published-pair) into main at `0133c74`.
+- Both public packages matched the protected build, with registry signatures, SLSA provenance and clean installations by version, next and latest.
 - M70 and M71 cover controlled editing and draft protection in the Angular reference application.
 
 ## Exact next action
 
-Await authorization to integrate the documentation through the protected develop and main branches. Do not repeat the 0.10.0 release.
+Give the private ZIP identified in review 437 to Claude for comparison against 0.10.0. Keep M72 local on develop until the owner authorizes a push or release work.
 
 ## Blockers and boundaries
 
-No release blocker. The application orders selected-row persistence replies. Pending edits cover full-form numeric operations.
+No open implementation blocker. Selected rows require immediate local application by identity and ordered persistence replies. Pending edits cover full-form numeric operations. The 0.10.0 release target is unchanged.
 
 ## Open questions
 
-Investigate delayed text selection and zero-pause input separately. Neither was a blocker in [review 434](../reviews/434-rc7-integration.md).
+Await the latest consumer checkout, its original zero-pause workload and independent timing measurements. See the [limits of local verification](../reviews/437-input-selection.md#browser-coverage).
 
 ## Latest verification
 
-The [release record](../releases/0.10.0.md#published-pair) covers the protected build, staging downloads and npm verification. The unqualified installation used an empty cache, strict peers and npm 11.18.0. The installation, functional and configuration checks passed. Both packages matched the verified digests.
+See [review 437](../reviews/437-input-selection.md) for private package parity, Angular 22.0.6 and 22.3.4, three browser engines, the retained pilot, size limits and workspace checks.
 
 ## Task document map
 
+- [SPEC-070](../specs/070-input-selection.md), [ADR-084](../adrs/084-input-selection.md), [PLAN-075](../plans/075-input-selection.md) and [review 437](../reviews/437-input-selection.md).
 - [0.10.0 guide](../releases/0.10.0.md), [M69 rehearsal](../reviews/436-m69-release-rehearsal.md), [consumer acceptance](../reviews/434-rc7-integration.md) and [final package verification](../reviews/435-final-010.md).
 - [SPEC-069](../specs/069-draft-transitions.md), [ADR-083](../adrs/083-draft-transitions.md), [PLAN-074](../plans/074-draft-transitions.md) and [review 433](../reviews/433-draft-transitions.md).
 - [SPEC-068](../specs/068-reference-editing.md), [ADR-082](../adrs/082-reference-editing.md), [PLAN-073](../plans/073-reference-editing.md) and [review 432](../reviews/432-reference-editing.md).

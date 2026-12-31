@@ -6,12 +6,13 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { runSelection } from './selection.mjs';
 import { runCases } from './browser.mjs';
 
 const require = createRequire(import.meta.url);
 const { build } = createRequire(require.resolve('@angular/build'))('esbuild');
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.playwright-browsers');
-const { chromium } = await import('@playwright/test');
+const { chromium, firefox, webkit } = await import('@playwright/test');
 
 async function bundle(dir, version) {
   writeFileSync(
@@ -57,16 +58,22 @@ async function bundle(dir, version) {
   return result.outputFiles[0].text;
 }
 
-const browser = await chromium.launch();
-try {
-  for (const version of ['22.0.6', '22.3.4']) {
-    const dir = mkdtempSync(join(tmpdir(), 'controlled-editing-'));
-    try {
-      await runCases(browser, await bundle(dir, version), version);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
+const selection = process.argv.includes('--selection');
+const engines = selection ? [chromium, firefox, webkit] : [chromium];
+for (const version of ['22.0.6', '22.3.4']) {
+  const dir = mkdtempSync(join(tmpdir(), 'controlled-editing-'));
+  try {
+    const js = await bundle(dir, version);
+    for (const engine of engines) {
+      const browser = await engine.launch();
+      try {
+        if (selection) await runSelection(browser, js, version);
+        else await runCases(browser, js, version);
+      } finally {
+        await browser.close();
+      }
     }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
-} finally {
-  await browser.close();
 }

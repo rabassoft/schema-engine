@@ -1287,3 +1287,7 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### Publicación de la 0.10.0 — M63 a M69
 
 El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite preparar la [pareja definitiva](../releases/0.10.0.md) con el código de `497fc7e`. M70 y M71 se limitan a la aplicación de referencia y su documentación. Los [paquetes publicados](../releases/0.10.0.md#published-pair) coinciden con la [revisión 435](../reviews/435-final-010.md). Se verificaron las firmas, la procedencia y la instalación conjunta por versión exacta, con `next` y sin especificar versión.
+
+### M72 — Selección durante la edición controlada
+
+[PLAN-075](../plans/075-input-selection.md), [SPEC-070](../specs/070-input-selection.md) y [ADR-084](../adrs/084-input-selection.md) cubren la selección al volver al campo, confirmar texto, rechazar números y descartar borradores antes del repintado. La [revisión 437](../reviews/437-input-selection.md) separa las pruebas de los tres motores de navegador de las medidas del piloto. La aplicación conserva la responsabilidad de aplicar cada fila localmente por identidad y ordenar las respuestas de persistencia.

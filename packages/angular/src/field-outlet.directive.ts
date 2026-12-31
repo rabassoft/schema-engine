@@ -49,7 +49,6 @@ import {
 
 interface RendererBinding {
   target: DataPath | CollectionNodeAddress | ChildNodeAddress;
-  address?: CollectionNodeAddress | ChildNodeAddress;
   readonly runtimeContext: NonNullable<ReturnType<typeof readRuntimeContext>>;
   active: boolean;
 }
@@ -108,12 +107,12 @@ export class SchemaFieldOutletDirective {
       const snapshot = this.#form.documentSnapshot();
       const runtimeContext = readRuntimeContext(this.#form);
       const address = this.#instanceContext?.address();
+      const reuse =
+        this.#form.selectedItemMode() && address && !('kind' in address);
       const identity = [
         field,
         runtimeContext,
-        this.#form.selectedItemMode() && address && !('kind' in address)
-          ? field.key
-          : this.#instanceContext?.snapshot().key,
+        reuse ? field.key : this.#instanceContext?.snapshot().key,
       ] as const;
       if (
         !this.#form.ready() ||
@@ -122,15 +121,8 @@ export class SchemaFieldOutletDirective {
       )
         return;
       if (sameIdentity(this.#lastIdentity, identity)) {
-        if (
-          this.#componentBinding &&
-          address &&
-          !('kind' in address) &&
-          this.#form.selectedItemMode()
-        ) {
-          this.#componentBinding.address = address;
+        if (reuse && this.#componentBinding)
           this.#componentBinding.target = address;
-        }
         return;
       }
       this.#lastIdentity = identity;
@@ -182,25 +174,11 @@ export class SchemaFieldOutletDirective {
       this.#form.reportDiagnostics(resolution.diagnostics);
       if (!resolution.success) return;
 
-      const boundAddress =
-        address === undefined
-          ? undefined
-          : 'kind' in address && address.kind === 'child-node'
-            ? address
-            : Object.freeze({
-                collectionPath: Object.freeze([
-                  ...(address as CollectionNodeAddress).collectionPath,
-                ]),
-                itemId: (address as CollectionNodeAddress).itemId,
-                relativePath: Object.freeze([...address.relativePath]),
-              });
-      const boundTarget =
-        boundAddress ?? Object.freeze([...(field as FieldDefinition).path]);
-      const boundRuntimeContext = runtimeContext;
+      // Presentation owners supply frozen addresses and definition paths.
+      // Keep one dispatch target for focus, edits and disposal.
       const binding: RendererBinding = {
-        target: boundTarget,
-        ...(boundAddress === undefined ? {} : { address: boundAddress }),
-        runtimeContext: boundRuntimeContext,
+        target: address ?? (field as FieldDefinition).path,
+        runtimeContext,
         active: true,
       };
 
@@ -208,7 +186,7 @@ export class SchemaFieldOutletDirective {
         outputBinding<unknown>(action, (value) => {
           if (
             binding.active &&
-            readRuntimeContext(this.#form) === boundRuntimeContext &&
+            readRuntimeContext(this.#form) === runtimeContext &&
             this.#allowsIntent()
           )
             this.#form.dispatchField(action, binding.target, value);
@@ -290,13 +268,11 @@ export class SchemaFieldOutletDirective {
       binding !== undefined &&
       readRuntimeContext(this.#form) === binding.runtimeContext &&
       snapshot !== undefined &&
-      (binding.address === undefined
-        ? findFieldSnapshotByPath(snapshot.fields, binding.target as DataPath)
-        : 'kind' in binding.address && binding.address.kind === 'child-node'
-          ? this.#form.getChildNodeSnapshot?.(binding.address)
-          : this.#form.getCollectionNodeSnapshot(
-              binding.address as CollectionNodeAddress,
-            )
+      ('collectionPath' in binding.target
+        ? this.#form.getCollectionNodeSnapshot(binding.target)
+        : 'kind' in binding.target
+          ? this.#form.getChildNodeSnapshot?.(binding.target)
+          : findFieldSnapshotByPath(snapshot.fields, binding.target)
       )?.focused === true
     )
       this.#form.dispatchField('fieldBlur', binding.target);

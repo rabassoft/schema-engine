@@ -13,6 +13,7 @@ import {
   model,
   signal,
   VERSION,
+  ViewEncapsulation,
 } from '@angular/core';
 import { transformedValue } from '@angular/forms/signals';
 import { bootstrapApplication } from '@angular/platform-browser';
@@ -32,18 +33,27 @@ import { TableOwner } from './owner.mjs';
 
 const { editor, control, action, delay, step = 'n' } = globalThis.options;
 const selected = editor === 'item';
+const { kind } = globalThis.options;
+const textField = action === 'textEcho';
 const wizard = action === 'wizard';
 const initial = selected
   ? {
       rows: [
-        { id: 'a', n: 5 },
+        { id: 'a', n: textField ? 'casa' : 5 },
         ...(action === 'revisions' ? [{ id: 'b', n: 9 }] : []),
         ...(action === 'switchDraft' ? [{ id: 'b', n: 5 }] : []),
       ],
     }
   : wizard
     ? { n: 5, other: 5 }
-    : { n: 5 };
+    : {
+        n: textField
+          ? kind === 'empty' || kind === 'instantEmpty'
+            ? ''
+            : 'casa'
+          : 5,
+        ...(kind === 'cross' ? { other: 5 } : {}),
+      };
 
 class Decimal {
   value = model(null);
@@ -88,7 +98,13 @@ Component({
         : ''),
 })(Frame);
 
-const number = { type: action === 'setNull' ? ['number', 'null'] : 'number' };
+const number = {
+  type: textField
+    ? 'string'
+    : action === 'setNull'
+      ? ['number', 'null']
+      : 'number',
+};
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
@@ -105,7 +121,10 @@ const schema = {
       }
     : wizard
       ? { n: number, other: number }
-      : { n: number },
+      : {
+          n: number,
+          ...(kind === 'cross' ? { other: { type: 'number' } } : {}),
+        },
 };
 const options = selected
   ? {
@@ -154,6 +173,9 @@ class Host {
       ? {
           collection: ['rows'],
           itemId: 'a',
+          ...(kind === 'refusal'
+            ? { acceptItemChange: (op) => op.value !== 57 }
+            : {}),
           ...(action === 'revisions'
             ? {
                 acceptItemChange: (op) =>
@@ -191,7 +213,7 @@ class Host {
       this.saves.push(save);
       return;
     }
-    if (action === 'switchDraft') {
+    if (textField || action === 'switchDraft') {
       this.config.update((c) => ({
         ...c,
         value: {
@@ -219,7 +241,10 @@ class Host {
 
   operation(op) {
     this.edits.push(op.type === 'remove-value' ? 'absent' : op.value);
-    if (action === 'late' && this.edits.length <= 2) {
+    if (
+      (['refusal', 'supersede'].includes(kind) && this.edits.length === 1) ||
+      (action === 'late' && this.edits.length <= 2)
+    ) {
       this.decline = () => this.editor.rejectPendingOperation(op);
       return;
     }
@@ -254,7 +279,11 @@ class Host {
       apply();
       return true;
     };
-    if (['close', 'teardown', 'wizard', 'emptyReturn'].includes(action))
+    if (
+      ['textEcho', 'close', 'teardown', 'wizard', 'emptyReturn'].includes(
+        action,
+      )
+    )
       this.replies.push(reply);
     else if (delay) globalThis.setTimeout(reply, delay);
     else reply();
@@ -307,6 +336,7 @@ class Host {
 ViewChild('editor')(Host.prototype, 'editor');
 Component({
   selector: 'editing-app',
+  ...(kind === 'shadow' ? { encapsulation: ViewEncapsulation.ShadowDom } : {}),
   imports: [selected ? SchemaItemDirective : SchemaFormDirective],
   template:
     '@if(alive()){<form (submit)="submit($event)" (schemaDiagnostics)="report($event)" ' +
@@ -320,7 +350,7 @@ void bootstrapApplication(Host, {
     control === 'mapped'
       ? provideSchemaControls({
           frame: Frame,
-          controls: { number: { use: Decimal } },
+          controls: { text: { use: 'input' }, number: { use: Decimal } },
         })
       : provideSchemaEngineAngularNative(),
   ],

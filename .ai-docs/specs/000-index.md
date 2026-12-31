@@ -60,3 +60,4 @@
 54. [SPEC-067: Reject an outstanding numeric proposal](./067-pending-rejection.md) — **Accepted 0.1.0.**
 55. [SPEC-068: Controlled editing in the Angular reference application](./068-reference-editing.md) — **Accepted 0.1.0.**
 56. [SPEC-069: Protect drafts in the Angular reference application](./069-draft-transitions.md) — **Accepted 0.1.0.**
+57. [SPEC-070: Preserve selection during controlled editing](./070-input-selection.md) — **Accepted 0.1.0.**

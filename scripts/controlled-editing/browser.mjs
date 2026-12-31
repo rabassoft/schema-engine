@@ -342,6 +342,10 @@ const lifecycle = {
     for (const value of [5, 57]) {
       const state = await read(page);
       assert.deepEqual(state.rows, [value]);
+      assert.deepEqual(state.pending, [[step]]);
+      // The pending signal is synchronous. Read the rendered button only
+      // after Angular has painted it, still withholding the owner reply.
+      await page.waitForFunction(() => globalThis.host.stable);
       assert.equal(await button.isDisabled(), true);
       assert.equal(
         await page.evaluate(() => globalThis.host.navigate().success),

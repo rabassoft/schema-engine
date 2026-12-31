@@ -72,17 +72,20 @@ export function bindParser(
       ? owner.numericDraft(current, read, send, errors, reset)
       : selectedDraft(owner, read, send);
   let key: string | undefined;
+  let previous: unknown;
   const discard = (reused = false) => {
     // A reused control must clear touch and draft state even when both
     // rows have the same valid value.
     const active = reused || field().kind === 'number' || errors().length;
     draft.clear();
+    // Discard starts from the live accepted row, even before its next paint.
+    // The following echo must not clear a newer incomplete edit.
+    if (owner?.selectedItemMode()) previous = read();
     if (active) reset();
   };
   const reader = Object.assign(issues, draft, { discard });
   owner?.registerInput(reader, life);
   life.onDestroy(draft.clear);
-  let previous: unknown;
   effect(() => {
     const state = snapshot();
 

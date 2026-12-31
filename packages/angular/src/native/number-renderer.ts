@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 import {
+  afterNextRender,
+  ElementRef,
+  Injector,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -159,12 +162,19 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
     (lateRejection) => {
       this.#editing = false;
       this.draft.set(undefined);
-      const value = this.confirmedValue();
+      const selected = this.selectedField();
+      const value = this.readNumber(selected ?? this.snapshot());
+      // A selected owner may already have accepted the typed number. Keep
+      // its editing format while the renderer inputs catch up.
+      const advancing =
+        selected?.focused && !Object.is(value, this.confirmedValue());
       this.controlField().reset(
-        lateRejection && this.focused() && value !== undefined
+        (advancing || (lateRejection && this.focused())) && value !== undefined
           ? this.codec().formatEditing(value, this.numberField()).text
-          : this.formatConfirmed(this.snapshot(), this.codec()).text,
+          : this.formatConfirmed(selected ?? this.snapshot(), this.codec())
+              .text,
       );
+      if (lateRejection && this.focused()) this.changeDetector.detectChanges();
     },
     (value) =>
       value === undefined ? this.removeValue.emit() : this.setValue.emit(value),
@@ -224,8 +234,11 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
       : undefined;
   }
   private readonly focused = computed(() => this.snapshot().focused);
+  readonly #element = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly #injector = inject(Injector);
   // Each rejection requests reconciliation, even when the owner value is
   // unchanged. A later keystroke (including an incomplete draft) supersedes it.
+  #revision = 0;
   private readonly rejected = signal<string | undefined>(undefined);
   #editing = false;
   private lastDiagnosticKey: string | undefined;
@@ -247,6 +260,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
       this.lastDiagnosticKey = diagnosticKey;
       const rejected = this.rejected();
       if (rejected !== undefined) this.rejected.set(undefined);
+      if (rejected === this.snapshot().key) this.#preserveReplacement();
       if (this.draft()) return;
       if (!this.focused()) this.controlField().reset(formatted.text);
       else if (!this.#editing || rejected === this.snapshot().key)
@@ -258,7 +272,39 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
     });
   }
 
+  // The selected owner can decide before the number control repaints.
+  // Keep a deliberate replacement across rejection and grouping changes.
+  #preserveReplacement() {
+    const input =
+      this.#element.nativeElement.querySelector<HTMLInputElement>(
+        'input:focus',
+      );
+    if (
+      input?.selectionStart !== 0 ||
+      !input.value ||
+      input.selectionEnd !== input.value.length
+    )
+      return;
+    const key = this.snapshot().key;
+    const revision = this.#revision;
+    const value = input.value;
+    afterNextRender(
+      () => {
+        if (
+          input.value !== value &&
+          revision === this.#revision &&
+          input.matches(':focus') &&
+          key === this.snapshot().key &&
+          input.selectionStart === input.value.length
+        )
+          input.select();
+      },
+      { injector: this.#injector },
+    );
+  }
+
   protected onInput(event: Event): void {
+    this.#revision++;
     if (!fieldInteractive(this.snapshot())) return;
     this.#editing = true;
     this.rejected.set(undefined);

@@ -219,10 +219,25 @@ export class SchemaGenericField
     const frame = this.#numeric() ? this.frameHost().get(0) : null;
     frame?.detectChanges();
     this.#resetBuffer(value);
+    // Reset transformed parse state before the last paint, including an
+    // unrendered invalid draft whose underlying value never changed.
+    if (discard) this.formField().reset();
     frame?.detectChanges();
   }
   #acknowledge() {
-    if (!this.#editing && !this.#parseIssues().length) this.#syncBuffer();
+    if (this.#editing || this.#parseIssues().length) return;
+    const input = this.#input;
+    const selected =
+      input?.selectionStart === 0 &&
+      input.value &&
+      input.selectionEnd === input.value.length;
+    this.#syncBuffer();
+    if (
+      selected &&
+      input.matches(':focus') &&
+      input.selectionStart === input.value.length
+    )
+      input.select();
   }
   // Numeric owners may acknowledge older inputs. Synchronize those in
   // bindParser after classifying the echo and reading any new parse error.
@@ -286,10 +301,7 @@ export class SchemaGenericField
       this.formField()
         .errors()
         .filter((e) => e.kind !== 'schema'),
-    () => {
-      this.#syncBuffer(undefined, true);
-      this.formField().reset();
-    },
+    () => this.#syncBuffer(undefined, true),
     (value) =>
       value === undefined ? this.removeValue.emit() : this.setValue.emit(value),
     () => this.#acknowledge(),
@@ -368,7 +380,9 @@ export class SchemaGenericField
     );
   }
 
+  #input?: HTMLInputElement;
   protected enter(event: FocusEvent) {
+    if (this.#numeric()) this.#input = event.target as HTMLInputElement;
     // A transformed control suppresses equal writes. Resume the last intent
     // so returning to the displayed owner value still counts as a new edit.
     if (

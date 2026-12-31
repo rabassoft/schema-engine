@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — M72 local commit on develop
+
+The owner authorized a local commit of the reviewed M72 changes. The private candidate identified in [review 437](../reviews/437-input-selection.md) stays outside Git. Consumer verification remains pending. No push or publication.
+
+## 2026-12-31 — M72 controlled input selection
+
+Prepared [SPEC-070](../specs/070-input-selection.md), [ADR-084](../adrs/084-input-selection.md) and [PLAN-075](../plans/075-input-selection.md) before implementation. Reproduced the 0.10.0 selection loss and rapid replacement failures, isolated field acknowledgements and protected drafts after discard. The [review and private candidate](../reviews/437-input-selection.md) document the regression cases, independent review cycles, package hashes, pilot weights and verification limits. PR #57 had already integrated the public 0.10.0 record at `0133c74`. No M72 commit, push or publication.
+
 ## 2026-12-31 — Local 0.10.0 publication documentation checkpoint
 
 Reviewed the [publication record](../releases/0.10.0.md#published-pair) and migration guidance for the local documentation commit on develop over `fed3666`. The change covers nine Markdown files. No push or further registry changes.

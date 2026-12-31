@@ -1,4 +1,4 @@
-# Controlled numeric editing
+# Controlled editing
 
 These development checks run against the built workspace. They need no handoff ZIP, consumer checkout, service or private data. Use the repository toolchain and a Playwright Chromium installation. From a clean checkout on macOS or Linux run
 
@@ -12,6 +12,19 @@ pnpm size:editing
 ```
 
 The fast Node checks also run in `pnpm test`. The browser and size commands are separate. The browser runner builds both workspace packages, installs Angular 22.0.6 and 22.3.4 in separate temporary directories with npm (registry or a populated cache), bundles the synthetic application and checks the running Angular version. It removes its temporary installations on exit.
+
+## Selection across renders
+
+After building core and Angular as above, install the two additional engines and run the focused bank.
+
+```sh
+pnpm exec playwright install firefox webkit
+node scripts/controlled-editing/run.mjs --selection
+```
+
+Each of the two Angular versions runs 67 scenarios per engine in Chromium, Firefox and WebKit. [The selection tests](./selection.mjs) hold the owner reply until after keyboard re-entry. Chromium must supply the full keyboard selection. The other engines explicitly select the text for the full-range cases because keyboard conventions vary. Pointer, caret, backwards selection, another pending field, empty text, external updates and Shadow DOM are separate checks. Numeric cases place input, discard or refusal and selection in the same JavaScript turn. The next digit comes from the keyboard. Selected rows are updated by identity before any remote acknowledgement.
+
+The bank checks an editing invariant rather than timing. A render must leave the next edit at the intended location. The fixture never persists real data. Running WebKit here does not establish Safari or assistive technology coverage.
 
 ## What the checks prove
 

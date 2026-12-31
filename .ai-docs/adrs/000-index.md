@@ -110,6 +110,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 71. [ADR 081: Bind a late refusal to the outstanding numeric operation](./081-pending-rejection.md) — **Accepted revision 0.**
 72. [ADR 082: Resolve numeric decisions in the Angular reference owner](./082-reference-editing.md) — **Accepted revision 0.**
 73. [ADR 083: Decide destructive transitions in the Angular reference owner](./083-draft-transitions.md) — **Accepted revision 0.**
+74. [ADR 084: Keep selection with the live editor](./084-input-selection.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

@@ -5,6 +5,8 @@ import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
 import { fieldInteractive } from './native/common.js';
 import { adapterDiagnostic } from './renderer.js';
 import {
+  afterNextRender,
+  ElementRef,
   computed,
   effect,
   type EffectRef,
@@ -50,6 +52,51 @@ import {
   type ProjectedPresentation,
 } from './form-binding.js';
 
+type TextInput = HTMLInputElement | HTMLTextAreaElement;
+type Selection = {
+  start: number;
+  end: number;
+  direction: TextInput['selectionDirection'];
+};
+type DisplayEdit = {
+  value: string | number;
+  interim?: { value: string; range: Selection; original: Selection };
+};
+function readRange(input: TextInput) {
+  const {
+    selectionStart: start,
+    selectionEnd: end,
+    selectionDirection: direction,
+  } = input;
+  if (start !== null && end !== null) return { start, end, direction };
+  return undefined;
+}
+
+function activeInput(host: HTMLElement | undefined) {
+  const el = (host?.getRootNode() as Document | ShadowRoot | undefined)
+    ?.activeElement;
+  return el && host?.contains(el) && el.matches('input,textarea')
+    ? (el as TextInput)
+    : undefined;
+}
+
+// A reset may repaint synchronously. Finish that repair inside the call,
+// before another input (even an invalid draft) can supersede it.
+function replaceDisplay(host: HTMLElement | undefined, reset: () => void) {
+  const input = activeInput(host);
+  const selected =
+    input?.selectionStart === 0 &&
+    input.value &&
+    input.selectionEnd === input.value.length;
+  reset();
+  if (
+    selected &&
+    input === activeInput(host) &&
+    input.selectionStart === input.value.length
+  )
+    input.select();
+}
+
 interface NumericDispatch {
   operation?: FormOperation;
   rejected?: boolean;
@@ -67,6 +114,85 @@ const ROOT_PRESENTATION_OWNER = Object.freeze({
 export abstract class FullFormBinding<
   TData extends object,
 > extends FormBinding<TData> {
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef, {
+    optional: true,
+  });
+  readonly #injector = inject(Injector);
+  // The field outlet keeps its dispatch target for the renderer lifetime.
+  // An emission can arrive after blur or while another field has focus.
+  readonly #inputs = new WeakMap<FieldTarget, WeakRef<TextInput>>();
+  readonly #edits = new WeakMap<TextInput, DisplayEdit>();
+
+  constructor() {
+    super();
+    effect(() => {
+      if (this.documentSnapshot())
+        this.#preserveSelection(this.#host?.nativeElement);
+    });
+  }
+
+  override discardPendingInput() {
+    replaceDisplay(this.#host?.nativeElement, () =>
+      super.discardPendingInput(),
+    );
+  }
+
+  #preserveSelection(host?: HTMLElement) {
+    const input = activeInput(host);
+    if (!input) return;
+    const edit = this.#edits.get(input);
+    if (!edit) return;
+    const { value } = input;
+    const range = readRange(input);
+    if (!range) return;
+    const { start, end, direction } = range;
+    const interim = edit.interim;
+    const original =
+      interim?.value === value &&
+      interim.range.start === start &&
+      interim.range.end === end &&
+      interim.range.direction === direction
+        ? interim.original
+        : undefined;
+    const all = value.length > 0 && start === 0 && end === value.length;
+    if (typeof edit.value !== 'string' && !all) return;
+    afterNextRender(
+      () => {
+        if (this.#edits.get(input) !== edit || input.value === value) return;
+        // A mapped control can briefly paint the old owner value on blur
+        // before the delayed echo. Keep the edit for the actual reply.
+        if (typeof edit.value !== 'string' || input.value === edit.value)
+          this.#edits.delete(input);
+        else if (value !== edit.value) return;
+        if (
+          input !== activeInput(host) ||
+          input.selectionStart !== input.value.length ||
+          input.selectionEnd !== input.value.length
+        )
+          return;
+        const next = original ?? {
+          start,
+          end: all ? input.value.length : end,
+          direction,
+        };
+        input.setSelectionRange(next.start, next.end, next.direction ?? 'none');
+        // A rollback may turn a prefix into a full selection or even hide
+        // the whole text. Recover the exact range only if the interim
+        // selection is still intact.
+        if (typeof edit.value === 'string' && input.value !== edit.value) {
+          const visible = readRange(input);
+          if (visible)
+            edit.interim = {
+              value: input.value,
+              range: visible,
+              original: range,
+            };
+        }
+      },
+      { injector: this.#injector },
+    );
+  }
+
   readonly #pending = signal<readonly (() => DataPath | undefined)[]>([]);
   /** Concrete paths of live numeric inputs awaiting owner confirmation. */
   readonly pendingEdits = computed(() =>
@@ -133,6 +259,9 @@ export abstract class FullFormBinding<
     };
     let queue: unknown[] = [];
     const injector = inject(Injector);
+    const renderer = inject<ElementRef<HTMLElement>>(ElementRef, {
+      optional: true,
+    });
     const settling = this.#settling;
     let lastInput: unknown;
     let observed: unknown;
@@ -163,7 +292,9 @@ export abstract class FullFormBinding<
       supersede();
     };
     const reconcile = () => {
-      if (!errors().length) return reset(true);
+      if (!errors().length) {
+        return replaceDisplay(renderer?.nativeElement, () => reset(true));
+      }
       // transformedValue can clear an error without another model write
       // when the user corrects "7," back to 7. A new model write cancels
       // this watch. A synchronous successor may have changed the number.
@@ -468,6 +599,37 @@ export abstract class FullFormBinding<
     target: FieldTarget,
     value?: unknown,
   ) {
+    if (action === 'fieldFocus') {
+      const input = activeInput(this.#host?.nativeElement);
+      if (input) {
+        this.#inputs.set(target, new WeakRef(input));
+        const edit = this.#edits.get(input);
+        if (edit) delete edit.interim;
+      } else this.#inputs.delete(target);
+    } else if (action === 'setValue' || action === 'removeValue') {
+      const input = this.#inputs.get(target)?.deref();
+      if (input) {
+        if (typeof value === 'number' || typeof value === 'string')
+          this.#edits.set(input, { value });
+        else this.#edits.delete(input);
+        // The mapped renderer can reconcile its model in an after-render
+        // callback without changing the owner snapshot. Capture the range
+        // just before that callback, including re-entry in the same turn.
+        if (typeof value === 'string')
+          afterNextRender(
+            () => {
+              const host = this.#host?.nativeElement;
+              if (
+                input === activeInput(host) &&
+                input.value === value &&
+                this.#edits.get(input)?.value === value
+              )
+                this.#preserveSelection(host);
+            },
+            { injector: this.#injector },
+          );
+      }
+    }
     if ('collectionPath' in target)
       return super.dispatchField(action, target, value);
     if ('kind' in target) {
