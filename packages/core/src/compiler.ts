@@ -512,20 +512,30 @@ function compileAttempt(
               : "Expected 'strict' or 'external' schema policy.",
       }),
     ]);
-  const invalidRules = (error: unknown) =>
-    failedResult([
+  const invalidRules = (error: unknown) => {
+    const path =
+      error instanceof InvalidEditorCondition ? error.documentPath : undefined;
+    const config = path?.some(
+      (key, i) =>
+        key === 'config' &&
+        (path[i - 1] === 'control' || typeof path[i - 1] === 'number'),
+    );
+    return failedResult([
       ...diagnostics,
       diagnostic({
-        code: 'INVALID_UI_FIELD_CONDITION',
+        code: config ? 'INVALID_UI_CONFIG' : 'INVALID_UI_FIELD_CONDITION',
         source: 'ui-schema',
         severity: 'error',
         ...(error instanceof InvalidEditorCondition && {
           documentPath: error.documentPath,
         }),
-        parameters: { reason: 'invalid-editor-rule' },
-        fallbackMessage: 'Invalid editor condition or path.',
+        parameters: { reason: config ? 'invalid-json' : 'invalid-editor-rule' },
+        fallbackMessage: config
+          ? 'Expected JSON configuration.'
+          : 'Invalid editor condition or path.',
       }),
     ]);
+  };
   const external = options.schemaPolicy === 'external';
   const rawSchema = retry
     ? retry.schema
@@ -9257,7 +9267,10 @@ function uiMetadata(
   }
   diagnostics.push(
     diagnostic({
-      code: 'INVALID_UI_SCHEMA_VALUE',
+      code:
+        key === 'config' || suffix[0] === 'config'
+          ? 'INVALID_UI_CONFIG'
+          : 'INVALID_UI_SCHEMA_VALUE',
       source: 'ui-schema',
       severity: 'error',
       documentPath: [...path, key, ...suffix],

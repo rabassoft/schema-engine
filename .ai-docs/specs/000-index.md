@@ -51,6 +51,6 @@
 45. [SPEC-058: Whole-document change report](./058-form-changes.md) — **Accepted 0.1.0.**
 46. [SPEC-059: Mapped control visibility and selected transfer](./059-control-visibility.md) — **Accepted 0.1.0.**
 47. [SPEC-060: Field inspection and unrepresented validation issues](./060-field-inspection.md) — **Accepted 0.1.1.**
-48. [SPEC-061: Pending input validation](./061-input-validation.md) — **Accepted 0.1.0.**
-49. [SPEC-062: Declarative controls and presentation metadata](./062-control-config.md) — **Accepted 0.1.0.**
+48. [SPEC-061: Pending input validation](./061-input-validation.md) — **Accepted 0.1.1.**
+49. [SPEC-062: Declarative controls and presentation metadata](./062-control-config.md) — **Accepted 0.1.1.**
 50. [SPEC-063: Locate and reveal a field](./063-field-navigation.md) — **Accepted 0.1.0.**

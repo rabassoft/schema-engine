@@ -1,12 +1,14 @@
 # Architecture Documentation
 
-## Private 0.10.0-rc.1 on develop
+## Private 0.10.0-rc.2 on develop
+
+[PLAN-068](./plans/068-input-reconciliation.md) corrects delayed confirmations, draft lifetime, wizard feedback and configuration diagnostics. [Review 423](./reviews/423-input-reconciliation.md) records the cumulative private pair and consumer checks.
 
 [PLAN-067](./plans/067-field-navigation.md), [SPEC-063 v0.1.0](./specs/063-field-navigation.md) and [ADR-077](./adrs/077-field-navigation.md) cover field location and optional Angular navigation. [Review 422](./reviews/422-field-navigation.md) separates the incremental cost from consumer measurements.
 
-## Private 0.9.0 candidates on develop
+## M63 and M64 contracts on develop
 
-[PLAN-065](./plans/065-input-validation.md) covers [SPEC-061 v0.1.0](./specs/061-input-validation.md) and [ADR-075](./adrs/075-input-validation.md). [PLAN-066](./plans/066-control-config.md) covers [SPEC-062 v0.1.0](./specs/062-control-config.md) and [ADR-076](./adrs/076-control-config.md). Read [Review 421](./reviews/421-private-input-controls.md) for the two local handoffs and their separate size measurements.
+[PLAN-065](./plans/065-input-validation.md) covers [SPEC-061 v0.1.1](./specs/061-input-validation.md) and [ADR-075](./adrs/075-input-validation.md). [PLAN-066](./plans/066-control-config.md) covers [SPEC-062 v0.1.1](./specs/062-control-config.md) and [ADR-076](./adrs/076-control-config.md). Read [Review 421](./reviews/421-private-input-controls.md) for the two local handoffs and their separate size measurements.
 
 ## Published 0.8.0 release — M62
 

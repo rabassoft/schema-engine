@@ -314,3 +314,40 @@ it('protects the frozen editor view without affecting field inspection or docume
   ).toBe(true);
   runtime.dispose();
 });
+
+it('distinguishes malformed configuration from a condition', () => {
+  const bad = { nested: [() => 1] };
+  for (const extendedConditions of [true, false]) {
+    for (const [uiSchema, path] of [
+      [
+        { fields: { name: { control: { name: 'custom', config: bad } } } },
+        ['fields', 'name', 'control', 'config'],
+      ],
+      [
+        {
+          presentation: [
+            {
+              kind: 'section',
+              id: 's',
+              label: 'S',
+              config: bad,
+              children: ['name'],
+            },
+          ],
+        },
+        ['presentation', 0, 'config'],
+      ],
+    ] as const) {
+      const result = compileFormDefinition({
+        schema,
+        uiSchema,
+        extendedConditions,
+      });
+      expect(result.success).toBe(false);
+      expect(result.diagnostics[0]).toMatchObject({
+        code: 'INVALID_UI_CONFIG',
+        documentPath: [...path, 'nested', 0],
+      });
+    }
+  }
+});

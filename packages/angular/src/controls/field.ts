@@ -67,7 +67,7 @@ import { SchemaNativeInput, SchemaNativeTextarea } from './native.js';
   host: {
     '[attr.inert]': "enabled()?null:''",
     '(focusin)': 'fieldFocus.emit()',
-    '(focusout)': 'leave()',
+    '(focusout)': 'leave(true)',
   },
   template: `<ng-template #frameHost />`,
 })
@@ -136,6 +136,7 @@ export class SchemaGenericField
     return () =>
       untracked(() => {
         if (this.lifetime.destroyed || change !== this.change()) return;
+        this.parseIssues.clear();
         const saved = change?.baselinePresence;
         if (this.enabled() && this.parseIssues().length)
           this.formField().reset();
@@ -205,7 +206,7 @@ export class SchemaGenericField
   private readonly ownerKey = computed(() => this.snapshot().key);
   private readonly model = linkedSignal<unknown>(() => {
     this.ownerKey();
-    return this.bufferValue(this.value());
+    return this.bufferValue(this.parseIssues.display(this.value()));
   });
   private readonly resetBuffer = this.model.set.bind(this.model);
   // JSON and selected items must deliver each write before another signal
@@ -262,7 +263,10 @@ export class SchemaGenericField
       this.formField()
         .errors()
         .filter((e) => e.kind !== 'schema'),
-    () => this.formField().reset(),
+    () => {
+      this.resetBuffer(this.bufferValue(this.value()));
+      this.formField().reset();
+    },
   );
   private readonly frameHost = viewChild.required('frameHost', {
     read: ViewContainerRef,
@@ -315,6 +319,8 @@ export class SchemaGenericField
   private propose(next: unknown, current: unknown) {
     if (!this.enabled()) return;
     if (Object.is(next, this.bufferValue(current))) return;
+    const numeric = this.field().kind === 'number';
+    if (numeric) this.parseIssues.propose(next ?? undefined);
     if (
       next === undefined ||
       (!this.jsonValues() &&
@@ -322,12 +328,16 @@ export class SchemaGenericField
     )
       this.removeValue.emit();
     else this.setValue.emit(next);
+    if (numeric && !this.immediate() && this.snapshot().focused) return;
     const key = this.ownerKey();
     afterNextRender(
       () => {
         if (key === this.ownerKey() && Object.is(this.model(), next)) {
           const value = this.bufferValue(this.value());
-          if (!Object.is(value, next)) this.resetBuffer(value);
+          if (!Object.is(value, next)) {
+            if (this.immediate()) this.parseIssues.clear();
+            this.resetBuffer(value);
+          }
         }
       },
       { injector: this.injector },
@@ -343,7 +353,18 @@ export class SchemaGenericField
     );
   }
 
-  protected leave(): void {
+  protected leave(blur = false): void {
+    // When the owner ignores a valid edit, do not leave a different value
+    // displayed after blur. Keep incomplete text and blur-only writes intact.
+    if (
+      blur &&
+      !this.immediate() &&
+      this.parseIssues.pending() &&
+      !this.parseIssues().length
+    ) {
+      this.parseIssues.clear();
+      this.resetBuffer(this.bufferValue(this.value()));
+    }
     const field = currentFieldSnapshot(
       this.formDirective,
       this.context,

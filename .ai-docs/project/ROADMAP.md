@@ -1257,3 +1257,5 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### M65 — Ubicación de campos y navegación explícita
 
 [PLAN-067](../plans/067-field-navigation.md), [SPEC-063](../specs/063-field-navigation.md) y [ADR-077](../adrs/077-field-navigation.md) cubren la resolución por identidad, la apertura de paneles y la gestión del foco en Angular. La [revisión 422](../reviews/422-field-navigation.md) recoge la comprobación de la candidata acumulativa privada 0.10.0-rc.1.
+
+[PLAN-068](../plans/068-input-reconciliation.md) incorpora las correcciones de M63 y M64 sobre M65 en la pareja privada 0.10.0-rc.2. Las confirmaciones se contrastan por campo y el descarte de una recarga intencionada es explícito. La [revisión 423](../reviews/423-input-reconciliation.md) distingue la medición local del presupuesto del piloto.

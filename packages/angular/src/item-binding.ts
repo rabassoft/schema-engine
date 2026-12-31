@@ -101,6 +101,9 @@ export abstract class ItemBinding<
   readonly snapshot = computed<FormRuntimeSnapshot<object> | undefined>(() =>
     this.editor()?.snapshot(),
   );
+  discardPendingInput(): void {
+    this.editor()?.discardPendingInput();
+  }
   readonly parseErrors = computed(
     () => this.editor()?.parseErrors() ?? Object.freeze([]),
   );
@@ -162,7 +165,6 @@ export abstract class ItemBinding<
       ...(input.text === undefined ? {} : { text: input.text }),
       [SELECTED_ITEM]: {
         node: state.node,
-        source: input.value,
         applicationSummary: input.issueSummary === 'application',
       },
     };

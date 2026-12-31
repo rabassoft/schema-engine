@@ -775,6 +775,9 @@ The issue list respects showIssues. It contains hidden targets, omitted targets 
 Adapters can read `runtime.getSnapshot({ invalidInput: true })` for an
 immutable view with aggregate validity set to false. Document validation,
 issues, subscriptions and the ordinary snapshot remain unchanged.
+The projected wizard disables Complete and Next. Pass
+`invalidStepInput: false` alongside `invalidInput: true` if all pending
+errors are outside the current step to retain its ordinary Next state.
 
 ### Configured definitions in the second private candidate
 
@@ -787,8 +790,8 @@ during compilation. When configured, their data is in the section's
 `itemConfigs` in cell order, with null for unspecified cells.
 
 The engine detaches and freezes metadata without interpreting it. Keep
-functions and component classes in the host registry. Unsupported JSON
-fails at its document path. The v2 writer uses producer 13 only for emitted
+functions and component classes in the host registry. Non-JSON configuration
+fails with `INVALID_UI_CONFIG` at its document path. The v2 writer uses producer 13 only for emitted
 control or presentation metadata. Use fully JSON compiler input to export
 a configured definition. The loader accepts producers 12 and 13 and checks
 that metadata matches the declared producer. Existing producer 12 files

@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local M63 and M64 correction checkpoint
+
+Recorded the owner-authorized PLAN-068 checkpoint on develop over M65. The private 0.10.0-rc.2 ZIP and both archives match [review 423](../reviews/423-input-reconciliation.md). All 450 packaged source and dist files match the workspace. The consumer confirmed the original seven fixes. Further delayed deletion cases and the 73-byte excess with Restore remain open. No push or publication.
+
+## 2026-12-31 — Reconcile pending input and configured renderer feedback
+
+Addressed the seven M63 and M64 consumer findings over M65 on develop. Updated SPEC-061 and SPEC-062, ADR-075 and ADR-076, and [PLAN-068](../plans/068-input-reconciliation.md). The final full local review found no remaining defects in scope. [Review 423](../reviews/423-input-reconciliation.md) records the private 0.10.0-rc.2 checksums, installed tests, 16 Chromium decimal cases on each Angular version, unchanged template test and separate navigation cost. Integrated transfer remains pending. No commit, push, publication or external delivery.
+
 ## 2026-12-31 — Local M65 checkpoint
 
 Recorded the reviewed M65 changes on develop after separate owner authorization. The private 0.10.0-rc.1 ZIP retains its [review 422](../reviews/422-field-navigation.md) digest. No push or publication.

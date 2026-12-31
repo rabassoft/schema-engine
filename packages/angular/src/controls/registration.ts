@@ -15,6 +15,7 @@ import {
 } from '../presentation-container.js';
 import type { AngularRendererRegistration } from '../renderer.js';
 import {
+  MISSING_CHOICE,
   controlFor,
   controlName,
   SCHEMA_CONTROLS,
@@ -58,7 +59,9 @@ export function registerControls(
     ...fields: AngularRendererRegistration[]
   ) => EnvironmentProviders,
 ): EnvironmentProviders {
+  const missing = new WeakMap<SchemaFieldDefinition, string>();
   return makeEnvironmentProviders([
+    { provide: MISSING_CHOICE, useValue: missing },
     { provide: SCHEMA_CONTROLS, useValue: config },
     ...(config.tabs || config.accordion
       ? [
@@ -86,12 +89,15 @@ export function registerControls(
       id: 'schema-generic',
       renderer: SchemaGenericField,
       tester: (field: SchemaFieldDefinition) => {
+        missing.delete(field);
         if (
           (field.nullable && !config.emptyNull) ||
           ('fixedValue' in field && field.fixedValue !== undefined)
         )
           return null;
-        return controlFor(config, controlName(config, field).name) ? 100 : null;
+        const choice = controlName(config, field);
+        if (choice.missing) missing.set(field, choice.missing);
+        return controlFor(config, choice.name) ? 100 : null;
       },
     }),
   ]);

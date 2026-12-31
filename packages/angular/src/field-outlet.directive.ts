@@ -1,6 +1,11 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
+import {
+  MISSING_CHOICE,
+  SCHEMA_CONTROLS,
+  controlFor,
+} from './controls/config.js';
 import { views } from './navigation.js';
 import { sameIdentity } from './renderer.js';
 import {
@@ -51,6 +56,8 @@ interface RendererBinding {
 
 @Directive({ selector: '[schemaFieldOutlet]', standalone: true })
 export class SchemaFieldOutletDirective {
+  private readonly missingChoice = inject(MISSING_CHOICE, { optional: true });
+  private readonly controls = inject(SCHEMA_CONTROLS, { optional: true });
   readonly schemaFieldOutlet = input.required<
     FieldDefinition | FieldTemplate
   >();
@@ -151,6 +158,28 @@ export class SchemaFieldOutletDirective {
       }
 
       const resolution = this.resolver.resolve(field);
+      if (
+        !resolution.success ||
+        resolution.registration.id !== 'schema-generic'
+      ) {
+        const config = this.controls;
+        const name = field.control?.name ?? this.missingChoice?.get(field);
+        if (name) {
+          const missing = !config || !controlFor(config, name);
+          if (missing || (field.nullable && !config?.emptyNull))
+            this.form.reportDiagnostics([
+              adapterDiagnostic(
+                missing ? 'UNKNOWN_SCHEMA_CONTROL' : 'NULLABLE_SCHEMA_CONTROL',
+                'warning',
+                { name },
+                missing
+                  ? 'Unknown control.'
+                  : 'Nullable control requires emptyNull.',
+                fieldSnapshot.path,
+              ),
+            ]);
+        }
+      }
       this.form.reportDiagnostics(resolution.diagnostics);
       if (!resolution.success) return;
 

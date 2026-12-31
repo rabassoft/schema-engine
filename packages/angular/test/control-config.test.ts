@@ -18,6 +18,7 @@ import {
   SchemaPresentationEntryOutletComponent,
   type AngularPresentationContainerRenderModel,
   type SchemaSectionModel,
+  type SchemaControl,
   SchemaFormDirective,
   provideSchemaControls,
   SCHEMA_CONTROL,
@@ -67,7 +68,16 @@ class Host {
 afterEach(() => {
   TestBed.resetTestingModule();
 });
-function render(uiSchema: unknown, choice?: string) {
+function render(
+  uiSchema: unknown,
+  choice?: string,
+  nullable = false,
+  controls: Record<string, SchemaControl> = { text: {}, relation: {} },
+) {
+  const schema = {
+    type: 'object',
+    properties: { name: { type: nullable ? ['string', 'null'] : 'string' } },
+  };
   const result = compileFormDefinition({ schema, uiSchema });
   if (!result.success) throw Error(JSON.stringify(result.diagnostics));
   const loaded = loadFormDefinition(serializeFormDefinition(result.definition));
@@ -76,7 +86,7 @@ function render(uiSchema: unknown, choice?: string) {
     providers: [
       provideSchemaControls({
         frame: Frame,
-        controls: { text: {}, relation: {} },
+        controls,
         section: Section,
         tabs: Tabs,
         choose: () => choice,
@@ -209,4 +219,65 @@ it('reads a configured row from a loaded /item definition', () => {
   expect((f.nativeElement as HTMLElement).textContent).toContain(
     'relation/customers',
   );
+});
+
+it('diagnoses a named control skipped by the explicit-null policy', () => {
+  const r = render(
+    { fields: { name: { control: { name: 'relation' } } } },
+    undefined,
+    true,
+  );
+  expect(r.messages).toMatchObject([
+    { code: 'NULLABLE_SCHEMA_CONTROL', dataPath: ['name'] },
+  ]);
+});
+it('reports a missing name even without a type fallback', () => {
+  const r = render(
+    { fields: { name: { control: { name: 'missing' } } } },
+    undefined,
+    false,
+    {},
+  );
+  expect(r.messages).toMatchObject([
+    { code: 'UNKNOWN_SCHEMA_CONTROL', dataPath: ['name'] },
+  ]);
+});
+it('protects the renderer diagnostic if the control chooser throws', () => {
+  const result = compileFormDefinition({ schema });
+  if (!result.success) throw Error('compile');
+  TestBed.configureTestingModule({
+    providers: [
+      provideSchemaControls({
+        frame: Frame,
+        controls: { text: {} },
+        choose() {
+          throw Error('private');
+        },
+      }),
+    ],
+  });
+  const f = TestBed.createComponent(Host);
+  f.componentInstance.config = {
+    schema,
+    definition: result.definition,
+    value: {},
+    baselineValue: {},
+    locale: 'es',
+    formId: 'one',
+    validator: { validate: () => ({ valid: true, issues: [] }) },
+  };
+  f.detectChanges();
+  expect(f.componentInstance.messages.map((x) => x.code)).toContain(
+    'RENDERER_TESTER_EXCEPTION',
+  );
+});
+it('reports a name returned by choose even without a type fallback', () => {
+  const r = render({}, 'missing', false, {});
+  expect(r.messages).toMatchObject([
+    {
+      code: 'UNKNOWN_SCHEMA_CONTROL',
+      dataPath: ['name'],
+      parameters: { name: 'missing' },
+    },
+  ]);
 });

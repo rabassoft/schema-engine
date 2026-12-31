@@ -138,7 +138,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
   private readonly draft = signal<'invalid' | 'incomplete' | undefined>(
     undefined,
   );
-  protected readonly parseIssues = bindParser(
+  protected readonly parseIssues: ReturnType<typeof bindParser> = bindParser(
     this.field,
     this.snapshot,
     this.formId,
@@ -263,6 +263,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
     );
     if (parsed.kind === 'empty') {
       if (snapshot.presence.kind !== 'value') return;
+      this.parseIssues.propose(undefined);
       this.removeValue.emit();
     } else {
       if (
@@ -271,6 +272,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
           Object.is(snapshot.presence.value, parsed.value))
       )
         return;
+      this.parseIssues.propose(parsed.value);
       this.setValue.emit(parsed.value);
     }
     const latest = this.selectedField();
@@ -280,8 +282,10 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
       parsed.kind === 'empty'
         ? latest.presence.kind === 'value'
         : !Object.is(value, parsed.value)
-    )
+    ) {
+      this.parseIssues.reject();
       this.rejected.set(latest.key);
+    }
   }
 
   protected onBlur(): void {

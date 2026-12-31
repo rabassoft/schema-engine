@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
-import { sameIdentity } from './renderer.js';
+import { adapterDiagnostic, sameIdentity } from './renderer.js';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -342,20 +342,19 @@ export function panelHostDiagnostic(
   panel: PresentationPanelDefinition<AngularPresentationNode>,
   projectionOwner?: PresentationProjectionOwner,
 ): Diagnostic {
-  return Object.freeze({
-    code: 'PANEL_HOST_INSTANTIATION_FAILED',
-    severity: 'error',
-    source: 'runtime',
-    parameters: Object.freeze({
+  return adapterDiagnostic(
+    'PANEL_HOST_INSTANTIATION_FAILED',
+    'error',
+    {
       ownerKind: owner.kind,
       ownerId: owner.id,
       panelId: panel.id,
       ...(projectionOwner === undefined
         ? {}
         : presentationOwnerDiagnosticParameters(projectionOwner)),
-    }),
-    fallbackMessage: 'Presentation panel host could not be instantiated.',
-  });
+    },
+    'Presentation panel host could not be instantiated.',
+  );
 }
 
 /** @internal */
@@ -363,45 +362,24 @@ export function presentationHostDiagnostic(
   definition: AngularPresentationContainerDefinition,
   owner?: PresentationProjectionOwner,
 ): Diagnostic {
-  const common = {
-    severity: 'error' as const,
-    source: 'runtime' as const,
-  };
-  if (definition.kind === 'section') {
-    return Object.freeze({
-      ...common,
-      code: 'SECTION_HOST_INSTANTIATION_FAILED',
-      parameters: Object.freeze({
-        sectionId: definition.id,
-        ...(owner === undefined
-          ? {}
-          : presentationOwnerDiagnosticParameters(owner)),
-      }),
-      fallbackMessage: 'Section host could not be instantiated.',
-    });
-  }
-  const code =
-    definition.kind === 'tabs'
-      ? 'TABS_HOST_INSTANTIATION_FAILED'
-      : definition.kind === 'accordion'
-        ? 'ACCORDION_HOST_INSTANTIATION_FAILED'
-        : 'GRID_HOST_INSTANTIATION_FAILED';
-  const fallbackMessage =
-    definition.kind === 'tabs'
-      ? 'Tabs host could not be instantiated.'
-      : definition.kind === 'accordion'
-        ? 'Accordion host could not be instantiated.'
-        : 'Grid host could not be instantiated.';
-  return Object.freeze({
-    ...common,
-    code,
-    parameters: Object.freeze({
-      presentationKind: definition.kind,
-      presentationId: definition.id,
+  const { kind, id } = definition;
+  const label = {
+    section: 'Section',
+    tabs: 'Tabs',
+    accordion: 'Accordion',
+    grid: 'Grid',
+  }[kind];
+  return adapterDiagnostic(
+    label.toUpperCase() + '_HOST_INSTANTIATION_FAILED',
+    'error',
+    {
+      ...(kind === 'section'
+        ? { sectionId: id }
+        : { presentationKind: kind, presentationId: id }),
       ...(owner === undefined
         ? {}
         : presentationOwnerDiagnosticParameters(owner)),
-    }),
-    fallbackMessage,
-  });
+    },
+    label + ' host could not be instantiated.',
+  );
 }

@@ -1370,6 +1370,8 @@ export interface FormRuntime<TData extends object> {
   /** Include an adapter input failure in aggregate validity without changing document validation. */
   getSnapshot(options?: {
     readonly invalidInput?: boolean;
+    /** Whether pending input belongs to the selected wizard step. */
+    readonly invalidStepInput?: boolean;
   }): FormRuntimeSnapshot<TData>;
   getFieldSnapshot(path: DataPath): FieldRuntimeSnapshot | undefined;
   getNodeSnapshot(path: DataPath): RuntimeTreeSnapshot | undefined;

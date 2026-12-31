@@ -570,10 +570,22 @@ A selected row uses index zero. These errors are separate from validator
 issues and `unrepresentedIssues()`. The document keeps its last accepted
 value. Native numbers retain invalid or incomplete text on blur. Resolve
 `issue.invalid`, `issue.incomplete` or the mapped parser's issue code as
-usual. Correct, clear or restore the input, or replace the owner document
-with a new reference to discard drafts. An immediate echo of an edit
-preserves drafts on sibling fields. A wizard blocks advancement on the
-affected step and completion while a parse error remains.
+usual. The field snapshot's `valid` and `getValidationSnapshot().valid`
+describe document validation only. Neither alone is a safe save guard.
+
+A sibling edit or a fresh copy of the same value preserves pending input.
+Changing that field externally, hiding or disabling it, restoring it or
+switching identities discards its draft. When intentionally reloading even
+equal data, call `editor.discardPendingInput()` on the form or item editor
+and let Angular render. Cancel outstanding owner writes before reloading.
+Numeric controls recognize ordered echoes of their last 64 outstanding
+proposals. A matching external value is indistinguishable from an echo.
+Use the explicit discard for that case. The editor never resends an echo.
+
+A wizard disables Next on the affected step and Complete while any parse
+error remains. A blocked request returns and reports `PENDING_INPUT` with
+the field path and the parse message. Previous remains available under
+the usual rules.
 
 ### Configured controls in the second private candidate
 
@@ -586,7 +598,13 @@ registers components and the fallback control for each field type.
 
 An unregistered explicit or chosen name falls back to the type and emits
 `UNKNOWN_SCHEMA_CONTROL` with its name and concrete path. The control signal
-names the resolved control. A missing type renderer still needs registration.
+names the resolved control. If the type itself
+is unregistered, an unknown explicit name still triggers a warning.
+Register the type renderer as well. A nullable field uses native null
+semantics by default. An explicit mapped control skipped for that reason
+reports `NULLABLE_SCHEMA_CONTROL`. Opt in to `emptyNull: true` only if the
+application can treat a cleared value as empty. Non-JSON configuration
+fails compilation with `INVALID_UI_CONFIG`.
 A custom section reads `section.definition.config`. A panel renderer reads
 `panel.definition.config`. Render child outlets as usual.
 

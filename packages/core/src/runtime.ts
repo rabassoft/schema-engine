@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
+import { snapshotContexts } from './internal/field-inspection.js';
 import { compatible, fieldType } from './internal/field-compatibility.js';
 import { captureStructured } from './internal/structured-fields.js';
 
@@ -126,6 +127,25 @@ class ControlledRuntime<TData extends object>
   extends SelectionRuntimeBase<TData>
   implements FormRuntime<TData>
 {
+  override getSnapshot(options?: {
+    readonly invalidInput?: boolean;
+    readonly invalidStepInput?: boolean;
+  }) {
+    const current = super.getSnapshot(options);
+    if (!options?.invalidInput || !current.wizard) return current;
+    const wizard = current.wizard;
+    const controls = Object.freeze({
+      ...wizard.controls,
+      complete: false,
+      next: wizard.controls.next && options.invalidStepInput === false,
+    });
+    const result = Object.freeze({
+      ...current,
+      wizard: Object.freeze({ ...wizard, controls }),
+    });
+    snapshotContexts.set(result, snapshotContexts.get(current)!);
+    return result;
+  }
   getFieldSnapshot(path: DataPath): FieldRuntimeSnapshot | undefined {
     const key = positionalPathKey(path);
     const snapshot =

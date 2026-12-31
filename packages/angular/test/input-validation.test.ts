@@ -222,7 +222,8 @@ for (const custom of [false, true]) {
       },
     );
   it(
-    'resets invalid input on equal owner replacement, custom=' + custom,
+    'keeps invalid input on equal and sibling replacement until explicit discard, custom=' +
+      custom,
     () => {
       const { host, f, input, typeText, editor } = mount(
         custom,
@@ -232,7 +233,16 @@ for (const custom of [false, true]) {
       );
       typeText('abc');
       expect(editor.snapshot()?.valid).toBe(false);
-      host.config.update((c) => ({ ...c, value: { n: 5 } }));
+      for (const value of [{ n: 5 }, { n: 5, other: 7 }]) {
+        host.config.update((c) => ({ ...c, value }));
+        f.detectChanges();
+        expect(input.value).toBe('abc');
+        expect(editor.parseErrors()).toHaveLength(1);
+        expect(editor.snapshot()?.valid).toBe(false);
+        expect(editor.getValidationSnapshot()?.valid).toBe(true);
+        expect(editor.snapshot()?.fields[0]?.valid).toBe(true);
+      }
+      editor.discardPendingInput();
       f.detectChanges();
       expect(editor.parseErrors()).toEqual([]);
       expect(input.value).toBe('5');
@@ -254,6 +264,12 @@ for (const step of ['n', 'other'])
       step === 'n'
         ? editor.requestWizardNext()
         : editor.requestWizardComplete();
+    expect(
+      editor.snapshot()?.wizard?.controls[step === 'n' ? 'next' : 'complete'],
+    ).toBe(false);
+    expect(result.diagnostics).toMatchObject([
+      { code: 'PENDING_INPUT', dataPath: [step] },
+    ]);
     expect(result.effects.intentionEmitted).toBe(false);
     expect(host.intentions).toEqual([]);
   });
@@ -364,33 +380,196 @@ it('restores a mapped draft and clears its parse error', () => {
   expect(editor.snapshot()?.valid).toBe(true);
   expect(input.value).toBe('5');
 });
-for (const custom of [true, false])
+for (const condition of ['visibleWhen', 'enabledWhen'])
+  for (const custom of [true, false])
+    it(
+      'discards the parse draft on ' + condition + ', custom=' + custom,
+      () => {
+        const { host, f, editor, typeText } = mount(custom, 'en-US', 'number', {
+          n: 2,
+          other: 1,
+        });
+        const schema = host.config().schema;
+        const built = compileFormDefinition({
+          schema,
+          uiSchema: {
+            fields: { n: { [condition]: { path: ['other'], equals: 1 } } },
+          },
+        });
+        if (!built.success) throw Error(JSON.stringify(built.diagnostics));
+        host.config.update((c) => ({ ...c, definition: built.definition }));
+        f.detectChanges();
+        const inputs = () =>
+          Array.from(
+            (f.nativeElement as HTMLElement).querySelectorAll('input'),
+          );
+        typeText('bad', inputs()[0]);
+        expect(editor.parseErrors()).toHaveLength(1);
+        typeText('2', inputs().at(-1));
+        expect(editor.parseErrors()).toEqual([]);
+        typeText('1', inputs().at(-1));
+        expect(editor.parseErrors()).toEqual([]);
+        expect(inputs()[0]?.value).toBe('2');
+      },
+    );
+
+for (const custom of [false, true])
+  for (const delay of [0, 100, 150, 250]) {
+    it(
+      'preserves decimal input while echoes arrive, delay=' +
+        delay +
+        ', mapped=' +
+        custom,
+      () => {
+        const { host, f, input, editor } = mount(custom);
+        const send = host.edit.bind(host);
+        const queue: { time: number; op: FormOperation }[] = [];
+        let now = 0;
+        host.edit = (op) => queue.push({ time: now + delay, op });
+        function flush() {
+          while (queue.length && queue[0]!.time <= now) {
+            send(queue.shift()!.op);
+            f.detectChanges();
+          }
+        }
+        input.focus();
+        f.detectChanges();
+        for (const ch of '12,5') {
+          flush();
+          input.value += ch;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          f.detectChanges();
+          flush();
+          now += 120;
+        }
+        now += 500;
+        flush();
+        expect(input.value).toBe('12,5');
+        expect(host.config().value).toEqual({ n: 12.5 });
+        expect(host.operations).toHaveLength(3);
+        expect(editor.snapshot()?.valid).toBe(true);
+      },
+    );
+  }
+for (const custom of [true, false]) {
   it(
-    'discards the parse draft when a sibling hides the control, custom=' +
+    'keeps only the error of the surviving identity after a reorder and deletion, mapped=' +
       custom,
     () => {
-      const { host, f, editor, typeText } = mount(custom, 'en-US', 'number', {
-        n: 2,
-        other: 1,
+      TestBed.configureTestingModule({
+        providers: [
+          custom
+            ? provideSchemaControls({
+                frame: Frame,
+                controls: { number: { use: LocalNumber } },
+              })
+            : provideSchemaEngineAngularNative(),
+        ],
       });
-      const schema = host.config().schema;
-      const built = compileFormDefinition({
+      const f = TestBed.createComponent(Host);
+      const rest = {
         schema,
-        uiSchema: {
-          fields: { n: { visibleWhen: { path: ['other'], equals: 1 } } },
-        },
-      });
-      if (!built.success) throw Error(JSON.stringify(built.diagnostics));
-      host.config.update((c) => ({ ...c, definition: built.definition }));
-      f.detectChanges();
-      const inputs = () =>
-        Array.from((f.nativeElement as HTMLElement).querySelectorAll('input'));
-      typeText('bad', inputs()[0]);
-      expect(editor.parseErrors()).toHaveLength(1);
-      typeText('2', inputs().at(-1));
+        definition,
+        locale: 'es',
+        formId: 'list',
+        baselineValue: {},
+        validator: { validate: () => ({ valid: true, issues: [] }) },
+      };
+      const a = { id: 'a', n: 2 },
+        b = { id: 'b', n: 2 };
+      const show = (items: (typeof a)[]) => {
+        f.componentInstance.config.set({ ...rest, value: { rows: items } });
+        f.detectChanges();
+      };
+      const write = () => {
+        const el = (f.nativeElement as HTMLElement).querySelectorAll(
+          'input',
+        )[1]!;
+        el.value = 'abc';
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        f.detectChanges();
+      };
+      show([a, b]);
+      write();
+      show([b, a]);
+      const { editor } = f.componentInstance;
+      expect(editor.parseErrors().map((e) => e.path)).toEqual([
+        ['rows', 0, 'n'],
+      ]);
+      write();
+      expect(editor.parseErrors()).toHaveLength(2);
+      show([b]);
+      expect(editor.parseErrors().map((e) => e.path)).toEqual([
+        ['rows', 0, 'n'],
+      ]);
+      expect(editor.snapshot()?.valid).toBe(false);
+      show([]);
       expect(editor.parseErrors()).toEqual([]);
-      typeText('1', inputs().at(-1));
-      expect(editor.parseErrors()).toEqual([]);
-      expect(inputs()[0]?.value).toBe('2');
     },
   );
+  it(
+    'clears only on explicit reset or a different owner value in /item, mapped=' +
+      custom,
+    () => {
+      TestBed.configureTestingModule({
+        providers: [
+          custom
+            ? provideSchemaControls({
+                frame: Frame,
+                controls: { number: { use: LocalNumber } },
+              })
+            : provideSchemaEngineAngularNative(),
+        ],
+      });
+      const f = TestBed.createComponent(Selected);
+      document.body.append(f.nativeElement as HTMLElement);
+      f.detectChanges();
+      const { editor, config } = f.componentInstance;
+      const el = (f.nativeElement as HTMLElement).querySelector('input')!;
+      const write = () => {
+        el.focus();
+        el.value = 'abc';
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        f.detectChanges();
+      };
+      write();
+      config.update((c) => ({ ...c, value: structuredClone(c.value) }));
+      f.detectChanges();
+      expect(editor.parseErrors()).toHaveLength(1);
+      editor.discardPendingInput();
+      f.detectChanges();
+      expect(editor.parseErrors()).toEqual([]);
+      expect(el.value).toBe('2');
+      write();
+      config.update((c) => ({ ...c, value: { rows: [{ id: 'a', n: 4 }] } }));
+      f.detectChanges();
+      expect(el.value).toBe('4');
+      expect(editor.snapshot()?.valid).toBe(true);
+    },
+  );
+}
+it('does not retain an unaccepted numeric proposal after explicit discard', () => {
+  const { host, editor, input, f } = mount(true, 'es-ES', 'number', { n: 5 });
+  host.edit = () => {};
+  input.focus();
+  f.detectChanges();
+  input.value = '6';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  f.detectChanges();
+  editor.discardPendingInput();
+  f.detectChanges();
+  expect(input.value).toBe('5');
+});
+
+it('returns a valid unconfirmed transformed number to the owner value on blur', () => {
+  const { host, input, f } = mount(true, 'es-ES', 'number', { n: 5 });
+  host.edit = () => {};
+  input.focus();
+  f.detectChanges();
+  input.value = '6';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  f.detectChanges();
+  input.blur();
+  f.detectChanges();
+  expect(input.value).toBe('5');
+});

@@ -3,8 +3,6 @@
 
 import { selectedIssueSummary } from './selected-issues.js';
 import {
-  afterNextRender,
-  Injector,
   DestroyRef,
   Directive,
   LOCALE_ID,
@@ -55,7 +53,6 @@ export const SELECTED_ITEM = Symbol('selected item');
 export interface SelectedPresentation {
   readonly node: ArrayNodeDefinition;
   readonly applicationSummary: boolean;
-  readonly source: object;
 }
 
 export type AngularControlledFormConfig<TData extends object> = Omit<
@@ -161,9 +158,10 @@ export abstract class FormBinding<TData extends object> {
   readonly documentSnapshot = this.snapshotState.asReadonly();
   /** @internal */
   readonly inputRevision = signal(0);
-  private readonly injector = inject(Injector);
-  // Only an immediate owner echo may keep drafts on untouched sibling fields.
-  private edited = false;
+  /** Discard editor drafts without changing the owner document. */
+  discardPendingInput(): void {
+    this.inputRevision.update((n) => n + 1);
+  }
   private readonly readers = signal<readonly Signal<readonly InputError[]>[]>(
     [],
   );
@@ -177,12 +175,15 @@ export abstract class FormBinding<TData extends object> {
   readonly parseErrors = computed(() =>
     Object.freeze(this.readers().flatMap((read) => read())),
   );
+  protected blockedByInput?(complete: boolean): InputError | undefined;
   readonly snapshot: Signal<FormRuntimeSnapshot<TData> | undefined> = computed(
     () => {
       const snapshot = this.snapshotState();
-      return snapshot?.valid && this.parseErrors().length
-        ? this.runtime?.getSnapshot({ invalidInput: true })
-        : snapshot;
+      if (!snapshot || !this.parseErrors().length) return snapshot;
+      return this.runtime?.getSnapshot({
+        invalidInput: true,
+        invalidStepInput: !!this.blockedByInput?.(false),
+      });
     },
   );
   readonly ready = computed(() => this.snapshotState() !== undefined);
@@ -346,14 +347,11 @@ export abstract class FormBinding<TData extends object> {
     if (diagnostics.length > 0) this.schemaDiagnostics.emit(diagnostics);
   }
 
-  private selectionSource?: object;
   private synchronize(config: AngularControlledFormConfig<TData>): void {
     this.projector.configure(config.text);
     const selected = (config as { [SELECTED_ITEM]?: SelectedPresentation })[
       SELECTED_ITEM
     ];
-    const previousSource = this.selectionSource;
-    const source = selected?.source ?? config.value;
     this.selection.set(selected);
     const locale = config.locale ?? this.defaultLocale;
     const previous = this.lastConfig;
@@ -367,11 +365,7 @@ export abstract class FormBinding<TData extends object> {
       previous.asyncValidator !== config.asyncValidator
     ) {
       this.replaceRuntime(config, locale);
-      if (this.lastConfig === config) {
-        this.selectionSource = source;
-        this.edited = false;
-        this.inputRevision.update((n) => n + 1);
-      }
+      if (this.lastConfig === config) this.discardPendingInput();
       return;
     }
 
@@ -384,11 +378,6 @@ export abstract class FormBinding<TData extends object> {
     });
     this.reportDiagnostics(update.diagnostics);
     if (!update.success) return;
-    if (source !== previousSource && !this.edited)
-      this.inputRevision.update((n) => n + 1);
-    this.edited = false;
-    this.selectionSource = source;
-
     const visibility = this.runtime.setValidationVisibility(
       config.validationVisibility ?? 'touched',
     );
@@ -417,12 +406,6 @@ export abstract class FormBinding<TData extends object> {
     const operationSubscription = creation.runtime.subscribeOperations(
       (operation) => {
         if (this.runtime !== creation.runtime) return;
-        if (!this.edited) {
-          this.edited = true;
-          afterNextRender(() => (this.edited = false), {
-            injector: this.injector,
-          });
-        }
         this.pendingOperation = operation;
         try {
           this.schemaOperation.emit(operation);

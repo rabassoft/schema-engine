@@ -90,56 +90,23 @@ export class AngularRendererResolver {
     }
 
     const diagnostics: Diagnostic[] = [];
-    let selected:
-      | {
-          readonly registration: AngularRendererRegistration;
-          readonly rank: number;
-          readonly priority: number;
-          readonly index: number;
-        }
-      | undefined;
-
-    this.registrations.forEach((registration, index) => {
-      let rank: unknown;
-      try {
-        rank = registration.tester(field);
-      } catch {
+    const selected = selectRenderer(
+      this.registrations,
+      field,
+      (exception, index, id, rank) =>
         diagnostics.push(
           adapterDiagnostic(
-            'RENDERER_TESTER_EXCEPTION',
+            exception
+              ? 'RENDERER_TESTER_EXCEPTION'
+              : 'INVALID_RENDERER_TEST_RESULT',
             'warning',
-            { id: registration.id, index },
-            'Renderer tester threw an exception.',
+            { id, index, ...(exception ? {} : safeActual(rank)) },
+            exception
+              ? 'Renderer tester threw an exception.'
+              : 'Renderer tester returned an invalid rank.',
           ),
-        );
-        return;
-      }
-      if (rank === null) return;
-      if (!Number.isInteger(rank) || typeof rank !== 'number' || rank < 0) {
-        diagnostics.push(
-          adapterDiagnostic(
-            'INVALID_RENDERER_TEST_RESULT',
-            'warning',
-            {
-              id: registration.id,
-              index,
-              ...safeActual(rank),
-            },
-            'Renderer tester returned an invalid rank.',
-          ),
-        );
-        return;
-      }
-      const priority = registration.priority ?? 0;
-      if (
-        selected === undefined ||
-        rank > selected.rank ||
-        (rank === selected.rank && priority > selected.priority)
-      ) {
-        selected = { registration, rank, priority, index };
-      }
-    });
-
+        ),
+    );
     if (selected === undefined) {
       const path = 'path' in field ? field.path : undefined;
       diagnostics.push(
@@ -163,142 +130,159 @@ export class AngularRendererResolver {
     }
     return Object.freeze({
       success: true,
-      registration: selected.registration,
+      registration: selected,
       diagnostics: Object.freeze(diagnostics),
     });
   }
 }
 
-function validateRegistrations(raw: readonly unknown[]): {
-  readonly registrations: readonly AngularRendererRegistration[];
-  readonly diagnostics: readonly Diagnostic[];
-} {
-  const registrations: AngularRendererRegistration[] = [];
-  const diagnostics: Diagnostic[] = [];
-  const ids = new Map<string, number>();
-  raw.forEach((value, index) => {
-    if (!isRecord(value)) {
-      diagnostics.push(
-        invalidRegistration(
-          index,
-          'registration',
-          'object',
-          'registration-not-object',
-        ),
-      );
+/** @internal Resolve equal ranks by priority and then registration order. */
+export function selectRenderer<
+  T,
+  R extends {
+    readonly id: string;
+    readonly priority?: number;
+    tester(field: T): number | null;
+  },
+>(
+  registrations: readonly R[],
+  field: T,
+  report: (
+    exception: boolean,
+    index: number,
+    id: string,
+    rank?: unknown,
+  ) => void,
+): R | undefined {
+  let selected: R | undefined;
+  let best = -1;
+  registrations.forEach((registration, index) => {
+    let rank;
+    try {
+      rank = registration.tester(field);
+    } catch {
+      report(true, index, registration.id);
       return;
     }
-    const id = ownValue(value, 'id');
-    const renderer = ownValue(value, 'renderer');
-    const tester = ownValue(value, 'tester');
-    const priority = ownValue(value, 'priority');
-    if (typeof id !== 'string' || id.length === 0) {
-      diagnostics.push(
-        invalidRegistration(
-          index,
-          'id',
-          'non-empty string',
-          ownReason(value, 'id', 'invalid-id'),
-        ),
-      );
-      return;
-    }
-    if (typeof renderer !== 'function') {
-      diagnostics.push(
-        invalidRegistration(
-          index,
-          'renderer',
-          'Angular component type',
-          ownReason(value, 'renderer', 'invalid-renderer'),
-        ),
-      );
-      return;
-    }
-    if (typeof tester !== 'function') {
-      diagnostics.push(
-        invalidRegistration(
-          index,
-          'tester',
-          'callable tester',
-          ownReason(value, 'tester', 'invalid-tester'),
-        ),
-      );
+    if (rank === null) return;
+    if (!Number.isInteger(rank) || rank < 0) {
+      report(false, index, registration.id, rank);
       return;
     }
     if (
-      priority !== undefined &&
-      (!Number.isInteger(priority) || typeof priority !== 'number')
+      rank > best ||
+      (rank === best &&
+        (registration.priority ?? 0) > (selected?.priority ?? 0))
     ) {
-      diagnostics.push(
-        invalidRegistration(
-          index,
-          'priority',
-          'finite integer',
-          ownReason(value, 'priority', 'invalid-priority'),
-        ),
-      );
-      return;
+      selected = registration;
+      best = rank;
     }
-    const first = ids.get(id);
-    if (first !== undefined) {
+  });
+  return selected;
+}
+
+/** @internal Container registrations have stricter member rules and report duplicates last. */
+export function validateRegistrations<R = AngularRendererRegistration>(
+  raw: readonly unknown[],
+  container = false,
+) {
+  const registrations: R[] = [];
+  const diagnostics: Diagnostic[] = [];
+  const duplicates = container ? ([] as Diagnostic[]) : diagnostics;
+  const ids = new Map<string, number>();
+  raw.forEach((value, index) => {
+    const invalid = (member: string, expected: string, reason: string) => {
       diagnostics.push(
         adapterDiagnostic(
-          'DUPLICATE_RENDERER_ID',
+          container
+            ? 'INVALID_PRESENTATION_CONTAINER_REGISTRATION'
+            : 'INVALID_RENDERER_REGISTRATION',
           'error',
-          { id, firstIndex: first, duplicateIndex: index },
-          `Renderer id "${id}" is duplicated.`,
+          { index, member, expected, reason },
+          container
+            ? 'Presentation container registration is invalid.'
+            : `Renderer registration member "${member}" is invalid.`,
         ),
+      );
+    };
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      Array.isArray(value) ||
+      (container &&
+        ![Object.prototype, null].includes(Reflect.getPrototypeOf(value)))
+    ) {
+      invalid('registration', 'object', 'registration-not-object');
+      return;
+    }
+    const entry: Record<string, unknown> = {};
+    for (const [member, expected] of [
+      ['id', 'non-empty string'],
+      ['renderer', 'Angular component type'],
+      ['tester', 'callable tester'],
+      ['priority', 'finite integer'],
+    ] as const) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, member);
+      const v: unknown = descriptor?.value;
+      if (
+        member === 'priority' &&
+        (!descriptor || (!container && v === undefined))
+      )
+        continue;
+      if (!descriptor || !('value' in descriptor)) {
+        invalid(
+          member,
+          expected,
+          container
+            ? descriptor
+              ? 'member-accessor'
+              : 'member-missing'
+            : descriptor
+              ? 'accessor-member'
+              : 'missing-member',
+        );
+        return;
+      }
+      if (
+        member === 'priority'
+          ? !Number.isInteger(v)
+          : member === 'id'
+            ? typeof v !== 'string' || !v
+            : typeof v !== 'function'
+      ) {
+        invalid(member, expected, 'invalid-' + member);
+        return;
+      }
+      entry[member] = v;
+    }
+    const id = entry['id'] as string;
+    const firstIndex = ids.get(id);
+    if (firstIndex !== undefined) {
+      duplicates.push(
+        container
+          ? adapterDiagnostic(
+              'DUPLICATE_PRESENTATION_CONTAINER_RENDERER_ID',
+              'error',
+              { index, id, firstIndex },
+              'Presentation container renderer id is duplicated.',
+            )
+          : adapterDiagnostic(
+              'DUPLICATE_RENDERER_ID',
+              'error',
+              { id, firstIndex, duplicateIndex: index },
+              `Renderer id "${id}" is duplicated.`,
+            ),
       );
       return;
     }
     ids.set(id, index);
-    registrations.push(
-      Object.freeze({
-        id,
-        renderer: renderer as AngularRendererType,
-        tester: tester as RendererTester,
-        ...(priority === undefined ? {} : { priority }),
-      }),
-    );
+    registrations.push(Object.freeze(entry) as R);
   });
+  if (container) diagnostics.push(...duplicates);
   return {
     registrations: Object.freeze(registrations),
     diagnostics: Object.freeze(diagnostics),
   };
-}
-
-function invalidRegistration(
-  index: number,
-  member: string,
-  expected: string,
-  reason: string,
-): Diagnostic {
-  return adapterDiagnostic(
-    'INVALID_RENDERER_REGISTRATION',
-    'error',
-    { index, member, expected, reason },
-    `Renderer registration member "${member}" is invalid.`,
-  );
-}
-
-function ownReason(value: object, key: PropertyKey, invalid: string): string {
-  const descriptor = Object.getOwnPropertyDescriptor(value, key);
-  return descriptor === undefined
-    ? 'missing-member'
-    : 'value' in descriptor
-      ? invalid
-      : 'accessor-member';
-}
-
-function ownValue(value: object, key: PropertyKey): unknown {
-  const descriptor = Object.getOwnPropertyDescriptor(value, key);
-  return descriptor !== undefined && 'value' in descriptor
-    ? descriptor.value
-    : undefined;
-}
-
-function isRecord(value: unknown): value is object {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function adapterDiagnostic(

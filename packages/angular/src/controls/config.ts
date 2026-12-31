@@ -196,6 +196,12 @@ export const SCHEMA_CONTROLS = new InjectionToken<SchemaControls>(
   'SCHEMA_CONTROLS',
 );
 
+// The tester runs before the outlet knows the concrete item path.
+// Carry its result in this registry only, without invoking choose twice.
+export const MISSING_CHOICE = new InjectionToken<
+  WeakMap<SchemaFieldDefinition, string>
+>('missing choice');
+
 export const SCHEMA_CONTROL = new InjectionToken<SchemaControlState>(
   'SCHEMA_CONTROL',
 );

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
+import { adapterDiagnostic } from './renderer.js';
 import { computed, Directive, output } from '@angular/core';
 import type {
   FormRuntime,
@@ -335,21 +336,18 @@ export abstract class FullFormBinding<
     return result;
   }
 
-  private blockedByInput(complete: boolean) {
+  protected override blockedByInput(complete: boolean) {
     const errors = this.parseErrors();
-    if (!errors.length) return false;
-    const projection = this.wizardProjection();
-    const step = projection?.wizard.steps.find(
-      (s) => s.id === projection.snapshot.wizard?.selectedStepId,
-    );
-    return (
-      complete ||
-      errors.some((e) =>
-        step?.scope.paths.some(
-          (p) =>
-            Array.isArray(p) && p.every((segment, i) => e.path[i] === segment),
-        ),
-      )
+    if (complete) return errors[0];
+    const root = this.acceptedDefinitionState()?.presentation[0];
+    if (root?.kind !== 'wizard') return;
+    const id = this.documentSnapshot()?.wizard?.selectedStepId;
+    const step = root.steps.find((s) => s.id === id);
+    return errors.find((e) =>
+      step?.scope.paths.some(
+        (p) =>
+          Array.isArray(p) && p.every((segment, i) => e.path[i] === segment),
+      ),
     );
   }
   private runWizardAction(
@@ -357,11 +355,23 @@ export abstract class FullFormBinding<
   ): WizardActionResult {
     if (this.runtime === undefined)
       return unavailableWizardResult(`requestWizard${action}`);
-    if (action !== 'previous' && this.blockedByInput(action === 'complete')) {
+    const issue =
+      action !== 'previous' && this.blockedByInput(action === 'complete');
+    if (issue) {
+      const diagnostics = Object.freeze([
+        adapterDiagnostic(
+          'PENDING_INPUT',
+          'error',
+          { action, kind: issue.code },
+          issue.message,
+          issue.path,
+        ),
+      ]);
+      this.reportDiagnostics(diagnostics);
       return {
         success: false,
         effects: { snapshotChanged: false, intentionEmitted: false },
-        diagnostics: [],
+        diagnostics,
       };
     }
     const result =

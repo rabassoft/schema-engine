@@ -32,12 +32,20 @@ export function bindParser(
   locale: Signal<string>,
   errors: () => readonly { kind: string; message?: string | undefined }[],
   reset: () => void,
-) {
+): Signal<
+  readonly Readonly<{ path: DataPath; code: string; message: string }>[]
+> & {
+  pending(): boolean;
+  propose(value: unknown): void;
+  clear(): void;
+  reject(): void;
+  display(value: unknown): unknown;
+} {
   const owner = inject(FormBinding, { optional: true });
   const projector = inject(AngularTextProjector);
   const issues = computed(() => {
-    const { path, visible } = snapshot();
-    if (!visible) return [];
+    const { path } = snapshot();
+    if (!fieldInteractive(snapshot())) return [];
     return errors().map(({ kind: code, message }) => {
       const issue = { code, path, parameters: {} };
       const text = projector.projectInputText(
@@ -54,18 +62,59 @@ export function bindParser(
     });
   });
   const life = inject(DestroyRef);
-  let prior: string | undefined;
+  owner?.registerInput(issues, life);
+  // Only proposals made by this leaf can acknowledge an in-flight edit.
+  // Never retain an unbounded history when the owner ignores changes.
+  const pending: unknown[] = [];
+  let key: string | undefined;
+  let revision: number | undefined;
+  let previous: unknown;
+
   effect(() => {
-    const { key, visible } = snapshot();
-    if (prior === undefined) owner?.registerInput(issues, life);
-    const token = JSON.stringify([key, owner?.inputRevision()]);
-    if (!visible || (prior !== undefined && token !== prior))
+    const state = snapshot();
+    const version = owner?.inputRevision();
+    const value =
+      state.presence.kind === 'value' ? state.presence.value : undefined;
+
+    const index = pending.findIndex((v) => Object.is(v, value));
+    if (
+      key !== undefined &&
+      (key !== state.key ||
+        version !== revision ||
+        !fieldInteractive(state) ||
+        (!Object.is(previous, value) && index < 0))
+    ) {
       untracked(() => {
-        if (errors().length) reset();
+        if (pending.length || errors().length) reset();
       });
-    prior = token;
+      pending.length = 0;
+    } else if (
+      index >= 0 &&
+      owner?.documentSnapshot()?.value === owner?.schemaForm().value
+    ) {
+      pending.splice(0, index + 1);
+    }
+
+    key = state.key;
+    revision = version;
+    previous = value;
   });
-  return issues;
+  return Object.assign(issues, {
+    pending: () => pending.length > 0,
+    propose(value: unknown) {
+      if (pending.length === 64) pending.shift();
+      pending.push(value);
+    },
+    clear() {
+      pending.length = 0;
+    },
+    reject() {
+      pending.pop();
+    },
+    display(value: unknown) {
+      return pending.some((v) => Object.is(v, value)) ? pending.at(-1) : value;
+    },
+  });
 }
 
 export interface FieldIds {
