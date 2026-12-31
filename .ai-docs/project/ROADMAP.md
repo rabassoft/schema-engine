@@ -1279,3 +1279,7 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### M70 — Edición controlada en la aplicación Angular de referencia
 
 [PLAN-073](../plans/073-reference-editing.md), [SPEC-068](../specs/068-reference-editing.md) y [ADR-082](../adrs/082-reference-editing.md) integran la confirmación y los dos modos de rechazo. La aplicación distingue las decisiones pendientes de las ediciones numéricas en espera y protege el guardado en memoria y el cierre. La [revisión 432](../reviews/432-reference-editing.md) recoge las pruebas de la aplicación y la conservación de la RC.7.
+
+### M71 — Protección de borradores al cambiar de configuración o de escenario
+
+[PLAN-074](../plans/074-draft-transitions.md), [SPEC-069](../specs/069-draft-transitions.md) y [ADR-083](../adrs/083-draft-transitions.md) protegen los borradores locales de la aplicación Angular de referencia. El aviso identifica el trabajo que se descartará. Cancelar mantiene el formulario y devuelve el foco. La [revisión 433](../reviews/433-draft-transitions.md) recoge los casos de regresión.

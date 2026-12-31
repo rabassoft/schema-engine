@@ -21,9 +21,21 @@ const scenarios = [
   ['linear-wizard', 'Controlled linear wizard'],
 ] as const;
 
-async function selectScenario(page: Page, id: string, heading: string) {
+async function selectScenario(
+  page: Page,
+  id: string,
+  heading: string,
+  discard = false,
+) {
   const selector = page.getByRole('combobox', { name: 'Scenario' });
   await selector.selectOption(id);
+  if (discard) {
+    const prompt = page.getByRole('alertdialog');
+    await expect(prompt).toContainText(heading);
+    await prompt
+      .getByRole('button', { name: 'Switch scenario', exact: true })
+      .click();
+  }
   await expect(selector).toHaveValue(id);
   await expect(selector.locator('option:checked')).toHaveText(heading);
   await expect(
@@ -1064,7 +1076,7 @@ test('covers nested, collection and nullable keyboard interaction with accessibl
   await city.pressSequentially('Barcelona', { delay: 25 });
   await expect(city).toHaveValue('Barcelona');
 
-  await selectScenario(page, 'stable-team', 'Stable team collection');
+  await selectScenario(page, 'stable-team', 'Stable team collection', true);
   await expect(
     page.getByRole('group', { name: 'Team collection controls' }),
   ).toBeVisible();
@@ -1073,6 +1085,7 @@ test('covers nested, collection and nullable keyboard interaction with accessibl
     page,
     'controlled-primitives',
     'Controlled primitive fields',
+    true,
   );
   await selectScenario(page, 'stable-team', 'Stable team collection');
   await expect(
@@ -1101,7 +1114,12 @@ test('covers nested, collection and nullable keyboard interaction with accessibl
     .click();
   await page.getByRole('button', { name: 'Remove last member' }).click();
 
-  await selectScenario(page, 'nullable-preferences', 'Nullable preferences');
+  await selectScenario(
+    page,
+    'nullable-preferences',
+    'Nullable preferences',
+    true,
+  );
   const nickname = page.getByRole('textbox', { name: 'Nickname' });
   await nickname.focus();
   await nickname.pressSequentially('Ricard', { delay: 25 });
@@ -1117,6 +1135,7 @@ test('covers nested, collection and nullable keyboard interaction with accessibl
     page,
     'advanced-presentation',
     'Advanced static presentation',
+    true,
   );
   const identityTab = page.getByRole('tab', { name: 'Identity' });
   const contactTab = page.getByRole('tab', { name: 'Contact' });
@@ -1272,6 +1291,7 @@ test('projects the controlled wizard lifecycle and retained step state', async (
     page,
     'controlled-primitives',
     'Controlled primitive fields',
+    true,
   );
   await selectScenario(page, 'linear-wizard', 'Controlled linear wizard');
   await expect(page.locator('.schema-wizard-step').nth(0)).toBeVisible();

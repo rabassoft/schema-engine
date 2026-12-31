@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local M71 checkpoint
+
+Recorded the owner-authorized M71 changes on develop over d0e99b5. Rechecked the 109 Angular reference tests, import boundaries, 12 generated snippets and all six RC.7 hashes from [review 433](../reviews/433-draft-transitions.md). No push or publication.
+
+## 2026-12-31 — M71 draft protection in the Angular reference
+
+Completed [PLAN-074](../plans/074-draft-transitions.md) on develop over d0e99b5. Apply, Restore and scenario changes identify work at risk and preserve drafts on cancellation. Fixed stale confirmation buttons, outgoing editor writes and retired form state after the first independent pass. The second full pass closed with zero findings. [Review 433](../reviews/433-draft-transitions.md) records 2,337 workspace tests, 12 fast editing checks, 42 Chromium cases and six unchanged RC.7 hashes. No commit, push or publication.
+
 ## 2026-12-31 — Local M70 checkpoint
 
 Recorded the owner-authorized Angular reference changes on develop over 497fc7e. Rechecked the 97 application tests, reference boundaries, 12 generated snippets and all six RC.7 hashes from [review 432](../reviews/432-reference-editing.md). No push or publication.

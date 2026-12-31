@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M71 Angular reference draft protection
+
+[PLAN-074](./plans/074-draft-transitions.md), [SPEC-069 v0.1.0](./specs/069-draft-transitions.md) and [ADR-083](./adrs/083-draft-transitions.md) cover configuration replacement, scenario selection, cancellation and reset. [Review 433](./reviews/433-draft-transitions.md) records the application checks and preservation of both RC.7 handoffs.
+
 ## M70 Angular reference editing
 
 [PLAN-073](./plans/073-reference-editing.md), [SPEC-068 v0.1.0](./specs/068-reference-editing.md) and [ADR-082](./adrs/082-reference-editing.md) cover immediate and deferred decisions, in-memory save and safe close in the reference application. [Review 432](./reviews/432-reference-editing.md) separates the application checks from the private candidate.
