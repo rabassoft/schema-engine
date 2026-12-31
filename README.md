@@ -188,18 +188,19 @@ manually add definition members.
 The published 0.5.0 pair includes these changes. Previously distributed archives
 remain unchanged.
 
-## Private development preview
+## Local 0.10.0 verification
 
-The first local candidate adds [pending input validation](packages/angular/README.md#pending-input-in-the-next-private-pair).
-The second also supports [configured controls](packages/angular/README.md#configured-controls-in-the-second-private-candidate)
-and [producer 13 for configured definitions](packages/core/README.md#configured-definitions-in-the-second-private-candidate).
-The [corrected 0.10.0-rc.7 preview](.ai-docs/reviews/431-numeric-focus.md) includes both and adds [field location](packages/core/README.md#locate-a-field-on-develop) and [optional Angular navigation](packages/angular/README.md#reveal-a-field-on-develop).
+**0.10.0** is ready for local integration checks. The npm instructions above still refer to the published 0.8.0. See the [verification guide](.ai-docs/releases/0.10.0.md) and [corrected RC.7](.ai-docs/reviews/431-numeric-focus.md).
+
+The new pair supports [pending input validation](packages/angular/README.md#pending-input),
+[configured controls](packages/angular/README.md#configured-controls),
+[producer 13 for configured definitions](packages/core/README.md#configured-definitions),
+[field location](packages/core/README.md#locate-a-field) and [optional Angular navigation](packages/angular/README.md#reveal-a-field).
 Full forms now serialize pending numeric edits per field. Conditions can link directly to their source by identity.
 Across unrelated updates, both editors keep pending input. Use `discardPendingInput()` for an intentional reload and check `snapshot()?.valid === true` before saving.
-In a full Angular form, also check [pendingEdits()](packages/angular/README.md#pending-edits-in-full-forms-on-develop) and your own outstanding writes. Recheck before closing a dialog. Use `rejectOperation(operation)` inside the output handler to refuse a numeric edit. Wizard actions observe pending numeric confirmations.
+In a full Angular form, also check [pendingEdits()](packages/angular/README.md#pending-edits-in-full-forms) and your own outstanding writes. Recheck before closing a dialog. Use `rejectOperation(operation)` inside the output handler to refuse a numeric edit. Wizard actions observe pending numeric confirmations.
 The [controlled editing checks](scripts/controlled-editing/README.md) include a selected-row example for out-of-order save replies. Update the local row by identity inside `itemChange` before starting an asynchronous save. [RC.6](.ai-docs/reviews/428-refocus-candidate.md) keeps transformed numeric input in sync after a rejected burst and preserves the selection when a user immediately returns to the field.
-On develop after RC.6, a full form also accepts [late refusal of one numeric proposal](packages/angular/README.md#late-refusal-on-develop-after-rc6) without losing edits in other fields.
-The npm installation instructions above still refer to 0.8.0.
+A full form also accepts [late refusal of one numeric proposal](packages/angular/README.md#late-refusal) without losing edits in other fields.
 
 ## Accepted contracts
 

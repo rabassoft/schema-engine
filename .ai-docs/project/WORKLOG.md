@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local 0.10.0 preparation checkpoint
+
+Recorded the owner-authorized preparation on develop over cde3c9c. Rechecked the [review 435](../reviews/435-final-010.md) ZIP and package hashes, the installed files on both Angular versions and all 69 release tooling tests. The archives remain local and the M62 workflow is unchanged. No push or publication.
+
+## 2026-12-31 — Local core and Angular 0.10.0 handoff
+
+Recorded [Claude's corrected RC.7 verdict](../reviews/434-rc7-integration.md) and prepared the [final pair](../reviews/435-final-010.md) over cde3c9c. An offline reconstruction from 497fc7e with the package documentation and manifests overlaid matched both local packs. Only the two README files and two manifests differ from the corrected candidate inside the archives. The first independent review identified a ZIP filename mismatch. Corrected the local filename and verified the extracted contents. The second complete pass closed with zero findings and no unresolved requests. The M62 workflow remains unchanged and refuses the local versions. No commit, push or publication.
+
 ## 2026-12-31 — Local M71 checkpoint
 
 Recorded the owner-authorized M71 changes on develop over d0e99b5. Rechecked the 109 Angular reference tests, import boundaries, 12 generated snippets and all six RC.7 hashes from [review 433](../reviews/433-draft-transitions.md). No push or publication.

@@ -103,7 +103,7 @@ const definition = loaded.definition;
 
 [SPEC-043](../specs/043-artifact-freshness.md) associates plain JSON inputs with a v2 artifact at compilation. The example verifies schema freshness. Pass `{ input }` with the complete compilation request to also check UI, collection policies and structured values at build time. Under [SPEC-044](../specs/044-definition-cli.md), schema-only checks ignore object key order recursively and keep the original layout. Full checks preserve metadata order, including schema properties. Both preserve array order and signed zero. The producer revision tracks normalization independently of the package version. Regenerate on `STALE_DEFINITION_ARTIFACT`. V1 remains readable without an expectation. Explicit checks require v2. These fingerprints detect accidental changes. Supply artifacts from a trusted source.
 
-Use the [packaged generation command](../../packages/core/README.md#definition-command-on-develop) with a complete JSON compilation request. Alternatively use `schemaFile` and `uiSchemaFile` to reference separate JSON sources relative to the request file. The UI file contains the entire UI schema, including the item layout. Generate during development and check the existing output in CI before regeneration. The check requires a clean compilation, successful verified load and byte-for-byte equality.
+Use the [packaged generation command](../../packages/core/README.md#definition-command) with a complete JSON compilation request. Alternatively use `schemaFile` and `uiSchemaFile` to reference separate JSON sources relative to the request file. The UI file contains the entire UI schema, including the item layout. Generate during development and check the existing output in CI before regeneration. The check requires a clean compilation, successful verified load and byte-for-byte equality.
 
 ```sh
 schema-engine compile input.json --out definition.json
@@ -132,7 +132,7 @@ Both [schemaForm] and [schemaItem] accept a text function on their config. Retur
 | Collection accessible name          | `rows`                                 |
 | Item accessible name                | `rows.item`, for example `Row {index}` |
 
-See [application composition](../../packages/angular/README.md#application-composition-on-develop) for action labels, one-based positions and wizard keys. With [extended conditions](../../packages/core/README.md#application-validation-and-editor-rules-on-develop), a selected row reads root predicates against the application document and item predicates against the current identity. The projected document still contains only the selection. Controls can read a same-parent value with `state.sibling('type')`. Register the `opaque` control for delegated JSON fields under the default external profile.
+See [application composition](../../packages/angular/README.md#application-composition) for action labels, one-based positions and wizard keys. With [extended conditions](../../packages/core/README.md#application-validation-and-editor-rules), a selected row reads root predicates against the application document and item predicates against the current identity. The projected document still contains only the selection. Controls can read a same-parent value with `state.sibling('type')`. Register the `opaque` control for delegated JSON fields under the default external profile.
 
 ## Compact sections
 

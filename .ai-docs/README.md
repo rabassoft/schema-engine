@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## Local 0.10.0 verification
+
+The [local guide](./releases/0.10.0.md) covers migration from 0.8.0. See the [corrected RC.7 integration](./reviews/434-rc7-integration.md) and [final file comparison](./reviews/435-final-010.md). Publication remains separate.
+
 ## M71 Angular reference draft protection
 
 [PLAN-074](./plans/074-draft-transitions.md), [SPEC-069 v0.1.0](./specs/069-draft-transitions.md) and [ADR-083](./adrs/083-draft-transitions.md) cover configuration replacement, scenario selection, cancellation and reset. [Review 433](./reviews/433-draft-transitions.md) records the application checks and preservation of both RC.7 handoffs.

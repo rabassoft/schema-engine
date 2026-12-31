@@ -1,11 +1,11 @@
 # @rabassoft/schema-engine-angular
 
-**0.8.0** · MIT License · Experimental API.
+**0.10.0** · MIT License · Experimental API.
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.8.0 @rabassoft/schema-engine-angular@0.8.0
+npm install --save-exact @rabassoft/schema-engine@0.10.0 @rabassoft/schema-engine-angular@0.10.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -100,13 +100,15 @@ bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });
 
 This small validator implements the example schema only. Keep the validator stable across edits. Confirm each accepted value synchronously in the operation callback to preserve rapid input. Replace native providers with `provideSchemaControls` for your own design system.
 
-## Upgrading from 0.7.0 or 0.8.0-rc.2
+## Upgrading from 0.8.0
 
-Keep one shared core. Angular 0.8.0 requires exactly core 0.8.0. The v2 producer remains 12. Check existing definitions with the installed CLI before regenerating. Earlier producers require regeneration with the original options. Keep application validation in place. No control registration or schema change is required. Angular test doubles implementing `SchemaControlState` must supply the `visible` signal when upgrading from 0.6.0.
+Angular 0.10.0 requires exactly one shared core 0.10.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
+
+For Angular test doubles implementing `SchemaControlState`, provide the new `config` and `path` signals. Keep `visible` when upgrading from earlier releases. Check `snapshot()?.valid` for input errors as well as schema validation. Before saving or closing a full form also check `pendingEdits()` and outstanding application writes. Apply selected rows locally inside `itemChange` before asynchronous persistence.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.8.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.10.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -120,7 +122,7 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 - Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
 - Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
 - For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
-- Regenerate v2 artifacts from original inputs with producer 12. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+- Regenerate v2 artifacts from original inputs. The compiler selects producer 12 or 13. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
 ## Two-level identified collections in current source
 
@@ -151,7 +153,7 @@ form.requestInsertChildItem(
 );
 ```
 
-## Visual structured controls in the development build
+## Visual structured controls
 
 The adapter includes an editor through
 `provideSchemaEngineAngularNative()` when core compiles a field as
@@ -183,7 +185,7 @@ emission against the current scalar type. Use `keyLabel` to customize
 map key captions. Existing `provideSchemaRenderer` registrations select
 top-level fields and can still replace the whole structured renderer.
 
-## Application controls in the development build
+## Application controls
 
 Import `provideSchemaControls`, `SchemaControlOutlet` and `SCHEMA_CONTROL`
 from the Angular package root. The provider includes native fallback renderers.
@@ -314,7 +316,7 @@ enclosing wizard. The root entry supports native field renderers.
 Full forms retain navigation and the protected `runtime` member for
 `SchemaFormDirective` subclasses.
 
-For 0.8.0 use these imports for an editor with prepared definitions.
+For 0.10.0 use these imports for an editor with prepared definitions.
 
 ```ts
 import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
@@ -357,11 +359,11 @@ the package roots for native rendering and dynamic compilation. Use
 
 Generate prepared definitions with the matching core package's
 `schema-engine compile input.json --out definition.json` command.
-Use `--check` in CI. Regenerate producer 1–11 definitions before using
-producer 12. Schema-only checks allow reordered object keys and preserve
+Use `--check` in CI. Regenerate producer 1–11 definitions with the current
+compiler. Schema-only checks allow reordered object keys and preserve
 the compiled presentation. Full input checks also verify source order.
 
-## Application composition on develop
+## Application composition
 
 Register `opaque` for externally validated JSON fields or use `choose(field)`
 to inspect the normalized shape. A frame reads `state.sibling('kind')`
@@ -405,7 +407,7 @@ plus `.list-add`, `.list-remove`, `.list-move-earlier`, `.list-move-later`,
 `.list-item`, `.list-empty`, `.list-initialize` or `.list-unavailable`.
 Issue keys use `issue.<code>`. Return the fallback for unknown keys.
 
-### Typed wrappers and global wizard messages on develop
+### Typed wrappers and global wizard messages
 
 Import the following types from `@rabassoft/schema-engine-angular` and replace
 local declarations of the corresponding `model` input. Both Angular entry
@@ -447,7 +449,7 @@ message. A locale, text callback or fallback change refreshes it. Provide a save
 the form to request draft resumption. Read the actual selection from the
 wizard snapshot and keep confirming subsequent navigation.
 
-### Corrected wizard starts on develop
+### Corrected wizard starts
 
 The full form emits `schemaWizardSelectionCorrected` after installing each
 corrected initial snapshot. Read both IDs even if a service may later move
@@ -561,7 +563,7 @@ For an explanation, use `inspectFieldState(snapshot, entry.field)` from the core
 
 The list respects validation visibility and includes omitted, conditionally hidden and selected item issues. It excludes global errors and disabled fields that remain visible. Inactive tabs, closed panels, other wizard steps and application filters do not by themselves remove a control from the layout. Handle these cases in the application. No control changes are required.
 
-### Pending input in the next private pair
+### Pending input
 
 In both Angular editors, check `snapshot()?.valid === true` before saving.
 It includes pending numeric and Signal Forms parse errors. Read
@@ -590,7 +592,7 @@ Apply operations against the current
 document and return accepted values in order. Prefer synchronous
 `confirmOperation` inside the output handler when possible.
 
-### Pending edits in full forms on develop
+### Pending edits in full forms
 
 `SchemaFormDirective.pendingEdits()` returns a frozen list of concrete field
 paths, one per live numeric queue. It includes a removal or null proposal
@@ -685,7 +687,7 @@ error or numeric confirmation remains. A blocked request reports
 `PENDING_CONFIRMATION` with the field path and action. Previous retains
 its usual rules. Confirming an edit does not retry navigation.
 
-### Late refusal on develop after RC.6
+### Late refusal
 
 On a full form, use `editor.rejectPendingOperation(operation)` after the
 `schemaOperation` handler returns to decline one outstanding numeric write.
@@ -721,7 +723,7 @@ This API does not cancel application callbacks. A stale document published
 later is still an external update. The selected editor keeps its synchronous
 `acceptItemChange` contract.
 
-### Configured controls in the second private candidate
+### Configured controls
 
 For a mapped field, `control: { name: 'relation', config: { source: 'customers' } }`
 in the UI Schema takes precedence over `choose`. Read the JSON with
@@ -742,7 +744,7 @@ fails compilation with `INVALID_UI_CONFIG`.
 A custom section reads `section.definition.config`. A panel renderer reads
 `panel.definition.config`. Render child outlets as usual.
 
-## Reveal a field on develop
+## Reveal a field
 
 In a mapped control, `inject(SCHEMA_CONTROL).path` is a read-only signal
 of the current concrete path. Read it against the current snapshot before

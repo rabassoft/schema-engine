@@ -11,7 +11,7 @@ import { dirname, resolve } from 'node:path';
 // Preserve the historical no-argument check. Opt in to later pairs explicitly.
 const args = process.argv.slice(2);
 assert.ok(args.length <= 1, 'Expected at most one version flag');
-const requested = ['0.6.0', '0.7.0', '0.8.0'].find(
+const requested = ['0.6.0', '0.7.0', '0.8.0', '0.10.0'].find(
   (candidate) => args[0] === '--version=' + candidate,
 );
 const version =
@@ -19,7 +19,7 @@ const version =
     ? '0.5.0'
     : (requested ??
       assert.fail(
-        'Expected --version=0.6.0, --version=0.7.0 or --version=0.8.0',
+        'Expected --version=0.6.0, --version=0.7.0, --version=0.8.0 or --version=0.10.0',
       ));
 const core = '@rabassoft/schema-engine';
 const angular = core + '-angular';

@@ -19,9 +19,30 @@ import {
   stagePublishArgs,
 } from './release-target.mjs';
 
-const { descriptor, manifests } = loadCoordinatedReleaseTarget([
-  '--release=m62',
-]);
+const descriptor = loadReleaseDescriptor(['--release=m62']);
+const workspace = Object.fromEntries(
+  descriptor.packages.map(({ role, workspacePath }) => [
+    role,
+    JSON.parse(readFileSync(workspacePath + '/package.json', 'utf8')),
+  ]),
+);
+// Keep exercising the published contract until the next target is reviewed.
+const manifests = Object.fromEntries(
+  descriptor.packages.map(({ role, version }) => [
+    role,
+    { ...workspace[role], version },
+  ]),
+);
+
+test('rejects the local 0.10.0 pair for publication through M62', () => {
+  for (const manifest of Object.values(workspace))
+    assert.equal(manifest.version, '0.10.0');
+  assertReleaseDescriptor(descriptor, manifests);
+  assert.throws(() => assertReleaseDescriptor(descriptor, workspace));
+  assert.throws(() => loadCoordinatedReleaseTarget(['--release=m62']));
+  assert.throws(() => loadReleaseDescriptor(['--release=m69']));
+});
+
 const prior = loadReleaseDescriptor(['--release=m61']);
 const previous = loadReleaseDescriptor(['--release=m59']);
 const original = loadReleaseDescriptor(['--release=m58']);
@@ -281,9 +302,14 @@ test('npm onboarding works outside the workspace', () => {
     assert.doesNotMatch(text, /supplied archives|\.tgz|\]\(\.\.\//u);
     assert.ok(
       text.includes(
-        'npm install --save-exact @rabassoft/schema-engine@0.8.0 @rabassoft/schema-engine-angular@0.8.0',
+        'npm install --save-exact @rabassoft/schema-engine@0.10.0 @rabassoft/schema-engine-angular@0.10.0',
       ),
     );
+    assert.doesNotMatch(
+      text,
+      /Local candidate|on develop|next private pair|private candidate|0\.10\.0-rc\./iu,
+    );
+    assert.ok(text.includes('producer 13'));
     assert.ok(text.includes('Aria pilot 0.2.1'));
   }
 });

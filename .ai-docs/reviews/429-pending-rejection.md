@@ -4,7 +4,7 @@ M69 on develop over 0ff0a9b. [SPEC-067](../specs/067-pending-rejection.md), [ADR
 
 ## What changed
 
-The owner can decline the exact outstanding numeric operation after dispatch using [rejectPendingOperation](../../packages/angular/README.md#late-refusal-on-develop-after-rc6). Remove its authority before emitting a successor. Only the affected queue advances. Keep incomplete input in the same or another field. The owner cancels obsolete callbacks and checks pendingEdits, validity and application work before closing. Synchronous confirmOperation and rejectOperation retain their existing lifetimes. Selected editors keep immediate local decisions.
+The owner can decline the exact outstanding numeric operation after dispatch using [rejectPendingOperation](../../packages/angular/README.md#late-refusal). Remove its authority before emitting a successor. Only the affected queue advances. Keep incomplete input in the same or another field. The owner cancels obsolete callbacks and checks pendingEdits, validity and application work before closing. Synchronous confirmOperation and rejectOperation retain their existing lifetimes. Selected editors keep immediate local decisions.
 
 ## Corrections during independent review
 

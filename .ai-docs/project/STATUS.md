@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Obtain the consumer verdict on the corrected private 0.10.0-rc.7 with M69. The protected release workflow remains on 0.8.0.
+Obtain consumer verification of the final local 0.10.0 pair with the implementation approved at 497fc7e. The protected release workflow remains on 0.8.0.
 
 ## In progress
 
@@ -31,30 +31,31 @@ None.
 
 ## Latest completed work
 
+- Core and Angular 0.10.0 are prepared locally from the approved RC.7 implementation. All 468 package entries match in path and mode. Only package.json and README.md differ in each archive.
+- Claude accepted the corrected RC.7. The consumer measured 84,406 bytes with Restore and 86,354 with links and the issue list. The consumer observed no appreciable typing cost change from RC.6.
 - M71 protects local work on Apply, Restore and scenario changes in the Angular reference. Cancel keeps the current editor. Obsolete prompts and events cannot affect a replacement.
 - M70 integrates controlled editing in the Angular reference. The application handles immediate and deferred decisions, guards local save and close and keeps navigation on reset. Package code and delivery files remain unchanged.
-- The corrected RC.7 fixes the numeric cursor after Restore, selection on keyboard return and raw text retained across a row switch. Both original private ZIPs remain available for comparison.
 - M69 adds rejectPendingOperation for one outstanding Angular full-form numeric proposal. New checks cover input isolation, pending navigation, rejection after reorder and stale callbacks.
-- The M68 corrections for RC.6 are committed locally on develop. Angular preserves the numeric selection across rejection, resumed pending input and explicit discard. The browser suite covers rapid refocus and delayed echoes on a busy main thread.
 
 ## Exact next action
 
-Assess the consumer verdict for schema-engine-0.10.0-rc.7-corregida.zip from [review 431](../reviews/431-numeric-focus.md) against RC.6 for focus, row switching, late rejection, wizard navigation, integrated transfer and typing cost.
+Check the consumer verdict on schema-engine-0.10.0.zip against [review 435](../reviews/435-final-010.md) before preparing publication tooling. Use the exact reviewed files.
 
 ## Blockers and boundaries
 
-M71 is committed locally on develop over d0e99b5. The corrected RC.7 includes M69. Both private RC.7 handoffs use the same version and different Angular hashes. No push or publication authorized. Server ordering, stale callbacks and conflict resolution remain application responsibilities. Pending edits cover full-form numeric operations. A late refusal targets one live numeric operation. Explicit discard clears all drafts.
+The 0.10.0 preparation is committed locally on develop over cde3c9c. The final archives have public metadata but are not published. M62 rejects the 0.10.0 workspace. No push, staging or publication authorized. Never reuse a candidate number for different package contents. Owner code still orders selected-row persistence replies. Pending edits cover full-form numeric operations.
 
 ## Open questions
 
-Does the consumer reproduce the corrected pilot results in its own build, and what is the cost per keystroke?
+Does the consumer confirm the final files? Keep delayed text selection and zero-pause input failures for separate investigation. Neither was a blocker in [review 434](../reviews/434-rc7-integration.md).
 
 ## Latest verification
 
-[Review 433](../reviews/433-draft-transitions.md) records 2,337 workspace tests, 12 fast editing checks and 42 reference browser cases. All six RC.7 hashes match the pre-M71 copies. The second independent pass closed with zero findings.
+[Review 435](../reviews/435-final-010.md) records three identical builds, two clean Angular installations, 370 bundled tests, 240 keyboard and 63 lifecycle checks per version. Both pilot variants passed 89 cases. [Review 433](../reviews/433-draft-transitions.md) covers M71.
 
 ## Task document map
 
+- [Local 0.10.0 guide](../releases/0.10.0.md), [consumer acceptance](../reviews/434-rc7-integration.md) and [final package verification](../reviews/435-final-010.md).
 - [SPEC-069](../specs/069-draft-transitions.md), [ADR-083](../adrs/083-draft-transitions.md), [PLAN-074](../plans/074-draft-transitions.md) and [review 433](../reviews/433-draft-transitions.md).
 - [SPEC-068](../specs/068-reference-editing.md), [ADR-082](../adrs/082-reference-editing.md), [PLAN-073](../plans/073-reference-editing.md) and [review 432](../reviews/432-reference-editing.md).
 - [Corrected RC.7](../reviews/431-numeric-focus.md) and [controlled editing bank](../../scripts/controlled-editing/README.md).

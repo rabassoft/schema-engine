@@ -1283,3 +1283,7 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### M71 — Protección de borradores al cambiar de configuración o de escenario
 
 [PLAN-074](../plans/074-draft-transitions.md), [SPEC-069](../specs/069-draft-transitions.md) y [ADR-083](../adrs/083-draft-transitions.md) protegen los borradores locales de la aplicación Angular de referencia. El aviso identifica el trabajo que se descartará. Cancelar mantiene el formulario y devuelve el foco. La [revisión 433](../reviews/433-draft-transitions.md) recoge los casos de regresión.
+
+### Preparación local de la 0.10.0 — M63 a M69
+
+El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite preparar la [pareja definitiva](../releases/0.10.0.md) con el código de `497fc7e`. M70 y M71 se limitan a la aplicación de referencia y su documentación. La [revisión 435](../reviews/435-final-010.md) identifica los archivos finales. La publicación queda pendiente.
