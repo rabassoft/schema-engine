@@ -52,3 +52,8 @@ export {
   type FailedPredicate,
   type UnrepresentedIssue,
 } from './internal/field-inspection.js';
+export {
+  locateField,
+  type FieldLocation,
+  type FieldContainer,
+} from './internal/field-location.js';

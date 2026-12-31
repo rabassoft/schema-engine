@@ -63,7 +63,10 @@ import { sectionRegistration, gridRegistration } from './basic-containers.js';
           [hidden]="activeIndex() !== index"
           [attr.inert]="activeIndex() !== index ? '' : null"
         >
-          <schema-presentation-panel-outlet [panel]="panel.definition" />
+          <schema-presentation-panel-outlet
+            [panel]="panel.definition"
+            [openPanel]="openPanel"
+          />
         </div>
       }
     }
@@ -79,6 +82,11 @@ export class NativePresentationTabsComponent implements AngularPresentationConta
     return model.kind === 'tabs' ? model : undefined;
   };
 
+  protected readonly openPanel = (id: string) => {
+    const index =
+      this.tabs()?.panels.findIndex((p) => p.definition.id === id) ?? -1;
+    if (index >= 0) this.activeIndex.set(index);
+  };
   protected activate(index: number, tabId: string): void {
     this.activeIndex.set(index);
     this.document.getElementById(tabId)?.focus();
@@ -140,7 +148,10 @@ export class NativePresentationTabsComponent implements AngularPresentationConta
             [hidden]="!expanded().has(index)"
             [attr.inert]="!expanded().has(index) ? '' : null"
           >
-            <schema-presentation-panel-outlet [panel]="panel.definition" />
+            <schema-presentation-panel-outlet
+              [panel]="panel.definition"
+              [openPanel]="openPanel"
+            />
           </div>
         }
       </div>
@@ -156,6 +167,11 @@ export class NativePresentationAccordionComponent implements AngularPresentation
     return model.kind === 'accordion' ? model : undefined;
   };
 
+  protected readonly openPanel = (id: string) => {
+    const index =
+      this.accordion()?.panels.findIndex((p) => p.definition.id === id) ?? -1;
+    if (index >= 0 && !this.expanded().has(index)) this.toggle(index);
+  };
   protected toggle(index: number): void {
     const next = new Set(this.expanded());
     if (next.has(index)) next.delete(index);

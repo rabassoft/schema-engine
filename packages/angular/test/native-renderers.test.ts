@@ -945,8 +945,17 @@ describe('native Signal Forms renderers', () => {
     input.value = '';
     const operationCount = fixture.componentInstance.operations.length;
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    // The clear must wait for the set to establish its strict expectation.
+    expect(fixture.componentInstance.operations).toHaveLength(operationCount);
+    fixture.componentInstance.config.update((c) => ({
+      ...c,
+      value: { ...c.value, amount: 12.5 },
+    }));
+    fixture.detectChanges();
+    TestBed.tick();
     expect(fixture.componentInstance.operations.at(-1)).toMatchObject({
       type: 'remove-value',
+      expected: { kind: 'value', value: 12.5 },
     });
     expect(fixture.componentInstance.operations).toHaveLength(
       operationCount + 1,
@@ -955,7 +964,7 @@ describe('native Signal Forms renderers', () => {
     input.dispatchEvent(new Event('blur', { bubbles: true }));
     fixture.detectChanges();
     TestBed.tick();
-    expect(input.value).toBe('1.234,50');
+    expect(input.value).toBe('12,50');
   });
 
   it('maps missing booleans to unchecked and emits explicit checked values', () => {

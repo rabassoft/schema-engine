@@ -22,7 +22,10 @@ import { gzipSync } from 'node:zlib';
 const folder = resolve(
   process.argv
     .slice(2)
-    .find((arg) => arg !== '--changes' && arg !== '--inspect') ?? 'packages',
+    .find(
+      (arg) =>
+        arg !== '--changes' && arg !== '--inspect' && arg !== '--navigate',
+    ) ?? 'packages',
 );
 const modules = resolve('node_modules');
 const core = '@rabassoft/schema-engine';
@@ -38,8 +41,9 @@ const fields =
   'SchemaItemDirective,SchemaControlOutlet,SCHEMA_CONTROL,SchemaPresentationEntryOutletComponent';
 const changes = process.argv.includes('--changes');
 const inspect = process.argv.includes('--inspect');
+const navigate = process.argv.includes('--navigate');
 const page = (loader, provider) =>
-  `export {loadFormDefinition${changes ? ',getFormChanges' : ''}${inspect ? ',inspectFieldState,getUnrepresentedIssues' : ''}} from "${core}/${loader}";export {${fields},${provider}} from "${angular}/item";`;
+  `export {loadFormDefinition${navigate ? ',locateField' : ''}${changes ? ',getFormChanges' : ''}${inspect ? ',inspectFieldState,getUnrepresentedIssues' : ''}} from "${core}/${loader}";export {${fields},${provider}${navigate ? ',revealField' : ''}} from "${angular}/item";`;
 const full = `export {applyFormOperation} from "${core}";export {compileFormDefinition} from "${core}/compiler";export {SchemaFormDirective,provideSchemaControls,SchemaPresentationPanelOutletComponent} from "${angular}";`;
 function measure(routes, loader, provider, formsProvider) {
   const entries = {
@@ -77,6 +81,7 @@ function measure(routes, loader, provider, formsProvider) {
   const result = {
     changes,
     inspect,
+    navigate,
     loader,
     provider,
     formsProvider: routes ? formsProvider : undefined,

@@ -38,11 +38,12 @@ import type {
 import { getFieldChange } from '@rabassoft/schema-engine/selection';
 import { FormBinding } from '../form-binding.js';
 import {
+  bindParser,
   currentFieldSnapshot,
   FIELD_INSTANCE_CONTEXT,
   fieldInteractive,
 } from '../native/common.js';
-import type { AngularFieldRenderer } from '../renderer.js';
+import { adapterDiagnostic, type AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   controlFor,
@@ -65,8 +66,8 @@ import { SchemaNativeInput, SchemaNativeTextarea } from './native.js';
   ],
   host: {
     '[attr.inert]': "enabled()?null:''",
-    '(focusin)': 'fieldFocus.emit()',
-    '(focusout)': 'leave()',
+    '(focusin)': 'enter($event)',
+    '(focusout)': 'leave(true)',
   },
   template: `<ng-template #frameHost />`,
 })
@@ -74,11 +75,11 @@ export class SchemaGenericField
   implements AngularFieldRenderer, SchemaControlState
 {
   private static count = 0;
-  private readonly formDirective = inject(FormBinding, {
+  readonly #formDirective = inject(FormBinding, {
     optional: true,
   });
-  private readonly context = inject(FIELD_INSTANCE_CONTEXT, { optional: true });
-  private readonly config = inject(SCHEMA_CONTROLS);
+  readonly #context = inject(FIELD_INSTANCE_CONTEXT, { optional: true });
+  readonly #registry = inject(SCHEMA_CONTROLS);
 
   readonly field = input.required<SchemaFieldDefinition>();
   readonly snapshot = input.required<FieldRuntimeSnapshot>();
@@ -95,50 +96,57 @@ export class SchemaGenericField
   readonly helpId = `${this.id}-help`;
   readonly errorId = `${this.id}-error`;
 
-  readonly control = computed(() => controlName(this.config, this.field()));
+  readonly #choice = computed(() => controlName(this.#registry, this.field()));
+  readonly control = computed(() => this.#choice().name);
+  readonly config = computed(() => this.field().control?.config);
   readonly definition = computed(() =>
-    controlFor(this.config, this.control())!,
+    controlFor(this.#registry, this.control())!,
   );
   protected readonly frame = computed(
-    () => this.definition().frame ?? this.config.frame,
+    () => this.definition().frame ?? this.#registry.frame,
   );
 
   // A synchronous confirmation can advance the owner before the renderer
   // receives its next inputs. Rebase the buffer and the inspector together.
-  private readonly current = computed(() =>
-    currentFieldSnapshot(this.formDirective, this.context, this.snapshot()),
+  readonly #current = computed(() =>
+    currentFieldSnapshot(this.#formDirective, this.#context, this.snapshot()),
   );
   readonly value = computed(() => {
-    const { presence } = this.current() ?? this.snapshot();
+    const { presence } = this.#current() ?? this.snapshot();
     return presence.kind === 'value' ? presence.value : undefined;
   });
-  private readonly lifetime = inject(DestroyRef);
-  private readonly change = computed(() => {
-    const current = this.current();
+  readonly #lifetime = inject(DestroyRef);
+  readonly #change = computed(() => {
+    const current = this.#current();
     return current && getFieldChange(current);
   });
+  readonly path = computed(() => (this.#current() ?? this.snapshot()).path);
   readonly visible = computed(
-    () => (this.current() ?? this.snapshot()).visible,
+    () => (this.#current() ?? this.snapshot()).visible,
   );
-  readonly dirty = computed(() => this.change()?.dirty ?? false);
-  readonly baselinePresence = computed(() => this.change()?.baselinePresence);
-  readonly canRestore = computed(() => this.change()?.canRestore ?? false);
+  readonly dirty = computed(() => this.#change()?.dirty ?? false);
+  readonly baselinePresence = computed(() => this.#change()?.baselinePresence);
+  readonly canRestore = computed(() => this.#change()?.canRestore ?? false);
 
   // The mapped control is reused across selection changes. Bind a retained
   // command to the specific leaf the frame saw, not the next selected row.
   get restore(): () => void {
-    const change = this.change();
+    const change = this.#change();
     return () =>
       untracked(() => {
-        if (this.lifetime.destroyed || change !== this.change()) return;
+        if (this.#lifetime.destroyed || change !== this.#change()) return;
+        this.#parseIssues.clear();
         const saved = change?.baselinePresence;
+        if (this.enabled() && this.#parseIssues().length)
+          this.formField().reset();
         if (!change?.canRestore || !saved) return;
         // Supersede any buffered input without turning a literal null or '' into remove.
-        this.resetBuffer(this.bufferValue(this.value()));
+        this.#syncBuffer();
         if (saved.kind === 'value') this.setValue.emit(saved.value);
         else this.removeValue.emit();
-        if (!this.lifetime.destroyed && this.current())
-          this.resetBuffer(this.bufferValue(this.value()));
+        // Let Angular paint the restored value together with the button removal.
+        if (!this.#lifetime.destroyed && this.#current())
+          this.#resetBuffer(this.#acceptedBuffer());
       });
   }
 
@@ -146,28 +154,31 @@ export class SchemaGenericField
   readonly help = computed(() => this.texts().hint ?? this.texts().description);
   readonly placeholder = computed(() => this.texts().placeholder);
   readonly required = computed(() => this.field().required);
+  readonly #schemaErrors = computed(() =>
+    this.snapshot().showIssues ? this.texts().issueMessages : [],
+  );
   readonly invalid = computed(
-    () => this.snapshot().showIssues && !this.snapshot().valid,
+    () =>
+      this.#parseIssues().length > 0 ||
+      (this.snapshot().showIssues && !this.snapshot().valid),
   );
-  readonly errors = computed(() =>
-    this.invalid() ? this.texts().issueMessages : [],
-  );
+  readonly errors = computed(() => [
+    ...this.#parseIssues().map((i) => i.message),
+    ...this.#schemaErrors(),
+  ]);
   readonly describedBy = computed(
     () =>
       [this.help() && this.helpId, this.invalid() && this.errorId]
         .filter(Boolean)
         .join(' ') || null,
   );
-  readonly options = computed(() => {
+  #choices() {
     const field = this.field();
+    return 'choices' in field ? (field.choices ?? []) : [];
+  }
+  readonly options = computed(() => {
     const labels = this.texts().choiceLabels;
-    return (
-      ((field.kind === 'string' ||
-        field.kind === 'structured-value' ||
-        field.kind === 'string-enum-array') &&
-        field.choices) ||
-      []
-    ).map(({ value }, index) => ({
+    return this.#choices().map(({ value }, index) => ({
       value,
       label: labels[index] ?? value,
     }));
@@ -182,69 +193,127 @@ export class SchemaGenericField
     );
   });
 
-  private bufferValue(value: unknown) {
+  #numeric() {
+    return this.field().kind === 'number';
+  }
+
+  #acceptedBuffer() {
+    return this.#bufferValue(this.value());
+  }
+
+  #bufferValue(value: unknown) {
     if (this.jsonValues() || value != null) return value;
     const field = this.field();
     if (field.kind === 'boolean') return false;
     return field.kind === 'string' && !field.choices?.length ? '' : null;
   }
 
-  private readonly ownerKey = computed(() => this.snapshot().key);
-  private readonly model = linkedSignal<unknown>(() => {
-    this.ownerKey();
-    return this.bufferValue(this.value());
+  #editing = false;
+  #syncBuffer(value = this.#acceptedBuffer(), discard?: boolean) {
+    this.#editing = false;
+    // A discarded draft may still be unpainted. Its text can differ even
+    // when the next row has the same number (for example 5,0 and 5).
+    if (!discard && Object.is(this.#model(), value)) return;
+    // FormField must observe the proposal before rollback, even when both
+    // happen in one turn. Finish focus transitions before a new selection.
+    const frame = this.#numeric() ? this.frameHost().get(0) : null;
+    frame?.detectChanges();
+    this.#resetBuffer(value);
+    frame?.detectChanges();
+  }
+  #acknowledge() {
+    if (!this.#editing && !this.#parseIssues().length) this.#syncBuffer();
+  }
+  // Numeric owners may acknowledge older inputs. Synchronize those in
+  // bindParser after classifying the echo and reading any new parse error.
+  readonly #model = linkedSignal<unknown>(() => {
+    if (this.#numeric()) return this.#bufferValue(untracked(this.value));
+    return this.#acceptedBuffer();
   });
-  private readonly resetBuffer = this.model.set.bind(this.model);
+  readonly #resetBuffer = this.#model.set.bind(this.#model);
   // JSON and selected items must deliver each write before another signal
   // change can coalesce it. Only the owner can advance the strict expectation.
-  private readonly immediate = computed(
-    () => this.jsonValues() || !!this.formDirective?.selectedItemMode(),
+  readonly #immediate = computed(
+    () => this.jsonValues() || !!this.#formDirective?.selectedItemMode(),
   );
-  private bindModel() {
-    const buffer = this.model;
-    buffer.set = (next) => this.write(() => next);
-    buffer.update = (update) => this.write(update);
+  #bindModel() {
+    const buffer = this.#model;
+    buffer.set = (next) => this.#write(() => next);
+    buffer.update = (update) => this.#write(update);
     return buffer;
   }
 
-  private write(update: (value: unknown) => unknown) {
+  #write(update: (value: unknown) => unknown) {
     untracked(() => {
       if (!this.enabled()) return;
-      if (!this.immediate()) {
-        this.resetBuffer(update(this.model()));
+      if (!this.#immediate() && !this.#numeric()) {
+        this.#resetBuffer(update(this.#model()));
         return;
       }
-      const field = this.current();
+      const field = this.#current();
       if (!field || !fieldInteractive(field)) return;
-      const current =
-        field.presence.kind === 'value' ? field.presence.value : undefined;
-      const next = update(this.bufferValue(current));
-      this.resetBuffer(next);
-      this.propose(next, current);
+      const current = this.value();
+      const next = update(
+        this.#immediate() ? this.#bufferValue(current) : this.#model(),
+      );
+      this.#resetBuffer(next);
+      this.#propose(next, current);
     });
   }
   readonly enabled = computed(() => fieldInteractive(this.snapshot()));
   sibling(name: string): unknown {
-    let value: unknown = this.formDirective?.snapshot()?.value;
+    let value: unknown = this.#formDirective?.snapshot()?.value;
     for (const key of [...this.snapshot().path.slice(0, -1), name]) {
       if (!value || typeof value !== 'object') return;
       value = Object.getOwnPropertyDescriptor(value, key)?.value;
     }
     return value;
   }
-  readonly formField = form(this.bindModel(), (path) => {
+  readonly formField = form(this.#bindModel(), (path) => {
     disabled(path, () => !this.enabled());
     required(path, { when: () => this.required(), error: () => [] });
     validate(path, () =>
-      this.errors().map((message) => ({ kind: 'schema', message })),
+      this.#schemaErrors().map((message) => ({ kind: 'schema', message })),
     );
   });
 
+  readonly #parseIssues = bindParser(
+    this.field,
+    this.snapshot,
+    this.formId,
+    this.locale,
+    () =>
+      this.formField()
+        .errors()
+        .filter((e) => e.kind !== 'schema'),
+    () => {
+      this.#syncBuffer(undefined, true);
+      this.formField().reset();
+    },
+    (value) =>
+      value === undefined ? this.removeValue.emit() : this.setValue.emit(value),
+    () => this.#acknowledge(),
+  );
   private readonly frameHost = viewChild.required('frameHost', {
     read: ViewContainerRef,
   });
   constructor() {
     effect(() => {
+      const name = this.#choice().missing;
+      if (name)
+        untracked(() =>
+          this.rendererDiagnostics.emit(
+            Object.freeze([
+              adapterDiagnostic(
+                'UNKNOWN_SCHEMA_CONTROL',
+                'warning',
+                { name },
+                'Unknown control. Using the field type.',
+                this.snapshot().path,
+              ),
+            ]),
+          ),
+        );
       const frame = this.frame();
       const host = this.frameHost();
       untracked(() => {
@@ -254,16 +323,9 @@ export class SchemaGenericField
     });
 
     effect(() => {
-      if (this.immediate()) return;
-      const next = this.model();
-      untracked(() => this.propose(next, this.value()));
-    });
-    let previous: string | undefined;
-    effect(() => {
-      const key = this.ownerKey();
-      if (previous !== undefined && previous !== key)
-        untracked(() => this.formField().reset());
-      previous = key;
+      if (this.#immediate() || this.#numeric()) return;
+      const next = this.#model();
+      untracked(() => this.#propose(next, this.value()));
     });
     // A control may report touch without a bubbling focusout. Validation
     // visibility is independent of interaction and must never synthesize blur.
@@ -272,44 +334,63 @@ export class SchemaGenericField
     });
   }
 
-  private readonly injector = inject(Injector);
-  private propose(next: unknown, current: unknown) {
+  readonly #injector = inject(Injector);
+  #propose(next: unknown, current: unknown) {
     if (!this.enabled()) return;
-    if (Object.is(next, this.bufferValue(current))) return;
-    if (
+    if (this.#numeric()) {
+      this.#editing = true;
+      this.#parseIssues.propose(next ?? undefined);
+      // A selected owner decides now. An older echo can arrive before paint.
+      if (!this.#immediate() || Object.is(next, this.#acceptedBuffer())) return;
+      this.#editing = false;
+    } else if (Object.is(next, this.#bufferValue(current))) return;
+    else if (
       next === undefined ||
       (!this.jsonValues() &&
-        (next === null || (next === '' && !this.hasEmptyChoice())))
+        (next === null || (next === '' && !this.#hasEmptyChoice())))
     )
       this.removeValue.emit();
     else this.setValue.emit(next);
-    const key = this.ownerKey();
     afterNextRender(
       () => {
-        if (key === this.ownerKey() && Object.is(this.model(), next)) {
-          const value = this.bufferValue(this.value());
-          if (!Object.is(value, next)) this.resetBuffer(value);
-        }
+        if (Object.is(this.#model(), next)) this.#acknowledge();
       },
-      { injector: this.injector },
+      { injector: this.#injector },
     );
   }
 
-  private hasEmptyChoice(): boolean {
+  #hasEmptyChoice(): boolean {
     const field = this.field();
     return (
       (field.kind === 'string' ||
         (field.kind === 'structured-value' && field.shape.kind === 'union')) &&
-      !!field.choices?.some((choice) => choice.value === '')
+      this.#choices().some(({ value }) => value === '')
     );
   }
 
-  protected leave(): void {
-    const field = currentFieldSnapshot(
-      this.formDirective,
-      this.context,
-      this.snapshot(),
-    );
+  protected enter(event: FocusEvent) {
+    // A transformed control suppresses equal writes. Resume the last intent
+    // so returning to the displayed owner value still counts as a new edit.
+    if (
+      this.#numeric() &&
+      this.#parseIssues.resume &&
+      !this.#parseIssues().length
+    ) {
+      this.#parseIssues.resume(event.target, (value) =>
+        this.#syncBuffer(this.#bufferValue(value)),
+      );
+      this.#editing = true;
+    }
+    this.fieldFocus.emit();
+  }
+  protected leave(blur = false): void {
+    // When the owner ignores a valid edit, do not leave a different value
+    // displayed after blur. Keep incomplete text and blur-only writes intact.
+    if (blur && this.#numeric()) {
+      this.#parseIssues.blur();
+      if (!this.#parseIssues().length) this.#syncBuffer();
+    }
+    const field = this.#current();
     if (field?.focused && fieldInteractive(field) && this.formField().touched())
       this.fieldBlur.emit();
   }
@@ -319,13 +400,13 @@ export class SchemaGenericField
 // the selected classic accessor after its field input has been bound.
 @Directive()
 class InitializeMissingValue implements OnInit {
-  private readonly binding = inject(FormField);
-  private readonly accessors = inject(NG_VALUE_ACCESSOR, {
+  readonly #binding = inject(FormField);
+  readonly #accessors = inject(NG_VALUE_ACCESSOR, {
     self: true,
     optional: true,
   });
   ngOnInit() {
-    if (this.accessors?.length) this.binding.reset();
+    if (this.#accessors?.length) this.#binding.reset();
   }
 }
 

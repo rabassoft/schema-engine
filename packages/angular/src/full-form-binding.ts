@@ -2,9 +2,26 @@
 // SPDX-License-Identifier: MIT
 
 import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
-import { computed, Directive, output } from '@angular/core';
+import { fieldInteractive } from './native/common.js';
+import { adapterDiagnostic } from './renderer.js';
+import {
+  computed,
+  effect,
+  type EffectRef,
+  inject,
+  Injector,
+  Directive,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import type {
   FormRuntime,
+  FormOperation,
+  DataPath,
+  FieldRuntimeSnapshot,
+  ChildNodeAddress,
+  RuntimeTreeSnapshot,
   FormDefinition,
   ValidationVisibility,
   ValidationSnapshot,
@@ -26,9 +43,20 @@ import type {
 } from '@rabassoft/schema-engine';
 import {
   FormBinding,
+  type FieldAction,
+  type NumericDraft,
+  type FieldTarget,
   unavailableResult,
   type ProjectedPresentation,
 } from './form-binding.js';
+
+interface NumericDispatch {
+  operation?: FormOperation;
+  rejected?: boolean;
+  live(): boolean;
+  observe(): void;
+  reject(this: void): boolean;
+}
 
 const ROOT_PRESENTATION_OWNER = Object.freeze({
   kind: 'root' as const,
@@ -39,6 +67,275 @@ const ROOT_PRESENTATION_OWNER = Object.freeze({
 export abstract class FullFormBinding<
   TData extends object,
 > extends FormBinding<TData> {
+  readonly #pending = signal<readonly (() => DataPath | undefined)[]>([]);
+  /** Concrete paths of live numeric inputs awaiting owner confirmation. */
+  readonly pendingEdits = computed(() =>
+    Object.freeze(
+      this.#pending()
+        .map((path) => path())
+        .filter((path) => path !== undefined),
+    ),
+  );
+
+  #dispatching: NumericDispatch | undefined;
+  #emitting = false;
+  readonly #settling = new Set<() => void>();
+  readonly #outstanding = new Map<FormOperation, NumericDispatch>();
+
+  /** Decline an unanswered numeric output after its synchronous callback. */
+  rejectPendingOperation(operation: FormOperation): boolean {
+    if (this.#emitting) return false;
+    const current = this.#outstanding.get(operation);
+    return current ? untracked(current.reject) : false;
+  }
+
+  protected override emitOperation(operation: FormOperation): void {
+    // A nested programmatic request cannot take over a numeric dispatch.
+    const current = this.#dispatching;
+    if (current?.live() && !current.operation) {
+      current.operation = operation;
+      this.#outstanding.set(operation, current);
+    }
+    const previous = this.#emitting;
+    this.#emitting = true;
+    try {
+      super.emitOperation(operation);
+    } finally {
+      this.#emitting = previous;
+    }
+  }
+
+  /** Refuse the exact numeric proposal during its synchronous schemaOperation callback. */
+  rejectOperation(operation: FormOperation): boolean {
+    const current = this.#dispatching;
+    if (
+      !current ||
+      current.operation !== operation ||
+      !current.live() ||
+      !this.consumeOperation(operation)
+    )
+      return false;
+    current.rejected = true;
+    return true;
+  }
+
+  /** @internal Only the head has been sent to the owner. Never guess its successor's expectation. */
+  override numericDraft(
+    field: () => FieldRuntimeSnapshot | undefined,
+    read: () => unknown,
+    send: (value: unknown) => void,
+    errors: () => readonly unknown[],
+    reset: (lateRejection?: boolean) => void,
+  ): NumericDraft {
+    const path = () => {
+      const state = field();
+      return state && fieldInteractive(state) ? state.path : undefined;
+    };
+    let queue: unknown[] = [];
+    const injector = inject(Injector);
+    const settling = this.#settling;
+    let lastInput: unknown;
+    let observed: unknown;
+    let superseded = false;
+    let correction: EffectRef | undefined;
+    const stopCorrection = () => {
+      if (!correction) return;
+      correction.destroy();
+      correction = undefined;
+      finish();
+    };
+    const stopWatching = () => {
+      settling.delete(observeOwner);
+      stopCorrection();
+      superseded = false;
+    };
+    // A renderer can see just the final value of multiple owner updates.
+    // Drop an old error at each replacement, leaving newer input alone.
+    const supersede = () => {
+      observed = read();
+      superseded = true;
+      settling.add(observeOwner);
+      if (errors().length) reset();
+    };
+    const observeOwner = () => {
+      if (path() && Object.is(read(), observed)) return;
+      stopCorrection();
+      supersede();
+    };
+    const reconcile = () => {
+      if (!errors().length) return reset(true);
+      // transformedValue can clear an error without another model write
+      // when the user corrects "7," back to 7. A new model write cancels
+      // this watch. A synchronous successor may have changed the number.
+      observed = read();
+      if (Object.is(observed, lastInput)) return;
+      settling.add(observeOwner);
+      correction = effect(
+        () => {
+          if (errors().length) return;
+          untracked(() => {
+            if (path()) draft.propose(lastInput);
+            else clear();
+          });
+        },
+        { injector },
+      );
+      start();
+    };
+    let confirmed: { value: unknown } | undefined;
+    // The correction effect runs after the input event. Expose a pending
+    // path as soon as the error clears so submit and navigation cannot slip
+    // through before the model write is delivered.
+    const pendingPath = () =>
+      correction && errors().length ? undefined : path();
+    const start = () =>
+      this.#pending.update((active) => [...active, pendingPath]);
+    const finish = () =>
+      this.#pending.update((active) =>
+        active.filter((entry) => entry !== pendingPath),
+      );
+    let active: NumericDispatch | undefined;
+    const retire = () => {
+      if (active?.operation) this.#outstanding.delete(active.operation);
+      active = undefined;
+    };
+    const clear = () => {
+      retire();
+      stopWatching();
+      confirmed = undefined;
+      if (queue.length) {
+        queue = [];
+        finish();
+      }
+    };
+    const dispatch = () => {
+      while (queue.length) {
+        const value = queue[0];
+        const accepted = read();
+        // A refusal can make a return to the previous value a no-op.
+        if (Object.is(value, accepted)) {
+          queue.shift();
+          continue;
+        }
+        const sent = queue;
+        const previous = this.#dispatching;
+        let echoed = false;
+        const current: NumericDispatch = {
+          live: () => active === current,
+          observe: () => {
+            // Several owner updates can reach the runtime before one render.
+            // A later return to the same value must not revive an old head.
+            const actual = read();
+            if (path()) {
+              if (Object.is(actual, value)) {
+                echoed = true;
+                return;
+              }
+              if (!echoed && Object.is(actual, accepted)) return;
+            }
+            clear();
+            supersede();
+          },
+          reject: () => {
+            if (echoed || !path() || !Object.is(read(), accepted)) return false;
+            retire();
+            queue.shift();
+            dispatch();
+            if (queue !== sent || queue.length) return true;
+            reconcile();
+            return true;
+          },
+        };
+        active = current;
+        this.#dispatching = current;
+        try {
+          send(value);
+        } finally {
+          this.#dispatching = previous;
+        }
+        // Rendering inside the callback can advance the very same array.
+        if (active !== current) return;
+        if (current.operation && !current.rejected && !Object.is(read(), value))
+          return;
+        retire();
+        queue.shift();
+        if (!current.operation || current.rejected) continue;
+        confirmed = { value };
+      }
+      finish();
+    };
+    const draft: NumericDraft = {
+      clear,
+      propose(value) {
+        lastInput = value;
+        if (superseded) confirmed = { value: read() };
+        stopWatching();
+        if (Object.is(value, queue.length ? queue.at(-1) : read()))
+          return false;
+        if (queue.length === 64) {
+          queue.splice(1);
+          if (Object.is(value, queue[0])) return true;
+        }
+        queue.push(value);
+        if (queue.length === 1) {
+          start();
+          dispatch();
+        }
+        return true;
+      },
+      advance(value, changed) {
+        if (superseded) {
+          stopWatching();
+          return errors().length > 0;
+        }
+        const sameTurn = confirmed && Object.is(value, confirmed.value);
+        confirmed = undefined;
+        if (!queue.length || !Object.is(queue[0], value))
+          return !changed || !!sameTurn;
+        retire();
+        queue.shift();
+        dispatch();
+        return true;
+      },
+      resume(target, sync) {
+        // Keyboard entry can already have selected all the text. Replacing
+        // the accepted display with the pending edit collapses that range.
+        const input =
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLTextAreaElement
+            ? target
+            : null;
+        const selected =
+          input?.selectionStart === 0 &&
+          input.value.length > 0 &&
+          input.selectionEnd === input.value.length;
+        sync(queue.length ? queue.at(-1) : read(), queue.length > 0);
+        if (selected && input.matches(':focus') && input.selectionStart !== 0)
+          input.select();
+      },
+      blur: () => {
+        if (queue.length > 2)
+          queue.splice(
+            1,
+            queue.length - (Object.is(queue[0], queue.at(-1)) ? 1 : 2),
+          );
+        const field = queue.length > 1 && path();
+        if (field)
+          this.reportDiagnostics(
+            Object.freeze([
+              adapterDiagnostic(
+                'PENDING_CONFIRMATION',
+                'warning',
+                { action: 'blur' },
+                'Further numeric edits are waiting for confirmation.',
+                field,
+              ),
+            ]),
+          );
+      },
+    };
+    return draft;
+  }
   declare protected runtime: FormRuntime<TData> | undefined;
   protected override readonly createRuntime =
     createControlledFormRuntime<TData>;
@@ -48,7 +345,15 @@ export abstract class FullFormBinding<
   private lastCorrection: WizardRuntimeSnapshot['initialSelectionCorrection'];
   protected override onSnapshotInstalled(
     snapshot: FormRuntimeSnapshot<TData>,
+    reportCorrection = true,
   ): void {
+    if (this.#outstanding.size || this.#settling.size) {
+      untracked(() => {
+        for (const observe of this.#settling) observe();
+        for (const head of this.#outstanding.values()) head.observe();
+      });
+    }
+    if (!reportCorrection) return;
     const correction = snapshot.wizard?.initialSelectionCorrection;
     if (correction === this.lastCorrection) return;
     this.lastCorrection = correction;
@@ -92,6 +397,92 @@ export abstract class FullFormBinding<
       : undefined;
   });
 
+  requestSetValue(path: DataPath, value: unknown): RuntimeActionResult {
+    return this.finishAction(
+      'requestSetValue',
+      this.runtime?.requestSetValue(path, value),
+    );
+  }
+
+  requestRemoveValue(path: DataPath): RuntimeActionResult {
+    return this.finishAction(
+      'requestRemoveValue',
+      this.runtime?.requestRemoveValue(path),
+    );
+  }
+
+  override getChildNodeSnapshot(
+    address: ChildNodeAddress,
+  ): RuntimeTreeSnapshot | undefined {
+    return this.runtime?.getChildNodeSnapshot(address);
+  }
+
+  requestSetChildItemValue(
+    target: ChildNodeAddress,
+    value: unknown,
+  ): RuntimeActionResult {
+    return this.runBoundAction('requestSetChildItemValue', (runtime) =>
+      runtime.requestSetChildItemValue(target, value),
+    );
+  }
+
+  requestRemoveChildItemValue(target: ChildNodeAddress): RuntimeActionResult {
+    return this.runBoundAction('requestRemoveChildItemValue', (runtime) =>
+      runtime.requestRemoveChildItemValue(target),
+    );
+  }
+
+  focusChild(target: ChildNodeAddress): RuntimeActionResult {
+    return this.runBoundAction('focusChild', (runtime) =>
+      runtime.focusChild(target),
+    );
+  }
+
+  blurChild(target: ChildNodeAddress): RuntimeActionResult {
+    return this.runBoundAction('blurChild', (runtime) =>
+      runtime.blurChild(target),
+    );
+  }
+
+  protected runBoundAction(
+    action: string,
+    run: (runtime: FormRuntime<TData>) => RuntimeActionResult,
+  ): RuntimeActionResult {
+    const runtime = this.runtime;
+    return this.finishAction(action, runtime && run(runtime));
+  }
+
+  protected override finishAction(
+    action: string,
+    outcome: RuntimeActionResult | undefined,
+  ): RuntimeActionResult {
+    // A failed numeric request emits no operation. Its diagnostic listener
+    // may immediately submit a programmatic correction, even on this field.
+    if (!this.#dispatching?.operation) this.#dispatching = undefined;
+    return super.finishAction(action, outcome);
+  }
+
+  /** @internal */
+  override dispatchField(
+    action: FieldAction,
+    target: FieldTarget,
+    value?: unknown,
+  ) {
+    if ('collectionPath' in target)
+      return super.dispatchField(action, target, value);
+    if ('kind' in target) {
+      if (action === 'setValue')
+        return this.requestSetChildItemValue(target, value);
+      else if (action === 'removeValue')
+        return this.requestRemoveChildItemValue(target);
+      else if (action === 'fieldFocus') return this.focusChild(target);
+      else return this.blurChild(target);
+    } else if (action === 'setValue')
+      return this.requestSetValue(target, value);
+    else if (action === 'removeValue') return this.requestRemoveValue(target);
+    else if (action === 'fieldFocus') return this.focus(target);
+    else return this.blur(target);
+  }
   getItemSnapshot(
     address: CollectionItemAddress,
   ): ItemRuntimeSnapshot | undefined {
@@ -256,11 +647,72 @@ export abstract class FullFormBinding<
     return result;
   }
 
+  #blockingPath(paths: readonly DataPath[], complete: boolean) {
+    if (!paths.length || complete) return paths[0];
+    const root = this.acceptedDefinitionState()?.presentation[0];
+    if (root?.kind !== 'wizard') return;
+    const id = this.documentSnapshot()?.wizard?.selectedStepId;
+    const step = root.steps.find((s) => s.id === id);
+    return paths.find((path) =>
+      step?.scope.paths.some(
+        (p) => Array.isArray(p) && p.every((segment, i) => path[i] === segment),
+      ),
+    );
+  }
+  #blockedByInput(complete: boolean) {
+    const errors = this.parseErrors();
+    const path = this.#blockingPath(
+      errors.map((error) => error.path),
+      complete,
+    );
+    return path && errors.find((error) => error.path === path);
+  }
+  protected override projectInput(snapshot: FormRuntimeSnapshot<TData>) {
+    if (!snapshot.wizard) return super.projectInput(snapshot);
+    const invalidInput = this.parseErrors().length > 0;
+    const pending = this.pendingEdits();
+    if (!invalidInput && !pending.length) return snapshot;
+    return this.runtime?.getSnapshot({
+      invalidInput,
+      invalidStepInput: !!this.#blockedByInput(false),
+      ...(pending.length
+        ? {
+            pendingConfirmation: this.#blockingPath(pending, false)
+              ? 'step'
+              : 'other',
+          }
+        : {}),
+    });
+  }
   private runWizardAction(
     action: 'previous' | 'next' | 'complete',
   ): WizardActionResult {
     if (this.runtime === undefined)
       return unavailableWizardResult(`requestWizard${action}`);
+    const complete = action === 'complete';
+    const issue =
+      action === 'previous' ? undefined : this.#blockedByInput(complete);
+    const path =
+      issue?.path ??
+      (action !== 'previous' &&
+        this.#blockingPath(this.pendingEdits(), complete));
+    if (path) {
+      const diagnostics = Object.freeze([
+        adapterDiagnostic(
+          issue ? 'PENDING_INPUT' : 'PENDING_CONFIRMATION',
+          'error',
+          issue ? { action, kind: issue.code } : { action },
+          issue?.message ?? 'Wait for numeric edits to be confirmed.',
+          path,
+        ),
+      ]);
+      this.reportDiagnostics(diagnostics);
+      return {
+        success: false,
+        effects: { snapshotChanged: false, intentionEmitted: false },
+        diagnostics,
+      };
+    }
     const result =
       action === 'previous'
         ? this.runtime.requestWizardPrevious()

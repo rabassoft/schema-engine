@@ -7,6 +7,7 @@ import {
   Directive,
   LOCALE_ID,
   computed,
+  untracked,
   effect,
   inject,
   input,
@@ -27,6 +28,7 @@ import type {
   ChildNodeAddress,
   ControlledFormRuntimeOptions,
   DataPath,
+  FieldRuntimeSnapshot,
   Diagnostic,
   FormOperation,
   ArrayNodeDefinition,
@@ -46,6 +48,9 @@ import type {
   PresentationProjectionOwner,
 } from './presentation-context.js';
 
+export type FieldAction =
+  'setValue' | 'removeValue' | 'fieldFocus' | 'fieldBlur';
+export type FieldTarget = DataPath | CollectionNodeAddress | ChildNodeAddress;
 export const SELECTED_ITEM = Symbol('selected item');
 export interface SelectedPresentation {
   readonly node: ArrayNodeDefinition;
@@ -65,6 +70,8 @@ export interface ProjectedPresentation {
   readonly owner: PresentationProjectionOwner;
   readonly locale: string;
 }
+type InputReader = Signal<readonly InputError[]> & { discard(): void };
+type InputError = Readonly<{ path: DataPath; code: string; message: string }>;
 const runtimeContexts = new WeakMap<
   object,
   Signal<RuntimeContext | undefined>
@@ -102,14 +109,31 @@ export const ITEM_CONTENT = `    @if (selectedIssues().length) {
 export abstract class FormBinding<TData extends object> {
   readonly schemaForm = input.required<AngularControlledFormConfig<TData>>();
   readonly schemaOperation = output<FormOperation>();
-  private readonly projector = inject(AngularTextProjector);
-  private readonly selection = signal<SelectedPresentation | undefined>(
-    undefined,
-  );
-  private readonly selectedNode = computed(() => this.selection()?.node);
+  readonly #projector = inject(AngularTextProjector);
+  readonly #selection = signal<SelectedPresentation | undefined>(undefined);
+  readonly #selectedNode = computed(() => this.#selection()?.node);
   /** @internal */
-  readonly selectedItemMode = computed(() => !!this.selectedNode());
-  private pendingOperation: FormOperation | undefined;
+  readonly selectedItemMode = computed(() => !!this.#selectedNode());
+  /** @internal Full forms serialize writes. Selected sessions decide immediately. */
+  numericDraft?(
+    field: () => FieldRuntimeSnapshot | undefined,
+    read: () => unknown,
+    send: (value: unknown) => void,
+    errors: () => readonly unknown[],
+    reset: (lateRejection?: boolean) => void,
+  ): NumericDraft;
+  #pendingOperation: FormOperation | undefined;
+
+  protected consumeOperation(operation: FormOperation): boolean {
+    if (!this.#pendingOperation || operation !== this.#pendingOperation)
+      return false;
+    this.#pendingOperation = undefined;
+    return true;
+  }
+
+  protected emitOperation(operation: FormOperation): void {
+    this.schemaOperation.emit(operation);
+  }
 
   /** Acknowledge the exact output from the synchronous owner, before the next binding pass. */
   confirmOperation(
@@ -117,11 +141,7 @@ export abstract class FormBinding<TData extends object> {
     value: Readonly<TData>,
   ): RuntimeActionResult {
     const runtime = this.runtime;
-    if (
-      !runtime ||
-      !this.pendingOperation ||
-      this.pendingOperation !== operation
-    ) {
+    if (!runtime || !this.consumeOperation(operation)) {
       const result = unavailableResult(
         'confirmOperation',
         'STALE_CONFIRMATION',
@@ -129,33 +149,61 @@ export abstract class FormBinding<TData extends object> {
       this.reportDiagnostics(result.diagnostics);
       return result;
     }
-    this.pendingOperation = undefined;
     const result = runtime.updateExternalState({ value });
     this.reportDiagnostics(result.diagnostics);
     return result;
   }
-  private replacementGeneration = 0;
-  protected onSnapshotInstalled?(snapshot: FormRuntimeSnapshot<TData>): void;
+  #replacementGeneration = 0;
+  protected onSnapshotInstalled?(
+    snapshot: FormRuntimeSnapshot<TData>,
+    reportCorrection?: boolean,
+  ): void;
   protected subscribeNavigation?(
     runtime: FormRuntime<TData>,
   ): ReturnType<FormRuntime<TData>['subscribeWizardIntentions']>;
   readonly schemaDiagnostics = output<readonly Diagnostic[]>();
 
-  private readonly snapshotState = signal<
-    FormRuntimeSnapshot<TData> | undefined
-  >(undefined);
-  private readonly runtimeContextState = signal<RuntimeContext | undefined>(
+  readonly #snapshotState = signal<FormRuntimeSnapshot<TData> | undefined>(
     undefined,
   );
+  readonly #runtimeContextState = signal<RuntimeContext | undefined>(undefined);
   protected readonly acceptedDefinitionState = signal<
     AngularControlledFormConfig<TData>['definition'] | undefined
   >(undefined);
-  readonly snapshot: Signal<FormRuntimeSnapshot<TData> | undefined> =
-    this.snapshotState.asReadonly();
-  readonly ready = computed(() => this.snapshotState() !== undefined);
+  /** @internal Leaf bindings read the document without depending on their own parser. */
+  readonly documentSnapshot = this.#snapshotState.asReadonly();
+  /** Discard editor drafts without changing the owner document. */
+  discardPendingInput(): void {
+    untracked(() => {
+      for (const reader of this.#readers()) reader.discard();
+    });
+  }
+  readonly #readers = signal<readonly InputReader[]>([]);
+  /** @internal */
+  registerInput(reader: InputReader, lifetime: DestroyRef) {
+    this.#readers.update((all) => [...all, reader]);
+    lifetime.onDestroy(() =>
+      this.#readers.update((all) => all.filter((x) => x !== reader)),
+    );
+  }
+  readonly parseErrors = computed(() =>
+    Object.freeze(this.#readers().flatMap((read) => read())),
+  );
+  protected projectInput(snapshot: FormRuntimeSnapshot<TData>) {
+    return this.parseErrors().length
+      ? this.runtime?.getSnapshot({ invalidInput: true })
+      : snapshot;
+  }
+  readonly snapshot: Signal<FormRuntimeSnapshot<TData> | undefined> = computed(
+    () => {
+      const snapshot = this.#snapshotState();
+      return snapshot && this.projectInput(snapshot);
+    },
+  );
+  readonly ready = computed(() => this.#snapshotState() !== undefined);
   protected readonly selectedSnapshot = computed(() => {
-    const selected = this.selectedNode();
-    const snapshot = this.snapshotState();
+    const selected = this.#selectedNode();
+    const snapshot = this.#snapshotState();
     if (!selected || !snapshot) return;
     let nodes = snapshot.nodes;
     for (const segment of selected.path) {
@@ -178,21 +226,21 @@ export abstract class FormBinding<TData extends object> {
   });
   protected readonly selectedIssues = computed(() => {
     const item = this.selectedSnapshot();
-    if (!item || item.valid || this.selection()?.applicationSummary) return [];
+    if (!item || item.valid || this.#selection()?.applicationSummary) return [];
     return selectedIssueSummary(item, this.unrepresentedIssues());
   });
   protected readonly projectedPresentation = computed<
     readonly ProjectedPresentation[]
   >(() => {
     const definition = this.acceptedDefinitionState();
-    const snapshot = this.snapshotState();
+    const snapshot = this.#snapshotState();
     if (
       definition === undefined ||
       snapshot === undefined ||
-      this.presentationContainerResolver?.ready === false
+      this.#presentationContainerResolver?.ready === false
     )
       return [];
-    const selected = this.selectedNode();
+    const selected = this.#selectedNode();
     if (selected) {
       const path = selected.path as readonly string[];
       const item = this.selectedSnapshot();
@@ -226,49 +274,30 @@ export abstract class FormBinding<TData extends object> {
     options: ControlledFormRuntimeOptions<TData>,
   ): CreateSelectionRuntimeResult<TData>;
   protected runtime: SelectionRuntime<TData> | undefined;
-  protected get fullRuntime(): FormRuntime<TData> | undefined {
-    return this.runtime && isFullRuntime(this.runtime)
-      ? this.runtime
-      : undefined;
-  }
-  private lastConfig: AngularControlledFormConfig<TData> | undefined;
-  private unsubscribeSnapshot: (() => void) | undefined;
-  private unsubscribeOperations: (() => void) | undefined;
-  private unsubscribeNavigation: (() => void) | undefined;
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly defaultLocale = inject(LOCALE_ID);
-  private readonly presentationContainerResolver = inject(
+  #lastConfig: AngularControlledFormConfig<TData> | undefined;
+  #unsubscribeSnapshot: (() => void) | undefined;
+  #unsubscribeOperations: (() => void) | undefined;
+  #unsubscribeNavigation: (() => void) | undefined;
+  readonly #destroyRef = inject(DestroyRef);
+  readonly #defaultLocale = inject(LOCALE_ID);
+  readonly #presentationContainerResolver = inject(
     AngularPresentationContainerResolver,
     { optional: true },
   );
 
   constructor() {
-    runtimeContexts.set(this, this.runtimeContextState.asReadonly());
-    if (this.presentationContainerResolver?.ready === false)
+    runtimeContexts.set(this, this.#runtimeContextState.asReadonly());
+    if (this.#presentationContainerResolver?.ready === false)
       queueMicrotask(() =>
         this.reportDiagnostics(
-          this.presentationContainerResolver?.configurationDiagnostics ?? [],
+          this.#presentationContainerResolver?.configurationDiagnostics ?? [],
         ),
       );
-    effect(() => this.synchronize(this.schemaForm()));
-    this.destroyRef.onDestroy(() => {
-      this.destroyRuntime();
+    effect(() => this.#synchronize(this.schemaForm()));
+    this.#destroyRef.onDestroy(() => {
+      this.#destroyRuntime();
       runtimeContexts.delete(this);
     });
-  }
-
-  requestSetValue(path: DataPath, value: unknown): RuntimeActionResult {
-    return this.finishAction(
-      'requestSetValue',
-      this.fullRuntime?.requestSetValue(path, value),
-    );
-  }
-
-  requestRemoveValue(path: DataPath): RuntimeActionResult {
-    return this.finishAction(
-      'requestRemoveValue',
-      this.fullRuntime?.requestRemoveValue(path),
-    );
   }
 
   getCollectionNodeSnapshot(
@@ -277,45 +306,22 @@ export abstract class FormBinding<TData extends object> {
     return this.runtime?.getCollectionNodeSnapshot(address);
   }
 
-  getChildNodeSnapshot(
+  /** @internal Root and child targets exist only on full forms. */
+  getChildNodeSnapshot?(
     address: ChildNodeAddress,
-  ): RuntimeTreeSnapshot | undefined {
-    return this.fullRuntime?.getChildNodeSnapshot(address);
-  }
-
-  requestSetChildItemValue(
-    target: ChildNodeAddress,
-    value: unknown,
-  ): RuntimeActionResult {
-    return this.runBoundAction('requestSetChildItemValue', (runtime) =>
-      runtime.requestSetChildItemValue(target, value),
-    );
-  }
-
-  requestRemoveChildItemValue(target: ChildNodeAddress): RuntimeActionResult {
-    return this.runBoundAction('requestRemoveChildItemValue', (runtime) =>
-      runtime.requestRemoveChildItemValue(target),
-    );
-  }
-
-  focusChild(target: ChildNodeAddress): RuntimeActionResult {
-    return this.runBoundAction('focusChild', (runtime) =>
-      runtime.focusChild(target),
-    );
-  }
-
-  blurChild(target: ChildNodeAddress): RuntimeActionResult {
-    return this.runBoundAction('blurChild', (runtime) =>
-      runtime.blurChild(target),
-    );
-  }
-
-  protected runBoundAction(
-    action: string,
-    run: (runtime: FormRuntime<TData>) => RuntimeActionResult,
-  ): RuntimeActionResult {
-    const runtime = this.fullRuntime;
-    return this.finishAction(action, runtime && run(runtime));
+  ): RuntimeTreeSnapshot | undefined;
+  /** @internal */
+  dispatchField(
+    action: FieldAction,
+    target: FieldTarget,
+    value?: unknown,
+  ): RuntimeActionResult | undefined {
+    if (!('collectionPath' in target)) return;
+    if (action === 'setValue') return this.requestSetItemValue(target, value);
+    else if (action === 'removeValue')
+      return this.requestRemoveItemValue(target);
+    else if (action === 'fieldFocus') return this.focus(target);
+    else return this.blur(target);
   }
 
   protected finishAction(
@@ -356,13 +362,14 @@ export abstract class FormBinding<TData extends object> {
     if (diagnostics.length > 0) this.schemaDiagnostics.emit(diagnostics);
   }
 
-  private synchronize(config: AngularControlledFormConfig<TData>): void {
-    this.projector.configure(config.text);
-    this.selection.set(
-      (config as { [SELECTED_ITEM]?: SelectedPresentation })[SELECTED_ITEM],
-    );
-    const locale = config.locale ?? this.defaultLocale;
-    const previous = this.lastConfig;
+  #synchronize(config: AngularControlledFormConfig<TData>): void {
+    this.#projector.configure(config.text);
+    const selected = (config as { [SELECTED_ITEM]?: SelectedPresentation })[
+      SELECTED_ITEM
+    ];
+    this.#selection.set(selected);
+    const locale = config.locale ?? this.#defaultLocale;
+    const previous = this.#lastConfig;
     if (
       this.runtime === undefined ||
       previous === undefined ||
@@ -372,12 +379,12 @@ export abstract class FormBinding<TData extends object> {
       previous.validator !== config.validator ||
       previous.asyncValidator !== config.asyncValidator
     ) {
-      this.replaceRuntime(config, locale);
+      this.#replaceRuntime(config, locale);
       return;
     }
 
     if (this.runtime.getSnapshot().value !== config.value)
-      this.pendingOperation = undefined;
+      this.#pendingOperation = undefined;
     const update = this.runtime.updateExternalState({
       value: config.value,
       baselineValue: config.baselineValue,
@@ -385,40 +392,41 @@ export abstract class FormBinding<TData extends object> {
     });
     this.reportDiagnostics(update.diagnostics);
     if (!update.success) return;
-
     const visibility = this.runtime.setValidationVisibility(
       config.validationVisibility ?? 'touched',
     );
     this.reportDiagnostics(visibility.diagnostics);
     if (visibility.success) {
-      this.lastConfig = config;
+      this.#lastConfig = config;
     }
   }
 
-  private replaceRuntime(
+  #replaceRuntime(
     config: AngularControlledFormConfig<TData>,
     locale: string,
   ): void {
     // A failed replacement retains the last valid view, but its outstanding
     // initial feedback no longer belongs to the requested draft.
-    const generation = ++this.replacementGeneration;
+    const generation = ++this.#replacementGeneration;
     const creation = this.createRuntime({ ...config, locale });
     this.reportDiagnostics(creation.diagnostics);
     if (!creation.success) return;
 
     const snapshotSubscription = creation.runtime.subscribe((snapshot) => {
-      this.snapshotState.set(snapshot);
-      if (generation === this.replacementGeneration)
-        this.onSnapshotInstalled?.(snapshot);
+      this.#snapshotState.set(snapshot);
+      this.onSnapshotInstalled?.(
+        snapshot,
+        generation === this.#replacementGeneration,
+      );
     });
     const operationSubscription = creation.runtime.subscribeOperations(
       (operation) => {
         if (this.runtime !== creation.runtime) return;
-        this.pendingOperation = operation;
+        this.#pendingOperation = operation;
         try {
-          this.schemaOperation.emit(operation);
+          this.emitOperation(operation);
         } finally {
-          this.pendingOperation = undefined;
+          this.#pendingOperation = undefined;
         }
       },
     );
@@ -442,32 +450,33 @@ export abstract class FormBinding<TData extends object> {
       return;
     }
 
-    this.destroyRuntime();
+    this.#destroyRuntime();
     this.runtime = creation.runtime;
-    this.unsubscribeSnapshot = snapshotSubscription.unsubscribe;
-    this.unsubscribeOperations = operationSubscription.unsubscribe;
-    this.unsubscribeNavigation = navigation?.unsubscribe;
-    this.lastConfig = config;
+    this.#unsubscribeSnapshot = snapshotSubscription.unsubscribe;
+    this.#unsubscribeOperations = operationSubscription.unsubscribe;
+    this.#unsubscribeNavigation = navigation?.unsubscribe;
+    this.#lastConfig = config;
     this.acceptedDefinitionState.set(config.definition);
-    this.snapshotState.set(creation.runtime.getSnapshot());
-    this.runtimeContextState.set(Object.freeze({ formId: config.formId }));
+    this.#snapshotState.set(creation.runtime.getSnapshot());
+    this.#runtimeContextState.set(Object.freeze({ formId: config.formId }));
+    this.discardPendingInput();
     this.onSnapshotInstalled?.(creation.runtime.getSnapshot());
   }
 
-  private destroyRuntime(): void {
-    this.unsubscribeSnapshot?.();
-    this.unsubscribeOperations?.();
-    this.unsubscribeNavigation?.();
+  #destroyRuntime(): void {
+    this.#unsubscribeSnapshot?.();
+    this.#unsubscribeOperations?.();
+    this.#unsubscribeNavigation?.();
     this.runtime?.dispose();
-    this.unsubscribeSnapshot = undefined;
-    this.unsubscribeOperations = undefined;
-    this.unsubscribeNavigation = undefined;
-    this.pendingOperation = undefined;
+    this.#unsubscribeSnapshot = undefined;
+    this.#unsubscribeOperations = undefined;
+    this.#unsubscribeNavigation = undefined;
+    this.#pendingOperation = undefined;
     this.runtime = undefined;
-    this.lastConfig = undefined;
+    this.#lastConfig = undefined;
     this.acceptedDefinitionState.set(undefined);
-    this.snapshotState.set(undefined);
-    this.runtimeContextState.set(undefined);
+    this.#snapshotState.set(undefined);
+    this.#runtimeContextState.set(undefined);
   }
 }
 
@@ -499,4 +508,16 @@ function isFullRuntime<TData extends object>(
   runtime: SelectionRuntime<TData>,
 ): runtime is FormRuntime<TData> {
   return 'subscribeWizardIntentions' in runtime;
+}
+
+/** @internal */
+export interface NumericDraft {
+  propose(value: unknown): boolean;
+  advance(value: unknown, changed: boolean): boolean;
+  resume?(
+    target: EventTarget | null,
+    sync: (value: unknown, pending: boolean) => void,
+  ): void;
+  blur(): void;
+  clear(this: void): void;
 }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import {
+  ElementRef,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -15,6 +16,7 @@ import {
   type AfterViewInit,
   type OnDestroy,
 } from '@angular/core';
+import { panels } from './navigation.js';
 import type {
   FormNodeDefinition,
   FormNodeTemplate,
@@ -44,34 +46,34 @@ export class SchemaPresentationEntryOutletComponent {
     input.required<
       PresentationEntryDefinition<FormNodeDefinition | FormNodeTemplate>
     >();
-  private readonly context = inject(PRESENTATION_ENTRY_CLAIM_CONTEXT);
-  private readonly destroyRef = inject(DestroyRef);
+  readonly #context = inject(PRESENTATION_ENTRY_CLAIM_CONTEXT);
+  readonly #destroyRef = inject(DestroyRef);
   private readonly container = viewChild.required('container', {
     read: ViewContainerRef,
   });
 
-  private claimed:
+  #claimed:
     | PresentationEntryDefinition<FormNodeDefinition | FormNodeTemplate>
     | undefined;
-  private componentRef: ComponentRef<unknown> | undefined;
+  #componentRef: ComponentRef<unknown> | undefined;
 
   constructor() {
     effect(() => {
       const value = this.entry();
-      if (this.claimed === value) return;
-      this.context.claim(value);
-      this.claimed = value;
+      if (this.#claimed === value) return;
+      this.#context.claim(value);
+      this.#claimed = value;
       this.container().clear();
-      this.componentRef = this.context.render(value, this.container());
-      this.componentRef.changeDetectorRef.detectChanges();
+      this.#componentRef = this.#context.render(value, this.container());
+      this.#componentRef.changeDetectorRef.detectChanges();
     });
-    this.destroyRef.onDestroy(() => {
-      if (this.claimed !== undefined) this.context.release(this.claimed);
+    this.#destroyRef.onDestroy(() => {
+      if (this.#claimed !== undefined) this.#context.release(this.#claimed);
       if (
-        this.componentRef !== undefined &&
-        !this.componentRef.hostView.destroyed
+        this.#componentRef !== undefined &&
+        !this.#componentRef.hostView.destroyed
       )
-        this.componentRef.destroy();
+        this.#componentRef.destroy();
     });
   }
 }
@@ -97,100 +99,103 @@ export class SchemaPresentationEntryOutletComponent {
 export class SchemaPresentationPanelOutletComponent
   implements AfterViewInit, OnDestroy
 {
+  readonly openPanel = input<(id: string) => void>();
   readonly panel =
     input.required<
       PresentationPanelDefinition<FormNodeDefinition | FormNodeTemplate>
     >();
-  private readonly parent = inject(PRESENTATION_PANEL_CLAIM_CONTEXT);
-  private readonly injector = inject(Injector);
+  readonly #parent = inject(PRESENTATION_PANEL_CLAIM_CONTEXT);
+  readonly #injector = inject(Injector);
   private readonly container = viewChild.required('container', {
     read: ViewContainerRef,
   });
-  private claims:
+  #claims:
     | ExactPresentationClaims<
         PresentationEntryDefinition<FormNodeDefinition | FormNodeTemplate>
       >
     | undefined;
-  private claimedPanel:
+  #claimedPanel:
     | PresentationPanelDefinition<FormNodeDefinition | FormNodeTemplate>
     | undefined;
-  private failed = false;
-  private destroying = false;
+  #failed = false;
+  #destroying = false;
 
   constructor() {
+    panels.set(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, this);
     panelEntryContexts.set(this, {
-      owner: () => this.parent.owner(),
-      definition: () => this.parent.definition(),
-      snapshot: () => this.parent.snapshot(),
-      render: (entry, container) => this.parent.render(entry, container),
+      owner: () => this.#parent.owner(),
+      definition: () => this.#parent.definition(),
+      snapshot: () => this.#parent.snapshot(),
+      render: (entry, container) => this.#parent.render(entry, container),
       claim: (entry) => {
-        this.ensureClaims();
+        this.#ensureClaims();
         try {
-          this.claims?.claim(entry);
+          this.#claims?.claim(entry);
         } catch (error) {
-          this.failPanel();
+          this.#failPanel();
           throw error;
         }
       },
       release: (entry) => {
         if (
-          !this.destroying &&
-          !this.failed &&
-          this.claims?.release(entry) === true
+          !this.#destroying &&
+          !this.#failed &&
+          this.#claims?.release(entry) === true
         )
-          this.failPanel();
+          this.#failPanel();
       },
-      audit: () => this.claims?.audit(),
+      audit: () => this.#claims?.audit(),
     });
     effect(() => {
       const value = this.panel();
-      if (this.claimedPanel !== value) {
-        this.parent.claim(value);
-        this.claimedPanel = value;
+      if (this.#claimedPanel !== value) {
+        this.#parent.claim(value);
+        this.#claimedPanel = value;
       }
-      this.ensureClaims();
+      this.#ensureClaims();
     });
   }
 
   ngAfterViewInit(): void {
-    this.ensureClaims();
+    this.#ensureClaims();
     const panel = this.panel();
     try {
       for (const child of panel.children) {
         const ref = this.container().createComponent(
           SchemaPresentationEntryOutletComponent,
-          { injector: this.injector },
+          { injector: this.#injector },
         );
         ref.setInput('entry', child);
         ref.changeDetectorRef.detectChanges();
       }
-      this.claims?.audit();
+      this.#claims?.audit();
     } catch {
-      this.failPanel();
+      this.#failPanel();
     }
   }
 
   ngOnDestroy(): void {
-    this.destroying = true;
+    this.#destroying = true;
     panelEntryContexts.delete(this);
-    if (this.claimedPanel !== undefined) this.parent.release(this.claimedPanel);
+    if (this.#claimedPanel !== undefined)
+      this.#parent.release(this.#claimedPanel);
   }
 
-  private ensureClaims(): void {
-    if (this.failed) return;
+  #ensureClaims(): void {
+    if (this.#failed) return;
     const panel = this.panel();
-    if (this.claimedPanel !== panel) {
-      this.parent.claim(panel);
-      this.claimedPanel = panel;
+    if (this.#claimedPanel !== panel) {
+      this.#parent.claim(panel);
+      this.#claimedPanel = panel;
     }
-    if (this.claims === undefined)
-      this.claims = new ExactPresentationClaims(panel.children);
+    if (this.#claims === undefined)
+      this.#claims = new ExactPresentationClaims(panel.children);
   }
 
-  private failPanel(): void {
-    if (this.failed) return;
-    this.failed = true;
+  #failPanel(): void {
+    if (this.#failed) return;
+    this.#failed = true;
     this.container().clear();
-    this.parent.fail(this.panel());
+    this.#parent.fail(this.panel());
   }
 }

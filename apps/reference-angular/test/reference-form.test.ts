@@ -16,6 +16,7 @@ import {
   stringEnumArrayControlStates,
   type ReferenceScenario,
 } from '@schema-engine-internal/reference-scenarios';
+import { EditorView } from 'codemirror';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { referenceSnippets } from '../src/app/generated/reference-snippets.js';
@@ -332,6 +333,9 @@ describe('ReferenceFormComponent application ownership', () => {
       status: 'pending',
       generation: 1,
     });
+    expect(component.canSave()).toBe(false);
+    component.closeEditor();
+    expect(component.closed()).toBe(false);
     expect(component.formConfig()).toHaveProperty('asyncValidator');
     expect(component.history()).toEqual([]);
 
@@ -372,7 +376,7 @@ describe('ReferenceFormComponent application ownership', () => {
         ?.status,
     ).toBe('cancelled');
     expect(current?.status).toBe('pending');
-    expect(component.resolveServiceRequest(stale?.id ?? -1, false)).toBe(true);
+    expect(component.resolveServiceRequest(stale!, false)).toBe(true);
     await flushAsyncValidation();
     expect(component.runtimeSnapshot()?.asyncValidation).toEqual({
       status: 'pending',
@@ -386,6 +390,9 @@ describe('ReferenceFormComponent application ownership', () => {
       generation: current?.generation,
       reason: 'exception',
     });
+    expect(component.canSave()).toBe(false);
+    component.commitBaseline();
+    expect(component.dirty()).toBe(true);
     component.throwOnNextValidation();
     expect(component.retryAsyncValidation()?.success).toBe(true);
     await flushAsyncValidation();
@@ -400,6 +407,7 @@ describe('ReferenceFormComponent application ownership', () => {
       status: 'settled',
       valid: true,
     });
+    expect(component.canSave()).toBe(true);
     expect(component.history()).toEqual([]);
     expect(
       component
@@ -409,7 +417,9 @@ describe('ReferenceFormComponent application ownership', () => {
 
     component.updateUiSchemaDraft(`${component.uiSchemaDraft()}\n`);
     expect(component.applyConfiguration()).toBe(false);
-    expect(component.confirmConfigurationAction()).toBe(true);
+    expect(component.confirmTransition(component.pendingTransition()!)).toBe(
+      true,
+    );
     fixture.detectChanges();
     TestBed.tick();
     expect(component.serviceRequestEvidence()).toEqual([
@@ -453,7 +463,7 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(Object.isFrozen(component.history())).toBe(true);
 
     component.replaceValue({ ...component.value(), name: 'External' });
-    component.resolvePending(1, 'confirm');
+    component.resolvePending(component.pendingEntries()[0]!, 'confirm');
     expect(component.value()).toMatchObject({ name: 'External' });
     expect(component.history()[0]).toMatchObject({
       status: 'failed',
@@ -462,20 +472,203 @@ describe('ReferenceFormComponent application ownership', () => {
 
     const second = setValue(2, ['age'], 37, 38);
     component.handleOperation(second);
-    component.resolvePending(2, 'reject');
+    component.resolvePending(component.pendingEntries()[0]!, 'reject');
     expect(component.history()[1]).toMatchObject({
       operation: second,
       status: 'rejected',
     });
   });
 
+  it('ignores a service reply from before reset or scenario replacement even when IDs repeat', async () => {
+    const owner = createComponent().componentInstance;
+    owner.selectScenario('service-validation');
+    TestBed.tick();
+    for (const replace of [false, true]) {
+      const earlier = owner.serviceRequestEvidence()[0]!;
+      if (replace) {
+        owner.selectScenario('controlled-primitives');
+        TestBed.tick();
+        owner.selectScenario('service-validation');
+      } else owner.resetScenario();
+      TestBed.tick();
+      const current = owner.serviceRequestEvidence()[0]!;
+      expect(current.id).toBe(earlier.id);
+      expect(owner.resolveServiceRequest(earlier, false)).toBe(false);
+      await flushAsyncValidation();
+      expect(owner.runtimeSnapshot()?.asyncValidation?.status).toBe('pending');
+      expect(owner.canSave()).toBe(false);
+    }
+    const last = owner.serviceRequestEvidence()[0]!;
+    expect(owner.resolveServiceRequest(last, true)).toBe(true);
+    await flushAsyncValidation();
+    expect(owner.canSave()).toBe(true);
+  });
+
+  it('discards the numeric queue on equal-value reset without replacing the input', () => {
+    const owner = createComponent().componentInstance;
+    const id = nodeBase('reference-controlled-primitives', ['age']);
+    const age = document.getElementById(id) as HTMLInputElement;
+    owner.setDecisionMode('pending');
+    age.value = '40';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    const pending = owner.pendingEntries()[0]!;
+    expect(owner.pendingPaths()).toEqual([['age']]);
+    owner.resetScenario();
+    TestBed.tick();
+    owner.resolvePending(pending, 'confirm');
+    expect(document.getElementById(id)).toBe(age);
+    expect(age.value).toBe('37');
+    expect(owner.pendingPaths()).toEqual([]);
+    expect(owner.canClose()).toBe(true);
+    age.value = '41';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(owner.value()).toMatchObject({ age: 41 });
+  });
+
+  it('ignores the old editor between a deliberate reset and its next render', () => {
+    const owner = createComponent().componentInstance;
+    const age = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    owner.resetScenario();
+    age.value = '40';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    TestBed.tick();
+    expect(owner.value()).toMatchObject({ age: 37 });
+    expect(owner.history()).toEqual([]);
+  });
+
+  it('keeps unsaved signed zero distinct when deciding whether to close', () => {
+    const owner = createComponent().componentInstance;
+    owner.replaceValue({ ...owner.value(), age: 0 });
+    TestBed.tick();
+    owner.commitBaseline();
+    TestBed.tick();
+    expect(owner.canClose()).toBe(true);
+    owner.replaceValue({ ...owner.value(), age: -0 });
+    TestBed.tick();
+    expect(owner.dirty()).toBe(true);
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+  });
+
+  it('acknowledges same-turn edits and blocks both actions on invalid input or data', () => {
+    const fixture = createComponent();
+    const owner = fixture.componentInstance;
+    const age = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    const type = (text: string) => {
+      age.value = text;
+      age.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const baseline = owner.baselineValue();
+    type('4');
+    type('41');
+    expect(owner.value()).toMatchObject({ age: 41 });
+    expect(owner.history()).toMatchObject([
+      { status: 'applied', operation: { value: 4 } },
+      { status: 'applied', operation: { value: 41, expected: { value: 4 } } },
+    ]);
+    expect(owner.pendingPaths()).toEqual([]);
+    TestBed.tick();
+    expect(owner.canSave()).toBe(true);
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+    type('abc');
+    expect(owner.inputErrors()).toMatchObject([{ path: ['age'] }]);
+    owner.commitBaseline();
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+    expect(owner.baselineValue()).toBe(baseline);
+    type('-1');
+    TestBed.tick();
+    expect(owner.inputErrors()).toEqual([]);
+    expect(owner.runtimeSnapshot()?.valid).toBe(false);
+    owner.commitBaseline();
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+    expect(owner.baselineValue()).toBe(baseline);
+  });
+
+  it('rejects a strict conflict before repaint and makes the numeric queue usable again', () => {
+    const fixture = createComponent();
+    const owner = fixture.componentInstance;
+    const age = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    const type = (text: string) => {
+      age.value = text;
+      age.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    owner.replaceValue({ ...owner.value(), age: 38 });
+    type('40');
+    expect(owner.history()[0]).toMatchObject({
+      status: 'failed',
+      diagnostics: [{ code: 'STALE_OPERATION' }],
+    });
+    expect(owner.value()).toMatchObject({ age: 38 });
+    expect(owner.pendingPaths()).toEqual([]);
+    TestBed.tick();
+    owner.setDecisionMode('pending');
+    type('41');
+    expect(owner.pendingPaths()).toEqual([['age']]);
+    owner.replaceValue({ ...owner.value(), age: 39 });
+    const pending = owner.pendingEntries()[0]!;
+    owner.resolvePending(pending, 'confirm');
+    expect(owner.history()[1]).toMatchObject({
+      status: 'failed',
+      diagnostics: [{ code: 'STALE_OPERATION' }],
+    });
+    expect(owner.value()).toMatchObject({ age: 39 });
+    expect(owner.pendingPaths()).toEqual([]);
+    TestBed.tick();
+    owner.setDecisionMode('confirm');
+    type('42');
+    expect(owner.value()).toMatchObject({ age: 42 });
+  });
+
+  it('guards owner-only decisions, stale entry identity and the interval before validation', () => {
+    const owner = createComponent().componentInstance;
+    const original = owner.baselineValue();
+    const queue = () => {
+      owner.setDecisionMode('pending');
+      owner.handleOperation(setValue(1, ['name'], 'Ada', 'Grace'));
+      return owner.pendingEntries()[0]!;
+    };
+    const previous = queue();
+    owner.resetScenario();
+    TestBed.tick();
+    const current = queue();
+    expect(current.id).toBe(previous.id);
+    owner.resolvePending(previous, 'reject');
+    expect(owner.pendingEntries()).toEqual([current]);
+    expect(owner.pendingPaths()).toEqual([]);
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+    owner.resolvePending(current, 'confirm');
+    owner.resolvePending(current, 'reject');
+    expect(owner.history()).toMatchObject([{ status: 'applied' }]);
+    expect(owner.value()).toMatchObject({ name: 'Grace' });
+    owner.commitBaseline();
+    expect(owner.baselineValue()).toBe(original);
+    TestBed.tick();
+    expect(owner.canSave()).toBe(true);
+    owner.handleOperation(setValue(2, ['age'], 37, 42));
+    owner.commitBaseline();
+    expect(owner.baselineValue()).toBe(original);
+  });
+
   it('owns reset, whole baseline, locale and validation visibility', () => {
-    const component = createComponent().componentInstance;
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
     const initialValue = component.value();
     const operation: FormOperation = setValue(1, ['name'], 'Ada', 'Grace');
     component.handleOperation(operation);
     expect(component.dirty()).toBe(true);
 
+    fixture.detectChanges();
+    TestBed.tick();
     component.commitBaseline();
     expect(component.baselineValue()).toBe(component.value());
     expect(component.dirty()).toBe(false);
@@ -511,6 +704,10 @@ describe('ReferenceFormComponent application ownership', () => {
     component.setLocale('es');
 
     component.selectScenario('nested-profile');
+    expect(component.pendingTransition()?.kind).toBe('switch');
+    expect(component.confirmTransition(component.pendingTransition()!)).toBe(
+      true,
+    );
 
     expect(component.selectedScenario().id).toBe('nested-profile');
     expect(component.value()).toBe(
@@ -552,6 +749,12 @@ describe('ReferenceFormComponent application ownership', () => {
     id.value = 'another';
     id.dispatchEvent(new Event('input'));
     component.selectScenario('controlled-primitives');
+    expect(component.pendingTransition()?.losses).toContain(
+      'new team member details',
+    );
+    expect(component.confirmTransition(component.pendingTransition()!)).toBe(
+      true,
+    );
     fixture.detectChanges();
     TestBed.tick();
     component.selectScenario('stable-team');
@@ -690,6 +893,280 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(component.validationIssues()).toEqual([]);
   });
 
+  it('distinguishes an untouched example from a changed local baseline and a changed configuration', () => {
+    const owner = createComponent().componentInstance;
+    owner.selectScenario('scope-baseline-confirmation');
+    TestBed.tick();
+    expect(owner.dirty()).toBe(true);
+    owner.selectScenario('controlled-primitives');
+    expect(owner.pendingTransition()).toBeUndefined();
+    expect(owner.selectedScenario().id).toBe('controlled-primitives');
+    owner.replaceValue({ ...owner.value(), age: 42 });
+    TestBed.tick();
+    owner.commitBaseline();
+    expect(owner.dirty()).toBe(false);
+    expect(owner.history()).toEqual([]);
+    owner.selectScenario('stable-team');
+    const saved = owner.pendingTransition()!;
+    expect(saved.losses).toContain('saved baseline');
+    owner.cancelTransition(saved);
+    expect(owner.baselineValue()).toMatchObject({ age: 42 });
+    owner.resetScenario();
+    owner.updateUiSchemaDraft(owner.uiSchemaDraft() + ' ');
+    expect(owner.applyConfiguration()).toBe(true);
+    expect(owner.draftModified()).toBe(false);
+    owner.selectScenario('stable-team');
+    expect(owner.pendingTransition()?.losses).toContain('custom configuration');
+  });
+
+  it('binds a confirmation to its original target, drafts and decisions', () => {
+    const owner = createComponent().componentInstance;
+    const initial = owner.value();
+    const epoch = owner.runtimeEpoch();
+    const ui = owner.uiSchemaDraft() + ' ';
+    owner.updateUiSchemaDraft(ui);
+    owner.selectScenario('controlled-primitives');
+    owner.selectScenario('unknown');
+    expect(owner.runtimeEpoch()).toBe(epoch);
+    expect(owner.uiSchemaDraft()).toBe(ui);
+    owner.selectScenario('stable-team');
+    const previous = owner.pendingTransition()!;
+    expect(previous.losses).toContain('UI Schema');
+    owner.selectScenario('nested-profile');
+    const current = owner.pendingTransition()!;
+    owner.cancelTransition(previous);
+    expect(owner.confirmTransition(previous)).toBe(false);
+    expect(owner.pendingTransition()).toBe(current);
+    owner.updateSchemaDraft(owner.schemaDraft() + ' ');
+    expect(owner.confirmTransition(current)).toBe(false);
+    owner.setDecisionMode('pending');
+    owner.handleOperation(setValue(1, ['name'], 'Ada', 'Other'));
+    const decision = owner.pendingEntries()[0]!;
+    owner.selectScenario('stable-team');
+    const pending = owner.pendingTransition()!;
+    expect(pending.losses).toContain('pending operation');
+    owner.resolvePending(decision, 'reject');
+    expect(owner.confirmTransition(pending)).toBe(false);
+    expect(owner.value()).toBe(initial);
+    expect(owner.runtimeEpoch()).toBe(epoch);
+    owner.selectScenario('nested-profile');
+    const last = owner.pendingTransition()!;
+    expect(owner.confirmTransition(last)).toBe(true);
+    expect(owner.confirmTransition(last)).toBe(false);
+    expect(owner.runtimeEpoch()).toBe(epoch + 1);
+    expect(owner.selectedScenario().id).toBe('nested-profile');
+  });
+
+  it('retains the editor, pending decision and both configuration texts on cancellation and invalidates old outputs on confirmation', () => {
+    const owner = createComponent().componentInstance;
+    const field = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    const type = (value: string) => {
+      field.value = value;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    owner.setDecisionMode('pending');
+    type('40');
+    type('41');
+    const pending = owner.pendingEntries()[0]!;
+    const schema = owner.schemaDraft() + ' ';
+    const ui = owner.uiSchemaDraft() + ' ';
+    owner.updateSchemaDraft(schema);
+    owner.updateUiSchemaDraft(ui);
+    expect(owner.applyConfiguration()).toBe(false);
+    const apply = owner.pendingTransition()!;
+    expect(apply.losses).toContain('age');
+    owner.restoreScenarioConfiguration();
+    const restore = owner.pendingTransition()!;
+    expect(restore.losses).toContain('JSON Schema');
+    expect(restore.losses).toContain('UI Schema');
+    expect(restore.losses).toContain('age');
+    expect(owner.confirmTransition(apply)).toBe(false);
+    owner.cancelTransition(restore);
+    expect(owner.pendingEntries()[0]).toBe(pending);
+    expect(owner.pendingPaths()).toEqual([['age']]);
+    expect(owner.schemaDraft()).toBe(schema);
+    expect(owner.uiSchemaDraft()).toBe(ui);
+    expect(field.isConnected).toBe(true);
+    owner.restoreScenarioConfiguration();
+    expect(owner.confirmTransition(owner.pendingTransition()!)).toBe(true);
+    owner.resolvePending(pending, 'confirm');
+    type('77');
+    TestBed.tick();
+    expect(owner.value()).toMatchObject({ age: 37 });
+    expect(owner.pendingPaths()).toEqual([]);
+    expect(owner.history()).toEqual([]);
+    expect(field.isConnected).toBe(false);
+  });
+
+  it('keeps the active preview on a failed Apply and clears a previous switch request', () => {
+    const owner = createComponent().componentInstance;
+    const epoch = owner.runtimeEpoch();
+    owner.updateUiSchemaDraft('{');
+    owner.selectScenario('stable-team');
+    const request = owner.pendingTransition()!;
+    expect(owner.applyConfiguration()).toBe(false);
+    expect(owner.draftResult().status).toBe('invalid-json');
+    expect(owner.confirmTransition(request)).toBe(false);
+    expect(owner.runtimeEpoch()).toBe(epoch);
+    expect(owner.uiSchemaDraft()).toBe('{');
+  });
+
+  it('ignores a validation reply after a confirmed round trip to the same scenario', async () => {
+    const owner = createComponent().componentInstance;
+    owner.selectScenario('service-validation');
+    TestBed.tick();
+    const stale = owner.serviceRequestEvidence()[0]!;
+    owner.updateSchemaDraft(owner.schemaDraft() + ' ');
+    owner.selectScenario('stable-team');
+    expect(owner.confirmTransition(owner.pendingTransition()!)).toBe(true);
+    TestBed.tick();
+    owner.selectScenario('service-validation');
+    TestBed.tick();
+    expect(owner.resolveServiceRequest(stale, false)).toBe(false);
+    await flushAsyncValidation();
+    expect(owner.runtimeSnapshot()?.asyncValidation?.status).toBe('pending');
+  });
+
+  it('detaches obsolete confirmation buttons for two destinations and for Apply versus Restore', () => {
+    const fixture = createComponent();
+    const owner = fixture.componentInstance;
+    const buttons = () =>
+      (
+        fixture.nativeElement as HTMLElement
+      ).querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button');
+    owner.updateSchemaDraft(owner.schemaDraft() + ' ');
+    owner.replaceValue({ ...owner.value(), age: 41 });
+    owner.selectScenario('stable-team');
+    TestBed.tick();
+    const previous = buttons()[1]!;
+    owner.selectScenario('nested-profile');
+    TestBed.tick();
+    previous.click();
+    expect(previous.isConnected).toBe(false);
+    expect(owner.selectedScenario().id).toBe('controlled-primitives');
+    expect(owner.scenarioRequests()[0]?.target.id).toBe('nested-profile');
+    owner.applyConfiguration();
+    TestBed.tick();
+    const apply = buttons()[0]!;
+    owner.restoreScenarioConfiguration();
+    TestBed.tick();
+    apply.click();
+    expect(apply.isConnected).toBe(false);
+    expect(owner.pendingTransition()?.kind).toBe('restore');
+    expect(owner.value()).toMatchObject({ age: 41 });
+  });
+
+  it('does not report the outgoing input issue on an immediate second switch', () => {
+    const owner = createComponent().componentInstance;
+    const age = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    age.value = 'abc';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    owner.selectScenario('stable-team');
+    expect(owner.confirmTransition(owner.pendingTransition()!)).toBe(true);
+    owner.selectScenario('nested-profile');
+    TestBed.tick();
+    expect(owner.pendingTransition()).toBeUndefined();
+    expect(owner.selectedScenario().id).toBe('nested-profile');
+  });
+
+  it('ignores outgoing blur diagnostics and raw input before mounting the next form', () => {
+    const owner = createComponent().componentInstance;
+    const age = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    owner.setDecisionMode('pending');
+    age.focus();
+    for (const text of ['40', '41']) {
+      age.value = text;
+      age.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    owner.selectScenario('stable-team');
+    owner.confirmTransition(owner.pendingTransition()!);
+    owner.updateSchemaDraft(owner.schemaDraft() + ' ');
+    owner.selectScenario('nested-profile');
+    const next = owner.pendingTransition()!;
+    age.blur();
+    expect(owner.runtimeDiagnostics()).toEqual([]);
+    age.value = 'abc';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    TestBed.tick();
+    expect(owner.pendingTransition()).toBe(next);
+  });
+
+  it.each(['schema', 'ui-schema'])(
+    'fences old %s editor events during a scenario switch',
+    (tab) => {
+      const fixture = createComponent();
+      const owner = fixture.componentInstance;
+      owner.setConfigurationTab(tab);
+      TestBed.tick();
+      const content = (
+        fixture.nativeElement as HTMLElement
+      ).querySelector<HTMLElement>('reference-json-editor .cm-content')!;
+      const view = EditorView.findFromDOM(content)!;
+      view.dispatch({ changes: { from: 0, insert: ' ' } });
+      owner.selectScenario('stable-team');
+      owner.confirmTransition(owner.pendingTransition()!);
+      const schema = owner.schemaDraft();
+      const ui = owner.uiSchemaDraft();
+      view.dispatch({ changes: { from: 0, insert: 'invalid' } });
+      TestBed.tick();
+      expect(owner.schemaDraft()).toBe(schema);
+      expect(owner.uiSchemaDraft()).toBe(ui);
+      expect(content.isConnected).toBe(false);
+      expect(owner.draftModified()).toBe(false);
+    },
+  );
+
+  it('ignores obsolete team inputs before the next render', () => {
+    const owner = createComponent().componentInstance;
+    owner.selectScenario('stable-team');
+    TestBed.tick();
+    const id = document.getElementById('team-item-id') as HTMLInputElement;
+    id.value = 'member-A';
+    id.dispatchEvent(new Event('input', { bubbles: true }));
+    owner.selectScenario('nested-profile');
+    owner.confirmTransition(owner.pendingTransition()!);
+    id.value = 'obsolete';
+    id.dispatchEvent(new Event('input', { bubbles: true }));
+    TestBed.tick();
+    expect(owner.collectionDraftId()).toBe('new-member');
+    owner.selectScenario('controlled-primitives');
+    expect(owner.pendingTransition()).toBeUndefined();
+  });
+
+  it('keeps the active wizard step on cancellation and starts over on explicit reset', async () => {
+    const fixture = createComponent();
+    const owner = fixture.componentInstance;
+    owner.selectScenario('linear-wizard');
+    TestBed.tick();
+    owner.resolveServiceValidation(true);
+    await flushAsyncValidation();
+    const root = fixture.nativeElement as HTMLElement;
+    const next = [
+      ...root.querySelectorAll<HTMLButtonElement>('.schema-wizard button'),
+    ].find((button) => button.textContent?.trim() === 'Next')!;
+    next.click();
+    TestBed.tick();
+    const step = () =>
+      root.querySelector<HTMLElement>('.schema-wizard-step:not([hidden]) h3')
+        ?.textContent;
+    expect(step()).toContain('Team');
+    owner.updateSchemaDraft(owner.schemaDraft() + ' ');
+    owner.selectScenario('stable-team');
+    owner.cancelTransition(owner.pendingTransition()!);
+    TestBed.tick();
+    expect(step()).toContain('Team');
+    owner.resetScenario();
+    TestBed.tick();
+    expect(step()).toContain('Identity');
+    expect(owner.draftModified()).toBe(true);
+  });
+
   it('confirms destructive apply from a freshly recompiled draft', () => {
     const component = createComponent().componentInstance;
     component.handleOperation(setValue(1, ['name'], 'Ada', 'Grace'));
@@ -697,18 +1174,21 @@ describe('ReferenceFormComponent application ownership', () => {
     component.updateSchemaDraft(`${component.schemaDraft()}\n`);
 
     expect(component.applyConfiguration()).toBe(false);
-    expect(component.pendingConfigurationAction()).toBe('apply');
+    expect(component.pendingTransition()?.kind).toBe('apply');
+    const obsolete = component.pendingTransition()!;
     component.updateSchemaDraft('{');
-    expect(component.pendingConfigurationAction()).toBeUndefined();
-    expect(component.confirmConfigurationAction()).toBe(false);
+    expect(component.pendingTransition()).toBeUndefined();
+    expect(component.confirmTransition(obsolete)).toBe(false);
     expect(component.activeCompileInput()).toBe(active);
     expect(component.value()).toMatchObject({ name: 'Grace' });
 
     component.updateSchemaDraft(`${JSON.stringify(active.schema, null, 2)}\n`);
     expect(component.applyConfiguration()).toBe(false);
-    expect(component.pendingConfigurationAction()).toBe('apply');
-    expect(component.confirmConfigurationAction()).toBe(true);
-    expect(component.pendingConfigurationAction()).toBeUndefined();
+    expect(component.pendingTransition()?.kind).toBe('apply');
+    expect(component.confirmTransition(component.pendingTransition()!)).toBe(
+      true,
+    );
+    expect(component.pendingTransition()?.kind).toBeUndefined();
     expect(component.dirty()).toBe(false);
     expect(component.history()).toEqual([]);
     expect(component.value()).toBe(
@@ -730,8 +1210,10 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(component.applyConfiguration()).toBe(true);
     expect(component.canRestoreOriginalConfiguration()).toBe(true);
     component.restoreScenarioConfiguration();
-    expect(component.pendingConfigurationAction()).toBe('restore');
-    expect(component.confirmConfigurationAction()).toBe(true);
+    expect(component.pendingTransition()?.kind).toBe('restore');
+    expect(component.confirmTransition(component.pendingTransition()!)).toBe(
+      true,
+    );
     expect(component.schemaDraft()).toBe(originalSchemaText);
     expect(component.uiSchemaDraft()).toBe(originalUiSchemaText);
     expect(component.canRestoreOriginalConfiguration()).toBe(false);

@@ -181,7 +181,7 @@ const indexes = new WeakMap<
   Snapshot,
   Map<FieldRuntimeSnapshot | string, Location>
 >();
-function fieldIndex(snapshot: Snapshot) {
+export function fieldIndex(snapshot: Snapshot) {
   const cached = indexes.get(snapshot);
   if (cached) return cached;
   const fields = new Map<FieldRuntimeSnapshot | string, Location>();

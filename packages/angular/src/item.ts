@@ -29,3 +29,8 @@ export {
   type SchemaWizardStepModel,
 } from './controls/config.js';
 export { provideSchemaItemControls } from './controls/item.js';
+export {
+  revealField,
+  type RevealFieldResult,
+  type RevealFieldOptions,
+} from './navigation.js';

@@ -1,7 +1,15 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
-import { inject, InjectionToken, type Signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  InjectionToken,
+  untracked,
+  type Signal,
+} from '@angular/core';
 import type {
   CollectionNodeAddress,
   ChildNodeAddress,
@@ -10,8 +18,124 @@ import type {
   FieldTemplate,
   FieldRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
-import { FormBinding } from '../form-binding.js';
-import type { AngularFieldTextSnapshot } from '../text.js';
+import { FormBinding, type NumericDraft } from '../form-binding.js';
+import {
+  AngularTextProjector,
+  type AngularFieldTextSnapshot,
+} from '../text.js';
+
+/** @internal Register a reader rather than copying pending input into the document. */
+export function bindParser(
+  field: Signal<FieldDefinition | FieldTemplate>,
+  snapshot: Signal<FieldRuntimeSnapshot>,
+  formId: Signal<string>,
+  locale: Signal<string>,
+  errors: () => readonly { kind: string; message?: string | undefined }[],
+  reset: (lateRejection?: boolean) => void,
+  send: (value: unknown) => void,
+  acknowledged?: () => void,
+): Signal<
+  readonly Readonly<{ path: DataPath; code: string; message: string }>[]
+> &
+  NumericDraft {
+  const owner = inject(FormBinding, { optional: true });
+  const projector = inject(AngularTextProjector);
+  const issues = computed(() => {
+    const state = snapshot();
+    if (!fieldInteractive(state)) return [];
+    const { path } = state;
+    return errors().map(({ kind: code, message }) => {
+      const issue = { code, path, parameters: {} };
+      const text = projector.projectInputText(
+        {
+          field: field(),
+          formId: formId(),
+          locale: locale(),
+          member: 'issue',
+          issue,
+        },
+        message || code,
+      ).text;
+      return Object.freeze({ code, path, message: text });
+    });
+  });
+  const life = inject(DestroyRef);
+
+  const context = inject(FIELD_INSTANCE_CONTEXT, { optional: true });
+  const current = () => currentFieldSnapshot(owner, context, snapshot());
+  const read = () => {
+    const presence = current()?.presence;
+    return presence?.kind === 'value' ? presence.value : undefined;
+  };
+  const draft =
+    owner?.numericDraft && !owner.selectedItemMode()
+      ? owner.numericDraft(current, read, send, errors, reset)
+      : selectedDraft(owner, read, send);
+  let key: string | undefined;
+  const discard = (reused = false) => {
+    // A reused control must clear touch and draft state even when both
+    // rows have the same valid value.
+    const active = reused || field().kind === 'number' || errors().length;
+    draft.clear();
+    if (active) reset();
+  };
+  const reader = Object.assign(issues, draft, { discard });
+  owner?.registerInput(reader, life);
+  life.onDestroy(draft.clear);
+  let previous: unknown;
+  effect(() => {
+    const state = snapshot();
+
+    const value =
+      state.presence.kind === 'value' ? state.presence.value : undefined;
+    if (key !== undefined)
+      untracked(() => {
+        const reused = key !== state.key;
+        const changed = !Object.is(previous, value);
+        if (
+          reused ||
+          !fieldInteractive(state) ||
+          !draft.advance(value, changed)
+        )
+          discard(reused);
+        else if (changed) acknowledged?.();
+      });
+    key = state.key;
+    previous = value;
+  });
+  return reader;
+}
+
+// A selected editor has already accepted the write when itemChange fires.
+// Track recent values only to distinguish delayed echoes from replacement.
+function selectedDraft(
+  owner: FormBinding<object> | null,
+  read: () => unknown,
+  send: (value: unknown) => void,
+): NumericDraft {
+  const pending: unknown[] = [];
+  return {
+    propose(value) {
+      if (Object.is(value, read())) return false;
+      pending.push(value);
+      send(value);
+      if (owner?.selectedItemMode() && !Object.is(value, read())) pending.pop();
+      if (pending.length > 64) pending.shift();
+      return true;
+    },
+    advance(value, changed) {
+      const index = pending.findIndex((v) => Object.is(v, value));
+      if (index < 0) return !changed;
+      if (owner?.documentSnapshot()?.value === owner?.schemaForm().value)
+        pending.splice(0, index + 1);
+      return true;
+    },
+    clear() {
+      pending.length = 0;
+    },
+    blur() {},
+  };
+}
 
 export interface FieldIds {
   readonly control: string;
@@ -49,14 +173,14 @@ export function currentFieldSnapshot(
   rendered: FieldRuntimeSnapshot,
 ): FieldRuntimeSnapshot | undefined {
   if (!form) return rendered;
-  const snapshot = form.snapshot();
+  const snapshot = form.documentSnapshot();
   if (!snapshot) return;
   const address = context?.address();
   if (!address)
     return snapshot.fields.find((field) => field.key === rendered.key);
   const node =
     'kind' in address
-      ? form.getChildNodeSnapshot(address)
+      ? form.getChildNodeSnapshot?.(address)
       : form.getCollectionNodeSnapshot(address);
   return node?.nodeKind === 'field' && node.key === rendered.key
     ? node
@@ -157,6 +281,7 @@ export function describedBy(
   texts: AngularFieldTextSnapshot,
   snapshot: FieldRuntimeSnapshot,
   field: FieldDefinition | FieldTemplate,
+  pending = false,
 ): string | null {
   const values = [
     ...(texts.description === undefined ? [] : [ids.description]),
@@ -166,7 +291,7 @@ export function describedBy(
     snapshot.presence.value === null
       ? [ids.nullValue]
       : []),
-    ...(snapshot.showIssues && texts.issueMessages.length > 0
+    ...(pending || (snapshot.showIssues && texts.issueMessages.length > 0)
       ? [ids.errors]
       : []),
   ];

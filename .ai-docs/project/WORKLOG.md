@@ -6,6 +6,126 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local 0.10.0 phase A checkpoint
+
+Recorded the owner-authorized phase A commit on develop over 607f2e4. Rechecked the [delivery hashes](../reviews/435-final-010.md), the ZIP contents and the [workflow and rehearsal evidence](../reviews/436-m69-release-rehearsal.md). The final consumer verdict remains pending. No push, staging or publication.
+
+## 2026-12-31 — Local 0.10.0 release rehearsal
+
+Prepared phase A on develop over 607f2e4 while consumer verification of the final delivery remains pending. Selected M69 for the protected workflow and root commands, pinned both [review 435](../reviews/435-final-010.md) archives and kept historical verification intact. Extended the [operator guide](../releases/0.10.0.md) with the clean main gate, stage checks, partial recovery, promotion and rollback.
+
+Two fresh clones produced byte-identical local evidence without repacking. Both installations, probes, strict compilation, release tooling, policy and documentation checks passed. The [full independent review](../reviews/436-m69-release-rehearsal.md) closed with zero findings and zero outstanding change requests. No package changes, commit, push, dispatch, real staging or publication.
+
+## 2026-12-31 — Local 0.10.0 preparation checkpoint
+
+Recorded the owner-authorized preparation on develop over cde3c9c. Rechecked the [review 435](../reviews/435-final-010.md) ZIP and package hashes, the installed files on both Angular versions and all 69 release tooling tests. The archives remain local and the M62 workflow is unchanged. No push or publication.
+
+## 2026-12-31 — Local core and Angular 0.10.0 handoff
+
+Recorded [Claude's corrected RC.7 verdict](../reviews/434-rc7-integration.md) and prepared the [final pair](../reviews/435-final-010.md) over cde3c9c. An offline reconstruction from 497fc7e with the package documentation and manifests overlaid matched both local packs. Only the two README files and two manifests differ from the corrected candidate inside the archives. The first independent review identified a ZIP filename mismatch. Corrected the local filename and verified the extracted contents. The second complete pass closed with zero findings and no unresolved requests. The M62 workflow remains unchanged and refuses the local versions. No commit, push or publication.
+
+## 2026-12-31 — Local M71 checkpoint
+
+Recorded the owner-authorized M71 changes on develop over d0e99b5. Rechecked the 109 Angular reference tests, import boundaries, 12 generated snippets and all six RC.7 hashes from [review 433](../reviews/433-draft-transitions.md). No push or publication.
+
+## 2026-12-31 — M71 draft protection in the Angular reference
+
+Completed [PLAN-074](../plans/074-draft-transitions.md) on develop over d0e99b5. Apply, Restore and scenario changes identify work at risk and preserve drafts on cancellation. Fixed stale confirmation buttons, outgoing editor writes and retired form state after the first independent pass. The second full pass closed with zero findings. [Review 433](../reviews/433-draft-transitions.md) records 2,337 workspace tests, 12 fast editing checks, 42 Chromium cases and six unchanged RC.7 hashes. No commit, push or publication.
+
+## 2026-12-31 — Local M70 checkpoint
+
+Recorded the owner-authorized Angular reference changes on develop over 497fc7e. Rechecked the 97 application tests, reference boundaries, 12 generated snippets and all six RC.7 hashes from [review 432](../reviews/432-reference-editing.md). No push or publication.
+
+## 2026-12-31 — M70 controlled editing in the Angular reference
+
+[PLAN-073](../plans/073-reference-editing.md) implements [SPEC-068](../specs/068-reference-editing.md) under [ADR-082](../adrs/082-reference-editing.md). Reproduced both numeric refusal failures in Chromium, settled exact operations and separated outstanding application decisions from numeric queues. Added guarded local baseline commit, close and reopen, status feedback, generated examples and regression tests.
+
+[Review 432](../reviews/432-reference-editing.md) covers corrections to request identity, signed zero, closed controls and reset between renders. An intermediate browser failure led to preserving tab and accordion state on reset. The final full independent pass had zero findings. The workspace passed 2,325 tests and 12 fast checks. Chromium passed 37 reference cases and 303 editing cases on each of two Angular versions. Both RC.7 ZIPs and all four archives retained their hashes. No commit, push or publication.
+
+## 2026-12-31 — Local corrected RC.7 checkpoint
+
+Recorded the owner-authorized Angular focus corrections and regression bank on develop over bfb6289. Verified the sources against the corrected ZIP in [review 431](../reviews/431-numeric-focus.md) and reran the 12 fast editing checks. The original and corrected handoffs remain local. No push or publication.
+
+## 2026-12-31 — Corrected private RC.7 after the RC.6 consumer report
+
+Fixed numeric focus after Restore, keyboard selection while resuming a pending edit and raw text carried to an equal-valued row before paint. Added 37 lifecycle cases, including Clear, Set null and locale changes found during independent review. Replaced the handoff with a separate corrected ZIP and preserved the original archives. [Review 431](../reviews/431-numeric-focus.md) records the package checks, independent review and both pilot runs. No commit, push or publication.
+
+## 2026-12-31 — Private M69 candidate
+
+Prepared 0.10.0-rc.7 from bfb6289 for the consumer. Verified reproducible archives, clean installations on both Angular versions, browser checks, retained definitions and transfer against RC.6. [Review 430](../reviews/430-private-pending-rejection.md) records the handoff. No commit, push or publication.
+
+## 2026-12-31 — Local M69 checkpoint
+
+Recorded the owner-authorized M69 commit on develop over 0ff0a9b, including the implementation, tests and [review 429](../reviews/429-pending-rejection.md). The private RC.6 remains the M68 baseline. No push or publication.
+
+## 2026-12-31 — M69 selective late refusal
+
+Prepared [SPEC-067](../specs/067-pending-rejection.md), [ADR-081](../adrs/081-pending-rejection.md) and [PLAN-072](../plans/072-pending-rejection.md) before implementation on develop at 0ff0a9b. The Angular full form can reject one unanswered numeric operation after dispatch while preserving later edits and sibling drafts. Repeated independent review through a clean implementation pass. [Review 429](../reviews/429-pending-rejection.md) records the corrections and verification. Retained the private RC.6 unchanged. No commit, push or publication.
+
+## 2026-12-31 — Local M68 correction checkpoint
+
+Recorded the owner-authorized RC.6 corrections on develop over 16a17ee. Rechecked the ZIP and both package hashes against [review 428](../reviews/428-refocus-candidate.md). All 42 ZIP entries and 450 packaged source and distribution files matched the local delivery and workspace respectively. No push or publication.
+
+## 2026-12-31 — Private 0.10.0-rc.6 and RC.5 feedback
+
+Recorded the consumer's RC.5 verdict. Integrated M68 with the owner-authorized Angular refocus correction over 16a17ee. Fixed the supplementary pending and discard cases found by independent review, repeated the full review with zero findings and added busy selected-input checks. Documented immediate local row updates and made the handoff rejection check wait for a stable view. [Review 428](../reviews/428-refocus-candidate.md) records the verified private archives, ZIP, regression results and transfer checks. RC.5 is unchanged. The integrated RC.6 measurements remain with the consumer. No commit, push or publication.
+
+## 2026-12-31 — Local M68 checkpoint
+
+Recorded the owner-authorized M68 commit on develop over a2aaf81. The Angular changes, test harness and workspace scripts match the clean copy verified in [review 427](../reviews/427-controlled-editing.md). Rechecked the original RC.5 ZIP and both archive checksums. No push or publication.
+
+## 2026-12-31 — M68 controlled editing on develop
+
+Prepared [SPEC-066](../specs/066-controlled-editing.md), [ADR-080](../adrs/080-controlled-editing.md) and [PLAN-071](../plans/071-controlled-editing.md) before implementation. Added a public development harness and an application-owned example for reversed save replies. The browser checks exposed a rejected numeric edit stuck in a transformed control. With owner approval, corrected Angular, added ten regression cases and extended the checks after independent review. The clean Chromium runs each passed 240 keyboard and 18 lifecycle cases. Both local transfer comparisons stayed within the RC.5 baselines. [Review 427](../reviews/427-controlled-editing.md) distinguishes those results from the outstanding consumer measurements. The original ZIP and both archives remain unchanged. No new candidate, commit, push or publication.
+
+## 2026-12-31 — Local M67 checkpoint
+
+Recorded the owner-authorized M67 commit on develop over cc9b793. The private 0.10.0-rc.5 ZIP and both tarballs match the hashes in [review 426](../reviews/426-numeric-rejection.md). All 450 packaged source and build files match the workspace. No push or publication.
+
+## 2026-12-31 — M67 explicit refusal and dialog guard
+
+Integrated RC.3 feedback E and F under SPEC-065 v0.1.1, ADR-079 and PLAN-070 revision 1. Added exact synchronous rejection and blur warnings for retained numeric edits. Tested the close guard through the last decimal confirmation. Fixed programmatic corrections from diagnostic handlers after independent review and repeated the full code review with zero findings. G remains under the existing selected owner contract. [Review 426](../reviews/426-numeric-rejection.md) records the private 0.10.0-rc.5 verification. No commit, push or publication.
+
+## 2026-12-31 — M67 pending numeric confirmations
+
+Prepared SPEC-065, ADR-079 and PLAN-070 before implementation. Added pendingEdits and wizard guards while retaining document validity. Corrected stale same-turn paths and reentrant corrections, then repeated independent review to zero findings. Built the private 0.10.0-rc.4 pair and ZIP twice. [Review 425](../reviews/425-pending-edits.md) records the hashes, tests and outstanding integrated pilot checks. No commit, push or publication.
+
+## 2026-12-31 — Local M66 checkpoint
+
+Recorded the owner-authorized M66 commit on develop over 4c86237. The private 0.10.0-rc.3 ZIP and both tarballs match the hashes in [review 424](../reviews/424-ordered-numeric-input.md). All 450 packaged source and build files match the workspace. No push or publication.
+
+## 2026-12-31 — M66 ordered numeric input and field paths
+
+Prepared SPEC-064, ADR-078 and PLAN-069 before implementation. Corrected pending returns and clears without weakening strict operations. Added stable condition lookup and the current mapped field path. Repeated independent review until clean and assembled the private 0.10.0-rc.3 twice. The integrated pilot measured 84,403 bytes with Restore and 86,312 with linked issues. [Review 424](../reviews/424-ordered-numeric-input.md) records hashes, regression evidence and outstanding consumer checks. No commit, push or publication.
+
+## 2026-12-31 — Local M63 and M64 correction checkpoint
+
+Recorded the owner-authorized PLAN-068 checkpoint on develop over M65. The private 0.10.0-rc.2 ZIP and both archives match [review 423](../reviews/423-input-reconciliation.md). All 450 packaged source and dist files match the workspace. The consumer confirmed the original seven fixes. Further delayed deletion cases and the 73-byte excess with Restore remain open. No push or publication.
+
+## 2026-12-31 — Reconcile pending input and configured renderer feedback
+
+Addressed the seven M63 and M64 consumer findings over M65 on develop. Updated SPEC-061 and SPEC-062, ADR-075 and ADR-076, and [PLAN-068](../plans/068-input-reconciliation.md). The final full local review found no remaining defects in scope. [Review 423](../reviews/423-input-reconciliation.md) records the private 0.10.0-rc.2 checksums, installed tests, 16 Chromium decimal cases on each Angular version, unchanged template test and separate navigation cost. Integrated transfer remains pending. No commit, push, publication or external delivery.
+
+## 2026-12-31 — Local M65 checkpoint
+
+Recorded the reviewed M65 changes on develop after separate owner authorization. The private 0.10.0-rc.1 ZIP retains its [review 422](../reviews/422-field-navigation.md) digest. No push or publication.
+
+## 2026-12-30 — M65 private field navigation candidate
+
+Prepared [SPEC-063](../specs/063-field-navigation.md), [ADR-077](../adrs/077-field-navigation.md) and [PLAN-067](../plans/067-field-navigation.md) before implementation. Added identity-based field location and explicit Angular navigation for forms and selected items. Corrected cancellation, focus races and malformed targets. The repeated independent review reached zero findings. Updated package smoke expectations and verified the extracted private 0.10.0-rc.1 pair on Angular 22.0.6 and 22.3.4. [Review 422](../reviews/422-field-navigation.md) records the checks, digests and transfer model. Integrated weight and consumer feedback remain open. No commit, push or publication.
+
+## 2026-12-30 — Local M64 checkpoint
+
+Verified the cumulative source and rebuilt files against 0.9.0-rc.2. The [local review](../reviews/421-private-input-controls.md) records both candidate handoffs. Both commits remain local on develop. Consumer acceptance and integrated weight are pending.
+
+## 2026-12-30 — M63 and M64 private candidates (earlier handoff)
+
+Integrated the 0.8.0 documentation through protected develop PR 52 and opened PR 53 to main. CI passed. Left it open. Prepared SPEC-061/062, ADR-075/076 and PLAN-065/066 before implementation. Preserved the input-only pair before adding configured controls. The [local review](../reviews/421-private-input-controls.md) records regressions, corrections and evidence. No feature commit, feature push or npm operation.
+
+## 2026-12-30 — Local M63 checkpoint
+
+The owner authorized separate local commits after [PR 53](https://github.com/rabassoft/schema-engine/pull/53) merged into main and [CI](https://github.com/rabassoft/schema-engine/actions/runs/52830008027) passed on d64f105. Isolated the [input validation candidate](../reviews/421-private-input-controls.md) and verified the sources and rebuilt files against 0.9.0-rc.1. Included both additional regressions for a sibling hiding invalid input. No push or publication.
+
 ## 2026-12-30 — Local 0.8.0 publication documentation commit
 
 Reviewed the eight documentation files covering the verified npm release.

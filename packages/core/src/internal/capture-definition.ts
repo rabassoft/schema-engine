@@ -3,9 +3,41 @@
 import { sharedPreparation } from './definition-view.js';
 import { readRules } from './editor-rules.js';
 import { readStructuredShape } from './structured-fields.js';
-import type { FormDefinition } from '../contracts.js';
+import { inspectStructuredValueJson } from './structured-value-json.js';
+import type {
+  FormDefinition,
+  FieldDefinition,
+  StructuredJsonValue,
+} from '../contracts.js';
 import { readOwnArrayLength } from './path.js';
 
+export function isControl(
+  value: StructuredJsonValue,
+): value is NonNullable<FieldDefinition['control']> {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    !!value.name.trim() &&
+    Object.keys(value).every((key) => key === 'name' || key === 'config')
+  );
+}
+function metadata(key: string, value: unknown) {
+  const result = inspectStructuredValueJson(
+    value,
+    Infinity,
+    undefined,
+    new Map(),
+  );
+  if (
+    !result.success ||
+    (key === 'control' && !isControl(result.value)) ||
+    (key === 'itemConfigs' && !Array.isArray(result.value))
+  )
+    throw new Error();
+  return result.value;
+}
 type Role =
   | 'definition'
   | 'node'
@@ -185,7 +217,7 @@ export function captureDefinition(
             add(['alternatives'], 'alternative-array');
           }
         } else {
-          add(['nullable', 'placeholder', 'fixedValue']);
+          add(['nullable', 'placeholder', 'fixedValue', 'control']);
           if (kind === 'string') {
             add(['format']);
             add(['constraints']);
@@ -214,6 +246,8 @@ export function captureDefinition(
         add(['kind']);
         if (kind === 'form-node') add(['node'], 'node');
         else {
+          if (kind !== 'wizard' && kind !== 'wizard-step') add(['config']);
+          if (kind === 'section') add(['itemConfigs']);
           if (kind === 'grid-item') add(['key', 'span']);
           else add(['id', 'key', 'label']);
           if (kind === 'grid' || kind === 'section') add(['columns']);
@@ -264,9 +298,13 @@ export function captureDefinition(
           (role === 'condition' && descriptor.enumerable !== true)
         )
           continue;
+        const custom =
+          key === 'control' || key === 'config' || key === 'itemConfigs';
+        if (custom && !('value' in descriptor)) throw new Error();
         if ('value' in descriptor) {
-          const capturedValue: unknown =
-            key === 'editorRules'
+          const capturedValue: unknown = custom
+            ? metadata(key, descriptor.value)
+            : key === 'editorRules'
               ? readRules(descriptor.value)
               : key === 'shape' && kind === 'structured-value'
                 ? readStructuredShape(src)

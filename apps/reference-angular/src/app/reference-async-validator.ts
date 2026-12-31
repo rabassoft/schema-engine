@@ -61,12 +61,16 @@ export class AngularReferenceAsyncValidator {
     const request = this.findCurrent();
     return request === undefined
       ? false
-      : this.resolveRequest(request.evidence.id, valid);
+      : this.resolveRequest(request.evidence, valid);
   }
 
-  resolveRequest(id: number, valid: boolean): boolean {
+  resolveRequest(
+    evidence: AngularServiceRequestEvidence,
+    valid: boolean,
+  ): boolean {
+    const id = evidence.id;
     const request = this.deferred.get(id);
-    if (request === undefined) return false;
+    if (!request || request.evidence !== evidence) return false;
     request.unsubscribeCancellation();
     this.deferred.delete(id);
     if (this.statusOf(id) === 'pending') {

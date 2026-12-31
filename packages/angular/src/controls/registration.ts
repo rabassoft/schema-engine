@@ -15,6 +15,7 @@ import {
 } from '../presentation-container.js';
 import type { AngularRendererRegistration } from '../renderer.js';
 import {
+  MISSING_CHOICE,
   controlFor,
   controlName,
   SCHEMA_CONTROLS,
@@ -44,11 +45,11 @@ class SchemaControlSection {
 class SchemaControlPanels {
   readonly presentation =
     input.required<AngularPresentationContainerRenderModel>();
-  private readonly config = inject(SCHEMA_CONTROLS);
+  readonly #config = inject(SCHEMA_CONTROLS);
   protected renderer() {
     return this.presentation().kind === 'tabs'
-      ? this.config.tabs!
-      : this.config.accordion!;
+      ? this.#config.tabs!
+      : this.#config.accordion!;
   }
 }
 
@@ -58,7 +59,9 @@ export function registerControls(
     ...fields: AngularRendererRegistration[]
   ) => EnvironmentProviders,
 ): EnvironmentProviders {
+  const missing = new WeakMap<SchemaFieldDefinition, string>();
   return makeEnvironmentProviders([
+    { provide: MISSING_CHOICE, useValue: missing },
     { provide: SCHEMA_CONTROLS, useValue: config },
     ...(config.tabs || config.accordion
       ? [
@@ -86,12 +89,15 @@ export function registerControls(
       id: 'schema-generic',
       renderer: SchemaGenericField,
       tester: (field: SchemaFieldDefinition) => {
+        missing.delete(field);
         if (
           (field.nullable && !config.emptyNull) ||
           ('fixedValue' in field && field.fixedValue !== undefined)
         )
           return null;
-        return controlFor(config, controlName(config, field)) ? 100 : null;
+        const choice = controlName(config, field);
+        if (choice.missing) missing.set(field, choice.missing);
+        return controlFor(config, choice.name) ? 100 : null;
       },
     }),
   ]);

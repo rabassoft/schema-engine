@@ -4,7 +4,6 @@ import { compatible, fieldType } from './internal/field-compatibility.js';
 import {
   rememberBaseline,
   restrictToItemEdits,
-  sameBaseline,
 } from './internal/field-restoration.js';
 import { captureStructured } from './internal/structured-fields.js';
 
@@ -66,6 +65,11 @@ import {
 } from './internal/collection-address.js';
 import {
   buildCollectionSnapshotShell,
+  resolveFieldPresence,
+  objectDirty,
+  sameObjectPresence,
+  sameFieldSnapshot as sameField,
+  sameReferences as sameArray,
   type ItemInputsBySnapshot,
   collectionIdentityDiagnostics,
   firstManagedDataAccessor,
@@ -165,7 +169,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
   protected value: Readonly<TData>;
   private baseline: Readonly<TData>;
   private locale: string;
-  private visibility: ValidationVisibility;
+  #visibility: ValidationVisibility;
   protected validationValid: boolean;
   protected syncIssues: readonly ValidationIssue[];
   protected asyncIssues: readonly ValidationIssue[] = EMPTY;
@@ -174,21 +178,18 @@ export abstract class SelectionRuntimeBase<TData extends object> {
   protected readonly touched = new Set<string>();
   protected focused: string | undefined;
   protected forcedKeys?(): ReadonlySet<string>;
-  private readonly snapshotListeners = new Set<SnapshotListener<TData>>();
-  private readonly operationListeners = new Set<OperationListener>();
+  readonly #snapshotListeners = new Set<SnapshotListener<TData>>();
+  readonly #operationListeners = new Set<OperationListener>();
   protected readonly nodeByKey: ReadonlyMap<string, FormNodeDefinition>;
   protected readonly fieldByKey: ReadonlyMap<string, FieldDefinition>;
   protected readonly alternativeOwners: ReadonlyMap<
     string,
     ObjectAlternativeOwner
   >;
-  private readonly conditions: ReadonlyMap<
-    string,
-    DetachedRuntimeFieldConditions
-  >;
+  readonly #conditions: ReadonlyMap<string, DetachedRuntimeFieldConditions>;
   private conditionState: ReadonlyMap<string, RuntimeFieldConditionState>;
-  private itemInputs: ItemInputsBySnapshot = new WeakMap();
-  private unprojectedByKey = new Map<string, RuntimeTreeSnapshot>();
+  #itemInputs: ItemInputsBySnapshot = new WeakMap();
+  #unprojectedByKey = new Map<string, RuntimeTreeSnapshot>();
   protected snapshotByKey = new Map<string, RuntimeTreeSnapshot>();
   protected snapshotByPath = new Map<string, RuntimeTreeSnapshot>();
   protected asyncValidation: AsyncValidationState | undefined;
@@ -224,33 +225,27 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     this.nodeByKey = indexes.nodes;
     this.fieldByKey = indexes.fields;
     this.alternativeOwners = indexes.alternativeOwners;
-    this.conditions = conditions;
+    this.#conditions = conditions;
     this.value = options.value;
     this.baseline = options.baselineValue;
     this.locale = options.locale;
-    this.visibility = options.validationVisibility ?? 'touched';
+    this.#visibility = options.validationVisibility ?? 'touched';
     this.validationValid = validation.valid;
     this.syncIssues = validation.issues;
     this.issues = validation.issues;
     this.conditionState = evaluateRuntimeFieldConditions(
-      this.conditions,
+      this.#conditions,
       this.value,
     );
   }
-  getSnapshot(): FormRuntimeSnapshot<TData> {
-    return this.snapshot;
-  }
-
-  getFieldSnapshot(path: DataPath): FieldRuntimeSnapshot | undefined {
-    const key = positionalPathKey(path);
-    const snapshot =
-      key === undefined ? undefined : this.snapshotByPath.get(key);
-    return snapshot?.nodeKind === 'field' ? snapshot : undefined;
-  }
-
-  getNodeSnapshot(path: DataPath): RuntimeTreeSnapshot | undefined {
-    const key = positionalPathKey(path);
-    return key === undefined ? undefined : this.snapshotByPath.get(key);
+  getSnapshot(options?: {
+    readonly invalidInput?: boolean;
+  }): FormRuntimeSnapshot<TData> {
+    const current = this.snapshot;
+    if (!options?.invalidInput || !current.valid) return current;
+    const projected = Object.freeze({ ...current, valid: false });
+    snapshotContexts.set(projected, snapshotContexts.get(current)!);
+    return projected;
   }
 
   getItemSnapshot(
@@ -282,7 +277,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
   subscribe(listener: SnapshotListener<TData>): SubscribeResult {
     return this.addListener(
       listener,
-      this.snapshotListeners,
+      this.#snapshotListeners,
       'snapshot',
       'subscribe',
     );
@@ -291,7 +286,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
   subscribeOperations(listener: OperationListener): SubscribeResult {
     return this.addListener(
       listener,
-      this.operationListeners,
+      this.#operationListeners,
       'operation',
       'subscribeOperations',
     );
@@ -414,7 +409,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     this.updateWizard?.(confirmedTargetIndex, valueChanged);
     if (valueChanged) {
       this.conditionState = evaluateRuntimeFieldConditions(
-        this.conditions,
+        this.#conditions,
         this.value,
       );
       this.syncIssues = reconcileIssues(this.syncIssues, validation.issues);
@@ -480,19 +475,19 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     target: CollectionNodeAddress,
     value: unknown,
   ): RuntimeActionResult {
-    return this.requestCollectionLeaf('set-item-value', target, value);
+    return this.#requestCollectionLeaf('set-item-value', target, value);
   }
 
   requestRemoveItemValue(target: CollectionNodeAddress): RuntimeActionResult {
-    return this.requestCollectionLeaf('remove-item-value', target);
+    return this.#requestCollectionLeaf('remove-item-value', target);
   }
 
   focus(target: DataPath | CollectionNodeAddress): RuntimeActionResult {
-    return this.interact('focus', target);
+    return this.#interact('focus', target);
   }
 
   blur(target: DataPath | CollectionNodeAddress): RuntimeActionResult {
-    return this.interact('blur', target);
+    return this.#interact('blur', target);
   }
 
   setValidationVisibility(
@@ -509,8 +504,8 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         ),
       ]);
     }
-    if (visibility === this.visibility) return actionSuccess(false, false);
-    this.visibility = visibility;
+    if (visibility === this.#visibility) return actionSuccess(false, false);
+    this.#visibility = visibility;
     return this.commitInteraction(true);
   }
 
@@ -518,8 +513,8 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     if (this.disposed) return actionSuccess(false, false);
     this.disposeFullState?.();
     this.disposed = true;
-    this.snapshotListeners.clear();
-    this.operationListeners.clear();
+    this.#snapshotListeners.clear();
+    this.#operationListeners.clear();
     return actionSuccess(false, false);
   }
 
@@ -562,7 +557,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     return Object.freeze({ success: true, unsubscribe, diagnostics: EMPTY });
   }
 
-  private requestCollectionLeaf(
+  #requestCollectionLeaf(
     type: 'set-item-value' | 'remove-item-value',
     target: CollectionNodeAddress,
     nextValue?: unknown,
@@ -721,7 +716,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     );
   }
 
-  private interact(
+  #interact(
     action: 'focus' | 'blur',
     target: DataPath | CollectionNodeAddress,
   ): RuntimeActionResult {
@@ -872,7 +867,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
   ): FormRuntimeSnapshot<TData> {
     const inputs: ItemInputsBySnapshot = new WeakMap();
     let built = buildNestedSnapshots({
-      reuse: { previous: this.itemInputs, next: inputs },
+      reuse: { previous: this.#itemInputs, next: inputs },
       definitions: this.options.definition.nodes,
       value: this.value,
       baseline: this.baseline,
@@ -881,15 +876,15 @@ export abstract class SelectionRuntimeBase<TData extends object> {
       focused: this.focused,
       conditionState: this.conditionState,
       forced: this.forcedKeys?.() ?? new Set<string>(),
-      visibility: this.visibility,
-      previousByKey: this.unprojectedByKey,
+      visibility: this.#visibility,
+      previousByKey: this.#unprojectedByKey,
       nodeByKey: this.nodeByKey,
       alternativeOwners: this.alternativeOwners,
     });
     // Rules must always start from factual snapshots. A prior projection can
     // contain a disabled field whose document condition has just become true.
-    const previousInputs = this.unprojectedByKey;
-    this.unprojectedByKey = built.byKey;
+    const previousInputs = this.#unprojectedByKey;
+    this.#unprojectedByKey = built.byKey;
     const rules = this.options.definition.editorRules;
     if (rules?.length) {
       built = { ...built, byKey: new Map() };
@@ -917,19 +912,19 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     }
     const itemOnly = !('requestSetValue' in this);
     if (itemOnly) restrictToItemEdits(built.fields);
-    this.itemInputs = inputs;
+    this.#itemInputs = inputs;
     this.snapshotByKey = built.byKey;
     this.snapshotByPath = built.byPath;
     const wizardSnapshot = this.buildWizardSnapshot?.(previous?.wizard);
     const next = Object.freeze({
       value: this.value,
       locale: this.locale,
-      valid: this.rootValidationValid(
+      valid: this.#rootValidationValid(
         built.globalIssues.length === 0 &&
           built.nodes.every((node) => node.valid),
       ),
       dirty: built.nodes.some((node) => node.dirty),
-      validationVisibility: this.visibility,
+      validationVisibility: this.#visibility,
       nodes: built.nodes,
       fields: built.fields,
       globalIssues: built.globalIssues,
@@ -940,14 +935,14 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     });
     if (previous && sameFormSnapshot(previous, next)) return previous;
     snapshotContexts.set(next, {
-      conditions: this.conditions,
+      conditions: this.#conditions,
       definition: this.options.definition,
       itemOnly,
     });
     return next;
   }
 
-  private rootValidationValid(treeValid = true): boolean {
+  #rootValidationValid(treeValid = true): boolean {
     const synchronousValid = this.validationValid && treeValid;
     if (this.asyncValidation === undefined) return synchronousValid;
     return (
@@ -958,10 +953,10 @@ export abstract class SelectionRuntimeBase<TData extends object> {
   }
 
   protected notifySnapshots(): readonly Diagnostic[] {
-    return notify([...this.snapshotListeners], this.snapshot, 'snapshot');
+    return notify([...this.#snapshotListeners], this.snapshot, 'snapshot');
   }
   protected notifyOperations(operation: FormOperation): readonly Diagnostic[] {
-    return notify([...this.operationListeners], operation, 'operation');
+    return notify([...this.#operationListeners], operation, 'operation');
   }
   protected disposedResult(action: string): RuntimeActionResult | undefined {
     return this.disposed
@@ -1100,12 +1095,7 @@ function validateOptions<TData extends object>(
   full?: FullOptionChecks,
 ): ValidOptions<TData> | InvalidResult {
   if (!isRecord(value))
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([
-        invalidOption('options', 'non-null object', value),
-      ]),
-    };
+    return failedCreation([invalidOption('options', 'non-null object', value)]);
   const required = [
     'formId',
     'definition',
@@ -1118,47 +1108,35 @@ function validateOptions<TData extends object>(
   for (const key of required) {
     const entry = read(value, key);
     if (entry.kind !== 'value')
-      return {
-        success: false,
-        diagnostics: freezeDiagnostics([
-          invalidOption(
-            key,
-            'own data property',
-            undefined,
-            entry.kind === 'accessor' ? 'accessor-member' : 'missing-member',
-          ),
-        ]),
-      };
+      return failedCreation([
+        invalidOption(
+          key,
+          'own data property',
+          undefined,
+          entry.kind === 'accessor' ? 'accessor-member' : 'missing-member',
+        ),
+      ]);
   }
   let options = value as unknown as ControlledFormRuntimeOptions<TData>;
   if (typeof options.formId !== 'string' || options.formId.length === 0)
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([
-        invalidOption('formId', 'non-empty string', options.formId),
-      ]),
-    };
+    return failedCreation([
+      invalidOption('formId', 'non-empty string', options.formId),
+    ]);
   let view: FormDefinition;
   try {
     const capturedView = createDefinitionView(options.definition);
     view = capturedView.definition;
   } catch {
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([
-        invalidDefinitionOption(undefined, { reason: 'inspection-failed' }),
-      ]),
-    };
+    return failedCreation([
+      invalidDefinitionOption(undefined, { reason: 'inspection-failed' }),
+    ]);
   }
   const { defects, conditions } = prepareCollectionDefinition(view);
   const defect = defects[0];
   if (defect)
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([
-        invalidDefinitionOption(options.definition, defect),
-      ]),
-    };
+    return failedCreation([
+      invalidDefinitionOption(options.definition, defect),
+    ]);
   try {
     const captured = executionDefinition(view);
     const ruleDescriptor = Object.getOwnPropertyDescriptor(
@@ -1174,12 +1152,7 @@ function validateOptions<TData extends object>(
       throw Error('Invalid editor rules.');
     const safeOptions = {} as ControlledFormRuntimeOptions<TData>;
     for (const key of [
-      'formId',
-      'schema',
-      'value',
-      'baselineValue',
-      'locale',
-      'validator',
+      ...required.filter((key) => key !== 'definition'),
       'asyncValidator',
       'validationVisibility',
       'wizardState',
@@ -1194,92 +1167,60 @@ function validateOptions<TData extends object>(
     });
     options = safeOptions;
   } catch (error) {
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([
-        invalidDefinitionOption(undefined, {
-          reason: 'inspection-failed',
-          ...(error instanceof DefinitionCaptureError &&
-          error.presentationIndexPath !== undefined
-            ? { presentationIndexPath: error.presentationIndexPath }
-            : {}),
-        }),
-      ]),
-    };
+    return failedCreation([
+      invalidDefinitionOption(undefined, {
+        reason: 'inspection-failed',
+        ...(error instanceof DefinitionCaptureError &&
+        error.presentationIndexPath !== undefined
+          ? { presentationIndexPath: error.presentationIndexPath }
+          : {}),
+      }),
+    ]);
   }
   const initialStep = full?.initialStep(options.definition, value) ?? 0;
   if (typeof initialStep !== 'number') return initialStep;
-  const valueDiagnostic = validateManagedExternalData(
-    options.value,
-    options.definition.nodes,
-    'value',
-    'creation',
-  );
-  if (valueDiagnostic !== undefined)
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([valueDiagnostic]),
-    };
-  const baselineDiagnostic = validateManagedExternalData(
-    options.baselineValue,
-    options.definition.nodes,
-    'baselineValue',
-    'creation',
-  );
-  if (baselineDiagnostic !== undefined)
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([baselineDiagnostic]),
-    };
+  for (const key of ['value', 'baselineValue'] as const) {
+    const diagnostic = validateManagedExternalData(
+      options[key],
+      options.definition.nodes,
+      key,
+      'creation',
+    );
+    if (diagnostic) return failedCreation([diagnostic]);
+  }
   if (typeof options.locale !== 'string' || options.locale.length === 0)
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([
-        invalidOption('locale', 'non-empty string', options.locale),
-      ]),
-    };
+    return failedCreation([
+      invalidOption('locale', 'non-empty string', options.locale),
+    ]);
   if (
     !isRecord(options.validator) ||
     typeof read(options.validator, 'validate').value !== 'function'
   )
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([
-        invalidOption(
-          'validator',
-          'object with callable validate',
-          options.validator,
-        ),
-      ]),
-    };
+    return failedCreation([
+      invalidOption(
+        'validator',
+        'object with callable validate',
+        options.validator,
+      ),
+    ]);
   const visibility = read(value, 'validationVisibility');
   if (visibility.kind === 'accessor')
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([
-        invalidOption(
-          'validationVisibility',
-          'touched or all',
-          undefined,
-          'accessor-member',
-        ),
-      ]),
-    };
+    return failedCreation([
+      invalidOption(
+        'validationVisibility',
+        'touched or all',
+        undefined,
+        'accessor-member',
+      ),
+    ]);
   if (
     visibility.kind === 'value' &&
     visibility.value !== 'touched' &&
     visibility.value !== 'all'
   )
-    return {
-      success: false,
-      diagnostics: freezeDiagnostics([
-        invalidOption(
-          'validationVisibility',
-          'touched or all',
-          visibility.value,
-        ),
-      ]),
-    };
+    return failedCreation([
+      invalidOption('validationVisibility', 'touched or all', visibility.value),
+    ]);
   const invalidAsync = full?.validateAsync(value);
   if (invalidAsync) return invalidAsync;
   return { success: true, options, conditions, initialStep };
@@ -1583,7 +1524,7 @@ export function inactiveRuntimeField(
       );
 }
 
-function positionalPathKey(path: unknown): string | undefined {
+export function positionalPathKey(path: unknown): string | undefined {
   const copied = safePath(path);
   return copied === undefined || copied.length === 0
     ? undefined
@@ -1714,36 +1655,6 @@ function invalidDefinitionOption(
     },
     'Runtime option "definition" is invalid.',
   );
-}
-
-function resolveFieldPresence(root: object, path: DataPath): FieldPresence {
-  let current: object = root;
-  for (let index = 0; index < path.length; index += 1) {
-    const name = path[index] as string;
-    const entry = readOwnDataMember(current, name);
-    if (index === path.length - 1) {
-      return entry.kind === 'value'
-        ? Object.freeze({ kind: 'value', value: entry.value })
-        : Object.freeze({ kind: 'missing' });
-    }
-    const at = Object.freeze(path.slice(0, index + 1) as string[]);
-    if (entry.kind === 'missing') {
-      return Object.freeze({
-        kind: 'blocked',
-        reason: 'missing-ancestor',
-        at,
-      });
-    }
-    if (entry.kind !== 'value' || !isOrdinaryObject(entry.value)) {
-      return Object.freeze({
-        kind: 'blocked',
-        reason: 'incompatible-ancestor',
-        at,
-      });
-    }
-    current = entry.value;
-  }
-  return Object.freeze({ kind: 'missing' });
 }
 
 export function incompatibleRuntimeAncestor(
@@ -2055,7 +1966,9 @@ export function copyPath(path: unknown): readonly unknown[] {
   }
   return Object.freeze(values);
 }
-function safePath(value: unknown): readonly (string | number)[] | undefined {
+export function safePath(
+  value: unknown,
+): readonly (string | number)[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const length = readOwnArrayLength(value);
   if (length === undefined) return undefined;
@@ -2497,19 +2410,6 @@ function fieldDirty(
   );
 }
 
-function objectDirty(
-  current: ObjectPresence,
-  baseline: ObjectPresence,
-  children: readonly NodeRuntimeSnapshot[],
-): boolean {
-  if (current.kind === 'blocked' || baseline.kind === 'blocked') return false;
-  if (current.kind !== baseline.kind) return true;
-  if (current.kind === 'incompatible' && baseline.kind === 'incompatible') {
-    return !Object.is(current.value, baseline.value);
-  }
-  return current.kind === 'object' && children.some((child) => child.dirty);
-}
-
 function indexRuntimeTree(
   root: RuntimeTreeSnapshot,
   byKey: Map<string, RuntimeTreeSnapshot>,
@@ -2670,39 +2570,6 @@ function sameObjectAlternativeSelection(
       (b.kind === 'active' && a.discriminatorValue === b.discriminatorValue))
   );
 }
-function sameObjectPresence(a: ObjectPresence, b: ObjectPresence): boolean {
-  if (a.kind !== b.kind) return false;
-  if (a.kind === 'missing' || a.kind === 'object') return true;
-  if (a.kind === 'incompatible') {
-    return b.kind === 'incompatible' && Object.is(a.value, b.value);
-  }
-  return b.kind === 'blocked' && a.reason === b.reason && sameArray(a.at, b.at);
-}
-function sameField(a: FieldRuntimeSnapshot, b: FieldRuntimeSnapshot): boolean {
-  return (
-    a.key === b.key &&
-    sameFieldPresence(a.presence, b.presence) &&
-    sameBaseline(a, b) &&
-    a.dirty === b.dirty &&
-    a.touched === b.touched &&
-    a.focused === b.focused &&
-    a.visible === b.visible &&
-    a.enabled === b.enabled &&
-    a.valid === b.valid &&
-    a.showIssues === b.showIssues &&
-    sameArray(a.issues, b.issues)
-  );
-}
-function sameFieldPresence(
-  a: FieldRuntimeSnapshot['presence'],
-  b: FieldRuntimeSnapshot['presence'],
-): boolean {
-  if (a.kind !== b.kind) return false;
-  if (a.kind === 'missing') return true;
-  if (a.kind === 'value')
-    return b.kind === 'value' && Object.is(a.value, b.value);
-  return b.kind === 'blocked' && a.reason === b.reason && sameArray(a.at, b.at);
-}
 function sameFormSnapshot<TData extends object>(
   a: FormRuntimeSnapshot<TData>,
   b: FormRuntimeSnapshot<TData>,
@@ -2721,13 +2588,7 @@ function sameFormSnapshot<TData extends object>(
   );
 }
 
-export function sameArray(
-  a: readonly unknown[],
-  b: readonly unknown[],
-): boolean {
-  return a.length === b.length && a.every((value, index) => value === b[index]);
-}
-
+export { sameArray };
 export type ParsedScope =
   | {
       readonly success: true;

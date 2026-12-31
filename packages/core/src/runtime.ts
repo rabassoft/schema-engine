@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
+import { snapshotContexts } from './internal/field-inspection.js';
 import { compatible, fieldType } from './internal/field-compatibility.js';
 import { captureStructured } from './internal/structured-fields.js';
 
@@ -88,6 +89,7 @@ import {
   type ValidValidation,
   normalizeIssue,
   managedPathKey,
+  positionalPathKey,
   inactiveRuntimeField,
   incompatibleRuntimeAncestor,
   invalidRuntimeTarget,
@@ -125,6 +127,46 @@ class ControlledRuntime<TData extends object>
   extends SelectionRuntimeBase<TData>
   implements FormRuntime<TData>
 {
+  override getSnapshot(options?: {
+    readonly invalidInput?: boolean;
+    readonly invalidStepInput?: boolean;
+    /** Project unavailable wizard actions while an adapter awaits confirmation. */
+    readonly pendingConfirmation?: 'step' | 'other';
+  }) {
+    const current = super.getSnapshot(options);
+    if (
+      !current.wizard ||
+      (!options?.invalidInput && !options?.pendingConfirmation)
+    )
+      return current;
+    const wizard = current.wizard;
+    const controls = Object.freeze({
+      ...wizard.controls,
+      complete: false,
+      next:
+        wizard.controls.next &&
+        (!options.invalidInput || options.invalidStepInput === false) &&
+        options.pendingConfirmation !== 'step',
+    });
+    const result = Object.freeze({
+      ...current,
+      wizard: Object.freeze({ ...wizard, controls }),
+    });
+    snapshotContexts.set(result, snapshotContexts.get(current)!);
+    return result;
+  }
+  getFieldSnapshot(path: DataPath): FieldRuntimeSnapshot | undefined {
+    const key = positionalPathKey(path);
+    const snapshot =
+      key === undefined ? undefined : this.snapshotByPath.get(key);
+    return snapshot?.nodeKind === 'field' ? snapshot : undefined;
+  }
+
+  getNodeSnapshot(path: DataPath): RuntimeTreeSnapshot | undefined {
+    const key = positionalPathKey(path);
+    return key === undefined ? undefined : this.snapshotByPath.get(key);
+  }
+
   private readonly forcedScopes = new Map<string, ReadonlySet<string>>();
   private readonly wizardForcedKeys = new Set<string>();
   private readonly wizardIntentionListeners =
