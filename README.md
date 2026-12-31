@@ -45,29 +45,36 @@ exact implemented boundary.
 
 ## Start here
 
-**0.8.0** · Published on npm · MIT License · Experimental API.
+**0.10.0** · Published on npm · MIT License · Experimental API.
 
-The [0.8.0 release](.ai-docs/releases/0.8.0.md) adds [field inspection](packages/core/README.md#field-inspection) and [unrepresented issues](packages/angular/README.md#unrepresented-issues). Applications can identify validation errors on hidden or omitted fields and explain which conditions affect a field.
+The [0.10.0 release](.ai-docs/releases/0.10.0.md) adds [configured controls](packages/angular/README.md#configured-controls), [field location](packages/core/README.md#locate-a-field) and [Angular navigation](packages/angular/README.md#reveal-a-field). Angular editors report invalid input while the application retains the accepted value. Full forms track pending numeric edits per field.
 
-Both `latest` and `next` resolve to **0.8.0**. The commands below pin that version. See the [reviewed package hashes](.ai-docs/reviews/419-m62-final-pair.md) and [release commit](https://github.com/rabassoft/schema-engine/commit/247951ff2e0d9e6aed6047d5f85db4b022d766bb) on protected main.
+Both `latest` and `next` resolve to **0.10.0**. The commands below pin that version. See the [reviewed package hashes](.ai-docs/reviews/435-final-010.md) and [release commit](https://github.com/rabassoft/schema-engine/commit/e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e) on protected main.
 
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.8.0
+npm install --save-exact @rabassoft/schema-engine@0.10.0
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.8.0 @rabassoft/schema-engine-angular@0.8.0
+npm install --save-exact @rabassoft/schema-engine@0.10.0 @rabassoft/schema-engine-angular@0.10.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
-Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.8.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `247951f`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the [runnable Angular example](packages/angular/README.md) or the [framework-neutral core](packages/core/README.md). [Release notes](.ai-docs/releases/0.10.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `e577fbf`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
-Version 0.8.0 retains producer 12 from 0.5.0 through 0.7.0. Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
+Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](packages/angular/README.md#explicit-json-values) on the control descriptor.
+
+## Upgrading to 0.10.0 from 0.8.0
+
+- [Upgrade core and Angular together](.ai-docs/releases/0.10.0.md#migration). Existing producer 12 definitions still load. Upgrade all readers before using [producer 13](packages/core/README.md#configured-definitions) for definitions with `control` or `config`. Add the `config` and `path` signals to control state mocks.
+- Check [pending input](packages/angular/README.md#pending-input) and `snapshot()?.valid === true` before saving. Unrelated updates preserve drafts. Use `discardPendingInput()` for an intentional reload.
+- In full forms, check [pendingEdits()](packages/angular/README.md#pending-edits-in-full-forms) and your own outstanding writes before saving or closing. Refuse numeric edits with `rejectOperation(operation)` during dispatch or [rejectPendingOperation](packages/angular/README.md#late-refusal) for the outstanding operation after dispatch.
+- Apply selected rows immediately by identity in `itemChange`. The application orders remote replies. See the [controlled editing examples](scripts/controlled-editing/README.md).
 
 ## Upgrading to 0.8.0 from 0.7.0 or 0.8.0-rc.2
 
@@ -83,9 +90,9 @@ Upgrade core and Angular together. Check existing definitions with the installed
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.8.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.10.0`.
 From the consuming project, run the [installation check](scripts/verify-050-installation.mjs)
-with Node and `--version=0.8.0` to verify the two versions and the shared core instance.
+with Node and `--version=0.10.0` to verify the two versions and the shared core instance.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -99,7 +106,7 @@ load definitions from `@rabassoft/schema-engine/selection` to avoid bundling the
 - Recursive references and three levels of identified lists are unsupported. Supply a control for opaque JSON. Removing inactive data requires explicit opt-in.
 - Passing `undefined` for any of the three compiler options selects its default. External mode can delegate validation-only `allOf` clauses alongside direct properties. Structural composition remains limited.
 - For existing rbTable and stock editors that used only `structuredValues: true`, add `schemaPolicy: 'strict'` and retain `structuredValues: true` before rebuilding. This preserves typed lists and numeric `multipleOf` constraints.
-- Regenerate v2 artifacts from original inputs with producer 12. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
+- Regenerate v2 artifacts from original inputs. The compiler selects producer 12 or 13. Never edit the producer number. Run `schema-engine compile input.json --out definition.json` and then repeat with `--check` in place of `--out`. The CLI prints delegated validation warnings to stderr and rejects other warnings.
 
 See [project status](.ai-docs/project/STATUS.md) for the current scope and [release history](.ai-docs/releases/0.4.1.md) for earlier packages.
 
@@ -187,20 +194,6 @@ field and alternative ownership projections; schema-compiled consumers do not
 manually add definition members.
 The published 0.5.0 pair includes these changes. Previously distributed archives
 remain unchanged.
-
-## Local 0.10.0 verification
-
-**0.10.0** is ready for local integration checks. The npm instructions above still refer to the published 0.8.0. See the [verification guide](.ai-docs/releases/0.10.0.md) and [corrected RC.7](.ai-docs/reviews/431-numeric-focus.md).
-
-The new pair supports [pending input validation](packages/angular/README.md#pending-input),
-[configured controls](packages/angular/README.md#configured-controls),
-[producer 13 for configured definitions](packages/core/README.md#configured-definitions),
-[field location](packages/core/README.md#locate-a-field) and [optional Angular navigation](packages/angular/README.md#reveal-a-field).
-Full forms now serialize pending numeric edits per field. Conditions can link directly to their source by identity.
-Across unrelated updates, both editors keep pending input. Use `discardPendingInput()` for an intentional reload and check `snapshot()?.valid === true` before saving.
-In a full Angular form, also check [pendingEdits()](packages/angular/README.md#pending-edits-in-full-forms) and your own outstanding writes. Recheck before closing a dialog. Use `rejectOperation(operation)` inside the output handler to refuse a numeric edit. Wizard actions observe pending numeric confirmations.
-The [controlled editing checks](scripts/controlled-editing/README.md) include a selected-row example for out-of-order save replies. Update the local row by identity inside `itemChange` before starting an asynchronous save. [RC.6](.ai-docs/reviews/428-refocus-candidate.md) keeps transformed numeric input in sync after a rejected burst and preserves the selection when a user immediately returns to the field.
-A full form also accepts [late refusal of one numeric proposal](packages/angular/README.md#late-refusal) without losing edits in other fields.
 
 ## Accepted contracts
 
