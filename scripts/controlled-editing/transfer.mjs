@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-// Review 426, Angular 22.0.6 five-route production model. No application data.
+// Review 428, Angular 22.0.6 five-route production model. No application data.
 const baselines = [
-  { navigate: false, baseline: 76363 },
-  { navigate: true, baseline: 78140 },
+  { navigate: false, baseline: 76350 },
+  { navigate: true, baseline: 78117 },
 ];
 
 export function compareTransfer(measurements) {
@@ -70,6 +70,6 @@ if (
       .filter((line) => line.startsWith('{'))
       .map((line) => JSON.parse(line));
   });
-  console.log('Selected route, gzip 9 bytes relative to RC.5');
+  console.log('Selected route, gzip 9 bytes relative to RC.6');
   console.table(compareTransfer(measurements));
 }

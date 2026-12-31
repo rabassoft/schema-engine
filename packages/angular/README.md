@@ -655,7 +655,7 @@ A refusal releases only that proposal. The next edit uses the accepted
 document, and sibling drafts survive. Do not schedule a write for a
 refused operation. Handle the refusal in the application.
 
-The field is pending during dispatch and settles when dispatch returns. For a delayed
+A synchronously resolved field settles when dispatch returns. For a delayed
 owner, apply strict operations in order and pass the new document back
 through the binding. Track other controls, programmatic requests and
 external writes separately. Wait for the accepted document to reach the
@@ -684,6 +684,42 @@ error or numeric confirmation remains. A blocked request reports
 `PENDING_INPUT` for an applicable parse error, otherwise
 `PENDING_CONFIRMATION` with the field path and action. Previous retains
 its usual rules. Confirming an edit does not retry navigation.
+
+### Late refusal on develop after RC.6
+
+On a full form, use `editor.rejectPendingOperation(operation)` after the
+`schemaOperation` handler returns to decline one outstanding numeric write.
+Keep the original output object. For example, when a price check fails,
+cancel any work that could still publish that price, then handle the decision.
+
+```ts
+onPriceDeclined(operation: FormOperation) {
+  const editor = this.editor();
+  if (!editor?.rejectPendingOperation(operation)) return;
+  this.showPriceRefusal();
+}
+```
+
+The method returns true once for a live proposal. It returns false for a
+copy, an already settled or superseded operation, another editor, a
+programmatic request or a call during operation dispatch. During the
+synchronous handler, use `rejectOperation` instead. For delayed acceptance
+apply the operation strictly against the current document and update the
+binding. A host update becomes visible to the editor only when delivered.
+
+A refusal can emit the next proposal **before the method returns**. Retire
+the old request before calling it. Recheck `pendingEdits()` before saving.
+If 7 was followed by 8, the proposal for 8 uses the last accepted price.
+If there is no newer input, the editor restores the accepted number.
+An unfinished decimal in this field or any other field keeps its text and
+error. If the user corrects `7,` back to a refused `7`, the correction
+counts as a new edit. The pending signal covers the interval before a
+transformed control delivers that edit. Use `discardPendingInput()` only
+to abandon every draft intentionally.
+
+This API does not cancel application callbacks. A stale document published
+later is still an external update. The selected editor keeps its synchronous
+`acceptItemChange` contract.
 
 ### Configured controls in the second private candidate
 

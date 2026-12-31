@@ -70,11 +70,12 @@ test('both controls cover the complete lifecycle', () => {
   const keys = jobs
     .filter((j) => j.renderBeforeBlur === undefined && j.action !== 'busy')
     .map((c) => [c.editor, c.control, c.action, c.step].join('/'));
-  assert.equal(keys.length, 18);
+  assert.equal(keys.length, 20);
   for (const control of ['native', 'mapped']) {
     for (const action of [
       'ignore',
       'reject',
+      'late',
       'burst',
       'restore',
       'close',

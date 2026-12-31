@@ -2,12 +2,24 @@
 // SPDX-License-Identifier: MIT
 
 import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
+import { fieldInteractive } from './native/common.js';
 import { adapterDiagnostic } from './renderer.js';
-import { computed, Directive, output, signal } from '@angular/core';
+import {
+  computed,
+  effect,
+  type EffectRef,
+  inject,
+  Injector,
+  Directive,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import type {
   FormRuntime,
   FormOperation,
   DataPath,
+  FieldRuntimeSnapshot,
   ChildNodeAddress,
   RuntimeTreeSnapshot,
   FormDefinition,
@@ -42,6 +54,8 @@ interface NumericDispatch {
   operation?: FormOperation;
   rejected?: boolean;
   live(): boolean;
+  observe(): void;
+  reject(this: void): boolean;
 }
 
 const ROOT_PRESENTATION_OWNER = Object.freeze({
@@ -64,11 +78,31 @@ export abstract class FullFormBinding<
   );
 
   #dispatching: NumericDispatch | undefined;
+  #emitting = false;
+  readonly #settling = new Set<() => void>();
+  readonly #outstanding = new Map<FormOperation, NumericDispatch>();
+
+  /** Decline an unanswered numeric output after its synchronous callback. */
+  rejectPendingOperation(operation: FormOperation): boolean {
+    if (this.#emitting) return false;
+    const current = this.#outstanding.get(operation);
+    return current ? untracked(current.reject) : false;
+  }
 
   protected override emitOperation(operation: FormOperation): void {
     // A nested programmatic request cannot take over a numeric dispatch.
-    if (this.#dispatching) this.#dispatching.operation ??= operation;
-    super.emitOperation(operation);
+    const current = this.#dispatching;
+    if (current?.live() && !current.operation) {
+      current.operation = operation;
+      this.#outstanding.set(operation, current);
+    }
+    const previous = this.#emitting;
+    this.#emitting = true;
+    try {
+      super.emitOperation(operation);
+    } finally {
+      this.#emitting = previous;
+    }
   }
 
   /** Refuse the exact numeric proposal during its synchronous schemaOperation callback. */
@@ -87,18 +121,87 @@ export abstract class FullFormBinding<
 
   /** @internal Only the head has been sent to the owner. Never guess its successor's expectation. */
   override numericDraft(
-    path: () => DataPath | undefined,
+    field: () => FieldRuntimeSnapshot | undefined,
     read: () => unknown,
     send: (value: unknown) => void,
+    errors: () => readonly unknown[],
+    reset: (lateRejection?: boolean) => void,
   ): NumericDraft {
+    const path = () => {
+      const state = field();
+      return state && fieldInteractive(state) ? state.path : undefined;
+    };
     let queue: unknown[] = [];
+    const injector = inject(Injector);
+    const settling = this.#settling;
+    let lastInput: unknown;
+    let observed: unknown;
+    let superseded = false;
+    let correction: EffectRef | undefined;
+    const stopCorrection = () => {
+      if (!correction) return;
+      correction.destroy();
+      correction = undefined;
+      finish();
+    };
+    const stopWatching = () => {
+      settling.delete(observeOwner);
+      stopCorrection();
+      superseded = false;
+    };
+    // A renderer can see just the final value of multiple owner updates.
+    // Drop an old error at each replacement, leaving newer input alone.
+    const supersede = () => {
+      observed = read();
+      superseded = true;
+      settling.add(observeOwner);
+      if (errors().length) reset();
+    };
+    const observeOwner = () => {
+      if (path() && Object.is(read(), observed)) return;
+      stopCorrection();
+      supersede();
+    };
+    const reconcile = () => {
+      if (!errors().length) return reset(true);
+      // transformedValue can clear an error without another model write
+      // when the user corrects "7," back to 7. A new model write cancels
+      // this watch. A synchronous successor may have changed the number.
+      observed = read();
+      if (Object.is(observed, lastInput)) return;
+      settling.add(observeOwner);
+      correction = effect(
+        () => {
+          if (errors().length) return;
+          untracked(() => {
+            if (path()) draft.propose(lastInput);
+            else clear();
+          });
+        },
+        { injector },
+      );
+      start();
+    };
     let confirmed: { value: unknown } | undefined;
-    const start = () => this.#pending.update((active) => [...active, path]);
+    // The correction effect runs after the input event. Expose a pending
+    // path as soon as the error clears so submit and navigation cannot slip
+    // through before the model write is delivered.
+    const pendingPath = () =>
+      correction && errors().length ? undefined : path();
+    const start = () =>
+      this.#pending.update((active) => [...active, pendingPath]);
     const finish = () =>
       this.#pending.update((active) =>
-        active.filter((entry) => entry !== path),
+        active.filter((entry) => entry !== pendingPath),
       );
+    let active: NumericDispatch | undefined;
+    const retire = () => {
+      if (active?.operation) this.#outstanding.delete(active.operation);
+      active = undefined;
+    };
     const clear = () => {
+      retire();
+      stopWatching();
       confirmed = undefined;
       if (queue.length) {
         queue = [];
@@ -108,33 +211,65 @@ export abstract class FullFormBinding<
     const dispatch = () => {
       while (queue.length) {
         const value = queue[0];
+        const accepted = read();
+        // A refusal can make a return to the previous value a no-op.
+        if (Object.is(value, accepted)) {
+          queue.shift();
+          continue;
+        }
         const sent = queue;
         const previous = this.#dispatching;
-        const current: NumericDispatch = { live: () => sent === queue };
+        let echoed = false;
+        const current: NumericDispatch = {
+          live: () => active === current,
+          observe: () => {
+            // Several owner updates can reach the runtime before one render.
+            // A later return to the same value must not revive an old head.
+            const actual = read();
+            if (path()) {
+              if (Object.is(actual, value)) {
+                echoed = true;
+                return;
+              }
+              if (!echoed && Object.is(actual, accepted)) return;
+            }
+            clear();
+            supersede();
+          },
+          reject: () => {
+            if (echoed || !path() || !Object.is(read(), accepted)) return false;
+            retire();
+            queue.shift();
+            dispatch();
+            if (queue !== sent || queue.length) return true;
+            reconcile();
+            return true;
+          },
+        };
+        active = current;
         this.#dispatching = current;
         try {
           send(value);
         } finally {
           this.#dispatching = previous;
         }
-        // A synchronous handler can discard this queue and submit a correction.
-        if (queue !== sent) return;
-        // An incompatible value (e.g. a fraction for an integer) emits
-        // diagnostics but no operation. There is no echo to wait for.
-        if (!current.operation || current.rejected) {
-          queue.shift();
-          continue;
-        }
-        // confirmOperation can update the live document before Angular renders.
-        if (!queue.length || !Object.is(read(), value)) return;
+        // Rendering inside the callback can advance the very same array.
+        if (active !== current) return;
+        if (current.operation && !current.rejected && !Object.is(read(), value))
+          return;
+        retire();
         queue.shift();
+        if (!current.operation || current.rejected) continue;
         confirmed = { value };
       }
       finish();
     };
-    return {
+    const draft: NumericDraft = {
       clear,
       propose(value) {
+        lastInput = value;
+        if (superseded) confirmed = { value: read() };
+        stopWatching();
         if (Object.is(value, queue.length ? queue.at(-1) : read()))
           return false;
         if (queue.length === 64) {
@@ -149,10 +284,15 @@ export abstract class FullFormBinding<
         return true;
       },
       advance(value, changed) {
+        if (superseded) {
+          stopWatching();
+          return errors().length > 0;
+        }
         const sameTurn = confirmed && Object.is(value, confirmed.value);
         confirmed = undefined;
         if (!queue.length || !Object.is(queue[0], value))
           return !changed || !!sameTurn;
+        retire();
         queue.shift();
         dispatch();
         return true;
@@ -181,6 +321,7 @@ export abstract class FullFormBinding<
           );
       },
     };
+    return draft;
   }
   declare protected runtime: FormRuntime<TData> | undefined;
   protected override readonly createRuntime =
@@ -191,7 +332,15 @@ export abstract class FullFormBinding<
   private lastCorrection: WizardRuntimeSnapshot['initialSelectionCorrection'];
   protected override onSnapshotInstalled(
     snapshot: FormRuntimeSnapshot<TData>,
+    reportCorrection = true,
   ): void {
+    if (this.#outstanding.size || this.#settling.size) {
+      untracked(() => {
+        for (const observe of this.#settling) observe();
+        for (const head of this.#outstanding.values()) head.observe();
+      });
+    }
+    if (!reportCorrection) return;
     const correction = snapshot.wizard?.initialSelectionCorrection;
     if (correction === this.lastCorrection) return;
     this.lastCorrection = correction;

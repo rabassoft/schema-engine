@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M69
+
+[SPEC-067](../specs/067-pending-rejection.md) y [ADR-081](../adrs/081-pending-rejection.md) amplían D-011 y D-024 para rechazar una propuesta numérica concreta aún pendiente en el formulario Angular completo. El propietario conserva la responsabilidad de cancelar las respuestas obsoletas. D-002, D-020 y D-032 siguen aplazados.
+
 ### Alcance promovido en M67
 
 [SPEC-065](../specs/065-pending-edits.md) y [ADR-079](../adrs/079-pending-edits.md) amplían D-011 y D-024 solo para observar las confirmaciones numéricas de M66, rechazar la propuesta activa de forma síncrona, avisar de ediciones retenidas al salir y proteger el asistente. D-002, D-020 y D-032 siguen aplazados.

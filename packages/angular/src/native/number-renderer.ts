@@ -155,11 +155,14 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
           ]
         : [];
     },
-    () => {
+    (lateRejection) => {
       this.#editing = false;
       this.draft.set(undefined);
+      const value = this.confirmedValue();
       this.controlField().reset(
-        this.formatConfirmed(this.snapshot(), this.codec()).text,
+        lateRejection && this.focused() && value !== undefined
+          ? this.codec().formatEditing(value, this.numberField()).text
+          : this.formatConfirmed(this.snapshot(), this.codec()).text,
       );
     },
     (value) =>

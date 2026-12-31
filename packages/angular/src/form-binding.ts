@@ -28,6 +28,7 @@ import type {
   ChildNodeAddress,
   ControlledFormRuntimeOptions,
   DataPath,
+  FieldRuntimeSnapshot,
   Diagnostic,
   FormOperation,
   ArrayNodeDefinition,
@@ -115,9 +116,11 @@ export abstract class FormBinding<TData extends object> {
   readonly selectedItemMode = computed(() => !!this.#selectedNode());
   /** @internal Full forms serialize writes. Selected sessions decide immediately. */
   numericDraft?(
-    path: () => DataPath | undefined,
+    field: () => FieldRuntimeSnapshot | undefined,
     read: () => unknown,
     send: (value: unknown) => void,
+    errors: () => readonly unknown[],
+    reset: (lateRejection?: boolean) => void,
   ): NumericDraft;
   #pendingOperation: FormOperation | undefined;
 
@@ -151,7 +154,10 @@ export abstract class FormBinding<TData extends object> {
     return result;
   }
   #replacementGeneration = 0;
-  protected onSnapshotInstalled?(snapshot: FormRuntimeSnapshot<TData>): void;
+  protected onSnapshotInstalled?(
+    snapshot: FormRuntimeSnapshot<TData>,
+    reportCorrection?: boolean,
+  ): void;
   protected subscribeNavigation?(
     runtime: FormRuntime<TData>,
   ): ReturnType<FormRuntime<TData>['subscribeWizardIntentions']>;
@@ -374,7 +380,6 @@ export abstract class FormBinding<TData extends object> {
       previous.asyncValidator !== config.asyncValidator
     ) {
       this.#replaceRuntime(config, locale);
-      if (this.#lastConfig === config) this.discardPendingInput();
       return;
     }
 
@@ -409,8 +414,10 @@ export abstract class FormBinding<TData extends object> {
 
     const snapshotSubscription = creation.runtime.subscribe((snapshot) => {
       this.#snapshotState.set(snapshot);
-      if (generation === this.#replacementGeneration)
-        this.onSnapshotInstalled?.(snapshot);
+      this.onSnapshotInstalled?.(
+        snapshot,
+        generation === this.#replacementGeneration,
+      );
     });
     const operationSubscription = creation.runtime.subscribeOperations(
       (operation) => {
@@ -452,6 +459,7 @@ export abstract class FormBinding<TData extends object> {
     this.acceptedDefinitionState.set(config.definition);
     this.#snapshotState.set(creation.runtime.getSnapshot());
     this.#runtimeContextState.set(Object.freeze({ formId: config.formId }));
+    this.discardPendingInput();
     this.onSnapshotInstalled?.(creation.runtime.getSnapshot());
   }
 
@@ -508,5 +516,5 @@ export interface NumericDraft {
   advance(value: unknown, changed: boolean): boolean;
   resume?(value: unknown): unknown;
   blur(): void;
-  clear(): void;
+  clear(this: void): void;
 }

@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2026-12-31 — Local M69 checkpoint
+
+Recorded the owner-authorized M69 commit on develop over 0ff0a9b, including the implementation, tests and [review 429](../reviews/429-pending-rejection.md). The private RC.6 remains the M68 baseline. No push or publication.
+
+## 2026-12-31 — M69 selective late refusal
+
+Prepared [SPEC-067](../specs/067-pending-rejection.md), [ADR-081](../adrs/081-pending-rejection.md) and [PLAN-072](../plans/072-pending-rejection.md) before implementation on develop at 0ff0a9b. The Angular full form can reject one unanswered numeric operation after dispatch while preserving later edits and sibling drafts. Repeated independent review through a clean implementation pass. [Review 429](../reviews/429-pending-rejection.md) records the corrections and verification. Retained the private RC.6 unchanged. No commit, push or publication.
+
 ## 2026-12-31 — Local M68 correction checkpoint
 
 Recorded the owner-authorized RC.6 corrections on develop over 16a17ee. Rechecked the ZIP and both package hashes against [review 428](../reviews/428-refocus-candidate.md). All 42 ZIP entries and 450 packaged source and distribution files matched the local delivery and workspace respectively. No push or publication.

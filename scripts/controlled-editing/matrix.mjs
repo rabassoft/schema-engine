@@ -50,6 +50,7 @@ export function extraCases() {
     for (const action of [
       'ignore',
       'reject',
+      'late',
       'burst',
       'restore',
       'close',

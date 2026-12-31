@@ -82,6 +82,36 @@ async function refocus(page, field, paint, pending) {
 }
 
 const lifecycle = {
+  async late(page, field) {
+    await field.press('7');
+    await page.waitForFunction(() => globalThis.host.stable);
+    const decline = () =>
+      page.evaluate(() => {
+        const refuse = globalThis.host.decline;
+        return [refuse(), refuse()];
+      });
+    assert.deepEqual(await decline(), [true, false]);
+    await settle(page);
+    assert.equal(await field.inputValue(), '5');
+    assert.equal(
+      await field.evaluate((el) => el === globalThis.document.activeElement),
+      true,
+    );
+    await field.press('Shift+Home');
+    await field.pressSequentially('78');
+    await field.press('Tab');
+    const before = await read(page);
+    assert.deepEqual(before.edits, [7, 7]);
+    assert.deepEqual(before.pending, [['n']]);
+    assert.deepEqual(before.rows, [5]);
+    assert.deepEqual(await decline(), [true, false]);
+    await settle(page);
+    const after = await read(page);
+    assert.deepEqual(after.edits, [7, 7, 78]);
+    assert.deepEqual(after.rows, [78]);
+    assert.equal(after.canLeave, true);
+    assert.equal(await field.inputValue(), '78');
+  },
   async busy(page, field, { text }) {
     // H: let ordered echoes compete with a render on a busy main thread.
     await field.evaluate(async (el, text) => {
@@ -332,7 +362,7 @@ export async function runCases(browser, js, version) {
           block,
           block,
         ]);
-      } else if (['ignore', 'close'].includes(job.action))
+      } else if (['ignore', 'close', 'late'].includes(job.action))
         assert.deepEqual(feedback, [held]);
       else if (job.action in lifecycle && job.action !== 'teardown')
         assert.deepEqual(feedback, []);

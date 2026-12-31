@@ -192,6 +192,10 @@ class Host {
 
   operation(op) {
     this.edits.push(op.type === 'remove-value' ? 'absent' : op.value);
+    if (action === 'late' && this.edits.length <= 2) {
+      this.decline = () => this.editor.rejectPendingOperation(op);
+      return;
+    }
     if (action === 'burst' && this.edits.length <= 3) {
       if (!this.editor.rejectOperation(op)) throw Error('Refusal failed');
       return;

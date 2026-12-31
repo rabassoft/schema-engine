@@ -12,18 +12,18 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1 and SPEC-066 v0.1.0
-- **Last implementation plan:** PLAN-071 revision 1, Completed
-- **Last completed implementation plan:** PLAN-071 revision 1
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0 and SPEC-067 v0.1.0
+- **Last implementation plan:** PLAN-072 revision 1, Completed
+- **Last completed implementation plan:** PLAN-072 revision 1
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-080 revision 0
-- **Implemented capability:** M1–M68 and G0
+- **Last accepted ADR:** ADR-081 revision 0
+- **Implemented capability:** M1–M69 and G0
 - **Last verified published packages:** core and Angular `0.8.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.8.0. Aria stays on the 0.4.x adapter line.
 - **Published source:** protected `main@247951ff2e0d9e6aed6047d5f85db4b022d766bb`, [run 52814446017, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/52814446017/attempts/1).
 
 ## Current objective
 
-Verify the private 0.10.0-rc.6 pair in the consumer before preparing a final pair. The protected release workflow remains on 0.8.0.
+Keep the private 0.10.0-rc.6 consumer evaluation separate from the M69 commit. The protected release workflow remains on 0.8.0.
 
 ## In progress
 
@@ -31,19 +31,19 @@ None.
 
 ## Latest completed work
 
+- M69 adds rejectPendingOperation for one outstanding Angular full-form numeric proposal. New checks cover input isolation, pending navigation, rejection after reorder and stale callbacks.
 - The M68 corrections for RC.6 are committed locally on develop. Angular preserves the numeric selection across rejection, resumed pending input and explicit discard. The browser suite covers rapid refocus and delayed echoes on a busy main thread.
 - RC.5 passed consumer integration, including the two transfer limits. Its original ZIP remains unchanged.
-- M68 adds the editing matrix, a selected-row example for reversed save replies and two transfer comparisons.
 - M66–M67 cover ordered numeric editing, synchronous rejection, pending confirmations, wizard guards and source paths.
 - M63–M65 cover parse errors, control configuration and field navigation. Only definitions with new metadata require producer 13.
 
 ## Exact next action
 
-Have the consumer compare RC.6 with RC.5, including immediate refocus, delayed transformed input, reversed persistence replies, transfer and typing cost.
+Review the RC.6 consumer report against the committed M68 baseline (0ff0a9b). Verify M69 separately before including it in any release.
 
 ## Blockers and boundaries
 
-No push or publication authorized. Server ordering, stale callbacks and conflict resolution remain application responsibilities. Pending edits cover full-form numeric operations. Explicit discard clears all drafts.
+M69 is committed locally on develop. No push or publication authorized. Server ordering, stale callbacks and conflict resolution remain application responsibilities. Pending edits cover full-form numeric operations. A late refusal targets one live numeric operation. Explicit discard clears all drafts.
 
 ## Open questions
 
@@ -51,10 +51,11 @@ Do the integrated rbTable builds stay below 85,000 and 87,000 gzip bytes, and wh
 
 ## Latest verification
 
-[Review 428](../reviews/428-refocus-candidate.md) records 2,257 workspace tests, 12 fast checks and 31 reference browser tests. Each Angular installation passed 309 packaged tests and 240 keyboard plus 24 lifecycle cases. The production models decreased by 13 and 23 gzip bytes against RC.5.
+[Review 429](../reviews/429-pending-rejection.md) records 2,318 workspace tests, 12 fast checks and 31 Chromium reference tests. Angular 22.0.6 and 22.3.4 each passed 240 keyboard and 26 lifecycle cases. Both selected builds decreased by 20 gzip bytes against RC.6. The full-form routes grew by 491–492 bytes without navigation. Independent implementation review closed with zero findings.
 
 ## Task document map
 
+- [SPEC-067](../specs/067-pending-rejection.md), [ADR-081](../adrs/081-pending-rejection.md), [PLAN-072](../plans/072-pending-rejection.md) and [review 429](../reviews/429-pending-rejection.md).
 - [SPEC-066](../specs/066-controlled-editing.md), [ADR-080](../adrs/080-controlled-editing.md), [PLAN-071](../plans/071-controlled-editing.md), [review 427](../reviews/427-controlled-editing.md), [review 428](../reviews/428-refocus-candidate.md) and [commands](../../scripts/controlled-editing/README.md).
 - [SPEC-065](../specs/065-pending-edits.md), [ADR-079](../adrs/079-pending-edits.md), [PLAN-070](../plans/070-pending-edits.md), [review 425](../reviews/425-pending-edits.md) and [review 426](../reviews/426-numeric-rejection.md).
 - [SPEC-064](../specs/064-ordered-numeric-input.md), [ADR-078](../adrs/078-ordered-numeric-input.md), [PLAN-069](../plans/069-ordered-numeric-input.md) and [review 424](../reviews/424-ordered-numeric-input.md).

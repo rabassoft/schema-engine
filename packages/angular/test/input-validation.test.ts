@@ -418,10 +418,12 @@ for (const condition of ['visibleWhen', 'enabledWhen'])
         expect(inputs()[0]?.value).toBe('2');
         host.edit = (op) => host.operations.push(op);
         typeText('8', inputs()[0]);
+        const pending = host.operations.at(-1)!;
         expect(editor.pendingEdits()).toEqual([['n']]);
         host.config.update((c) => ({ ...c, value: { n: 2, other: 2 } }));
         f.detectChanges();
         expect(editor.pendingEdits()).toEqual([]);
+        expect(editor.rejectPendingOperation(pending)).toBe(false);
         if (custom) {
           // A condition can change before FormField has observed the new model.
           const enable = (other: number) => {
@@ -645,6 +647,143 @@ for (const mapped of [false, true]) {
     };
     return { ...m, queue, write, confirm };
   }
+  it(
+    'refuses only the exact pending head after dispatch, mapped=' + mapped,
+    () => {
+      const { host, editor, input, write, queue, f } = delayedNumber();
+      const during: boolean[] = [];
+      host.edit = (op) => {
+        queue.push(op);
+        during.push(editor.rejectPendingOperation(op));
+      };
+      write('7');
+      const first = queue[0]!;
+      expect(during).toEqual([false]);
+      expect(editor.rejectPendingOperation({ ...first })).toBe(false);
+      expect(editor.rejectOperation(first)).toBe(false);
+      expect(editor.rejectPendingOperation(first)).toBe(true);
+      expect(editor.pendingEdits()).toEqual([]);
+      f.detectChanges();
+      expect(input.value).toBe('5');
+      expect(host.config().baselineValue).toEqual({ n: 5 });
+      expect(editor.snapshot()?.valid).toBe(true);
+      write('7');
+      expect(queue).toHaveLength(2);
+      expect(editor.rejectPendingOperation(first)).toBe(false);
+      expect(editor.pendingEdits()).toEqual([['n']]);
+      expect(editor.rejectPendingOperation(queue[1]!)).toBe(true);
+    },
+  );
+
+  it(
+    'retains the next distinct intent including removal, mapped=' + mapped,
+    () => {
+      const { host, editor, input, write, queue, f, confirm } = delayedNumber();
+      write('7');
+      write('5');
+      write('0');
+      write('');
+      const first = queue.shift()!;
+      const seen: unknown[] = [];
+      host.edit = (op) => {
+        seen.push(editor.pendingEdits());
+        queue.push(op);
+      };
+      expect(editor.rejectPendingOperation(first)).toBe(true);
+      expect(seen).toEqual([[['n']]]);
+      expect(queue).toMatchObject([{ type: 'set-value', value: 0 }]);
+      expect(input.value).toBe('');
+      confirm();
+      expect(queue).toMatchObject([{ type: 'remove-value' }]);
+      expect(editor.pendingEdits()).toEqual([['n']]);
+      confirm();
+      input.blur();
+      f.detectChanges();
+      expect(host.config().value).toEqual({});
+      expect(input.value).toBe('');
+      expect(editor.pendingEdits()).toEqual([]);
+    },
+  );
+
+  it(
+    'leaves unfinished input and unrelated queues alone, mapped=' + mapped,
+    () => {
+      const { editor, write, input, queue, f } = delayedNumber();
+      const other = (f.nativeElement as HTMLElement).querySelectorAll(
+        'input',
+      )[1]!;
+      write('7');
+      write('7,');
+      input.blur();
+      other.focus();
+      typeNumber(other)('9');
+      typeNumber(other)('9,');
+      f.detectChanges();
+      expect(editor.parseErrors()).toHaveLength(2);
+      expect(editor.rejectPendingOperation(queue[0]!)).toBe(true);
+      f.detectChanges();
+      expect(editor.pendingEdits()).toEqual([['other']]);
+      expect([input.value, other.value]).toEqual(['7,', '9,']);
+      expect(editor.rejectPendingOperation(queue[1]!)).toBe(true);
+      f.detectChanges();
+      expect([input.value, other.value]).toEqual(['7,', '9,']);
+      expect(editor.parseErrors()).toHaveLength(2);
+      expect(editor.snapshot()?.valid).toBe(false);
+    },
+  );
+
+  for (const reason of [
+    'echo',
+    'external',
+    'discard',
+    'destroy',
+    'replacement',
+  ]) {
+    it('expires the proposal on ' + reason + ', mapped=' + mapped, () => {
+      const { editor, write, queue, host, f, confirm } = delayedNumber();
+      write('7');
+      const first = queue[0]!;
+      if (reason === 'echo') confirm();
+      if (reason === 'discard') editor.discardPendingInput();
+      if (reason === 'destroy') f.destroy();
+      if (reason === 'external' || reason === 'replacement') {
+        host.config.update((c) =>
+          reason === 'external'
+            ? { ...c, value: { n: 9 } }
+            : { ...c, formId: 'new' },
+        );
+        f.detectChanges();
+      }
+      expect(editor.rejectPendingOperation(first)).toBe(false);
+      expect(editor.pendingEdits()).toEqual([]);
+    });
+  }
+
+  it(
+    'unblocks the wizard only after the last decision, mapped=' + mapped,
+    () => {
+      const { host, editor, input, f } = mount(
+        mapped,
+        'es-ES',
+        'number',
+        { n: 5 },
+        'n',
+      );
+      host.edit = (op) => host.operations.push(op);
+      input.focus();
+      const write = typeNumber(input);
+      write('7');
+      write('8');
+      input.blur();
+      f.detectChanges();
+      expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+      expect(editor.requestWizardNext().success).toBe(false);
+      expect(editor.rejectPendingOperation(host.operations[1]!)).toBe(true);
+      expect(host.intentions).toEqual([]);
+      expect(editor.requestWizardNext().success).toBe(true);
+    },
+  );
+
   it(
     'warns about withheld edits on blur without assuming a veto, mapped=' +
       mapped,
@@ -1420,6 +1559,7 @@ it('keeps other queues through restore and handles equal copies and replacement'
   ).state;
   state.restore();
   f.detectChanges();
+  expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(false);
   expect(editor.pendingEdits()).toEqual([['other']]);
   host.config.update((c) => ({ ...c, value: { n: 9, other: 5 } }));
   f.detectChanges();
@@ -1459,7 +1599,10 @@ for (const mapped of [false, true])
       let num = 0;
       h.edit = (op) => {
         num++;
-        if (num === 1) return;
+        if (num === 1) {
+          h.operations.push(op);
+          return;
+        }
         const val = {
           rows:
             action === 'remove'
@@ -1493,6 +1636,10 @@ for (const mapped of [false, true])
       const after = e.pendingEdits();
       expect(before).toEqual(expected);
       expect(after).toEqual(expected);
+      expect(e.rejectPendingOperation(h.operations[0]!)).toBe(
+        action !== 'remove',
+      );
+      expect(e.pendingEdits()).toEqual([]);
     });
 
 it('retains the correction submitted during a failed integer dispatch', () => {
@@ -1845,3 +1992,500 @@ it('preserves selection after explicitly discarding a rejected item edit', async
     1,
   ]);
 });
+
+for (const mapped of [false, true]) {
+  for (const intermediate of [7, 8]) {
+    it(
+      'never revives a superseded operation before repaint, intermediate=' +
+        intermediate +
+        ', mapped=' +
+        mapped,
+      () => {
+        const { host, f, input, editor } = mount(mapped, 'es-ES', 'number', {
+          n: 5,
+        });
+        host.edit = (op) => host.operations.push(op);
+        input.focus();
+        f.detectChanges();
+        const write = typeNumber(input);
+        write('7');
+        write('6');
+        f.detectChanges();
+        const first = host.operations[0]!;
+        host.edit = (op) => {
+          host.operations.push(op);
+          if (op.type !== 'set-value') throw Error('Unexpected operation');
+          const value = { n: op.value };
+          host.config.update((c) => ({ ...c, value }));
+          expect(editor.confirmOperation(op, value).success).toBe(true);
+        };
+        for (const value of [intermediate, 5])
+          expect(editor.requestSetValue(['n'], value).success).toBe(true);
+        expect(editor.rejectPendingOperation(first)).toBe(false);
+        f.detectChanges();
+        expect(host.operations).toHaveLength(3);
+        expect(editor.pendingEdits()).toEqual([]);
+        expect(input.value).toBe('5');
+      },
+    );
+  }
+
+  it(
+    'keeps the third proposal pending when render confirms the second inside dispatch, mapped=' +
+      mapped,
+    () => {
+      const { host, f, input, editor } = mount(mapped, 'es-ES', 'number', {
+        n: 5,
+      });
+      host.edit = (op) => {
+        host.operations.push(op);
+        if (op.type === 'set-value' && op.value === 8) {
+          const value = { n: 8 };
+          host.config.update((c) => ({ ...c, value }));
+          expect(editor.confirmOperation(op, value).success).toBe(true);
+          f.detectChanges();
+        }
+      };
+      input.focus();
+      f.detectChanges();
+      const write = typeNumber(input);
+      write('7');
+      write('8');
+      write('9');
+      f.detectChanges();
+      expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+      f.detectChanges();
+      expect(host.operations).toMatchObject([
+        { value: 7 },
+        { value: 8 },
+        { value: 9 },
+      ]);
+      expect(editor.pendingEdits()).toEqual([['n']]);
+      expect(input.value).toBe('9');
+      expect(editor.rejectPendingOperation(host.operations[1]!)).toBe(false);
+      expect(editor.rejectPendingOperation(host.operations[2]!)).toBe(true);
+      f.detectChanges();
+      expect(input.value).toBe('8');
+    },
+  );
+}
+
+it('restores editing precision after late rejection until blur', () => {
+  const { host, f, editor } = mount(false, 'en-US', 'number', { n: 5.1234 });
+  const result = compileFormDefinition({
+    schema: host.config().schema,
+    uiSchema: { fields: { n: { options: { decimalPlaces: 2 } } } },
+  });
+  if (!result.success) throw Error('Compilation failed');
+  host.config.update((c) => ({ ...c, definition: result.definition }));
+  f.detectChanges();
+  const el = (f.nativeElement as HTMLElement).querySelector('input')!;
+  host.edit = (op) => host.operations.push(op);
+  el.focus();
+  f.detectChanges();
+  expect(el.value).toBe('5.1234');
+  typeNumber(el)('7');
+  f.detectChanges();
+  expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+  f.detectChanges();
+  expect(el.value).toBe('5.1234');
+  el.blur();
+  f.detectChanges();
+  expect(el.value).toBe('5.12');
+  expect(host.config().value).toEqual({ n: 5.1234 });
+});
+
+for (const mapped of [false, true]) {
+  it(
+    'refuses late without clearing a same-turn parse error, mapped=' + mapped,
+    () => {
+      const { host, f, input, editor } = mount(mapped, 'es-ES', 'number', {
+        n: 5,
+      });
+      host.edit = (op) => host.operations.push(op);
+      input.focus();
+      f.detectChanges();
+      const write = typeNumber(input);
+      write('7');
+      write('7,');
+      expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+      f.detectChanges();
+      expect(input.value).toBe('7,');
+      expect(editor.parseErrors()).toHaveLength(1);
+      expect(editor.snapshot()?.valid).toBe(false);
+    },
+  );
+
+  it(
+    'rejects neither programmatic nor foreign operations and protects nested callbacks, mapped=' +
+      mapped,
+    () => {
+      const { host, f, input, editor } = mount(mapped, 'es-ES', 'number', {
+        n: 5,
+      });
+      const second = TestBed.createComponent(Host);
+      second.componentInstance.config.set({
+        ...host.config(),
+        formId: 'second',
+      });
+      second.detectChanges();
+      const decisions: boolean[] = [];
+      host.edit = (op) => {
+        host.operations.push(op);
+        if (host.operations.length > 1)
+          decisions.push(editor.rejectPendingOperation(host.operations[0]!));
+      };
+      input.focus();
+      f.detectChanges();
+      typeNumber(input)('7');
+      const first = host.operations[0]!;
+      expect(
+        second.componentInstance.editor.rejectPendingOperation(first),
+      ).toBe(false);
+      expect(editor.requestSetValue(['other'], 2).success).toBe(true);
+      expect(decisions).toEqual([false]);
+      expect(editor.rejectPendingOperation(host.operations[1]!)).toBe(false);
+      host.config.update((c) => ({ ...c, value: { n: 5, other: 2 } }));
+      f.detectChanges();
+      expect(editor.rejectPendingOperation(first)).toBe(true);
+      expect(editor.pendingEdits()).toEqual([]);
+    },
+  );
+
+  it('rebases the successor on a moved identity, mapped=' + mapped, () => {
+    const { host, f, editor } = mount(mapped);
+    const a = { id: 'a', n: 1 },
+      b = { id: 'b', n: 2 };
+    host.config.update((c) => ({
+      ...c,
+      schema,
+      definition,
+      value: { rows: [a, b] },
+      baselineValue: { rows: [a, b] },
+    }));
+    host.edit = (op) => host.operations.push(op);
+    f.detectChanges();
+    const input = (f.nativeElement as HTMLElement).querySelector('input')!;
+    input.focus();
+    f.detectChanges();
+    const write = typeNumber(input);
+    write('7');
+    write('8');
+    host.config.update((c) => ({ ...c, value: { rows: [b, a] } }));
+    f.detectChanges();
+    expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+    expect(editor.pendingEdits()).toEqual([['rows', 1, 'n']]);
+    const op = host.operations[1]!;
+    expect(op).toMatchObject({
+      type: 'set-item-value',
+      target: { itemId: 'a' },
+      value: 8,
+    });
+    const applied = applyFormOperation(definition, host.config().value, op);
+    if (!applied.success) throw Error(JSON.stringify(applied.diagnostics));
+    expect(applied.value).toEqual({ rows: [b, { id: 'a', n: 8 }] });
+    host.config.update((c) => ({ ...c, value: applied.value }));
+    f.detectChanges();
+    expect(editor.rejectPendingOperation(op)).toBe(false);
+    expect(editor.pendingEdits()).toEqual([]);
+  });
+}
+
+it('distinguishes a refused null from removing the numeric property', () => {
+  const { host, f, editor } = mount(false);
+  const schema = {
+    type: 'object',
+    properties: { n: { type: ['number', 'null'] } },
+  };
+  const built = compileFormDefinition({ schema });
+  if (!built.success) throw Error('Compilation failed');
+  host.config.update((c) => ({
+    ...c,
+    schema,
+    definition: built.definition,
+    value: { n: 5 },
+    baselineValue: { n: 5 },
+  }));
+  host.edit = (op) => host.operations.push(op);
+  f.detectChanges();
+  const root = f.nativeElement as HTMLElement;
+  root.querySelector<HTMLButtonElement>('[id$="-set-null"]')!.click();
+  f.detectChanges();
+  expect(host.operations).toMatchObject([{ type: 'set-value', value: null }]);
+  typeNumber(root.querySelector('input')!)('');
+  expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+  expect(host.operations[1]).toMatchObject({ type: 'remove-value' });
+  expect(editor.rejectPendingOperation(host.operations[1]!)).toBe(true);
+  f.detectChanges();
+  expect(root.querySelector('input')?.value).toBe('5');
+  expect(host.config().value).toEqual({ n: 5 });
+});
+
+for (const mapped of [false, true]) {
+  for (const later of ['9', '9,', 'replace', 'second', 'roundtrip']) {
+    it(
+      'reconciles an owner change before the next render, subsequent=' +
+        later +
+        ', mapped=' +
+        mapped,
+      () => {
+        const { host, f, input, editor } = mount(mapped, 'es-ES', 'number', {
+          n: 5,
+        });
+        const hold = (op: FormOperation) => host.operations.push(op);
+        host.edit = hold;
+        input.focus();
+        f.detectChanges();
+        const write = typeNumber(input);
+        write('7');
+        write('6');
+        f.detectChanges();
+        if (later === 'replace') {
+          const original = host.config();
+          host.config.set({ ...original, formId: '' });
+          f.detectChanges();
+          host.config.set(original);
+          f.detectChanges();
+          expect(editor.pendingEdits()).toEqual([['n']]);
+        }
+        host.edit = (op) => {
+          if (op.type !== 'set-value') throw Error('Unexpected operation');
+          const value = { n: op.value };
+          host.config.update((c) => ({ ...c, value }));
+          expect(editor.confirmOperation(op, value).success).toBe(true);
+        };
+        expect(editor.requestSetValue(['n'], 8).success).toBe(true);
+        if (later === 'replace')
+          expect(editor.requestSetValue(['n'], 5).success).toBe(true);
+        const again = later === 'second' || later === 'roundtrip';
+        if (again) {
+          write('9,');
+          expect(editor.requestSetValue(['n'], 10).success).toBe(true);
+          if (later === 'roundtrip')
+            expect(editor.requestSetValue(['n'], 8).success).toBe(true);
+        } else {
+          host.edit = hold;
+          if (later !== 'replace') write(later);
+        }
+        expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(false);
+        f.detectChanges();
+        expect(input.value).toBe(
+          again || later === 'replace'
+            ? String((host.config().value as { n: number }).n)
+            : later,
+        );
+        expect(editor.parseErrors().length).toBe(later === '9,' ? 1 : 0);
+        expect(editor.pendingEdits()).toEqual(later === '9' ? [['n']] : []);
+        if (later === '9') {
+          expect(editor.rejectPendingOperation(host.operations[1]!)).toBe(true);
+          f.detectChanges();
+          expect(input.value).toBe('8');
+        } else expect(host.operations).toHaveLength(1);
+      },
+    );
+  }
+}
+
+it('keeps native selected discard formatting unchanged', () => {
+  TestBed.configureTestingModule({
+    providers: [provideSchemaEngineAngularNative()],
+  });
+  const f = TestBed.createComponent(Selected);
+  f.componentInstance.config.update((c) => ({
+    ...c,
+    acceptItemChange: () => false,
+    locale: 'en-US',
+    value: { rows: [{ id: 'a', n: 12345 }] },
+  }));
+  document.body.append(f.nativeElement as HTMLElement);
+  f.detectChanges();
+  const el = (f.nativeElement as HTMLElement).querySelector('input')!;
+  el.focus();
+  f.detectChanges();
+  expect(el.value).toBe('12345');
+  typeNumber(el)('7');
+  f.detectChanges();
+  f.componentInstance.editor.discardPendingInput();
+  f.detectChanges();
+  expect(el.value).toBe('12,345');
+});
+
+for (const mapped of [false, true]) {
+  it(
+    'retires the prior editor before reporting initial wizard correction, mapped=' +
+      mapped,
+    () => {
+      const { host, f, input, editor } = mount(
+        mapped,
+        'es-ES',
+        'number',
+        { n: 5 },
+        'n',
+      );
+      host.edit = (op) => host.operations.push(op);
+      const write = typeNumber(input);
+      write('7');
+      write('6');
+      f.detectChanges();
+      const answers: boolean[] = [];
+      editor.schemaWizardSelectionCorrected.subscribe(() =>
+        answers.push(editor.rejectPendingOperation(host.operations[0]!)),
+      );
+      host.config.update((c) => ({
+        ...c,
+        formId: 'replacement',
+        wizardState: { selectedStepId: 'other' },
+        validator: {
+          validate: () => ({
+            valid: false,
+            issues: [{ code: 'required', path: ['n'], parameters: {} }],
+          }),
+        },
+      }));
+      f.detectChanges();
+      expect(answers).toEqual([false]);
+      expect(host.operations).toHaveLength(1);
+    },
+  );
+}
+
+for (const mapped of [false, true]) {
+  for (const after of [
+    'correct',
+    'immediate',
+    'refocus',
+    'other',
+    'discard',
+    'owner',
+  ]) {
+    it(
+      'handles a correction of the refused number after an incomplete draft, ' +
+        after +
+        ', mapped=' +
+        mapped,
+      () => {
+        const { host, f, input, editor } = mount(mapped, 'es-ES', 'number', {
+          n: 5,
+        });
+        host.edit = (op) => host.operations.push(op);
+        input.focus();
+        f.detectChanges();
+        const write = typeNumber(input);
+        write('7');
+        write('7,');
+        expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+        if (after !== 'immediate') {
+          f.detectChanges();
+          expect(input.value).toBe('7,');
+          expect(editor.parseErrors()).toHaveLength(1);
+          expect(host.operations).toHaveLength(1);
+        }
+        if (after === 'refocus') {
+          input.blur();
+          f.detectChanges();
+          input.focus();
+          f.detectChanges();
+        }
+        if (after === 'discard' || after === 'owner') {
+          if (after === 'discard') editor.discardPendingInput();
+          else host.config.update((c) => ({ ...c, value: { n: 6 } }));
+          f.detectChanges();
+          expect(host.operations).toHaveLength(1);
+          expect(editor.pendingEdits()).toHaveLength(0);
+          expect(input.value).toBe(after === 'discard' ? '5' : '6');
+        } else {
+          write(after === 'other' ? '8' : '7');
+          f.detectChanges();
+          expect(host.operations).toMatchObject([
+            { value: 7 },
+            { value: after === 'other' ? 8 : 7 },
+          ]);
+          expect(editor.pendingEdits()).toEqual([['n']]);
+          expect(editor.rejectPendingOperation(host.operations[1]!)).toBe(true);
+          f.detectChanges();
+          expect(input.value).toBe('5');
+        }
+        expect(editor.parseErrors()).toHaveLength(0);
+      },
+    );
+  }
+}
+
+for (const accepted of [true, false]) {
+  it(
+    'uses the last transformed model when correcting a draft after settling a successor, accepted=' +
+      accepted,
+    () => {
+      const { host, f, input, editor } = mount(true, 'es-ES', 'number', {
+        n: 5,
+      });
+      host.edit = (op) => host.operations.push(op);
+      input.focus();
+      f.detectChanges();
+      const write = typeNumber(input);
+      write('7');
+      write('8');
+      write('8,');
+      f.detectChanges();
+      host.edit = (op) => {
+        host.operations.push(op);
+        if (!accepted) expect(editor.rejectOperation(op)).toBe(true);
+        else {
+          const value = { n: 8 };
+          host.config.update((c) => ({ ...c, value }));
+          expect(editor.confirmOperation(op, value).success).toBe(true);
+        }
+      };
+      expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+      host.edit = (op) => host.operations.push(op);
+      f.detectChanges();
+      expect(input.value).toBe('8,');
+      expect(host.operations).toHaveLength(2);
+      write('8');
+      f.detectChanges();
+      expect(host.operations).toMatchObject(
+        accepted
+          ? [{ value: 7 }, { value: 8 }]
+          : [{ value: 7 }, { value: 8 }, { value: 8 }],
+      );
+      expect(editor.pendingEdits()).toHaveLength(accepted ? 0 : 1);
+    },
+  );
+}
+
+for (const mapped of [false, true]) {
+  it(
+    'blocks navigation across a correction before paint, mapped=' + mapped,
+    () => {
+      const { host, f, input, editor } = mount(
+        mapped,
+        'es-ES',
+        'number',
+        { n: 5 },
+        'n',
+      );
+      host.edit = (op) => host.operations.push(op);
+      input.focus();
+      f.detectChanges();
+      const write = typeNumber(input);
+      write('7');
+      write('7,');
+      f.detectChanges();
+      expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+      f.detectChanges();
+      expect(editor.pendingEdits()).toHaveLength(0);
+      expect(editor.snapshot()?.valid).toBe(false);
+      write('7');
+      expect(editor.pendingEdits()).toEqual([['n']]);
+      expect(editor.requestWizardNext().diagnostics[0]?.code).toBe(
+        'PENDING_CONFIRMATION',
+      );
+      f.detectChanges();
+      expect(editor.pendingEdits()).toEqual([['n']]);
+      expect(host.operations).toHaveLength(2);
+      expect(editor.rejectPendingOperation(host.operations[1]!)).toBe(true);
+      expect(editor.pendingEdits()).toHaveLength(0);
+      expect(editor.requestWizardNext().success).toBe(true);
+    },
+  );
+}

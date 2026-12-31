@@ -1021,6 +1021,10 @@ test('shows confirm, reject, pending, stale, reset and application controls', as
 
   await page.getByTestId('decision-confirm').click();
   await name.fill('External name');
+  // The pending operation is stale only once the owner has applied the edit.
+  await expect(await openInspector(page, 'inspector-value')).toContainText(
+    'External name',
+  );
   await page
     .getByRole('button', { name: /Confirm pending operation 1: set-value/u })
     .click();

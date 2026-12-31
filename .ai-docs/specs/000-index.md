@@ -57,3 +57,4 @@
 51. [SPEC-064: Ordered numeric input and field paths](./064-ordered-numeric-input.md) — **Accepted 0.1.0.**
 52. [SPEC-065: Pending numeric edits in Angular full forms](./065-pending-edits.md) — **Accepted 0.1.1.**
 53. [SPEC-066: Reproducible controlled editing checks](./066-controlled-editing.md) — **Accepted 0.1.0.**
+54. [SPEC-067: Reject an outstanding numeric proposal](./067-pending-rejection.md) — **Accepted 0.1.0.**

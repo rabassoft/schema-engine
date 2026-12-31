@@ -1271,3 +1271,7 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### M68 — Verificación de la edición controlada
 
 [PLAN-071](../plans/071-controlled-editing.md), [SPEC-066](../specs/066-controlled-editing.md) y [ADR-080](../adrs/080-controlled-editing.md) cubren la matriz de edición en Chromium, el ejemplo de guardado por revisión de fila y la comparación de peso. La [revisión 427](../reviews/427-controlled-editing.md) recoge también la corrección del control transformado cuando se rechazan varias entradas y se pierde el foco antes del repintado. La RC.5 conserva sus archivos originales.
+
+### M69 — Rechazo de una edición numérica pendiente
+
+[PLAN-072](../plans/072-pending-rejection.md), [SPEC-067](../specs/067-pending-rejection.md) y [ADR-081](../adrs/081-pending-rejection.md) permiten rechazar una operación numérica concreta después del evento en el formulario Angular. Se conservan las ediciones posteriores y los borradores de otros campos. La [revisión 429](../reviews/429-pending-rejection.md) distingue este trabajo de la RC.6 privada.

@@ -31,7 +31,7 @@ export function bindParser(
   formId: Signal<string>,
   locale: Signal<string>,
   errors: () => readonly { kind: string; message?: string | undefined }[],
-  reset: () => void,
+  reset: (lateRejection?: boolean) => void,
   send: (value: unknown) => void,
   acknowledged?: () => void,
 ): Signal<
@@ -41,8 +41,9 @@ export function bindParser(
   const owner = inject(FormBinding, { optional: true });
   const projector = inject(AngularTextProjector);
   const issues = computed(() => {
-    const { path } = snapshot();
-    if (!fieldInteractive(snapshot())) return [];
+    const state = snapshot();
+    if (!fieldInteractive(state)) return [];
+    const { path } = state;
     return errors().map(({ kind: code, message }) => {
       const issue = { code, path, parameters: {} };
       const text = projector.projectInputText(
@@ -67,17 +68,8 @@ export function bindParser(
     return presence?.kind === 'value' ? presence.value : undefined;
   };
   const draft =
-    owner && !owner.selectedItemMode() && owner.numericDraft
-      ? owner.numericDraft(
-          () => {
-            // A synchronous sibling confirmation can move or remove this row
-            // before the renderer receives its new inputs.
-            const state = current();
-            return state && fieldInteractive(state) ? state.path : undefined;
-          },
-          read,
-          send,
-        )
+    owner?.numericDraft && !owner.selectedItemMode()
+      ? owner.numericDraft(current, read, send, errors, reset)
       : selectedDraft(owner, read, send);
   let key: string | undefined;
   const discard = (reused = false) => {
@@ -87,8 +79,9 @@ export function bindParser(
     draft.clear();
     if (active) reset();
   };
-  owner?.registerInput(Object.assign(issues, { discard }), life);
-  life.onDestroy(() => draft.clear());
+  const reader = Object.assign(issues, draft, { discard });
+  owner?.registerInput(reader, life);
+  life.onDestroy(draft.clear);
   let previous: unknown;
   effect(() => {
     const state = snapshot();
@@ -110,7 +103,7 @@ export function bindParser(
     key = state.key;
     previous = value;
   });
-  return Object.assign(issues, draft);
+  return reader;
 }
 
 // A selected editor has already accepted the write when itemChange fires.

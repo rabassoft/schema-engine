@@ -14,15 +14,15 @@ const bind = (navigate, selected) => ({
   formsProvider: 'provideSchemaItemControls',
   selected,
 });
-const plain = bind(false, 76363);
-const linked = bind(true, 78140);
-test('compare both selected routes against the RC.5 gzip baselines', () => {
+const plain = bind(false, 76350);
+const linked = bind(true, 78117);
+test('compare both selected routes against the RC.6 gzip baselines', () => {
   assert.deepEqual(
-    compareTransfer([plain, bind(true, 78138)]).map((m) => m.delta),
+    compareTransfer([plain, bind(true, 78115)]).map((m) => m.delta),
     [0, -2],
   );
-  assert.throws(() => compareTransfer([linked, bind(false, 76364)]), /76364/);
-  assert.throws(() => compareTransfer([plain, bind(true, 78141)]), /78141/);
+  assert.throws(() => compareTransfer([linked, bind(false, 76351)]), /76351/);
+  assert.throws(() => compareTransfer([plain, bind(true, 78118)]), /78118/);
 });
 test('refuse missing, duplicated, invalid or differently composed route evidence', () => {
   for (const bad of [
