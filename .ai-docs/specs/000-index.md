@@ -58,3 +58,4 @@
 52. [SPEC-065: Pending numeric edits in Angular full forms](./065-pending-edits.md) — **Accepted 0.1.1.**
 53. [SPEC-066: Reproducible controlled editing checks](./066-controlled-editing.md) — **Accepted 0.1.0.**
 54. [SPEC-067: Reject an outstanding numeric proposal](./067-pending-rejection.md) — **Accepted 0.1.0.**
+55. [SPEC-068: Controlled editing in the Angular reference application](./068-reference-editing.md) — **Accepted 0.1.0.**

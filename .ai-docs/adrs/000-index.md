@@ -108,6 +108,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 69. [ADR 079: Separate input validity from outstanding confirmations](./079-pending-edits.md) — **Accepted revision 1.**
 70. [ADR 080: Test ordered editing and owner revisions outside the packages](./080-controlled-editing.md) — **Accepted revision 0.**
 71. [ADR 081: Bind a late refusal to the outstanding numeric operation](./081-pending-rejection.md) — **Accepted revision 0.**
+72. [ADR 082: Resolve numeric decisions in the Angular reference owner](./082-reference-editing.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M70 Angular reference editing
+
+[PLAN-073](./plans/073-reference-editing.md), [SPEC-068 v0.1.0](./specs/068-reference-editing.md) and [ADR-082](./adrs/082-reference-editing.md) cover immediate and deferred decisions, in-memory save and safe close in the reference application. [Review 432](./reviews/432-reference-editing.md) separates the application checks from the private candidate.
+
 ## Corrected private 0.10.0-rc.7
 
 [PLAN-072](./plans/072-pending-rejection.md), [SPEC-067 v0.1.0](./specs/067-pending-rejection.md) and [ADR-081](./adrs/081-pending-rejection.md) cover selective rejection of outstanding numeric proposals. [Review 429](./reviews/429-pending-rejection.md) covers the changes since the private RC.6 handoff. [Review 430](./reviews/430-private-pending-rejection.md) records the first RC.7. [Review 431](./reviews/431-numeric-focus.md) identifies the corrected RC.7, the consumer findings and the updated browser and transfer results.

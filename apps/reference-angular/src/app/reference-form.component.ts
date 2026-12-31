@@ -14,6 +14,7 @@ import {
   commitScopeToBaseline,
   compileFormDefinition,
   deriveSchemaDefaultCandidate,
+  getFormChanges,
   type CompileFormDefinitionInput,
   type CompileFormResult,
   type Diagnostic,
@@ -37,7 +38,6 @@ import {
 import { InspectorPanelComponent } from './inspector-panel.component.js';
 import { ReferenceCodeExampleComponent } from './reference-code-example.component.js';
 import { referenceSnippets } from './generated/reference-snippets.js';
-import { serializeInspector } from './inspector-serialization.js';
 import { ReferenceJsonEditorComponent } from './reference-json-editor.component.js';
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
 import {
@@ -287,19 +287,35 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                       Application controls
                     </h4>
                     <p class="scope-guidance">
-                      Reset keeps the applied configuration and unapplied editor
-                      text while restoring scenario and shell state.
+                      Commit baseline saves in memory. Close keeps the saved
+                      document. Reset discards form edits and decisions but
+                      keeps the applied configuration and configuration drafts.
                     </p>
                   </div>
                   <div class="button-row">
                     <button type="button" (click)="resetScenario()">
                       Reset scenario
                     </button>
-                    <button type="button" (click)="commitBaseline()">
+                    <button
+                      type="button"
+                      [disabled]="!canSave()"
+                      (click)="commitBaseline()"
+                    >
                       Commit baseline
                     </button>
+                    <button
+                      type="button"
+                      [disabled]="!closed() && !canClose()"
+                      (click)="closed() ? reopenEditor() : closeEditor()"
+                    >
+                      {{ closed() ? 'Reopen editor' : 'Close editor' }}
+                    </button>
                     @if (selectedScenario().id === 'identified-sections') {
-                      <button type="button" (click)="rebuildIdentifiedEditor()">
+                      <button
+                        type="button"
+                        [disabled]="closed()"
+                        (click)="rebuildIdentifiedEditor()"
+                      >
                         Rebuild identified editor
                       </button>
                     }
@@ -332,13 +348,32 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                       All issues
                     </button>
                   </div>
+                  <div
+                    class="scope-guidance"
+                    role="status"
+                    data-testid="editing-status"
+                  >
+                    <p>{{ readiness() }}</p>
+                    <p>
+                      Pending decisions: {{ pendingEntries().length }} · Numeric
+                      fields awaiting confirmation:
+                      {{ pendingPaths().length }} · Input errors:
+                      {{ inputErrors().length }}
+                    </p>
+                    @for (path of pendingPaths(); track $index) {
+                      <p>Waiting for {{ path.join('.') }}</p>
+                    }
+                    @for (error of inputErrors(); track $index) {
+                      <p>Check {{ error.path.join('.') }}</p>
+                    }
+                  </div>
                 </section>
 
                 <div class="preview-heading">
                   <div>
                     <h4 id="form-preview-heading">Form preview</h4>
                   </div>
-                  <fieldset class="decision-control">
+                  <fieldset class="decision-control" [disabled]="closed()">
                     <legend>Operation decision</legend>
                     <button
                       type="button"
@@ -368,7 +403,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                 </div>
 
                 @if (selectedScenario().id === 'stable-team') {
-                  <fieldset class="collection-controls">
+                  <fieldset class="collection-controls" [disabled]="closed()">
                     <legend>Team collection controls</legend>
                     <div class="field-grid">
                       <label for="team-item-id">New member ID</label>
@@ -407,7 +442,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                 }
 
                 @if (selectedScenario().id === 'identified-sections') {
-                  <fieldset class="collection-controls">
+                  <fieldset class="collection-controls" [disabled]="closed()">
                     <legend>Identified section controls</legend>
                     <button type="button" (click)="insertExampleSection()">
                       Insert example section
@@ -426,7 +461,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                 }
 
                 @if (selectedScenario().id === 'fixed-values') {
-                  <fieldset class="collection-controls">
+                  <fieldset class="collection-controls" [disabled]="closed()">
                     <legend>Fixed value controls</legend>
                     <div class="button-row">
                       @for (control of fixedValueControls; track control.id) {
@@ -444,6 +479,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
 
                 @if (selectedScenario().serviceValidation; as service) {
                   <fieldset
+                    [disabled]="closed()"
                     class="collection-controls service-validation-controls"
                     data-testid="service-validation-controls"
                   >
@@ -512,6 +548,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
 
                 @if (selectedScenario().scopeConfirmation; as confirmation) {
                   <fieldset
+                    [disabled]="closed()"
                     class="collection-controls scope-confirmation-controls"
                     data-testid="scope-confirmation-controls"
                   >
@@ -556,6 +593,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
 
                 @if (selectedScenario().schemaDefaults; as defaults) {
                   <fieldset
+                    [disabled]="closed()"
                     class="collection-controls schema-default-controls"
                     data-testid="schema-default-controls"
                   >
@@ -607,16 +645,24 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                     <!-- reference-snippet:start controlled-form-template -->
                     <form
                       aria-label="Selected schema form"
+                      #editor="schemaForm"
                       [schemaForm]="mount.config"
-                      (schemaOperation)="handleOperation($event)"
+                      (submit)="$event.preventDefault()"
+                      (schemaOperation)="
+                        handleOperation($event, editor, mount.generation)
+                      "
                       (schemaWizardIntention)="handleWizardIntention($event)"
                       (schemaDiagnostics)="recordRuntimeDiagnostics($event)"
                     ></form>
                     <!-- reference-snippet:end controlled-form-template -->
                   } @empty {
-                    <p role="alert">
-                      The selected scenario could not be compiled.
-                    </p>
+                    @if (closed()) {
+                      <p>Editor closed. Reopen to continue editing.</p>
+                    } @else {
+                      <p role="alert">
+                        The selected scenario could not be compiled.
+                      </p>
+                    }
                   }
                 </div>
 
@@ -638,7 +684,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                             ': ' +
                             entry.operation.type
                           "
-                          (click)="resolvePending(entry.id, 'confirm')"
+                          (click)="resolvePending(entry, 'confirm')"
                         >
                           Confirm pending
                         </button>
@@ -650,7 +696,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                             ': ' +
                             entry.operation.type
                           "
-                          (click)="resolvePending(entry.id, 'reject')"
+                          (click)="resolvePending(entry, 'reject')"
                         >
                           Reject pending
                         </button>
@@ -938,6 +984,11 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                       testId="inspector-baseline"
                       [value]="baselineValue()"
                     />
+                    <reference-inspector-panel
+                      label="Editing state"
+                      testId="inspector-editing"
+                      [value]="editingState()"
+                    />
                   </section>
                 }
                 @case ('definition') {
@@ -1131,6 +1182,7 @@ export class ReferenceFormComponent {
   private readonly defaultCandidateState = signal<
     DefaultCandidateState | undefined
   >(undefined);
+  readonly closed = signal(false);
   // reference-snippet:end application-signals
   private readonly formState = signal<SchemaFormDirective<object> | undefined>(
     undefined,
@@ -1153,6 +1205,8 @@ export class ReferenceFormComponent {
   private readonly draftResultState =
     signal<ConfigurationDraftResult>(emptyDraftResult());
   private readonly runtimeEpochState = signal(0);
+  // Reset invalidates earlier outputs without remounting tabs or accordions.
+  private readonly editGeneration = signal(0);
   private readonly pendingConfigurationActionState = signal<
     PendingConfigurationAction | undefined
   >(undefined);
@@ -1240,11 +1294,15 @@ export class ReferenceFormComponent {
   readonly pendingEntries = computed(() =>
     Object.freeze(this.history().filter(({ status }) => status === 'pending')),
   );
-  readonly dirty = computed(
-    () =>
-      serializeInspector(this.value()) !==
-      serializeInspector(this.baselineValue()),
-  );
+  readonly dirty = computed(() => {
+    const value = this.value();
+    const baselineValue = this.baselineValue();
+    if (value === baselineValue) return false;
+    const definition = this.definition();
+    if (!definition) return true;
+    const report = getFormChanges({ definition, value, baselineValue });
+    return !report.complete || report.hasChanges;
+  });
   readonly validationIssues = computed(
     () =>
       this.validator.validate(this.activeCompileInput().schema, this.value())
@@ -1274,9 +1332,13 @@ export class ReferenceFormComponent {
   });
   readonly formMounts = computed(() => {
     const config = this.formConfig();
-    if (config === undefined) return Object.freeze([]);
+    if (config === undefined || this.closed()) return Object.freeze([]);
     return Object.freeze([
-      Object.freeze({ epoch: this.runtimeEpoch(), config }),
+      Object.freeze({
+        epoch: this.runtimeEpoch(),
+        generation: this.editGeneration(),
+        config,
+      }),
     ]);
   });
   readonly runtimeSnapshot = computed(() => this.formDirective?.snapshot());
@@ -1367,15 +1429,14 @@ export class ReferenceFormComponent {
   }
 
   resetScenario(): void {
+    this.formDirective?.discardPendingInput();
+    this.installAsyncValidator(this.selectedScenario().serviceValidation);
     this.resetApplicationState(this.selectedScenario());
   }
 
   rebuildIdentifiedEditor(): void {
+    this.editGeneration.update((generation) => generation + 1);
     this.runtimeEpochState.update((epoch) => epoch + 1);
-  }
-
-  commitBaseline(): void {
-    this.baselineValueState.set(this.value());
   }
 
   prepareScopeCandidate(target: ReferenceScopeConfirmationTarget): void {
@@ -1407,6 +1468,7 @@ export class ReferenceFormComponent {
   }
 
   acceptScopeCandidate(): void {
+    if (this.closed()) return;
     const candidate = this.scopeCandidate();
     if (candidate?.status !== 'available') return;
     this.baselineValueState.set(candidate.value);
@@ -1458,6 +1520,7 @@ export class ReferenceFormComponent {
   }
 
   acceptDefaultCandidate(): void {
+    if (this.closed()) return;
     const candidate = this.defaultCandidate();
     if (candidate?.status !== 'available') return;
     this.valueState.set(candidate.value);
@@ -1470,6 +1533,7 @@ export class ReferenceFormComponent {
   }
 
   replaceValue(value: Readonly<object>): void {
+    if (this.closed()) return;
     this.valueState.set(value);
   }
 
@@ -1489,8 +1553,11 @@ export class ReferenceFormComponent {
     this.asyncValidatorState()?.resolveCurrent(valid);
   }
 
-  resolveServiceRequest(id: number, valid: boolean): boolean {
-    return this.asyncValidatorState()?.resolveRequest(id, valid) ?? false;
+  resolveServiceRequest(
+    request: AngularServiceRequestEvidence,
+    valid: boolean,
+  ): boolean {
+    return this.asyncValidatorState()?.resolveRequest(request, valid) ?? false;
   }
 
   rejectServiceValidation(): void {
@@ -1634,17 +1701,40 @@ export class ReferenceFormComponent {
   }
 
   // reference-snippet:start operation-decisions
-  handleOperation(operation: FormOperation): void {
-    switch (this.decisionMode()) {
-      case 'confirm':
-        this.applyAndAppend(operation);
-        return;
-      case 'reject':
-        this.appendHistory(operation, 'rejected', []);
-        return;
-      case 'pending':
-        this.appendHistory(operation, 'pending', []);
+  handleOperation(
+    operation: FormOperation,
+    editor?: SchemaFormDirective<object>,
+    generation = this.editGeneration(),
+  ): void {
+    if (this.closed() || generation !== this.editGeneration()) {
+      editor?.rejectOperation(operation);
+      return;
     }
+    const mode = this.decisionMode();
+    if (mode === 'pending') {
+      this.appendHistory(operation, 'pending', []);
+      return;
+    }
+    if (mode === 'reject') {
+      this.appendHistory(operation, 'rejected', []);
+      editor?.rejectOperation(operation);
+      return;
+    }
+    const definition = this.definition();
+    if (!definition) return;
+    const applied = applyFormOperation(definition, this.value(), operation);
+    if (!applied.success) {
+      this.appendHistory(operation, 'failed', applied.diagnostics);
+      editor?.rejectOperation(operation);
+      return;
+    }
+    const result = editor?.confirmOperation(operation, applied.value);
+    if (result && !result.success) {
+      this.appendHistory(operation, 'failed', result.diagnostics);
+      return;
+    }
+    this.valueState.set(applied.value);
+    this.appendHistory(operation, 'applied', applied.diagnostics);
   }
 
   handleWizardIntention(intention: WizardIntention): void {
@@ -1660,13 +1750,16 @@ export class ReferenceFormComponent {
     });
   }
 
-  resolvePending(id: number, decision: 'confirm' | 'reject'): void {
-    const entry = this.history().find(
-      (candidate) => candidate.id === id && candidate.status === 'pending',
-    );
-    if (entry === undefined) return;
+  resolvePending(
+    entry: OperationHistoryEntry,
+    decision: 'confirm' | 'reject',
+  ): void {
+    // IDs restart on reset. Only the original live entry can settle.
+    if (!this.pendingEntries().includes(entry)) return;
     if (decision === 'reject') {
+      // A late veto may synchronously dispatch the next edit.
       this.replaceHistory(entry.id, 'rejected', []);
+      this.formDirective?.rejectPendingOperation(entry.operation);
       return;
     }
     const definition = this.definition();
@@ -1682,8 +1775,65 @@ export class ReferenceFormComponent {
       applied.success ? 'applied' : 'failed',
       applied.diagnostics,
     );
+    if (!applied.success)
+      this.formDirective?.rejectPendingOperation(entry.operation);
+  }
+
+  readonly pendingPaths = computed(
+    () => this.formDirective?.pendingEdits() ?? [],
+  );
+  readonly inputErrors = computed(
+    () => this.formDirective?.parseErrors() ?? [],
+  );
+  readonly saveBlocker = computed(() => {
+    if (this.closed()) return 'Editor closed.';
+    const snapshot = this.runtimeSnapshot();
+    if (!snapshot || !this.formConfig()) return 'Editor unavailable.';
+    if (this.inputErrors().length)
+      return 'Correct the input errors before saving.';
+    if (this.pendingEntries().length || this.pendingPaths().length)
+      return 'Resolve pending edits before saving.';
+    if (
+      snapshot.value !== this.value() ||
+      this.formDirective?.schemaForm() !== this.formConfig()
+    )
+      return 'Updating the editor.';
+    if (snapshot.asyncValidation?.status === 'pending')
+      return 'Waiting for validation.';
+    if (snapshot.asyncValidation?.status === 'failed')
+      return 'Retry validation before saving.';
+    if (!snapshot.valid) return 'Resolve validation issues before saving.';
+    return null;
+  });
+  readonly canSave = computed(() => this.saveBlocker() === null);
+  readonly canClose = computed(() => this.canSave() && !this.dirty());
+  readonly readiness = computed(
+    () =>
+      this.saveBlocker() ??
+      (this.dirty() ? 'Commit baseline before closing.' : 'Ready to close.'),
+  );
+
+  commitBaseline(): void {
+    if (this.canSave()) this.baselineValueState.set(this.value());
+  }
+
+  closeEditor(): void {
+    if (this.canClose()) this.closed.set(true);
+  }
+
+  reopenEditor(): void {
+    this.closed.set(false);
   }
   // reference-snippet:end operation-decisions
+
+  readonly editingState = computed(() => ({
+    pendingDecisions: this.pendingEntries().map((entry) => entry.id),
+    pendingEdits: this.pendingPaths(),
+    parseErrors: this.inputErrors(),
+    canSave: this.canSave(),
+    canClose: this.canClose(),
+    status: this.readiness(),
+  }));
 
   insertTeamMember(): void {
     const id = this.collectionDraftId().trim();
@@ -1773,18 +1923,6 @@ export class ReferenceFormComponent {
     if (target instanceof HTMLInputElement) {
       this.collectionDraftNameState.set(target.value);
     }
-  }
-
-  private applyAndAppend(operation: FormOperation): void {
-    const definition = this.definition();
-    if (definition === undefined) return;
-    const applied = applyFormOperation(definition, this.value(), operation);
-    if (applied.success) this.valueState.set(applied.value);
-    this.appendHistory(
-      operation,
-      applied.success ? 'applied' : 'failed',
-      applied.diagnostics,
-    );
   }
 
   private appendHistory(
@@ -1892,6 +2030,8 @@ export class ReferenceFormComponent {
   }
 
   private resetApplicationState(scenario: ReferenceScenario): void {
+    this.editGeneration.update((generation) => generation + 1);
+    this.closed.set(false);
     this.valueState.set(scenario.initialState.value);
     this.baselineValueState.set(scenario.initialState.baselineValue);
     this.localeState.set(scenario.initialState.locale);

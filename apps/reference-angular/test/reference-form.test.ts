@@ -332,6 +332,9 @@ describe('ReferenceFormComponent application ownership', () => {
       status: 'pending',
       generation: 1,
     });
+    expect(component.canSave()).toBe(false);
+    component.closeEditor();
+    expect(component.closed()).toBe(false);
     expect(component.formConfig()).toHaveProperty('asyncValidator');
     expect(component.history()).toEqual([]);
 
@@ -372,7 +375,7 @@ describe('ReferenceFormComponent application ownership', () => {
         ?.status,
     ).toBe('cancelled');
     expect(current?.status).toBe('pending');
-    expect(component.resolveServiceRequest(stale?.id ?? -1, false)).toBe(true);
+    expect(component.resolveServiceRequest(stale!, false)).toBe(true);
     await flushAsyncValidation();
     expect(component.runtimeSnapshot()?.asyncValidation).toEqual({
       status: 'pending',
@@ -386,6 +389,9 @@ describe('ReferenceFormComponent application ownership', () => {
       generation: current?.generation,
       reason: 'exception',
     });
+    expect(component.canSave()).toBe(false);
+    component.commitBaseline();
+    expect(component.dirty()).toBe(true);
     component.throwOnNextValidation();
     expect(component.retryAsyncValidation()?.success).toBe(true);
     await flushAsyncValidation();
@@ -400,6 +406,7 @@ describe('ReferenceFormComponent application ownership', () => {
       status: 'settled',
       valid: true,
     });
+    expect(component.canSave()).toBe(true);
     expect(component.history()).toEqual([]);
     expect(
       component
@@ -453,7 +460,7 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(Object.isFrozen(component.history())).toBe(true);
 
     component.replaceValue({ ...component.value(), name: 'External' });
-    component.resolvePending(1, 'confirm');
+    component.resolvePending(component.pendingEntries()[0]!, 'confirm');
     expect(component.value()).toMatchObject({ name: 'External' });
     expect(component.history()[0]).toMatchObject({
       status: 'failed',
@@ -462,20 +469,203 @@ describe('ReferenceFormComponent application ownership', () => {
 
     const second = setValue(2, ['age'], 37, 38);
     component.handleOperation(second);
-    component.resolvePending(2, 'reject');
+    component.resolvePending(component.pendingEntries()[0]!, 'reject');
     expect(component.history()[1]).toMatchObject({
       operation: second,
       status: 'rejected',
     });
   });
 
+  it('ignores a service reply from before reset or scenario replacement even when IDs repeat', async () => {
+    const owner = createComponent().componentInstance;
+    owner.selectScenario('service-validation');
+    TestBed.tick();
+    for (const replace of [false, true]) {
+      const earlier = owner.serviceRequestEvidence()[0]!;
+      if (replace) {
+        owner.selectScenario('controlled-primitives');
+        TestBed.tick();
+        owner.selectScenario('service-validation');
+      } else owner.resetScenario();
+      TestBed.tick();
+      const current = owner.serviceRequestEvidence()[0]!;
+      expect(current.id).toBe(earlier.id);
+      expect(owner.resolveServiceRequest(earlier, false)).toBe(false);
+      await flushAsyncValidation();
+      expect(owner.runtimeSnapshot()?.asyncValidation?.status).toBe('pending');
+      expect(owner.canSave()).toBe(false);
+    }
+    const last = owner.serviceRequestEvidence()[0]!;
+    expect(owner.resolveServiceRequest(last, true)).toBe(true);
+    await flushAsyncValidation();
+    expect(owner.canSave()).toBe(true);
+  });
+
+  it('discards the numeric queue on equal-value reset without replacing the input', () => {
+    const owner = createComponent().componentInstance;
+    const id = nodeBase('reference-controlled-primitives', ['age']);
+    const age = document.getElementById(id) as HTMLInputElement;
+    owner.setDecisionMode('pending');
+    age.value = '40';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    const pending = owner.pendingEntries()[0]!;
+    expect(owner.pendingPaths()).toEqual([['age']]);
+    owner.resetScenario();
+    TestBed.tick();
+    owner.resolvePending(pending, 'confirm');
+    expect(document.getElementById(id)).toBe(age);
+    expect(age.value).toBe('37');
+    expect(owner.pendingPaths()).toEqual([]);
+    expect(owner.canClose()).toBe(true);
+    age.value = '41';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(owner.value()).toMatchObject({ age: 41 });
+  });
+
+  it('ignores the old editor between a deliberate reset and its next render', () => {
+    const owner = createComponent().componentInstance;
+    const age = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    owner.resetScenario();
+    age.value = '40';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    TestBed.tick();
+    expect(owner.value()).toMatchObject({ age: 37 });
+    expect(owner.history()).toEqual([]);
+  });
+
+  it('keeps unsaved signed zero distinct when deciding whether to close', () => {
+    const owner = createComponent().componentInstance;
+    owner.replaceValue({ ...owner.value(), age: 0 });
+    TestBed.tick();
+    owner.commitBaseline();
+    TestBed.tick();
+    expect(owner.canClose()).toBe(true);
+    owner.replaceValue({ ...owner.value(), age: -0 });
+    TestBed.tick();
+    expect(owner.dirty()).toBe(true);
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+  });
+
+  it('acknowledges same-turn edits and blocks both actions on invalid input or data', () => {
+    const fixture = createComponent();
+    const owner = fixture.componentInstance;
+    const age = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    const type = (text: string) => {
+      age.value = text;
+      age.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const baseline = owner.baselineValue();
+    type('4');
+    type('41');
+    expect(owner.value()).toMatchObject({ age: 41 });
+    expect(owner.history()).toMatchObject([
+      { status: 'applied', operation: { value: 4 } },
+      { status: 'applied', operation: { value: 41, expected: { value: 4 } } },
+    ]);
+    expect(owner.pendingPaths()).toEqual([]);
+    TestBed.tick();
+    expect(owner.canSave()).toBe(true);
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+    type('abc');
+    expect(owner.inputErrors()).toMatchObject([{ path: ['age'] }]);
+    owner.commitBaseline();
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+    expect(owner.baselineValue()).toBe(baseline);
+    type('-1');
+    TestBed.tick();
+    expect(owner.inputErrors()).toEqual([]);
+    expect(owner.runtimeSnapshot()?.valid).toBe(false);
+    owner.commitBaseline();
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+    expect(owner.baselineValue()).toBe(baseline);
+  });
+
+  it('rejects a strict conflict before repaint and makes the numeric queue usable again', () => {
+    const fixture = createComponent();
+    const owner = fixture.componentInstance;
+    const age = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    const type = (text: string) => {
+      age.value = text;
+      age.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    owner.replaceValue({ ...owner.value(), age: 38 });
+    type('40');
+    expect(owner.history()[0]).toMatchObject({
+      status: 'failed',
+      diagnostics: [{ code: 'STALE_OPERATION' }],
+    });
+    expect(owner.value()).toMatchObject({ age: 38 });
+    expect(owner.pendingPaths()).toEqual([]);
+    TestBed.tick();
+    owner.setDecisionMode('pending');
+    type('41');
+    expect(owner.pendingPaths()).toEqual([['age']]);
+    owner.replaceValue({ ...owner.value(), age: 39 });
+    const pending = owner.pendingEntries()[0]!;
+    owner.resolvePending(pending, 'confirm');
+    expect(owner.history()[1]).toMatchObject({
+      status: 'failed',
+      diagnostics: [{ code: 'STALE_OPERATION' }],
+    });
+    expect(owner.value()).toMatchObject({ age: 39 });
+    expect(owner.pendingPaths()).toEqual([]);
+    TestBed.tick();
+    owner.setDecisionMode('confirm');
+    type('42');
+    expect(owner.value()).toMatchObject({ age: 42 });
+  });
+
+  it('guards owner-only decisions, stale entry identity and the interval before validation', () => {
+    const owner = createComponent().componentInstance;
+    const original = owner.baselineValue();
+    const queue = () => {
+      owner.setDecisionMode('pending');
+      owner.handleOperation(setValue(1, ['name'], 'Ada', 'Grace'));
+      return owner.pendingEntries()[0]!;
+    };
+    const previous = queue();
+    owner.resetScenario();
+    TestBed.tick();
+    const current = queue();
+    expect(current.id).toBe(previous.id);
+    owner.resolvePending(previous, 'reject');
+    expect(owner.pendingEntries()).toEqual([current]);
+    expect(owner.pendingPaths()).toEqual([]);
+    owner.closeEditor();
+    expect(owner.closed()).toBe(false);
+    owner.resolvePending(current, 'confirm');
+    owner.resolvePending(current, 'reject');
+    expect(owner.history()).toMatchObject([{ status: 'applied' }]);
+    expect(owner.value()).toMatchObject({ name: 'Grace' });
+    owner.commitBaseline();
+    expect(owner.baselineValue()).toBe(original);
+    TestBed.tick();
+    expect(owner.canSave()).toBe(true);
+    owner.handleOperation(setValue(2, ['age'], 37, 42));
+    owner.commitBaseline();
+    expect(owner.baselineValue()).toBe(original);
+  });
+
   it('owns reset, whole baseline, locale and validation visibility', () => {
-    const component = createComponent().componentInstance;
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
     const initialValue = component.value();
     const operation: FormOperation = setValue(1, ['name'], 'Ada', 'Grace');
     component.handleOperation(operation);
     expect(component.dirty()).toBe(true);
 
+    fixture.detectChanges();
+    TestBed.tick();
     component.commitBaseline();
     expect(component.baselineValue()).toBe(component.value());
     expect(component.dirty()).toBe(false);

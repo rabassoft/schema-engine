@@ -1275,3 +1275,7 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### M69 — Rechazo de una edición numérica pendiente
 
 [PLAN-072](../plans/072-pending-rejection.md), [SPEC-067](../specs/067-pending-rejection.md) y [ADR-081](../adrs/081-pending-rejection.md) permiten rechazar una operación numérica concreta después del evento en el formulario Angular. Se conservan las ediciones posteriores y los borradores de otros campos. La [revisión 429](../reviews/429-pending-rejection.md) distingue este trabajo de la RC.6 privada.
+
+### M70 — Edición controlada en la aplicación Angular de referencia
+
+[PLAN-073](../plans/073-reference-editing.md), [SPEC-068](../specs/068-reference-editing.md) y [ADR-082](../adrs/082-reference-editing.md) integran la confirmación y los dos modos de rechazo. La aplicación distingue las decisiones pendientes de las ediciones numéricas en espera y protege el guardado en memoria y el cierre. La [revisión 432](../reviews/432-reference-editing.md) recoge las pruebas de la aplicación y la conservación de la RC.7.
