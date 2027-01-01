@@ -1355,3 +1355,7 @@ Los [paquetes publicados](../releases/0.11.0.md#published-pair) coinciden con la
 ### M87 — Búsqueda y filtrado de propiedades de una columna
 
 [PLAN-090](../plans/090-order-filter.md), [SPEC-085](../specs/085-order-filter.md) y [ADR-099](../adrs/099-order-filter.md) permiten buscar por etiqueta o ruta y consultar las propiedades modificadas o con errores en el ejemplo Angular. La [revisión 459](../reviews/459-order-filter.md) recoge las pruebas y la comparación con M86.
+
+### M88 — Procedencia y personalización de propiedades por rol
+
+[PLAN-091](../plans/091-order-sources.md), [SPEC-086](../specs/086-order-sources.md) y [ADR-100](../adrs/100-order-sources.md) muestran qué aporta cada nivel y permiten fijar una propiedad del rol aunque tenga el mismo valor que en el grupo. La [revisión 460](../reviews/460-order-sources.md) recoge las pruebas y la comparación con M87.

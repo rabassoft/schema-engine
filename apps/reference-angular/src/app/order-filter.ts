@@ -16,7 +16,7 @@ interface Row {
 }
 
 export class OrderFilter {
-  readonly modes = ['All', 'Modified', 'Errors'] as const;
+  readonly modes = ['All', 'Own', 'Modified', 'Errors'] as const;
   readonly mode = signal<(typeof this.modes)[number]>('All');
   readonly query = signal('');
   private readonly term = computed(() => fold(this.query()));
@@ -30,6 +30,7 @@ export class OrderFilter {
     state: SchemaControlState,
     active: Signal<boolean>,
     lifetime: DestroyRef,
+    source?: Signal<{ own: boolean; modified: boolean } | undefined>,
   ) {
     const key = computed(() => JSON.stringify(state.path()));
     const name = computed(() => fold(state.label()));
@@ -41,8 +42,10 @@ export class OrderFilter {
       switch (this.mode()) {
         case 'All':
           return true;
+        case 'Own':
+          return source?.()?.own ?? false;
         case 'Modified':
-          return state.dirty();
+          return source?.()?.modified ?? state.dirty();
         case 'Errors':
           return state.invalid();
       }

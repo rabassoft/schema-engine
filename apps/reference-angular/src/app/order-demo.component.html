@@ -7,20 +7,15 @@
 <header class="order-tools">
   <div>
     <h2>Order columns</h2>
-    <p>
-      Choose a column to edit its properties. Changes appear in the preview
-      immediately.
-    </p>
+    <p>Edit this role’s columns or select a source to inspect it.</p>
   </div>
   <div class="order-actions">
     @if (changes(); as report) {
       <span class="change-summary"
         >{{
           report.complete
-            ? report.changedFields.length +
-              (report.changedFields.length === 1
-                ? ' field changed'
-                : ' fields changed')
+            ? roleChanges().count +
+              (roleChanges().count === 1 ? ' field changed' : ' fields changed')
             : 'Comparison incomplete'
         }}{{ reordered() ? ' · order changed' : '' }}</span
       >
@@ -294,6 +289,15 @@
         (input)="filter.query.set(search.value)"
         (keydown.escape)="filter.query.set('')"
       />
+      <button
+        class="defaults"
+        type="button"
+        [attr.aria-pressed]="alternate()"
+        [disabled]="hasDraftError"
+        (click)="changeParents()"
+      >
+        Alternate defaults
+      </button>
       <div class="property-modes" role="group" aria-label="Filter properties">
         @for (mode of filter.modes; track mode) {
           <button
@@ -384,7 +388,7 @@
     </section>
     <section>
       <h3>Saved configuration</h3>
-      <pre tabindex="0">{{ saves.baseline() | json }}</pre>
+      <pre tabindex="0">{{ baseline() | json }}</pre>
     </section>
   </div>
 }

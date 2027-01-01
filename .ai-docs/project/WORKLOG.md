@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M88 commit on develop
+
+Committed the [reviewed M88 changes](../reviews/460-order-sources.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.
+
+## 2027-01-01 — M88 order property sources
+
+Prepared [SPEC-086](../specs/086-order-sources.md), [ADR-100](../adrs/100-order-sources.md) and [PLAN-091](../plans/091-order-sources.md) before implementation. The Angular order example now distinguishes inherited and role-owned values even when the preview stays unchanged. Role history, restoration and save acknowledgements keep upstream changes intact. The Own filter includes saved contributions.
+
+[Review 460](../reviews/460-order-sources.md) records regression corrections, independent review, 2,472 unit tests, 103 Chromium scenarios, three-engine production checks, alternating measurements and the unchanged private candidate. M88 remains uncommitted on develop. No push or publication.
+
 ## 2027-01-01 — Local M87 commit on develop
 
 Committed the [reviewed M87 changes](../reviews/459-order-filter.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.

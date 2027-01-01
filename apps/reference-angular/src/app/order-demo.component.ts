@@ -31,7 +31,18 @@ import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
 import { History } from './order-history.js';
 import { orderIssues, orderLabel, type OrderIssue } from './order-issues.js';
 import { OrderFilter } from './order-filter.js';
-import { OrderTyping } from './order-controls.js';
+import {
+  differences,
+  initialRole,
+  inspectSource,
+  parents,
+  project,
+  roleWriter,
+  same,
+  type Role,
+  type Source,
+} from './order-sources.js';
+import { ORDER_ROLE, OrderTyping } from './order-controls.js';
 import {
   columnEdit,
   configuration,
@@ -40,10 +51,8 @@ import {
   display,
   move,
   orders,
-  replace,
   SaveQueue,
   sourceIndex,
-  sameColumn,
   sameFormat,
   type Orders,
   type Column,
@@ -95,6 +104,7 @@ export class OrderRows {
   selector: 'order-demo',
   providers: [
     OrderTyping,
+    { provide: ORDER_ROLE, useFactory: () => inject(OrderDemoComponent) },
     {
       provide: OrderFilter,
       useFactory: () => inject(OrderDemoComponent).filter,
@@ -115,6 +125,7 @@ export class OrderDemoComponent {
   );
   private readonly validator = inject(REFERENCE_SCHEMA_VALIDATOR);
   readonly metadata = configuration();
+  private readonly put = roleWriter(this.metadata.labels);
   readonly records = orders;
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
   readonly summaryPanel = viewChild<ElementRef<HTMLElement>>('summaryPanel');
@@ -163,9 +174,18 @@ export class OrderDemoComponent {
     [50, 200, 1000].find((n) => String(n) === this.params.get('size')),
   );
   readonly compare = this.params.get('changes') !== 'off';
-  readonly history = signal(new History(this.initial));
-  readonly value = computed(() => this.history().current);
-  readonly saves = new SaveQueue(this.initial);
+  readonly alternate = signal(false);
+  private readonly layers = computed(() =>
+    parents(this.initial, this.alternate()),
+  );
+  private readonly original = initialRole(this.initial);
+  readonly history = signal(new History(this.original));
+  readonly role = computed(() => this.history().current);
+  readonly value = computed(() => project(this.layers(), this.role()));
+  readonly saves = new SaveQueue(this.original);
+  readonly baseline = computed(() =>
+    project(this.layers(), this.saves.baseline()),
+  );
   readonly active = signal('amount');
   readonly index = computed(() =>
     this.value().columns.findIndex((c) => c.field === this.active()),
@@ -201,32 +221,20 @@ export class OrderDemoComponent {
       ? getFormChanges({
           definition: this.metadata.definition,
           value: this.value(),
-          baselineValue: this.saves.baseline(),
+          baselineValue: this.baseline(),
         })
       : undefined,
   );
-  private readonly savedColumns = computed(
-    () => new Map(this.saves.baseline().columns.map((c) => [c.field, c])),
+  private readonly savedColumns = computed(() => this.saves.baseline().rows);
+  readonly roleChanges = computed(() =>
+    differences(this.role().rows, this.savedColumns()),
   );
-  readonly dirty = computed(() => {
-    const base = this.savedColumns();
-    return new Set(
-      this.value()
-        .columns.filter((c) => {
-          const other = base.get(c.field);
-          return !other || !sameColumn(c, other);
-        })
-        .map((c) => c.field),
-    );
-  });
+  readonly dirty = computed(() => this.roleChanges().fields);
   readonly reordered = computed(() => {
-    const saved = this.saves.baseline().columns;
-    return this.value().columns.some((c, i) => c.field !== saved[i]?.field);
+    const saved = this.saves.baseline().order;
+    return this.role().order.some((field, i) => field !== saved[i]);
   });
-  readonly modified = computed(
-    () =>
-      this.changes()?.hasChanges ?? (this.dirty().size > 0 || this.reordered()),
-  );
+  readonly modified = computed(() => this.dirty().size > 0 || this.reordered());
   readonly valid = computed(
     () =>
       this.validation().valid &&
@@ -235,7 +243,7 @@ export class OrderDemoComponent {
       this.changes()?.complete !== false,
   );
   readonly canSend = computed(
-    () => this.valid() && this.saves.canSend(this.value(), this.modified()),
+    () => this.valid() && this.saves.canSend(this.role(), this.modified()),
   );
   readonly activity = signal<readonly string[]>([]);
   readonly message = signal('');
@@ -273,7 +281,7 @@ export class OrderDemoComponent {
     schema: this.metadata.schema,
     definition: this.metadata.definition,
     value: this.value(),
-    baselineValue: this.saves.baseline(),
+    baselineValue: this.baseline(),
     collection: ['columns'],
     itemId: this.active(),
     issues: this.validation().issues.map((issue) => ({
@@ -387,6 +395,50 @@ export class OrderDemoComponent {
       this.log(d.code);
     }
   }
+  inspect(path: readonly string[]) {
+    return inspectSource(
+      this.layers(),
+      this.role(),
+      this.saves.baseline(),
+      this.active(),
+      path,
+    );
+  }
+  changeParents() {
+    if (this.parsing() || this.typing.switching) return;
+    this.cancelNavigation();
+    this.endTyping();
+    this.alternate.update((v) => !v);
+    this.message.set('Updated inherited values. Role settings are unchanged.');
+    this.refreshBoundView();
+  }
+  changeSource(info: Source, restore: boolean) {
+    if (
+      this.typing.switching ||
+      info.field !== this.active() ||
+      (!restore && this.parsing())
+    )
+      return;
+    const source = this.inspect(info.path);
+    if (restore ? !source.modified : source.own) return;
+    const next = this.put(
+      this.role(),
+      source.field,
+      source.path,
+      restore ? source.saved : { value: source.effective },
+    );
+    if (next === this.role()) return;
+    this.cancelNavigation();
+    this.history.update((h) => h.record(next));
+    const text =
+      (restore ? 'Restored saved source' : 'Customized for role') +
+      ' · ' +
+      source.field +
+      '.' +
+      source.path.join('.');
+    this.log(text);
+    this.message.set(text);
+  }
   edit(column: Column) {
     if (column.field !== this.active()) return;
     const change = columnEdit(this.column(), column);
@@ -396,14 +448,32 @@ export class OrderDemoComponent {
       this.typing.path === JSON.stringify(change.path)
         ? JSON.stringify([column.field, ...change.path])
         : undefined;
-    const index = this.index();
-    const next = replace(this.value(), column);
-    // Consecutive edits in one group only affect this column. A move
-    // always starts its own step, so the index is stable within a group.
+    const info = this.inspect(change.path);
+    const key = JSON.stringify(change.path);
+    const at = (role: Role) => role.rows.get(column.field)?.get(key);
+    // Typing back to the inherited value cancels an unsaved edit. Preserve
+    // an explicit equal-value pin that was there when typing started.
+    const start = at(this.history().startOf(group));
+    const original = start ? start.value : info.inherited;
+    const entry = change.present
+      ? { value: change.value }
+      : { value: undefined };
+    const returning = Object.is(entry.value, original);
+    const cancel = !info.saved && Object.is(entry.value, info.inherited);
+    const next = this.put(
+      this.role(),
+      column.field,
+      change.path,
+      this.typing.restoring
+        ? info.saved
+        : returning
+          ? start
+          : cancel
+            ? undefined
+            : entry,
+    );
     this.history.update((h) =>
-      h.record(next, group, (a, b) =>
-        sameColumn(a.columns[index]!, b.columns[index]!),
-      ),
+      h.record(next, group, (a, b) => same(at(a), at(b))),
     );
     this.log(
       (change.present ? 'set-item-value' : 'remove-item-value') +
@@ -429,7 +499,7 @@ export class OrderDemoComponent {
   endTyping() {
     this.history.update((h) => h.close());
   }
-  private rebind(next: History<Orders>) {
+  private rebind(next: History<Role>) {
     this.cancelNavigation();
     this.history.set(next);
     // A second control can fire in this same turn. Project the replacement
@@ -476,7 +546,9 @@ export class OrderDemoComponent {
     const doc = move(this.value(), this.active(), by);
     if (doc === this.value()) return;
     this.cancelNavigation();
-    this.history.update((h) => h.record(doc));
+    this.history.update((h) =>
+      h.record({ ...this.role(), order: doc.columns.map((c) => c.field) }),
+    );
     this.message.set('');
     this.log('Move ' + this.active() + ' to position ' + (this.index() + 1));
     this.refreshBoundView();
@@ -484,12 +556,14 @@ export class OrderDemoComponent {
   send() {
     if (!this.canSend()) return;
     this.endTyping();
-    const id = this.saves.send(this.value());
+    const id = this.saves.send(this.role());
     this.message.set('Save #' + id + ' waiting for a simulated reply.');
     this.log('Send #' + id);
   }
   reply(id: number) {
     const accepted = this.saves.finish(id);
+    // A restore in the same turn must read the newly accepted baseline.
+    if (accepted) this.refreshBoundView();
     const text = (accepted ? 'Saved #' : 'Ignored older save #') + id;
     this.message.set(text);
     this.log(text);

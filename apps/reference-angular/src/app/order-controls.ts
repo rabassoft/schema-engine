@@ -8,8 +8,10 @@ import {
   DestroyRef,
   signal,
   Injectable,
+  InjectionToken,
   Injector,
 } from '@angular/core';
+import type { Source } from './order-sources.js';
 import { OrderFilter } from './order-filter.js';
 import { transformedValue } from '@angular/forms/signals';
 import {
@@ -18,12 +20,19 @@ import {
   SchemaControlOutlet,
 } from '@rabassoft/schema-engine-angular';
 
+export const ORDER_ROLE = new InjectionToken<{
+  inspect(path: readonly string[]): Source;
+  parsing(): boolean;
+  changeSource(info: Source, restore: boolean): void;
+}>('Order role');
+
 // A button or checkbox can be activated without taking keyboard focus.
 // Only group changes to the focused text input's own selected-item path.
 @Injectable()
 export class OrderTyping {
   path: string | undefined;
   switching = false;
+  restoring = false;
 
   focus(target: EventTarget | null, path: readonly (string | number)[]) {
     this.path =
@@ -35,9 +44,11 @@ export class OrderTyping {
   restore(action: () => void) {
     const previous = this.path;
     this.path = undefined;
+    this.restoring = true;
     try {
       action();
     } finally {
+      this.restoring = false;
       this.path = previous;
     }
   }
@@ -119,7 +130,7 @@ class Swatch {
   template: ` <div
     class="property"
     [hidden]="!shown()"
-    [class.changed]="state.dirty()"
+    [class.changed]="source()?.modified ?? state.dirty()"
     (focusin)="focused.set(true); typing.focus($event.target, state.path())"
     (focusout)="focused.set(false); typing.path = undefined"
   >
@@ -155,7 +166,22 @@ class Swatch {
         <ng-container schemaControl />
       }
     }
-    @if (state.canRestore()) {
+    @if (source(); as info) {
+      <button
+        type="button"
+        class="source"
+        [attr.aria-expanded]="expanded() === info.field"
+        (click)="
+          expanded.set(expanded() === info.field ? undefined : info.field)
+        "
+      >
+        {{ info.source
+        }}<span class="order-announcement">
+          source for {{ state.label() }}</span
+        >
+      </button>
+    }
+    @if (source()?.modified ?? state.canRestore()) {
       <button
         class="restore"
         type="button"
@@ -164,6 +190,35 @@ class Swatch {
       >
         Restore
       </button>
+    }
+    @if (source(); as info) {
+      @if (expanded() === info.field) {
+        <div class="source-details">
+          <dl>
+            <dt>Base</dt>
+            <dd>{{ describe(info.base) }}</dd>
+            <dt>Group</dt>
+            <dd>{{ info.group ? describe(info.group.value) : 'Inherited' }}</dd>
+            <dt>Role</dt>
+            <dd>
+              {{ info.current ? describe(info.current.value) : 'Inherited' }}
+            </dd>
+            <dt>Saved role</dt>
+            <dd>{{ info.saved ? describe(info.saved.value) : 'Inherited' }}</dd>
+            <dt>Effective</dt>
+            <dd>{{ describe(info.effective) }}</dd>
+          </dl>
+          @if (!info.own) {
+            <button
+              type="button"
+              [disabled]="owner?.parsing()"
+              (click)="customize(info)"
+            >
+              Customize for this role
+            </button>
+          }
+        </div>
+      }
     }
     @if (state.invalid()) {
       <span class="problem" role="alert" [id]="state.errorId">{{
@@ -175,12 +230,38 @@ class Swatch {
 class PropertyFrame {
   readonly typing = inject(OrderTyping);
   readonly state = inject(SCHEMA_CONTROL);
+  readonly owner = inject(ORDER_ROLE, { optional: true });
+  readonly source = computed(() =>
+    this.owner?.inspect(this.state.path().slice(2) as string[]),
+  );
+  readonly expanded = signal<string | undefined>(undefined);
+  describe(value: Source['effective']) {
+    if (value === undefined) return 'Missing';
+    if (Object.is(value, -0)) return '-0';
+    return JSON.stringify(value);
+  }
+  private actionable() {
+    return (
+      !this.typing.switching &&
+      this.shown() &&
+      this.state.visible() &&
+      this.state.enabled()
+    );
+  }
+  customize(info: Source) {
+    if (!this.actionable()) return;
+    this.root.nativeElement
+      .querySelector<HTMLButtonElement>('.source')
+      ?.focus();
+    this.owner?.changeSource(info, false);
+  }
   readonly focused = signal(false);
   private readonly restoring = signal(false);
   readonly shown = inject(OrderFilter).attach(
     this.state,
     computed(() => this.focused() || this.restoring()),
     inject(DestroyRef),
+    this.source,
   );
   private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -196,9 +277,13 @@ class PropertyFrame {
     }
   }
   restore() {
+    if (!this.actionable()) return;
     // The disappearing restore button can blur before focus returns to the input.
     this.restoring.set(true);
+    const info = this.source();
+    const ownershipOnly = info?.modified && !this.state.dirty();
     this.typing.restore(() => this.state.restore());
+    if (ownershipOnly) this.owner?.changeSource(info, true);
     afterNextRender(
       () => {
         const doc = this.root.nativeElement.ownerDocument;

@@ -275,15 +275,15 @@ export function move(doc: Orders, id: string, by: 1 | -1): Orders {
 }
 
 // Each request captures an immutable document. Its completion only advances the baseline.
-export class SaveQueue {
+export class SaveQueue<T = Orders> {
   readonly baseline;
-  readonly pending = signal<readonly { id: number; value: Orders }[]>([]);
+  readonly pending = signal<readonly { id: number; value: T }[]>([]);
   private sent = 0;
   private accepted = 0;
-  constructor(initial: Orders) {
+  constructor(initial: T) {
     this.baseline = signal(initial);
   }
-  canSend(value: Orders, modified: boolean) {
+  canSend(value: T, modified: boolean) {
     // Undo can return the exact object of an older, still pending request.
     // Only a request that could still advance the baseline can supersede it.
     const latest = this.pending().at(-1);
@@ -291,7 +291,7 @@ export class SaveQueue {
       ? latest.value !== value
       : modified;
   }
-  send(value: Orders) {
+  send(value: T) {
     const id = ++this.sent;
     this.pending.update((list) => [...list, { id, value }]);
     return id;

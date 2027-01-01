@@ -23,6 +23,12 @@ export class History<T> {
     return this.future.length > 0;
   }
 
+  startOf(group: string | undefined): T {
+    return group !== undefined && group === this.group
+      ? this.past.at(-1)!
+      : this.current;
+  }
+
   close(): History<T> {
     return this.group === undefined
       ? this

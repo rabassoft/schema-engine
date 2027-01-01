@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M88
+
+[SPEC-086](../specs/086-order-sources.md) y [ADR-100](../adrs/100-order-sources.md) amplían D-044 y el historial local de D-019 solo en el ejemplo Angular. El ejemplo simula base, grupo y rol. Las personalizaciones y el orden pertenecen al rol. Siguen aplazados D-020, D-032, D-033, D-039 y D-048. El motor y el adaptador mantienen sus contratos.
+
 ### Alcance promovido en M87
 
 [SPEC-085](../specs/085-order-filter.md) y [ADR-099](../adrs/099-order-filter.md) amplían D-044 solo para filtrar las propiedades de la columna seleccionada en el ejemplo Angular. La aplicación conserva el filtro y gestiona el foco. D-033 sigue aplazado.

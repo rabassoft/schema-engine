@@ -4,6 +4,10 @@
 
 The [published pair](./releases/0.11.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [RC.2 results](./reviews/451-rc2-integration.md), [final archive identities](./reviews/452-final-011.md), [consumer acceptance](./reviews/453-final-011-integration.md) and [offline rehearsal](./reviews/454-m80-release-rehearsal.md).
 
+## M88 order property sources
+
+[SPEC-086 v0.1.0](./specs/086-order-sources.md), [ADR-100](./adrs/100-order-sources.md) and [PLAN-091](./plans/091-order-sources.md) describe how the private Angular example stores role settings, including an override equal to its inherited value. [Review 460](./reviews/460-order-sources.md) covers verification and production measurements.
+
 ## M87 order property filtering
 
 [SPEC-085 v0.1.0](./specs/085-order-filter.md), [ADR-099](./adrs/099-order-filter.md) and [PLAN-090](./plans/090-order-filter.md) cover search, modified and invalid properties, editing focus and integration with error navigation. [Review 459](./reviews/459-order-filter.md) records verification and measurements.

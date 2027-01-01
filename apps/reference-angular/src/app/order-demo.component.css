@@ -201,19 +201,31 @@ order-demo [data-tone='Indigo'],
   border-bottom: var(--line);
   font-size: 0.82rem;
 }
+.order-filters {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.order-filters .defaults {
+  font-size: 0.76rem;
+  padding-inline: 0.35rem;
+}
+.order-filters .filter-results,
+.property-modes {
+  grid-column: 1/-1;
+}
 .order-filters input {
   min-width: 0;
   width: 100%;
 }
 .property-modes {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.25rem;
 }
 .property-modes button {
   font-size: inherit;
   padding-inline: 0.25rem;
 }
+.order-filters .defaults[aria-pressed='true'],
 .property-modes button[aria-pressed='true'] {
   color: var(--color-primary-strong);
   border-color: currentColor;
@@ -244,7 +256,7 @@ order-demo [data-tone='Indigo'],
   padding: 0 1rem 1rem;
 }
 .properties fieldset {
-  margin: 0.9rem 0 0;
+  margin: 0.72rem 0 0;
   padding: 0;
   border: none;
   min-width: 0;
@@ -260,9 +272,13 @@ order-demo [data-tone='Indigo'],
 .properties .property {
   display: grid;
   grid-template-columns: minmax(6rem, 1fr) minmax(0, 1.3fr);
-  gap: 0.32rem 0.6rem;
+  gap: 0 0.6rem;
   align-items: center;
   padding-block: 0.3rem;
+}
+.properties .property:has(.source) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) 4rem;
+  column-gap: 0.4rem;
 }
 .property label {
   margin: 0;
@@ -284,9 +300,50 @@ order-demo [data-tone='Indigo'],
   accent-color: var(--color-primary);
 }
 .property order-swatch {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.4rem;
+}
+.property .source {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: stretch;
+  font-size: 0.75rem;
+  min-height: 1.5rem;
+  padding: 0.1rem 0.4rem;
+  color: var(--color-primary-strong);
+  background: var(--color-secondary-soft);
+}
+.property .source::after {
+  content: ' +';
+}
+.property .source[aria-expanded='true']::after {
+  content: ' −';
+}
+.property .source-details {
+  grid-column: 1/-1;
+  padding: 0.6rem;
+  border-inline-start: 2px solid var(--color-primary-strong);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.source-details dl {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 0.3rem;
+  margin: 0;
+}
+.source-details dt {
+  color: var(--muted);
+}
+.source-details dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.source-details button {
+  margin-top: 0.5rem;
+  font-size: inherit;
 }
 .property .restore {
   grid-column: 2;

@@ -76,3 +76,4 @@
 70. [SPEC-083: Pending wizard navigation in the Angular reference application](./083-wizard-decisions.md) — **Accepted 0.1.0.**
 71. [SPEC-084: Global error navigation in the order column example](./084-order-issues.md) — **Accepted 0.1.0.**
 72. [SPEC-085: Filter the selected order column properties](./085-order-filter.md) — **Accepted 0.1.0.**
+73. [SPEC-086: Property sources and role overrides in the order example](./086-order-sources.md) — **Accepted 0.1.0.**
