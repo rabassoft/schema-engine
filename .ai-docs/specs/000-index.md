@@ -69,3 +69,4 @@
 63. [SPEC-076: Editing across context changes](./076-editing-context.md) — **Accepted 0.1.0.**
 64. [SPEC-077: Order column editor in the Angular reference app](./077-order-columns.md) — **Accepted 0.1.0.**
 65. [SPEC-078: Whole-document comparison and preview performance](./078-comparison-performance.md) — **Accepted 0.1.0.**
+66. [SPEC-079: Undo and redo in the order column example](./079-order-history.md) — **Accepted 0.1.0.**

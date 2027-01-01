@@ -9,6 +9,8 @@ import { arch, platform } from 'node:os';
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.playwright-browsers');
 const { chromium } = await import('@playwright/test');
 const root = resolve(process.argv[2] ?? 'dist/apps/reference-angular/browser');
+const historyMode = process.argv[3];
+assert.ok([undefined, '--baseline', '--history'].includes(historyMode));
 const index = readFileSync(resolve(root, 'index.html'), 'utf8');
 assert.match(
   index,
@@ -222,6 +224,41 @@ async function trial(browser, size, changes) {
         .getAttribute('data-column'),
       'amount',
     );
+    if (historyMode) {
+      const reset = page.getByRole('button', { name: 'Reset to saved' });
+      const undo = page.getByRole('button', { name: 'Undo', exact: true });
+      const redo = page.getByRole('button', { name: 'Redo', exact: true });
+      const enabled = historyMode === '--history';
+      assert.equal(await undo.count(), Number(enabled));
+      const checkTitle = async (label) => {
+        await page
+          .locator('thead th.selected button')
+          .filter({
+            hasText: new RegExp('^\\s*' + label + '\\s*$'),
+          })
+          .waitFor();
+        assert.equal(await heading.inputValue(), label);
+      };
+      await reset.click();
+      await checkTitle('Amount');
+      result.emptyBytes = await heap();
+      // Separate focus sessions. Check the preview after every owner write.
+      for (let n = 1; n <= 100; n++) {
+        await heading.fill('Heading ' + n);
+        await checkTitle('Heading ' + n);
+        await heading.blur();
+        if (n === 50) result.fullBytes = await heap();
+      }
+      result.evictedBytes = await heap();
+      if (enabled) assert.ok(await undo.isEnabled());
+      await reset.click();
+      await checkTitle('Amount');
+      if (enabled) {
+        assert.ok(await undo.isDisabled());
+        assert.ok(await redo.isDisabled());
+      }
+      result.resetBytes = await heap();
+    }
     assert.deepEqual(errors, []);
     return result;
   } finally {
@@ -243,7 +280,11 @@ try {
     }),
   );
   for (const size of [50, 200, 1000]) {
-    for (const changes of size === 200 ? ['on', 'off'] : ['off', 'on'])
+    for (const changes of historyMode
+      ? ['on']
+      : size === 200
+        ? ['on', 'off']
+        : ['off', 'on'])
       console.log(JSON.stringify(await trial(browser, size, changes)));
   }
 } finally {

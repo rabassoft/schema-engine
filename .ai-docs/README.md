@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M81 order history
+
+[PLAN-084](./plans/084-order-history.md), [SPEC-079 v0.1.0](./specs/079-order-history.md) and [ADR-093](./adrs/093-order-history.md) cover undo and redo in the private Angular order example. [Review 448](./reviews/448-order-history.md) explains how to try history across saves and compare its cost with M80.
+
 ## M80 comparison and preview performance
 
 [PLAN-083](./plans/083-comparison-performance.md), [SPEC-078 v0.1.0](./specs/078-comparison-performance.md) and [ADR-092](./adrs/092-comparison-performance.md) cover query-local reuse and Angular preview updates. [Review 447](./reviews/447-comparison-performance.md) records the differential checks, timing comparisons and remaining input target.

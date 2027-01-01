@@ -65,7 +65,10 @@ test('hidden invalid data stays actionable across selections', async ({
     'Decimals must be a whole number.',
   );
   await page.locator('[data-column=customer]').click();
-  await page.getByLabel('Heading', { exact: true }).fill('Buyer');
+  const heading = page.getByLabel('Heading', { exact: true });
+  await expect(heading).toHaveValue('Customer');
+  await heading.fill('Buyer');
+  await expect(page.locator('[data-column=customer]')).toContainText('Buyer');
   await expect(
     page.getByRole('button', { name: 'Save snapshot' }),
   ).toBeDisabled();

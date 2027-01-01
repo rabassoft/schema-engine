@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M81 commit
+
+Committed [M81 order history](../reviews/448-order-history.md), tests, benchmark and documentation on develop over `0bf77fc`. The private 0.11.0-rc.1 ZIP remains unchanged. The existing npm onboarding check remains open. No push or publication.
+
+## 2027-01-01 — M81 private order history
+
+[PLAN-084](../plans/084-order-history.md) completed locally over `0bf77fc`. [Review 448](../reviews/448-order-history.md) records bounded undo and redo, keyboard and validation checks, asynchronous save scenarios and production measurements. Independent review led to corrections for stale requests, grouping, announcements and immediate row rebinding. The final complete pass had zero findings. Core, Angular and the private RC.1 ZIP are unchanged. The separate release tooling check still rejects the existing Angular README on both M80 and M81 (68/69). No commit, push or publication.
+
 ## 2027-01-01 — Local M80 commit
 
 Committed the [M80 comparison and preview optimizations](../reviews/447-comparison-performance.md), benchmarks, tests and documentation on develop over `a3a35ba`. The private 0.11.0-rc.1 archive remains unchanged. No push or publication.

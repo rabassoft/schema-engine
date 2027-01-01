@@ -5,6 +5,7 @@ import {
   model,
   afterNextRender,
   ElementRef,
+  Injectable,
   Injector,
 } from '@angular/core';
 import { transformedValue } from '@angular/forms/signals';
@@ -13,6 +14,30 @@ import {
   SCHEMA_CONTROL,
   SchemaControlOutlet,
 } from '@rabassoft/schema-engine-angular';
+
+// A button or checkbox can be activated without taking keyboard focus.
+// Only group changes to the focused text input's own selected-item path.
+@Injectable()
+export class OrderTyping {
+  path: string | undefined;
+
+  focus(target: EventTarget | null, path: readonly (string | number)[]) {
+    this.path =
+      target instanceof HTMLInputElement && target.type === 'text'
+        ? JSON.stringify(path.slice(2))
+        : undefined;
+  }
+
+  restore(action: () => void) {
+    const previous = this.path;
+    this.path = undefined;
+    try {
+      action();
+    } finally {
+      this.path = previous;
+    }
+  }
+}
 
 @Component({
   selector: 'order-number',
@@ -75,7 +100,12 @@ class Swatch {
 @Component({
   selector: 'order-field',
   imports: [SchemaControlOutlet],
-  template: ` <div class="property" [class.changed]="state.dirty()">
+  template: ` <div
+    class="property"
+    [class.changed]="state.dirty()"
+    (focusin)="typing.focus($event.target, state.path())"
+    (focusout)="typing.path = undefined"
+  >
     <label [for]="state.id">{{ state.label() }}</label>
     @switch (state.control()) {
       @case ('boolean') {
@@ -126,11 +156,12 @@ class Swatch {
   </div>`,
 })
 class PropertyFrame {
+  readonly typing = inject(OrderTyping);
   readonly state = inject(SCHEMA_CONTROL);
   private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   restore() {
-    this.state.restore();
+    this.typing.restore(() => this.state.restore());
     afterNextRender(
       () => {
         const doc = this.root.nativeElement.ownerDocument;

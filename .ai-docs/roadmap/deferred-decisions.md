@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M81
+
+[SPEC-079](../specs/079-order-history.md) y [ADR-093](../adrs/093-order-history.md) permiten deshacer y rehacer hasta 50 acciones en el ejemplo privado de columnas de pedidos. El propietario conserva las versiones del documento. D-019 sigue aplazada para los paquetes y sus operaciones públicas.
+
 ### Alcance promovido en M77
 
 [SPEC-075](../specs/075-local-acceptance.md) y [ADR-089](../adrs/089-local-acceptance.md) amplían D-011 y D-024 para aceptar una operación síncrona desde el propietario de un formulario Angular. Las decisiones aplazadas, la persistencia y el orden de las respuestas externas siguen a cargo de la aplicación.
@@ -564,7 +568,7 @@ Cada decisión debe registrar:
 
 ## D-019: Commands, undo/redo e historial
 
-M59 permite solicitar el valor guardado de una propiedad mediante una operación ordinaria bajo [SPEC-057](../specs/057-field-restoration.md). Siguen aplazados el historial, las transacciones (D-021), el inspector como producto (D-033), la aplicación de valores predeterminados (D-039) y la proyección contextual (D-048).
+M59 permite solicitar el valor guardado de una propiedad mediante una operación ordinaria bajo [SPEC-057](../specs/057-field-restoration.md). M81 ensaya un historial local en la aplicación de referencia. Siguen aplazados el historial del motor, las transacciones (D-021), el inspector como producto (D-033), la aplicación de valores predeterminados (D-039) y la proyección contextual (D-048).
 
 - **Estado:** Deferred
 - **Pregunta:** ¿Deben las operaciones evolucionar a comandos reversibles?

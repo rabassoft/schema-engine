@@ -232,6 +232,32 @@ export function sameColumn(a: Column, b: Column) {
   return sameScalars(first, second) && sameScalars(left, right);
 }
 
+// itemChange confirms one scalar in this demo. Compare only that row,
+// including removed keys, to describe the accepted edit after confirmation.
+export function columnEdit(before: Column, after: Column) {
+  function difference<T extends object>(left: T, right: T, prefix: string[]) {
+    const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+    for (const name of keys) {
+      const key = name as keyof T;
+      const present = Object.hasOwn(right, key);
+      if (
+        present !== Object.hasOwn(left, key) ||
+        !Object.is(left[key], right[key])
+      ) {
+        return {
+          path: [...prefix, name],
+          present,
+          value: right[key],
+        };
+      }
+    }
+    return undefined;
+  }
+  const { format: left, ...first } = before;
+  const { format: right, ...second } = after;
+  return difference(first, second, []) ?? difference(left, right, ['format']);
+}
+
 export function replace(doc: Orders, column: Column): Orders {
   const at = doc.columns.findIndex((c) => c.field === column.field);
   if (at < 0) return doc;
@@ -255,6 +281,14 @@ export class SaveQueue {
   private accepted = 0;
   constructor(initial: Orders) {
     this.baseline = signal(initial);
+  }
+  canSend(value: Orders, modified: boolean) {
+    // Undo can return the exact object of an older, still pending request.
+    // Only a request that could still advance the baseline can supersede it.
+    const latest = this.pending().at(-1);
+    return latest && latest.id > this.accepted
+      ? latest.value !== value
+      : modified;
   }
   send(value: Orders) {
     const id = ++this.sent;

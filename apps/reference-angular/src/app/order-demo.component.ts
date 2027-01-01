@@ -1,6 +1,7 @@
 import { DOCUMENT, JsonPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   inject,
@@ -25,7 +26,10 @@ import {
   type SchemaItemConfig,
 } from '@rabassoft/schema-engine-angular';
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
+import { History } from './order-history.js';
+import { OrderTyping } from './order-controls.js';
 import {
+  columnEdit,
   configuration,
   issueText,
   createDocument,
@@ -85,6 +89,7 @@ export class OrderRows {
 
 @Component({
   selector: 'order-demo',
+  providers: [OrderTyping],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   imports: [SchemaItemDirective, JsonPipe, OrderRows],
@@ -92,6 +97,8 @@ export class OrderRows {
   styleUrl: './order-demo.component.css',
 })
 export class OrderDemoComponent {
+  private readonly view = inject(ChangeDetectorRef);
+  private readonly typing = inject(OrderTyping);
   private readonly params = new URLSearchParams(
     inject(DOCUMENT).location.search,
   );
@@ -147,7 +154,8 @@ export class OrderDemoComponent {
     [50, 200, 1000].find((n) => String(n) === this.params.get('size')),
   );
   readonly compare = this.params.get('changes') !== 'off';
-  readonly value = signal(this.initial);
+  readonly history = signal(new History(this.initial));
+  readonly value = computed(() => this.history().current);
   readonly saves = new SaveQueue(this.initial);
   readonly active = signal('amount');
   readonly index = computed(() =>
@@ -209,10 +217,7 @@ export class OrderDemoComponent {
       this.changes()?.complete !== false,
   );
   readonly canSend = computed(
-    () =>
-      this.valid() &&
-      (this.modified() || this.saves.pending().length > 0) &&
-      this.saves.pending().at(-1)?.value !== this.value(),
+    () => this.valid() && this.saves.canSend(this.value(), this.modified()),
   );
   readonly activity = signal<readonly string[]>([]);
   readonly message = signal('');
@@ -244,18 +249,8 @@ export class OrderDemoComponent {
         );
       }),
   });
-  private readonly decide: NonNullable<Config['acceptItemChange']> = (op) => {
-    if (op.target.itemId !== this.active()) return false;
-    this.log(
-      op.type +
-        ' · ' +
-        op.target.itemId +
-        '.' +
-        op.target.relativePath.join('.') +
-        ('value' in op ? ' → ' + String(op.value) : ''),
-    );
-    return true;
-  };
+  private readonly decide: NonNullable<Config['acceptItemChange']> = (op) =>
+    op.target.itemId === this.active();
   readonly config = computed<Config>(() => ({
     schema: this.metadata.schema,
     definition: this.metadata.definition,
@@ -307,12 +302,62 @@ export class OrderDemoComponent {
     }
   }
   edit(column: Column) {
-    this.value.update((doc) => replace(doc, column));
+    if (column.field !== this.active()) return;
+    const change = columnEdit(this.column(), column);
+    if (!change) return;
+    const group =
+      this.typing.path === JSON.stringify(change.path)
+        ? JSON.stringify([column.field, ...change.path])
+        : undefined;
+    const index = this.index();
+    const next = replace(this.value(), column);
+    // Consecutive edits in one group only affect this column. A move
+    // always starts its own step, so the index is stable within a group.
+    this.history.update((h) =>
+      h.record(next, group, (a, b) =>
+        sameColumn(a.columns[index]!, b.columns[index]!),
+      ),
+    );
+    this.log(
+      (change.present ? 'set-item-value' : 'remove-item-value') +
+        ' · ' +
+        column.field +
+        '.' +
+        change.path.join('.') +
+        (change.present ? ' → ' + String(change.value) : ''),
+    );
     this.message.set('');
+  }
+  endTyping() {
+    this.history.update((h) => h.close());
+  }
+  private rebind(next: History<Orders>) {
+    this.history.set(next);
+    // A second control can fire in this same turn. Project the replacement
+    // first so its accepted row cannot bring back the previous document.
+    this.view.detectChanges();
+  }
+  navigate(direction: 'undo' | 'redo') {
+    if (this.parsing()) return;
+    const previous = this.history();
+    const next = previous[direction]();
+    if (next === previous) return;
+    this.rebind(next);
+    const text = direction === 'undo' ? 'Change undone.' : 'Change redone.';
+    this.message.set(
+      text +
+        ' ' +
+        next.undoCount +
+        ' available to undo, ' +
+        next.redoCount +
+        ' to redo.',
+    );
+    this.log(text);
   }
   select(id: string) {
     if (this.parsing() || !this.value().columns.some((c) => c.field === id))
       return;
+    this.endTyping();
     this.active.set(id);
     this.message.set('');
   }
@@ -320,11 +365,13 @@ export class OrderDemoComponent {
     if (this.parsing()) return;
     const doc = move(this.value(), this.active(), by);
     if (doc === this.value()) return;
-    this.value.set(doc);
+    this.history.update((h) => h.record(doc));
+    this.message.set('');
     this.log('Move ' + this.active() + ' to position ' + (this.index() + 1));
   }
   send() {
     if (!this.canSend()) return;
+    this.endTyping();
     const id = this.saves.send(this.value());
     this.message.set('Save #' + id + ' waiting for a simulated reply.');
     this.log('Send #' + id);
@@ -338,7 +385,7 @@ export class OrderDemoComponent {
   reset() {
     this.editor()?.discardPendingInput();
     this.saves.cancel();
-    this.value.set(this.saves.baseline());
+    this.rebind(new History(this.saves.baseline()));
     this.message.set(
       'Restored the saved configuration and cancelled pending saves.',
     );
