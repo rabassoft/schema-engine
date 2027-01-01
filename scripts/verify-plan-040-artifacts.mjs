@@ -103,7 +103,7 @@ try {
         '@angular/common': '>=22.0.6 <23.0.0',
         '@angular/core': '>=22.0.6 <23.0.0',
         '@angular/forms': '>=22.0.6 <23.0.0',
-        '@rabassoft/schema-engine': '0.10.0',
+        '@rabassoft/schema-engine': '0.11.0',
       });
     assertRootDeclarations(
       readTarballText(tarball, 'package/dist/index.d.ts'),
@@ -118,7 +118,9 @@ try {
     for (const file of target.sourceFiles)
       assert.ok(
         readTarballText(tarball, `package/src/${file}`).startsWith(
-          sourceHeader,
+          role === 'angular' && file === 'native/field-decision.ts'
+            ? sourceHeader.replace('2026', '2027')
+            : sourceHeader,
         ),
         `${target.name}: source header ${file}`,
       );

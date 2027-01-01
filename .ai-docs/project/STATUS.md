@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Check the private 0.11.0-rc.2 with M80 in the current template. Claude cleared RC.1 at `dae0d44`. The caret correction is included. Public installations remain on 0.10.0.
+Verify the final 0.11.0 archives in the current template. Claude cleared the RC.2 code at `3c43fda`. The last published pair remains 0.10.0.
 
 ## In progress
 
@@ -31,30 +31,31 @@ None.
 
 ## Latest completed work
 
-- [M82](../reviews/450-order-interaction.md) updates the private Angular order view after control handlers. At 1,000 columns, production Chromium measured 5.7 ms median per heading key, 6.65 ms p95 and 6.925 ms median per move. Committed locally on develop over `3c43fda`. Both private archives and the package outputs remain unchanged.
-- [RC.2](../reviews/449-private-011-rc2.md) includes the optimized core comparator and the revised Angular save example. The documentation and verification changes are committed locally over `4853091`. The original ZIP retains its pre-commit manifest. The npm onboarding check passes.
-- [RC.1 verdict](../reviews/449-private-011-rc2.md#rc1-results-reported-by-claude) records 82,781 and 84,694 consumer bytes, five unchanged definitions and no confirmed regression. Keep the original ZIP unchanged.
-- [M81](../reviews/448-order-history.md) adds up to 50 undo and redo actions to the private order editor. Saving and field restoration keep their separate semantics. Committed locally on develop as `4853091`.
-- [M80](../reviews/447-comparison-performance.md) reduces query and preview work. At 1,000 columns a shared edit took 2.19 ms in Node. Browser moves reached 15 ms. Input measured 12.3 ms against a 10 ms goal. Committed locally as `0bf77fc`.
+- [Final 0.11.0 pair](../reviews/452-final-011.md) committed locally on develop over `6235f1c`. Both archives match the rebuild from `3c43fda` with the four final files. Only the two manifests and two README files differ from RC.2. The local ZIP retains its pre-commit manifest and original receipt.
+- [RC.2 integration](../reviews/451-rc2-integration.md) cleared the comparator and save example. The two consumer pilot builds weighed 82,976 and 84,868 bytes. The single timeout round did not reproduce under load.
+- [M82](../reviews/450-order-interaction.md) improved private order view updates. Production Chromium measured 5.7 ms median per heading key at 1,000 columns. Committed locally as `6235f1c` with the package tree unchanged.
+- [RC.2](../reviews/449-private-011-rc2.md) includes the optimized core comparator and revised Angular save example. Commit `3c43fda` includes the README changes missing from the original manifest’s base commit.
+- [M81](../reviews/448-order-history.md) added up to 50 undo and redo actions to the private order editor. Saving and field restoration keep their separate semantics.
 
 ## Exact next action
 
-Await Claude’s comparison of the [verified RC.2](../reviews/449-private-011-rc2.md#rc2-identity-and-scope) with RC.1, the current template results and both pilot weights for that ZIP before deciding on final preparation.
+Give Claude the [final ZIP and receipt](../reviews/452-final-011.md#identity) for a separate template check using PARA-CLAUDE.md. Retain the RC.2 receipt and compare the final results with [review 451](../reviews/451-rc2-integration.md).
 
 ## Blockers and boundaries
 
-External acceptance of RC.2 is pending. The retained pilot has 2,019 and 2,140 gzip bytes of headroom. Selected rows require immediate local application by identity and ordered persistence replies. Full-form owners guard readiness, validity, outstanding work and unresolved refusals. The protected release target remains 0.10.0.
+Final external verification is outstanding. The protected M69 target remains at 0.10.0 and rejects 0.11.0. No release workflow changes, staging, publication or push are authorized. Selected rows require ordered owner updates. Full forms need application guards for validity, pending work and refusals.
 
 ## Open questions
 
-Capture a trace if the customer Restore timeout returns. Check the original zero-pause workload and per-key cost in the current template. See the [limits of local verification](../reviews/437-input-selection.md#browser-coverage).
+Capture traces if customer or agent time out again. Immediate refusal display, text edits and row reordering with delayed confirmation remain follow-ups. See [coverage limits](../reviews/451-rc2-integration.md#remaining-coverage).
 
 ## Latest verification
 
-[Review 450](../reviews/450-order-interaction.md) records the alternating production measurements, diagnostic profiles, regression cases and workspace checks. All 364 distribution files match the baseline. Both 78-scenario Chromium runs passed. The final independent review found zero remaining issues. [Review 449](../reviews/449-private-011-rc2.md) covers the separate candidate checks.
+[Review 452](../reviews/452-final-011.md) records the exact package comparison, 470 bundled tests and 120 selection cases per engine on each Angular version, unchanged definitions and 89/89 on both retained pilot builds. Production gzip measured 82,981 and 84,860 bytes. Workspace checks passed. The full independent review closed with zero findings.
 
 ## Task document map
 
+- [0.11.0 verification](../releases/0.11.0.md), [consumer verdict](../reviews/451-rc2-integration.md) and [local evidence](../reviews/452-final-011.md).
 - [SPEC-080](../specs/080-order-interaction.md), [ADR-094](../adrs/094-order-interaction.md), [PLAN-085](../plans/085-order-interaction.md) and [review 450](../reviews/450-order-interaction.md).
 - [0.11.0 candidates](../reviews/449-private-011-rc2.md), [private commands](../../scripts/candidate/README.md) and [save guard](../../packages/angular/README.md#pending-edits-in-full-forms).
 - [SPEC-079](../specs/079-order-history.md), [ADR-093](../adrs/093-order-history.md), [PLAN-084](../plans/084-order-history.md) and [review 448](../reviews/448-order-history.md).

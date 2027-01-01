@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local 0.11.0 preparation commit
+
+Committed the [final pair preparation](../reviews/452-final-011.md) on develop over `6235f1c`. Verified the original ZIP and both tarball receipts. The handoff remains unchanged pending Claude’s template check. No push or publication.
+
+## 2027-01-01 — Local final 0.11.0 pair
+
+Recorded [Claude’s RC.2 verdict](../reviews/451-rc2-integration.md) and prepared the [local handoff](../releases/0.11.0.md) on develop over `6235f1c`. The [final comparison](../reviews/452-final-011.md) matched the reviewed code at `3c43fda`, all 364 distribution files and both independent builds. Corrected the JSON guidance, published documentation links and the M77 inventory check. Verified both Angular versions, all three browser engines, the five definitions, both retained pilot variants and the publication guard. The complete independent review passed with zero outstanding findings after corrections. No commit, push or publication.
+
 ## 2027-01-01 — Local M82 commit
 
 Committed the [M82 order editor improvements](../reviews/450-order-interaction.md), regression tests, profiling tools and documentation on develop over `3c43fda`. Both private 0.11.0 archives remain unchanged. No push or publication.

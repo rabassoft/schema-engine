@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## Local 0.11.0 final packages
+
+The [verification guide](./releases/0.11.0.md) links the [RC.2 consumer verdict](./reviews/451-rc2-integration.md) to the [final archives and checks](./reviews/452-final-011.md). The published pair remains 0.10.0.
+
 ## Private 0.11.0 candidates
 
 [Review 449](./reviews/449-private-011-rc2.md) records the consumer verdict for RC.1, the M80 changes in RC.2 and the hashes and checks for the new handoff.

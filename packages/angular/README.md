@@ -1,11 +1,11 @@
 # @rabassoft/schema-engine-angular
 
-**0.10.0** · MIT License · Experimental API.
+**0.11.0** · MIT License · Experimental API.
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.10.0 @rabassoft/schema-engine-angular@0.10.0
+npm install --save-exact @rabassoft/schema-engine@0.11.0 @rabassoft/schema-engine-angular@0.11.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -100,15 +100,21 @@ bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });
 
 This small validator implements the example schema only. Keep the validator stable across edits. Confirm each accepted value synchronously in the operation callback to preserve rapid input. Replace native providers with `provideSchemaControls` for your own design system.
 
+## Upgrading from 0.10.0
+
+Install core and Angular together at 0.11.0 when using the adapter. Existing producer 12 and 13 definitions remain compatible. Keep the original schema, UI metadata and compiler options.
+
+In full forms, [apply operations locally](#local-acceptance-in-full-forms) for immediate acceptance and [check pending input](#pending-edits-in-full-forms) before saving or closing. Selected rows still use synchronous `itemChange`. Mapped free and opaque JSON values are automatically treated as single fields. [Opt in to explicit JSON values](#explicit-json-values) to distinguish removal, JSON null and the empty string and to deliver each write synchronously.
+
 ## Upgrading from 0.8.0
 
-Angular 0.10.0 requires exactly one shared core 0.10.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
+Angular 0.11.0 requires exactly one shared core 0.11.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
 
-For Angular test doubles implementing `SchemaControlState`, provide the new `config` and `path` signals. Keep `visible` when upgrading from earlier releases. Check `snapshot()?.valid` for input errors as well as schema validation. On 0.10.0, check `pendingEdits()` and owner work before saving or closing. In the 0.11 prerelease, use the [aggregate guard](#pending-edits-in-full-forms) to cover unsent model writes too. Apply selected rows locally inside `itemChange` before asynchronous persistence.
+For Angular test doubles implementing `SchemaControlState`, provide the new `config` and `path` signals. Keep `visible` when upgrading from earlier releases. Check `snapshot()?.valid` for input errors as well as schema validation. Check [pending input](#pending-edits-in-full-forms) and owner work before saving or closing. Apply selected rows locally inside `itemChange` before asynchronous persistence.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.10.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.11.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -225,13 +231,14 @@ false to suppress the corresponding native legends and buttons.
 
 ## Explicit JSON values
 
-In the 0.11 prerelease, mapped free and opaque JSON values are single fields in both
+Mapped free and opaque JSON values are single fields in both
 editors. Read or replace the whole value through `state.formField().value`.
 Keys such as `hasOwnProperty` remain data, including inside arrays. Dictionaries
 with a null prototype and frozen objects are supported. The adapter keeps
 Angular child tracking outside these values. Treat owner data as immutable.
 
-Opt in per mapped control on either editor. Use the same descriptor for a
+Set `jsonValues: true` per mapped control to distinguish `undefined`, `null`
+and `''` and deliver writes synchronously. Use the same descriptor for a
 custom name returned by `choose` when needed.
 
 ```ts
@@ -256,9 +263,10 @@ schema in the application, including required properties.
 An outlet initializes a missing property as undefined even for a classic
 value accessor or a required Angular model. Allow undefined in its type.
 Both `set` and `update` propose changes synchronously for opted-in JSON.
-On the full form, call `confirmOperation` with each accepted operation
-before the next edit so that consecutive writes see the latest accepted
-value. On the full form, an ignored proposal is restored from the owner on render.
+On the full form, use `applyOperation` or, for manual acceptance, call
+`confirmOperation` with each accepted operation before the next edit so
+that consecutive writes see the latest accepted value. An ignored proposal
+is restored from the owner on render.
 For a selected item, use the decision callback described below.
 
 With the option omitted or false, existing controls keep their clearing
@@ -322,7 +330,7 @@ enclosing wizard. The root entry supports native field renderers.
 Full forms retain navigation and the protected `runtime` member for
 `SchemaFormDirective` subclasses.
 
-For 0.10.0 use these imports for an editor with prepared definitions.
+For 0.11.0 use these imports for an editor with prepared definitions.
 
 ```ts
 import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
@@ -600,13 +608,13 @@ document and return accepted values in order. Prefer synchronous
 
 ### Local acceptance in full forms
 
-In the 0.11 prerelease, for synchronous edits, call `editor.applyOperation(operation, this.value)`
+For synchronous edits, call `editor.applyOperation(operation, this.value)`
 once inside the emitting form's `schemaOperation` handler. Pass the ordinary
 writable Angular signal used as the document in your binding. Use immutable
 updates and identity equality. Keep validation pure. The editor applies the
 exact operation strictly against the latest owner value, confirms it in the
 runtime and sets that signal before returning. Two native edits in one
-task can therefore build on each other. Mapped controls still coalesce
+task can therefore build on each other. Mapped text inputs still coalesce
 writes until delivery. The baseline stays unchanged.
 
 Check the returned `RuntimeActionResult`. A strict conflict or a failure
@@ -626,7 +634,7 @@ directly in the application. This method is exclusive to `schemaForm`.
 
 ### Pending edits in full forms
 
-In the 0.11 prerelease, `SchemaFormDirective.hasPendingInput()` is a readonly boolean
+`SchemaFormDirective.hasPendingInput()` is a readonly boolean
 signal. Read it again on submit (including Enter), before closing a dialog
 and before replacing an editor. A mapped control can already display
 `casaxy` while the accepted document still says `casa`. Its same-turn writes
@@ -651,12 +659,14 @@ incomplete number can coexist with a previous unconfirmed edit.
 
 A synchronous refusal can leave a number or native text visible even
 after the queue clears. The document still contains the accepted value.
+In the tested native controls the display reverted on blur. The tested
+custom text control reverted immediately. Other controls can behave differently.
 A stale owner copy written in the same task can also overwrite a native
 text edit. Never infer acceptance from a valid snapshot and an empty
 queue. Report refusals immediately and block saving until the displayed
 draft agrees with the owner's decision. Ignore obsolete responses.
 
-In the 0.11 prerelease, handle Enter and clicks through the same form
+Handle Enter and clicks through the same form
 submit handler. Keep the submit button enabled so a blocked attempt can
 explain what to do. Bind `config()` to the owner's `value` and `baseline`
 signals. Use `signal` and `viewChild` from `@angular/core`.
@@ -791,7 +801,7 @@ apply the operation strictly against the current document and update the
 binding. A host update becomes visible to the editor only when delivered.
 
 A refusal can emit the next proposal **before the method returns**. Retire
-the old request before calling it. Recheck `pendingEdits()` on 0.10.0 or `hasPendingInput()` in the 0.11 prerelease before saving.
+the old request before calling it. Recheck `hasPendingInput()` before saving.
 If 7 was followed by 8, the proposal for 8 uses the last accepted price.
 If there is no newer input, the editor restores the accepted number.
 An unfinished decimal in this field or any other field keeps its text and
