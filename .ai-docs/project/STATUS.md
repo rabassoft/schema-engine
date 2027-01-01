@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Review M72–M77 together in private 0.11.0-rc.1. The accepted patch at `024cfa1` remains a separate fallback. Public installations remain on 0.10.0.
+Check the private 0.11.0-rc.2 with M80 in the current template. Claude cleared RC.1 at `dae0d44`. The caret correction is included. Public installations remain on 0.10.0.
 
 ## In progress
 
@@ -31,40 +31,41 @@ None.
 
 ## Latest completed work
 
-- [M81](../reviews/448-order-history.md) adds up to 50 undo and redo actions to the private order editor. Saving and field restoration keep their separate semantics. Committed locally on develop over `0bf77fc`.
+- [RC.2](../reviews/449-private-011-rc2.md) includes the optimized core comparator and the revised Angular save example. The documentation and verification changes are committed locally over `4853091`. The original ZIP retains its pre-commit manifest. The npm onboarding check passes.
+- [RC.1 verdict](../reviews/449-private-011-rc2.md#rc1-results-reported-by-claude) records 82,781 and 84,694 consumer bytes, five unchanged definitions and no confirmed regression. Keep the original ZIP unchanged.
+- [M81](../reviews/448-order-history.md) adds up to 50 undo and redo actions to the private order editor. Saving and field restoration keep their separate semantics. Committed locally on develop as `4853091`.
 - [M80](../reviews/447-comparison-performance.md) reduces query and preview work. At 1,000 columns a shared edit took 2.19 ms in Node. Browser moves reached 15 ms. Input measured 12.3 ms against a 10 ms goal. Committed locally as `0bf77fc`.
 - [M79](../reviews/446-order-columns.md) adds an order column editor with simulated saves to the Angular reference app and measures production Chromium interactions at 50, 200 and 1,000 columns. Committed locally as `a3a35ba`.
-- [M78](../reviews/445-editing-context.md) verifies keyboard return across reordering with the actual browser range. Only delayed local adoption reproduced 58 and 578. The final independent review found no issues. Committed locally as `e7c9135`.
-- Private 0.11.0-rc.1 from clean `dae0d44` passed 36 handoff checks. M78–M81 keep the archive unchanged.
 
 ## Exact next action
 
-Await Claude’s verdict on the existing [private candidate](../../scripts/candidate/README.md) 0.11.0-rc.1 built from clean develop at `dae0d44`. Keep that ZIP unchanged and develop local. M81 is confined to the reference application and workspace checks. M80 changes the core after the candidate and requires separate consumer verification before release.
+Give Claude the [verified RC.2](../reviews/449-private-011-rc2.md#rc2-identity-and-scope), its SHA-256 and the included review message. Await comparison with RC.1, the current template results and both pilot weights for this ZIP before deciding on final preparation.
 
 ## Blockers and boundaries
 
-The private example passed its checks. The independent npm release check `pnpm test:release:tooling` still fails 1 of 69 on both M80 and M81. Reconcile the Angular README with the target version before sending develop through CI. The retained M80 pilot has 2,019 and 2,140 gzip bytes of remaining headroom. Selected rows require immediate local application by identity and ordered persistence replies. Full forms expose `hasPendingInput()` for numeric queues and mapped writes awaiting delivery. Applications guard their own actions and outstanding work. The release target remains 0.10.0.
+External acceptance of RC.2 is pending. The retained pilot has 2,019 and 2,140 gzip bytes of headroom. Selected rows require immediate local application by identity and ordered persistence replies. Full-form owners guard readiness, validity, outstanding work and unresolved refusals. The protected release target remains 0.10.0.
 
 ## Open questions
 
-Investigate the 1,000-column input target separately from the query. Capture a trace if the customer Restore timeout returns. Check the current template, original zero-pause workload and per-key cost with the combined candidate. See the [limits of local verification](../reviews/437-input-selection.md#browser-coverage).
+Investigate the 1,000-column input target separately from the query. Capture a trace if the customer Restore timeout returns. Check the original zero-pause workload and per-key cost in the current template. See the [limits of local verification](../reviews/437-input-selection.md#browser-coverage).
 
 ## Latest verification
 
-[Review 448](../reviews/448-order-history.md) records 2,409 workspace tests, 29 tooling checks and 70 reference browser scenarios in Chromium. The final independent pass found zero remaining issues. The 364 built files in core and Angular match M80 byte for byte. The private candidate archive is unchanged. See [review 447](../reviews/447-comparison-performance.md) for the retained pilot measurements.
+[Review 449](../reviews/449-private-011-rc2.md) records 36 handoff checks, 470 installed tests per Angular version, 9,241 matching reports, two 89/89 pilot runs and ten additional Restore runs. Both private tarballs reproduced byte for byte. All 69 release tooling checks passed. The full independent review found zero remaining issues.
 
 ## Task document map
 
+- [0.11.0 candidates](../reviews/449-private-011-rc2.md), [private commands](../../scripts/candidate/README.md) and [save guard](../../packages/angular/README.md#pending-edits-in-full-forms).
 - [SPEC-079](../specs/079-order-history.md), [ADR-093](../adrs/093-order-history.md), [PLAN-084](../plans/084-order-history.md) and [review 448](../reviews/448-order-history.md).
 - [SPEC-078](../specs/078-comparison-performance.md), [ADR-092](../adrs/092-comparison-performance.md), [PLAN-083](../plans/083-comparison-performance.md) and [review 447](../reviews/447-comparison-performance.md).
 - [SPEC-077](../specs/077-order-columns.md), [ADR-091](../adrs/091-order-columns.md), [PLAN-082](../plans/082-order-columns.md) and [review 446](../reviews/446-order-columns.md).
 - [SPEC-076](../specs/076-editing-context.md), [ADR-090](../adrs/090-editing-context.md), [PLAN-081](../plans/081-editing-context.md), [review 445](../reviews/445-editing-context.md) and [trace instructions](../../scripts/controlled-editing/README.md#editing-across-context-changes).
-- [SPEC-075](../specs/075-local-acceptance.md), [ADR-089](../adrs/089-local-acceptance.md), [PLAN-080](../plans/080-local-acceptance.md), [review 443](../reviews/443-local-acceptance.md) and [owner example](../../packages/angular/README.md#local-acceptance-in-full-forms-develop).
+- [SPEC-075](../specs/075-local-acceptance.md), [ADR-089](../adrs/089-local-acceptance.md), [PLAN-080](../plans/080-local-acceptance.md), [review 443](../reviews/443-local-acceptance.md) and [owner example](../../packages/angular/README.md#local-acceptance-in-full-forms).
 - [SPEC-074](../specs/074-route-transfer.md), [ADR-088](../adrs/088-route-transfer.md), [PLAN-079](../plans/079-route-transfer.md), [review 442](../reviews/442-route-transfer.md) and [profiling](../../scripts/controlled-editing/README.md#production-route-profile).
 - [SPEC-073](../specs/073-json-leaves.md), [ADR-087](../adrs/087-json-leaves.md), [PLAN-078](../plans/078-json-leaves.md), [review 441](../reviews/441-json-leaves.md) and [JSON controls](../../packages/angular/README.md#explicit-json-values).
 - [SPEC-072](../specs/072-input-readiness.md), [ADR-086](../adrs/086-input-readiness.md), [PLAN-077](../plans/077-input-readiness.md), [review 440](../reviews/440-input-readiness.md) and [save guard](../../packages/angular/README.md#pending-edits-in-full-forms).
 
-- [RC.2 consumer verdict](../reviews/444-rc2-integration.md), [RC.2 source and SHA-256](../reviews/439-text-end-selection.md#private-artifacts), [browser checks](../reviews/439-text-end-selection.md#local-verification) and [limits](../reviews/439-text-end-selection.md#boundaries).
+- [0.10.1-rc.2 consumer verdict](../reviews/444-rc2-integration.md), [RC.2 source and SHA-256](../reviews/439-text-end-selection.md#private-artifacts), [browser checks](../reviews/439-text-end-selection.md#local-verification) and [limits](../reviews/439-text-end-selection.md#boundaries).
 
 - [SPEC-071](../specs/071-private-candidates.md), [ADR-085](../adrs/085-private-candidates.md), [PLAN-076](../plans/076-private-candidates.md), [review 438](../reviews/438-private-candidates.md) and [local commands](../../scripts/candidate/README.md).
 - [SPEC-070](../specs/070-input-selection.md), [ADR-084](../adrs/084-input-selection.md), [PLAN-075](../plans/075-input-selection.md) and [review 437](../reviews/437-input-selection.md).

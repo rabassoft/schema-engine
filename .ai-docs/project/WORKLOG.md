@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local 0.11.0-rc.2 preparation commit
+
+Committed the [RC.2 review](../reviews/449-private-011-rc2.md), Angular save guidance, handoff templates and coverage checks on develop over `4853091`. Verified both ZIPs and the RC.2 contents against the recorded evidence. No push or publication.
+
+## 2027-01-01 — Private 0.11.0-rc.2 with M80
+
+Recorded [Claude’s RC.1 results and the new private pair](../reviews/449-private-011-rc2.md). Documented refusal and retry on Enter, repaired the Angular npm onboarding text and checked all 466 previous identities plus four comparator cases. The installed packages passed both Angular lanes and all three browser engines. The retained pilot measured 82,981 and 84,860 gzip bytes. The independent review found zero remaining issues. Consumer verification remains pending. No commit, push or publication.
+
 ## 2027-01-01 — Local M81 commit
 
 Committed [M81 order history](../reviews/448-order-history.md), tests, benchmark and documentation on develop over `0bf77fc`. The private 0.11.0-rc.1 ZIP remains unchanged. The existing npm onboarding check remains open. No push or publication.

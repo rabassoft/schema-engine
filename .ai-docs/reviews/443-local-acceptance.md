@@ -4,7 +4,7 @@
 
 ## Decision
 
-With the M76 packages on Angular 22.0.6 and 22.3.4, a native text field proposed `casax` and `casaxy` before the next render. An owner that updated only its binding hit STALE_OPERATION on the second edit. Explicit immediate confirmation already worked. The new [owner example](../../packages/angular/README.md#local-acceptance-in-full-forms-develop) encapsulates strict application and runtime confirmation for this synchronous case.
+With the M76 packages on Angular 22.0.6 and 22.3.4, a native text field proposed `casax` and `casaxy` before the next render. An owner that updated only its binding hit STALE_OPERATION on the second edit. Explicit immediate confirmation already worked. The new [owner example](../../packages/angular/README.md#local-acceptance-in-full-forms) encapsulates strict application and runtime confirmation for this synchronous case.
 
 The handler passes an ordinary document signal. The helper uses the latest owner root, including unrendered sibling changes and row moves. It consumes the exact live output, confirms the strict result and writes the same root. Ordinary validation issues may leave an accepted form invalid. If running validation fails, the owner retains the previous document. A rejected native edit must also display that document after reconciliation. No baseline write, persistence or new operation occurs.
 

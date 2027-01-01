@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## Private 0.11.0 candidates
+
+[Review 449](./reviews/449-private-011-rc2.md) records the consumer verdict for RC.1, the M80 changes in RC.2 and the hashes and checks for the new handoff.
+
 ## M81 order history
 
 [PLAN-084](./plans/084-order-history.md), [SPEC-079 v0.1.0](./specs/079-order-history.md) and [ADR-093](./adrs/093-order-history.md) cover undo and redo in the private Angular order example. [Review 448](./reviews/448-order-history.md) explains how to try history across saves and compare its cost with M80.
@@ -22,7 +26,7 @@
 
 ## M77 synchronous local acceptance
 
-[PLAN-080](./plans/080-local-acceptance.md), [SPEC-075 v0.1.0](./specs/075-local-acceptance.md) and [ADR-089](./adrs/089-local-acceptance.md) cover strict acceptance into the application signal in Angular full forms. See [the owner example](../packages/angular/README.md#local-acceptance-in-full-forms-develop) and [review 443](./reviews/443-local-acceptance.md).
+[PLAN-080](./plans/080-local-acceptance.md), [SPEC-075 v0.1.0](./specs/075-local-acceptance.md) and [ADR-089](./adrs/089-local-acceptance.md) cover strict acceptance into the application signal in Angular full forms. See [the owner example](../packages/angular/README.md#local-acceptance-in-full-forms) and [review 443](./reviews/443-local-acceptance.md).
 
 ## M76 cold transfer of the selected editor
 
