@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local commit of M76 on develop
+
+The owner authorized the local commit of [M76](../reviews/442-route-transfer.md) over `c3225ab`. The RC.2 archive retained its verified digest. No push or publication.
+
+## 2027-01-01 — M76 cold transfer on develop
+
+Prepared [SPEC-074](../specs/074-route-transfer.md), [ADR-088](../adrs/088-route-transfer.md) and [PLAN-079](../plans/079-route-transfer.md) before implementation over `c3225ab`. Added optional route profiling, shared collection projection, definition checks, path operations and Angular rendering logic. The first independent review identified three inherited-property regressions. Reproduced each with a failing test, corrected all three and repeated the full review with zero findings.
+
+[Review 442](../reviews/442-route-transfer.md) records 1,585 and 1,611 bytes saved on selected model routes and 1,625 bytes saved in both retained pilot builds. Verified 2,378 workspace tests, 23 tooling tests, installed consumer checks across two Angular versions and three engines, five byte-identical definitions and both 89-case pilot runs. No change to the RC.2 under review, release target or public packages. No commit, push or publication.
+
 ## 2027-01-01 — Local commit of M75 on develop
 
 The owner authorized the local commit of [M75](../reviews/441-json-leaves.md) over `2aec852`. The private RC.2 and the release target remain unchanged. No push or publication.

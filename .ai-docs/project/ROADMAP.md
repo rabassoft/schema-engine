@@ -1303,3 +1303,7 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 ### M75 — Valores JSON en controles Angular
 
 [PLAN-078](../plans/078-json-leaves.md), [SPEC-073](../specs/073-json-leaves.md) y [ADR-087](../adrs/087-json-leaves.md) mantienen cada valor JSON libre u opaco como un campo en los dos editores. La [revisión 441](../reviews/441-json-leaves.md) recoge las pruebas con claves anidadas, objetos congelados, sustitución externa y restauración en las dos versiones de Angular.
+
+### M76 — Reducir el peso inicial del editor de elementos
+
+[PLAN-079](../plans/079-route-transfer.md), [SPEC-074](../specs/074-route-transfer.md) y [ADR-088](../adrs/088-route-transfer.md) incorporan el desglose de módulos por ruta y unifican la comprobación de nodos, la construcción de filas y las operaciones sobre colecciones. La [revisión 442](../reviews/442-route-transfer.md) compara los mismos recorridos de M75 con y sin enlaces, incluidos los archivos compartidos.

@@ -480,21 +480,7 @@ function collectFormDefinitionDefects(
             ...(inspected.childIndex === undefined
               ? {}
               : { childIndex: inspected.childIndex }),
-            ...(inspected.member === undefined
-              ? {}
-              : { member: inspected.member }),
-            ...(inspected.expected === undefined
-              ? {}
-              : { expected: inspected.expected }),
-            ...(inspected.actualType === undefined
-              ? {}
-              : { actualType: inspected.actualType }),
-            ...(Object.hasOwn(inspected, 'actualValue')
-              ? { actualValue: inspected.actualValue }
-              : {}),
-            ...(inspected.members === undefined
-              ? {}
-              : { members: inspected.members }),
+            ...inspectionDetails(inspected),
           }),
         );
         if (
@@ -1628,6 +1614,24 @@ type InspectedNode =
       readonly childIndex?: number;
     };
 
+function inspectionDetails(
+  inspected: Extract<InspectedNode, { success: false }>,
+) {
+  return {
+    ...(inspected.member === undefined ? {} : { member: inspected.member }),
+    ...(inspected.expected === undefined
+      ? {}
+      : { expected: inspected.expected }),
+    ...(inspected.actualType === undefined
+      ? {}
+      : { actualType: inspected.actualType }),
+    ...(Object.hasOwn(inspected, 'actualValue')
+      ? { actualValue: inspected.actualValue }
+      : {}),
+    ...(inspected.members === undefined ? {} : { members: inspected.members }),
+  };
+}
+
 function inspectDiscriminatedObjectNode(
   node: object,
   parentPath: readonly string[] | undefined,
@@ -1952,19 +1956,24 @@ function inspectNode(
   node: object,
   parentPath: readonly string[] | undefined,
   allowCollections: boolean,
+  template?: {
+    collectionPath: readonly string[];
+    childCollectionPath: readonly string[] | undefined;
+  },
 ): InspectedNode {
   const kind = readValue(node, 'kind');
   const name = readValue(node, 'name');
   const key = readValue(node, 'key');
-  const rawPath = readValue(node, 'path');
+  const rawPath = readValue(node, template ? 'relativePath' : 'path');
   const path = copyStringDataPath(rawPath);
   const required = readValue(node, 'required');
   const label = readValue(node, 'label');
 
+  const invalid = template ? 'invalid-item-template' : 'invalid-node';
   if (kind === 'array' && !allowCollections) {
     return {
       success: false,
-      reason: 'invalid-node',
+      reason: template ? 'nested-array-template' : 'invalid-node',
       ...(path === undefined ? {} : { path }),
     };
   }
@@ -1981,13 +1990,25 @@ function inspectNode(
       'primitive-array',
       'structured-value',
     ].includes(kind) ||
+    (template &&
+      (kind === 'primitive-array' || kind === 'string-enum-array')) ||
     typeof name !== 'string' ||
     typeof key !== 'string' ||
     path === undefined ||
     typeof required !== 'boolean' ||
     typeof label !== 'string' ||
     path.at(-1) !== name ||
-    key !== canonicalDataPathKey(path) ||
+    key !==
+      (template
+        ? template.childCollectionPath === undefined
+          ? canonicalTemplateKey(template.collectionPath, path)
+          : JSON.stringify([
+              'child-template',
+              template.collectionPath,
+              template.childCollectionPath,
+              path,
+            ])
+        : canonicalDataPathKey(path)) ||
     (parentPath !== undefined &&
       !sameDataPath(path.slice(0, -1), parentPath)) ||
     !validOptionalText(node, 'description') ||
@@ -1996,8 +2017,9 @@ function inspectNode(
   ) {
     return {
       success: false,
-      reason:
-        kind === 'array'
+      reason: template
+        ? 'invalid-item-template'
+        : kind === 'array'
           ? 'invalid-array-node'
           : kind === 'primitive-array'
             ? 'invalid-primitive-array-field'
@@ -2011,7 +2033,7 @@ function inspectNode(
   if (kind === 'object') {
     const children = readValue(node, 'children');
     if (!Array.isArray(children)) {
-      return { success: false, reason: 'invalid-node', path };
+      return { success: false, reason: invalid, path };
     }
     return { success: true, kind: 'object', key, path, children };
   }
@@ -2027,7 +2049,11 @@ function inspectNode(
     }
     const item = readValue(node, 'item');
     if (!isOrdinaryObject(item)) {
-      return { success: false, reason: 'invalid-array-node', path };
+      return {
+        success: false,
+        reason: template ? 'invalid-item-template' : 'invalid-array-node',
+        path,
+      };
     }
     if (readValue(item, 'kind') !== 'item-template') {
       return { success: false, reason: 'invalid-item-template', path };
@@ -2048,9 +2074,10 @@ function inspectNode(
   }
 
   if (kind === 'structured-value')
-    return validStructuredField(node)
+    return template?.childCollectionPath === undefined &&
+      validStructuredField(node)
       ? { success: true, kind: 'field', key, path }
-      : { success: false, reason: 'invalid-node', path };
+      : { success: false, reason: invalid, path };
   if (kind === 'primitive-array') {
     for (const memberName of [
       'nullable',
@@ -2100,17 +2127,17 @@ function inspectNode(
   }
 
   if (!validOptionalText(node, 'placeholder')) {
-    return { success: false, reason: 'invalid-node', path };
+    return { success: false, reason: invalid, path };
   }
   const nullableDefect = inspectNullableCapability(node);
   if (nullableDefect !== undefined) {
     return { success: false, path, ...nullableDefect };
   }
   if (kind === 'string' && !validStringField(node)) {
-    return { success: false, reason: 'invalid-node', path };
+    return { success: false, reason: invalid, path };
   }
   if (kind === 'number' && !validNumberField(node)) {
-    return { success: false, reason: 'invalid-node', path };
+    return { success: false, reason: invalid, path };
   }
   const fixedValueDefect = inspectFixedValueCapability(
     node,
@@ -2216,35 +2243,21 @@ function collectTemplateDefects(
         continue;
       }
 
-      const inspected = inspectTemplateNode(
+      const inspected = inspectNode(
         template,
-        collectionPath,
         frame.parentPath,
-        childCollectionPath,
+        childCollectionPath === undefined,
+        { collectionPath, childCollectionPath },
       );
       if (!inspected.success) {
         defects.push(
           makeDefect(inspected.reason, {
             templateIndexPath: frame.indexPath,
             path: collectionPath,
-            ...(inspected.relativePath === undefined
+            ...(inspected.path === undefined
               ? {}
-              : { relativePath: inspected.relativePath }),
-            ...(inspected.member === undefined
-              ? {}
-              : { member: inspected.member }),
-            ...(inspected.expected === undefined
-              ? {}
-              : { expected: inspected.expected }),
-            ...(inspected.actualType === undefined
-              ? {}
-              : { actualType: inspected.actualType }),
-            ...(Object.hasOwn(inspected, 'actualValue')
-              ? { actualValue: inspected.actualValue }
-              : {}),
-            ...(inspected.members === undefined
-              ? {}
-              : { members: inspected.members }),
+              : { relativePath: inspected.path }),
+            ...inspectionDetails(inspected),
           }),
         );
         if (
@@ -2265,7 +2278,7 @@ function collectTemplateDefects(
             templateIndexPath: frame.indexPath,
             firstTemplateIndexPath: duplicateIndex,
             path: collectionPath,
-            relativePath: inspected.relativePath,
+            relativePath: inspected.path,
           }),
         );
         continue;
@@ -2277,26 +2290,26 @@ function collectTemplateDefects(
       stack.push({ phase: 'exit', value: template });
 
       if (
-        inspected.relativePath.length === 1 &&
-        inspected.relativePath[0] === identityProperty
+        inspected.path.length === 1 &&
+        inspected.path[0] === identityProperty
       ) {
         defects.push(
           makeDefect('identity-template-overlap', {
             templateIndexPath: frame.indexPath,
             path: collectionPath,
-            relativePath: inspected.relativePath,
+            relativePath: inspected.path,
           }),
         );
       }
 
       if (inspected.kind === 'array') {
         const childDefects = collectTemplateDefects(
-          inspected.children,
-          inspected.fields,
+          inspected.item.children,
+          inspected.item.fields,
           collectionPath,
           inspected.identityProperty,
           conditionTargets,
-          inspected.relativePath,
+          inspected.path,
         );
         for (const defect of childDefects) {
           const {
@@ -2309,7 +2322,7 @@ function collectTemplateDefects(
             Object.freeze({
               ...rest,
               templateIndexPath: frame.indexPath,
-              relativePath: inspected.relativePath,
+              relativePath: inspected.path,
               ...(templateIndexPath === undefined
                 ? {}
                 : { childTemplateIndexPath: templateIndexPath }),
@@ -2341,7 +2354,7 @@ function collectTemplateDefects(
             field: template,
             ...(childCollectionPath === undefined ? { siblings: leaves } : {}),
             templateIndexPath: frame.indexPath,
-            relativePath: inspected.relativePath,
+            relativePath: inspected.path,
             ...conditions,
           });
         }
@@ -2359,7 +2372,7 @@ function collectTemplateDefects(
             return member.kind === 'value' ? member.value : undefined;
           },
           indexPath: Object.freeze([...frame.indexPath, index]),
-          parentPath: inspected.relativePath,
+          parentPath: inspected.path,
         });
       }
     }
@@ -2404,174 +2417,6 @@ function collectTemplateDefects(
       makeDefect('inspection-failed', reflectionLocators),
     ]);
   }
-}
-
-type InspectedTemplateNode =
-  | {
-      readonly success: true;
-      readonly kind: 'array';
-      readonly key: string;
-      readonly relativePath: readonly string[];
-      readonly identityProperty: string;
-      readonly children: readonly unknown[];
-      readonly fields: readonly unknown[];
-    }
-  | {
-      readonly success: true;
-      readonly kind: 'field';
-      readonly key: string;
-      readonly relativePath: readonly string[];
-    }
-  | {
-      readonly success: true;
-      readonly kind: 'object';
-      readonly key: string;
-      readonly relativePath: readonly string[];
-      readonly children: readonly unknown[];
-    }
-  | {
-      readonly success: false;
-      readonly reason: NestedDefinitionReason;
-      readonly relativePath?: readonly string[];
-      readonly member?: 'nullable' | 'fixedValue';
-      readonly expected?: string;
-      readonly actualType?: string;
-      readonly actualValue?: unknown;
-      readonly members?:
-        readonly ['nullable', 'choices'] | readonly ['fixedValue', 'choices'];
-    };
-
-function inspectTemplateNode(
-  node: object,
-  collectionPath: readonly string[],
-  parentPath: readonly string[] | undefined,
-  childCollectionPath?: readonly string[],
-): InspectedTemplateNode {
-  const kind = readValue(node, 'kind');
-  const name = readValue(node, 'name');
-  const key = readValue(node, 'key');
-  const relativePath = copyStringDataPath(readValue(node, 'relativePath'));
-  const required = readValue(node, 'required');
-  const label = readValue(node, 'label');
-
-  if (kind === 'array' && childCollectionPath !== undefined) {
-    return {
-      success: false,
-      reason: 'nested-array-template',
-      ...(relativePath === undefined ? {} : { relativePath }),
-    };
-  }
-  if (
-    typeof kind !== 'string' ||
-    ![
-      'object',
-      'array',
-      'string',
-      'number',
-      'boolean',
-      'structured-value',
-    ].includes(kind) ||
-    typeof name !== 'string' ||
-    typeof key !== 'string' ||
-    relativePath === undefined ||
-    typeof required !== 'boolean' ||
-    typeof label !== 'string' ||
-    relativePath.at(-1) !== name ||
-    key !==
-      (childCollectionPath === undefined
-        ? canonicalTemplateKey(collectionPath, relativePath)
-        : JSON.stringify([
-            'child-template',
-            collectionPath,
-            childCollectionPath,
-            relativePath,
-          ])) ||
-    (parentPath !== undefined &&
-      !sameDataPath(relativePath.slice(0, -1), parentPath)) ||
-    !validOptionalText(node, 'description') ||
-    !validOptionalText(node, 'hint') ||
-    !validOptionalText(node, 'tooltip')
-  ) {
-    return {
-      success: false,
-      reason: 'invalid-item-template',
-      ...(relativePath === undefined ? {} : { relativePath }),
-    };
-  }
-  if (kind === 'array') {
-    const identity = readValue(node, 'identity');
-    if (!isOrdinaryObject(identity))
-      return { success: false, reason: 'invalid-array-node', relativePath };
-    const identityProperty = readValue(identity, 'property');
-    if (typeof identityProperty !== 'string')
-      return { success: false, reason: 'invalid-item-identity', relativePath };
-    const item = readValue(node, 'item');
-    if (!isOrdinaryObject(item) || readValue(item, 'kind') !== 'item-template')
-      return { success: false, reason: 'invalid-item-template', relativePath };
-    const children = readValue(item, 'children');
-    const fields = readValue(item, 'fields');
-    if (!Array.isArray(children) || !Array.isArray(fields))
-      return { success: false, reason: 'invalid-item-template', relativePath };
-    return {
-      success: true,
-      kind: 'array',
-      key,
-      relativePath,
-      identityProperty,
-      children,
-      fields,
-    };
-  }
-  if (kind === 'object') {
-    const nestedChildren = readValue(node, 'children');
-    if (!Array.isArray(nestedChildren)) {
-      return {
-        success: false,
-        reason: 'invalid-item-template',
-        relativePath,
-      };
-    }
-    return {
-      success: true,
-      kind: 'object',
-      key,
-      relativePath,
-      children: nestedChildren,
-    };
-  }
-  if (kind === 'structured-value')
-    return childCollectionPath === undefined && validStructuredField(node)
-      ? { success: true, kind: 'field', key, relativePath }
-      : { success: false, reason: 'invalid-item-template', relativePath };
-  if (!validOptionalText(node, 'placeholder')) {
-    return {
-      success: false,
-      reason: 'invalid-item-template',
-      relativePath,
-    };
-  }
-  const nullableDefect = inspectNullableCapability(node);
-  if (nullableDefect !== undefined) {
-    return { success: false, relativePath, ...nullableDefect };
-  }
-  if (
-    (kind === 'string' && !validStringField(node)) ||
-    (kind === 'number' && !validNumberField(node))
-  ) {
-    return {
-      success: false,
-      reason: 'invalid-item-template',
-      relativePath,
-    };
-  }
-  const fixedValueDefect = inspectFixedValueCapability(
-    node,
-    kind as 'string' | 'number' | 'boolean',
-  );
-  if (fixedValueDefect !== undefined) {
-    return { success: false, relativePath, ...fixedValueDefect };
-  }
-  return { success: true, kind: 'field', key, relativePath };
 }
 
 function captureConditionMembers(node: object): {

@@ -63,3 +63,18 @@ This example protects the client from out-of-order acknowledgements. The server 
 ## Transfer
 
 The production model compares selected gzip 9 bytes against [RC.6](../../.ai-docs/reviews/428-refocus-candidate.md) on Angular 22.0.6. Both five-route builds use the selection loader, item controls, changes and inspection. The second includes navigation. Missing, duplicate, malformed or larger results fail. Angular Forms is included. The model excludes consumer code and definitions. Measure the actual rbTable builds separately against 85,000 bytes with Restore and 87,000 with links and the issue list.
+
+## Production route profile
+
+From the repository root, build both packages and run the production import model with optional module attribution.
+
+```sh
+pnpm --filter @rabassoft/schema-engine build
+pnpm --filter @rabassoft/schema-engine-angular build
+node scripts/measure-selection-routes.mjs --changes --inspect --profile
+node scripts/measure-selection-routes.mjs --changes --inspect --profile --navigate
+```
+
+For extracted packages, supply the parent directory of `core` and `angular` as a positional argument. Compare the rows using the `selection` loader and `provideSchemaItemControls` for both providers. Each module lists its uncompressed bytes across retained outputs and the routes that use each output. For one route, sum only contributions whose `routes` include that route. Shared outputs count once in `combined`. Dynamic imports do not enter the initial load through that edge.
+
+Use the gzip totals of complete files for decisions. Summing module sizes cannot predict the result of compression. [Review 442](../../.ai-docs/reviews/442-route-transfer.md) includes a worked comparison.

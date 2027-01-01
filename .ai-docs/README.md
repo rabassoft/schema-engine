@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M76 cold transfer of the selected editor
+
+[PLAN-079](./plans/079-route-transfer.md), [SPEC-074 v0.1.0](./specs/074-route-transfer.md) and [ADR-088](./adrs/088-route-transfer.md) cover production route profiling and shared implementation of collection operations and snapshots. [Review 442](./reviews/442-route-transfer.md) compares both navigation variants against M75 and the [retained pilot](./reviews/441-json-leaves.md#transfer).
+
 ## M75 atomic JSON controls
 
 [PLAN-078](./plans/078-json-leaves.md), [SPEC-073 v0.1.0](./specs/073-json-leaves.md) and [ADR-087](./adrs/087-json-leaves.md) cover mapped JSON values in both Angular editors. The [control guide](../packages/angular/README.md#explicit-json-values) explains how to replace a value. [Review 441](./reviews/441-json-leaves.md) records the regression cases and bundle measurements.

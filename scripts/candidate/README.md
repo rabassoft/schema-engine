@@ -31,6 +31,8 @@ Verification checks the private metadata, inventory, checksums and exact ZIP byt
 
 The first failed mandatory step stops execution, returns a nonzero exit status and leaves later steps marked `not-run`. A successful local run leaves rbTable unmeasured unless independent data is supplied. The synthetic five-route model uses Angular 22.0.6 with both navigation variants. It checks selected-route ceilings and shows selected, product and combined gzip deltas against [review 437](../../.ai-docs/reviews/437-input-selection.md#transfer).
 
+See the [production route profile](../controlled-editing/README.md#production-route-profile) to investigate a change in transfer. Profiling is optional and leaves the candidate limits and evidence format unchanged.
+
 To include consumer measurements, supply a JSON file with `zip` equal to the full lowercase ZIP SHA-256, `restore` equal to the rbTable bytes with Restore and `links` equal to the bytes with links and the issue list. Use production gzip 9 with the definition included. The respective limits are 85,000 and 87,000 bytes. The command below performs another full verification. Keep this file outside the immutable candidate.
 
 ```sh

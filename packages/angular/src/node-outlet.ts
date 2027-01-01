@@ -68,6 +68,16 @@ import type { collectionViews } from './collection-views.js';
 export const COLLECTION_VIEWS = new InjectionToken<
   ReturnType<typeof collectionViews>
 >('schema.collection.views');
+function destroyHost(
+  container: ViewContainerRef,
+  ref: ComponentRef<unknown> | undefined,
+): void {
+  if (!ref) return container.clear();
+  const index = container.indexOf(ref.hostView);
+  if (index >= 0) container.remove(index);
+  else if (!ref.hostView.destroyed) ref.destroy();
+}
+
 /** @internal */
 @Component({
   selector: 'schema-node-outlet',
@@ -217,13 +227,7 @@ export class SchemaNodeOutletComponent {
   #destroyComponent(container: ViewContainerRef): void {
     const ref = this.#componentRef;
     this.#componentRef = undefined;
-    if (ref === undefined) {
-      container.clear();
-      return;
-    }
-    const index = container.indexOf(ref.hostView);
-    if (index >= 0) container.remove(index);
-    else if (!ref.hostView.destroyed) ref.destroy();
+    destroyHost(container, ref);
   }
 }
 
@@ -261,32 +265,7 @@ export class SchemaPresentationOutletComponent {
       this.#lastEntry = entry;
       this.#destroyComponent(container);
       try {
-        if (entry.kind === 'form-node') {
-          this.#componentRef = container.createComponent(
-            SchemaNodeOutletComponent,
-            {
-              environmentInjector: this.#environmentInjector,
-              injector: this.#injector,
-              bindings: [
-                inputBinding('definition', () => entry.node),
-                inputBinding('snapshot', () => this.#nodeSnapshot(entry.node)),
-                inputBinding('address', () => this.#nodeAddress(entry.node)),
-              ],
-            },
-          );
-          return;
-        }
-        this.#componentRef = this.#presentationHostFactory.create(
-          container,
-          this.#environmentInjector,
-          this.#injector,
-          () => entry,
-          () => this.owner(),
-          () => this.definition(),
-          () => this.snapshot(),
-          () => this.locale(),
-          (child, childContainer) => this.#renderEntry(child, childContainer),
-        );
+        this.#componentRef = this.#renderEntry(entry, container);
       } catch {
         this.#destroyComponent(container);
         if (entry.kind !== 'form-node')
@@ -303,14 +282,19 @@ export class SchemaPresentationOutletComponent {
     container: ViewContainerRef,
   ): ComponentRef<unknown> {
     if (entry.kind === 'form-node') {
-      const node = entry.node;
       return container.createComponent(SchemaNodeOutletComponent, {
         environmentInjector: this.#environmentInjector,
         injector: this.#injector,
         bindings: [
-          inputBinding('definition', () => node),
-          inputBinding('snapshot', () => this.#nodeSnapshot(node)),
-          inputBinding('address', () => this.#nodeAddress(node)),
+          inputBinding('definition', () => entry.node),
+          inputBinding('snapshot', () =>
+            presentationNodeSnapshot(
+              this.definition(),
+              this.snapshot(),
+              entry.node,
+            ),
+          ),
+          inputBinding('address', () => this.#nodeAddress(entry.node)),
         ],
       });
     }
@@ -319,16 +303,12 @@ export class SchemaPresentationOutletComponent {
       this.#environmentInjector,
       this.#injector,
       () => entry,
-      () => this.owner(),
-      () => this.definition(),
-      () => this.snapshot(),
-      () => this.locale(),
+      this.owner,
+      this.definition,
+      this.snapshot,
+      this.locale,
       (child, childContainer) => this.#renderEntry(child, childContainer),
     );
-  }
-
-  #nodeSnapshot(node: AngularPresentationNode): NodeRuntimeSnapshot {
-    return presentationNodeSnapshot(this.definition(), this.snapshot(), node);
   }
 
   #nodeAddress(
@@ -357,13 +337,7 @@ export class SchemaPresentationOutletComponent {
   #destroyComponent(container: ViewContainerRef): void {
     const ref = this.#componentRef;
     this.#componentRef = undefined;
-    if (ref === undefined) {
-      container.clear();
-      return;
-    }
-    const index = container.indexOf(ref.hostView);
-    if (index >= 0) container.remove(index);
-    else if (!ref.hostView.destroyed) ref.destroy();
+    destroyHost(container, ref);
   }
 }
 
