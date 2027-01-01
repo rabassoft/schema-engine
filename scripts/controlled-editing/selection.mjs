@@ -140,7 +140,7 @@ async function textEcho(page, field, kind) {
   );
   assert.deepEqual(
     after.slice(0, 3),
-    [empty ? 'x' : 'casax', before[1], all ? 5 : before[2]],
+    empty ? ['x', 1, 1] : ['casax', before[1], all ? 5 : before[2]],
     JSON.stringify({ before, after }),
   );
   if (partial) assert.equal(after[3], before[3]);
@@ -154,9 +154,89 @@ async function textEcho(page, field, kind) {
   await page.keyboard.press('y');
   await page.waitForFunction(() => globalThis.host.replies.length === 1);
   await page.evaluate(() => globalThis.host.reply());
-  if (empty) return 'yx';
+  if (empty) return 'xy';
   if (kind === 'pointer') return 'ycasax';
   return all ? 'y' : partial ? 'cyax' : 'caysax';
+}
+
+const endCases = ['endClick', 'emptyClick', 'endKey', 'wholeBack', 'tailBack'];
+
+// Hold the ordered reply until the user has returned to the old display.
+// Never repair the range from the test after the reply.
+async function textEnd(page, field, kind) {
+  const empty = kind === 'emptyClick';
+  const old = empty ? '' : 'casa';
+  const next = empty ? 'a' : 'casax';
+  // Some macOS engines scroll on End, leaving the full range selected.
+  async function pressEnd() {
+    await page.keyboard.press('End');
+    for (
+      let i = 0;
+      i < old.length && (await range(field))[1] !== old.length;
+      i++
+    )
+      await page.keyboard.press('ArrowRight');
+  }
+  await pressEnd();
+  assert.deepEqual((await range(field)).slice(0, 3), [
+    old,
+    old.length,
+    old.length,
+  ]);
+  await page.keyboard.press(empty ? 'a' : 'x');
+  await page.waitForFunction(() => globalThis.host.replies.length === 1);
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(() => globalThis.host.stable);
+  assert.equal(await field.inputValue(), old);
+  if (kind === 'endClick' || empty)
+    await field.click({ position: { x: 90, y: 9 } });
+  else {
+    await page.keyboard.press('Shift+Tab');
+    if (kind !== 'tabOnly') await pressEnd();
+    if (kind === 'wholeBack') {
+      await page.keyboard.press('Shift+Home');
+      if ((await range(field))[1] === old.length)
+        for (let i = 0; i < old.length; i++)
+          await page.keyboard.press('Shift+ArrowLeft');
+    }
+    if (kind === 'tailBack') {
+      await page.keyboard.press('Shift+ArrowLeft');
+      await page.keyboard.press('Shift+ArrowLeft');
+    }
+  }
+  assert.equal(
+    await field.evaluate((el) => el.getRootNode().activeElement === el),
+    true,
+  );
+  const before = await range(field);
+  const start = kind === 'wholeBack' ? 0 : kind === 'tailBack' ? 2 : old.length;
+  if (kind !== 'tabOnly')
+    assert.deepEqual(before.slice(0, 3), [old, start, old.length]);
+  await page.evaluate(() => globalThis.host.reply());
+  const after = await range(field);
+  assert.equal(
+    await field.evaluate((el) => el.getRootNode().activeElement === el),
+    true,
+  );
+  const [anchor, end, result] = {
+    emptyClick: [1, 1, 'ab'],
+    endKey: [5, 5, 'casaxy'],
+    endClick: [5, 5, 'casaxy'],
+    wholeBack: [0, 5, 'y'],
+    tailBack: [2, 5, 'cay'],
+    tabOnly: [before[1] === 4 ? 5 : before[1], before[2] === 4 ? 5 : before[2]],
+  }[kind];
+  assert.deepEqual(
+    after.slice(0, 3),
+    [next, anchor, end],
+    JSON.stringify({ before, after }),
+  );
+  if (before[1] !== before[2]) assert.equal(after[3], before[3]);
+  const key = empty ? 'b' : 'y';
+  await page.keyboard.press(key);
+  await page.waitForFunction(() => globalThis.host.replies.length === 1);
+  await page.evaluate(() => globalThis.host.reply());
+  return result ?? next.slice(0, anchor) + key + next.slice(end);
 }
 
 async function discard(page, field, kind) {
@@ -315,6 +395,12 @@ export function selectionCases() {
         };
         cases.push(job);
       }
+  for (const control of ['native', 'mapped', 'textarea', 'custom'])
+    for (const kind of [
+      ...endCases,
+      ...(control === 'textarea' ? ['tabOnly'] : []),
+    ])
+      cases.push({ control, editor: 'form', action: 'textEcho', kind });
   return cases;
 }
 
@@ -336,19 +422,21 @@ export async function runSelection(browser, js, version) {
         globalThis.options = options;
       }, job);
       await page.addScriptTag({ content: js });
-      const field = page.locator('input').first();
+      const field = page.locator('input, textarea').first();
       await field.focus();
       assert.equal(await page.evaluate(() => globalThis.host.version), version);
       const want = await (
         kind.startsWith('instant')
           ? instant
-          : text
-            ? textEcho
-            : rows
-              ? reorder
-              : ['supersede', 'move', 'newDraft'].includes(kind)
-                ? supersede
-                : discard
+          : endCases.includes(kind) || kind === 'tabOnly'
+            ? textEnd
+            : text
+              ? textEcho
+              : rows
+                ? reorder
+                : ['supersede', 'move', 'newDraft'].includes(kind)
+                  ? supersede
+                  : discard
       )(page, field, kind);
       await page.waitForFunction(
         () => globalThis.host.stable && globalThis.host.idle(),

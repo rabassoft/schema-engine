@@ -4,4 +4,6 @@ Compara la pareja privada con la versión publicada en copias limpias. Confirma 
 
 Repite los casos del template, las cinco definiciones de productor 12 y la configuración con productor 13. Revisa foco, selección completa y parcial, confirmación tardía, rechazo, descarte, cambio de fila y las 1.800 ráfagas sin pausa. Mide tiempo por tecla y peso de producción gzip 9 de rbTable incluyendo la definición, con Restaurar (85.000 bytes) y con enlaces y avisos (87.000). Devuelve las dos medidas en bytes junto con el SHA-256 del ZIP en un JSON con las claves zip, restore y links.
 
+En `schemaForm` confirma a 400 ms. Escribe `x` al final de «casa», sal con Tab y vuelve antes de la confirmación. Con clic detrás del texto o Mayús+Tab y Fin, escribir `y` después de confirmar debe dar «casaxy». Desde vacío, `a` y luego `b` deben dar «ab». Con Mayús+Inicio desde el final debe quedar «y». Seleccionar solo las dos últimas letras de «casa» debe dar «cay». Comprueba valor visible y guardado, con control nativo, `input`, `textarea` y componente propio. Prueba también el retorno a `textarea` solo con Mayús+Tab.
+
 Indica regresiones, pasos mínimos, versiones, resultados y pruebas omitidas. Distingue los resultados reales de rbTable de las cifras del modelo de cinco rutas.

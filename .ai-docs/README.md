@@ -2,7 +2,7 @@
 
 ## M73 private candidate verification
 
-[PLAN-076](./plans/076-private-candidates.md), [SPEC-071 v0.1.0](./specs/071-private-candidates.md) and [ADR-085](./adrs/085-private-candidates.md) govern the [local commands](../scripts/candidate/README.md). The [rehearsal](./reviews/438-private-candidates.md) uses disposable directories. The M72 handoff remains the active candidate.
+[PLAN-076](./plans/076-private-candidates.md), [SPEC-071 v0.1.0](./specs/071-private-candidates.md) and [ADR-085](./adrs/085-private-candidates.md) govern the [local commands](../scripts/candidate/README.md). The [rehearsal](./reviews/438-private-candidates.md) uses disposable directories. The [0.10.1-rc.2 handoff](./reviews/439-text-end-selection.md) corrects the text caret and selection after a delayed reply.
 
 ## M72 controlled input selection
 

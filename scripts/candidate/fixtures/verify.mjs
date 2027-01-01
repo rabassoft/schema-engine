@@ -176,8 +176,8 @@ export function consumerChecks(cwd, angular) {
         'selection-' + engine,
         () => {
           const out = node('controlled-editing/run.mjs', '--selection', engine);
-          assert(out.includes(engine + ' ' + angular + ' 67 passed []'), out);
-          return 67;
+          assert(out.includes(engine + ' ' + angular + ' 88 passed []'), out);
+          return 88;
         },
       ]),
     ),

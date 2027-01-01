@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Review the private 0.10.1-rc.1 candidate with the consumer. Public installations remain on 0.10.0.
+Review the private 0.10.1-rc.2 candidate with the consumer. Public installations remain on 0.10.0.
 
 ## In progress
 
@@ -31,15 +31,15 @@ None.
 
 ## Latest completed work
 
-- M73 adds [local candidate commands](../../scripts/candidate/README.md) with reproducible private ZIPs and isolated checks of installed tarballs. No new consumer handoff.
+- [0.10.1-rc.2](../reviews/439-text-end-selection.md) corrects the end position of a caret or range when the full form receives an ordered text reply. RC.1 remains archived.
+- M73 at `aa12351` adds [local candidate commands](../../scripts/candidate/README.md) with reproducible private ZIPs and isolated checks of installed tarballs.
 - M72 at `775fdf6` preserves text selection across an ordered acknowledgement and protects replacement and newer numeric drafts during rapid editing. The [private handoff and review](../reviews/437-input-selection.md) record the exact artifacts and browser coverage.
 - PR #57 integrated the [0.10.0 publication record](../releases/0.10.0.md#published-pair) into main at `0133c74`.
 - Both public packages matched the protected build, with registry signatures, SLSA provenance and clean installations by version, next and latest.
-- M70 and M71 cover controlled editing and draft protection in the Angular reference application.
 
 ## Exact next action
 
-Review Claude’s results for 0.10.1-rc.1 against 0.10.0 when available. Keep develop local. The M73 rehearsal does not replace the handoff in review 437.
+Review Claude’s RC.2 results against 0.10.0 and RC.1 before preparing a final version. Use the ZIP digest in review 439. Keep develop local.
 
 ## Blockers and boundaries
 
@@ -51,9 +51,11 @@ Await the latest consumer checkout, its original zero-pause workload and indepen
 
 ## Latest verification
 
-See [review 438](../reviews/438-private-candidates.md) for two matching rehearsals, failure paths and the unchanged five-route model. See [review 437](../reviews/437-input-selection.md) for private package parity, Angular 22.0.6 and 22.3.4, three browser engines, the retained pilot, size limits and workspace checks.
+See [review 439](../reviews/439-text-end-selection.md) for all 36 private candidate checks, 84 timed reproductions, five definitions, two retained pilot builds and verification boundaries. See [review 438](../reviews/438-private-candidates.md) for two matching rehearsals, failure paths and the unchanged five-route model. See [review 437](../reviews/437-input-selection.md) for private package parity, Angular 22.0.6 and 22.3.4, three browser engines, the retained pilot, size limits and workspace checks.
 
 ## Task document map
+
+- [RC.2 source and SHA-256](../reviews/439-text-end-selection.md#private-artifacts), [browser checks](../reviews/439-text-end-selection.md#local-verification) and [limits](../reviews/439-text-end-selection.md#boundaries).
 
 - [SPEC-071](../specs/071-private-candidates.md), [ADR-085](../adrs/085-private-candidates.md), [PLAN-076](../plans/076-private-candidates.md), [review 438](../reviews/438-private-candidates.md) and [local commands](../../scripts/candidate/README.md).
 - [SPEC-070](../specs/070-input-selection.md), [ADR-084](../adrs/084-input-selection.md), [PLAN-075](../plans/075-input-selection.md) and [review 437](../reviews/437-input-selection.md).

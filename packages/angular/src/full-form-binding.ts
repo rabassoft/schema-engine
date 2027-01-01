@@ -170,9 +170,12 @@ export abstract class FullFormBinding<
           input.selectionEnd !== input.value.length
         )
           return;
+        // A caret or range ending at the displayed boundary follows the
+        // acknowledgement. An intact pre-rollback range already refers to
+        // the confirmed text, even when it looked complete while clipped.
         const next = original ?? {
-          start,
-          end: all ? input.value.length : end,
+          start: start === value.length ? input.value.length : start,
+          end: end === value.length ? input.value.length : end,
           direction,
         };
         input.setSelectionRange(next.start, next.end, next.direction ?? 'none');

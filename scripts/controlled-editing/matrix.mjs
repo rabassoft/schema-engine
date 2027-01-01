@@ -125,7 +125,7 @@ const coverage = {
     '432bff26bf7988e49fa93c687ff3299c662e3b91bed84cf984f745fbc350a654',
   ],
   selection: [
-    67,
-    '1bed0399bf721b738811744fdfcb163121c851a01e0b91e3d50d331a4b4f8aa3',
+    88,
+    'e9656a1cc261e55ec334f007f6dbe46f8de32596f0155d27eb4cea0c8af83553',
   ],
 };

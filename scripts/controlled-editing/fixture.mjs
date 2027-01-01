@@ -48,7 +48,7 @@ const initial = selected
     ? { n: 5, other: 5 }
     : {
         n: textField
-          ? kind === 'empty' || kind === 'instantEmpty'
+          ? kind === 'empty' || kind === 'emptyClick' || kind === 'instantEmpty'
             ? ''
             : 'casa'
           : 5,
@@ -73,6 +73,15 @@ Component({
   template:
     '<input [value]="text()" (input)="text.set($any($event.target).value)" />',
 })(Decimal);
+class TextControl {
+  value = model('');
+}
+Input({ isSignal: true, alias: 'value' })(TextControl.prototype, 'value');
+Output('valueChange')(TextControl.prototype, 'value');
+Component({
+  template:
+    '<input [value]="value()" (input)="value.set($any($event.target).value)" />',
+})(TextControl);
 class Frame {
   state = inject(SCHEMA_CONTROL);
   injector = inject(Injector);
@@ -347,10 +356,20 @@ Component({
 })(Host);
 void bootstrapApplication(Host, {
   providers: [
-    control === 'mapped'
+    control !== 'native'
       ? provideSchemaControls({
           frame: Frame,
-          controls: { text: { use: 'input' }, number: { use: Decimal } },
+          controls: {
+            text: {
+              use:
+                control === 'custom'
+                  ? TextControl
+                  : control === 'textarea'
+                    ? 'textarea'
+                    : 'input',
+            },
+            number: { use: Decimal },
+          },
         })
       : provideSchemaEngineAngularNative(),
   ],

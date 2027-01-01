@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local commit of the 0.10.1-rc.2 corrections on develop
+
+The owner authorized the local commit of the [RC.2 corrections](../reviews/439-text-end-selection.md). The Angular binding and consumer checks match the verified private archives. The ZIP, tarballs and local verification report remain outside Git. No push or publication.
+
+## 2027-01-01 — Full-form text selection and private 0.10.1-rc.2
+
+Reproduced the consumer's RC.1 end-position regression and fixed the Angular full-form binding. Corrected the empty-display expectation and added 21 scenarios per engine and Angular version. The [local review](../reviews/439-text-end-selection.md) records the first RC.2 handoff, the distinction from the disposable M73 rehearsal, two installed environments, five unchanged definitions, the retained pilot checks and the remaining consumer scope. No commit, push or publication.
+
 ## 2027-01-01 — M73 local commit on develop
 
 The owner authorized a local commit of the [reviewed M73 tooling](../reviews/438-private-candidates.md). Private archives and rehearsal reports remain outside Git. The consumer is still testing the M72 candidate. No push or publication.
