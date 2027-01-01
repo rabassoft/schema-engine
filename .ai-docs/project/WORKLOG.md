@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local commit of the 0.12.0 preparation
+
+Committed the [reviewed preparation](../reviews/462-final-012.md) on develop. Rechecked both package archives and the ZIP against the recorded sizes and SHA-256 digests. The original handoff remains unchanged for Claude. No push, staging or publication.
+
+## 2027-01-01 — Local 0.12.0 final preparation on develop
+
+Recorded [Claude’s RC.1 acceptance](../reviews/461-rc1-integration.md) and prepared the [final pair and ZIP](../reviews/462-final-012.md) over `7aa5183`. Rebuilding from `7022193` with the final manifests and README files produced the same archives. Compared all 473 files against the verified RC.1. Only those four files changed. Documented existing numeric rejection handlers blocking wizard actions, native text opt-in, blur and application feedback. Updated local installation, artifact and documentation checks while keeping the protected workflow at 0.11.0.
+
+Both Angular installations passed 505 unit tests each. The retained pilot passed 89/89 with and without links at 84,871 and 82,978 gzip bytes respectively. The independent review closed with zero findings and no unresolved requests after correcting the Angular guidance and archive counts. See [local verification](../releases/0.12.0.md) for the consumer handoff. No commit, push, staging or publication.
+
 ## 2027-01-01 — Local M88 commit on develop
 
 Committed the [reviewed M88 changes](../reviews/460-order-sources.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.

@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Keep M88 on local develop. Claude reported no blockers for 0.12.0-rc.1. Preserve the reviewed package code from `7022193` and the published 0.11.0 pair.
+Preserve the reviewed local 0.12.0 pair for final consumer testing. The published version remains 0.11.0.
 
 ## In progress
 
@@ -31,19 +31,19 @@ None.
 
 ## Latest completed work
 
+- [Local 0.12.0](../reviews/462-final-012.md) preserves the [reviewed RC.1 implementation](../reviews/461-rc1-integration.md) at `7022193`. Both tarballs and the ZIP were reproduced byte for byte.
 - [M88](../reviews/460-order-sources.md) lets the private Angular example inspect property sources and customize the role independently of inherited values, including same-value edits.
 - [M87](../reviews/459-order-filter.md) filters the selected column properties by label, path, changes and errors while preserving editable drafts and navigation.
 - [M86](../reviews/458-order-issues.md) groups validation errors and takes users to the affected order column, its property or the setting that hides it.
 - [M85](../reviews/457-wizard-decisions.md) lets the Angular reference owner confirm or reject a pending wizard move, protects save and close and ignores stale decisions.
-- [M84](../reviews/456-wizard-refusals.md) guards wizard progression and reference form replacement while a refused field is still editable. The private 0.12.0-rc.1 ZIP includes M83 and M84.
 
 ## Exact next action
 
-Await authorization to prepare the final 0.12.0 pair. Include Claude’s integration results for the ZIP identified in review 456 and document wizard blocking, focus loss and the application's responsibility to announce refusals.
+Obtain Claude’s verdict on the exact [0.12.0 final ZIP](../reviews/462-final-012.md#identity) before considering a separate release rehearsal.
 
 ## Blockers and boundaries
 
-M83 through M88 are committed locally on develop. M85–M88 affect only the Angular example, tests, workspace tooling and documentation. The private 0.12.0-rc.1 ZIP was built before the M84 commit. Identify it by its recorded hash and do not reuse the candidate number. No push, staging or publication is authorized.
+M83–M88 and the final 0.12.0 preparation are committed locally on develop. Within the packages only the manifests and README files changed from `7022193`. The ZIP records the working tree over `7aa5183` before the preparation commit. Identify it by the digest in review 462. The protected workflow remains on M80 for 0.11.0. No push, staging or publication is authorized.
 
 ## Open questions
 
@@ -51,10 +51,11 @@ Delayed local adoption during selected row moves, text with deferred owner decis
 
 ## Latest verification
 
-[Review 460](../reviews/460-order-sources.md) covers 2,472 unit tests, 103 Chromium scenarios, three-engine checks, production measurements at 50, 200 and 1,000 columns and the unchanged candidate. Final independent review closed with zero findings and no unresolved requests.
+[Review 462](../reviews/462-final-012.md) verified identical code, types and CLI against RC.1, five unchanged definitions, 505 tests per Angular version and browser checks on Chromium, Firefox and WebKit. Both retained pilot variants passed 89/89 within budget. The workspace passed 2,472 unit tests. The full independent review closed with zero findings and no unresolved requests.
 
 ## Task document map
 
+- [Local final pair](../releases/0.12.0.md), [RC.1 acceptance](../reviews/461-rc1-integration.md) and [final identity and checks](../reviews/462-final-012.md).
 - [SPEC-086](../specs/086-order-sources.md), [ADR-100](../adrs/100-order-sources.md), [PLAN-091](../plans/091-order-sources.md) and [review 460](../reviews/460-order-sources.md).
 - [SPEC-085](../specs/085-order-filter.md), [ADR-099](../adrs/099-order-filter.md), [PLAN-090](../plans/090-order-filter.md) and [review 459](../reviews/459-order-filter.md).
 - [SPEC-084](../specs/084-order-issues.md), [ADR-098](../adrs/098-order-issues.md), [PLAN-089](../plans/089-order-issues.md) and [review 458](../reviews/458-order-issues.md).

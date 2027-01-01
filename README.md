@@ -69,6 +69,10 @@ Start with the published [Angular example](https://github.com/rabassoft/schema-e
 
 Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#explicit-json-values) on the control descriptor.
 
+## Local verification of 0.12.0
+
+The [local **0.12.0** pair](.ai-docs/releases/0.12.0.md) is awaiting final consumer verification. Use the supplied local archives together for that check. The npm instructions above still refer to the published pair. Angular adds [refusal tracking](packages/angular/README.md#explicit-refusal-guard) for full forms. Existing numeric refusal handlers now affect wizard navigation. The application must announce refusals as they occur.
+
 ## Upgrading to 0.11.0 from 0.10.0
 
 - [Upgrade core and Angular together](.ai-docs/releases/0.11.0.md#migration-from-0100). Definitions from **0.10.0** using producer 12 or 13 remain compatible.
