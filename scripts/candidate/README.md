@@ -1,6 +1,6 @@
 # Private core and Angular candidates
 
-Use this local process for developer review on macOS or Linux. The [release procedure](../../.ai-docs/releases/0.11.0.md) remains separate. These commands do not push, publish, stage, move tags or send files. Only verify trusted local builds. Verification executes the supplied tests, and checksums alone do not authenticate an author.
+Use this local process for developer review on macOS or Linux. The [release procedure](../../.ai-docs/releases/0.12.0.md) remains separate. These commands do not push, publish, stage, move tags or send files. Only verify trusted local builds. Verification executes the supplied tests, and checksums alone do not authenticate an author.
 
 ## Prepare and verify
 

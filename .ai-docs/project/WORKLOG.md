@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local commit of phase A for 0.12.0
+
+Committed the [reviewed M84 release preparation](../reviews/463-m84-release-rehearsal.md) on develop. Rechecked the workflow, original ZIP, both archives and offline evidence against review 463. The package tree remains identical to `21f01dd`. No push, live staging or publication.
+
+## 2027-01-01 — Offline 0.12.0 rehearsal on develop
+
+Selected M84 in the local protected workflow and pinned the exact [review 462 archives](../reviews/462-final-012.md). Retained M80 for historical verification. Rehearsed the [operator guide](../releases/0.12.0.md) in a separate clone and compared its outputs with the first rehearsal. Both clean consumers passed 505 unit tests each. [Review 463](../reviews/463-m84-release-rehearsal.md) records the local evidence and independent review. The packages and original ZIP remain unchanged. Claude’s final verdict is pending. No commit, push, live staging or publication.
+
 ## 2027-01-01 — Local commit of the 0.12.0 preparation
 
 Committed the [reviewed preparation](../reviews/462-final-012.md) on develop. Rechecked both package archives and the ZIP against the recorded sizes and SHA-256 digests. The original handoff remains unchanged for Claude. No push, staging or publication.

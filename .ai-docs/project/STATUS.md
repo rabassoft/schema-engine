@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Preserve the reviewed local 0.12.0 pair for final consumer testing. The published version remains 0.11.0.
+Keep the reviewed local 0.12.0 pair and rehearsal evidence intact while awaiting final consumer testing. The published version remains 0.11.0.
 
 ## In progress
 
@@ -31,19 +31,19 @@ None.
 
 ## Latest completed work
 
+- [Phase A](../reviews/463-m84-release-rehearsal.md) selects M84 in the local workflow. Two offline runs reproduced the delivery without rebuilding or repacking.
 - [Local 0.12.0](../reviews/462-final-012.md) preserves the [reviewed RC.1 implementation](../reviews/461-rc1-integration.md) at `7022193`. Both tarballs and the ZIP were reproduced byte for byte.
 - [M88](../reviews/460-order-sources.md) lets the private Angular example inspect property sources and customize the role independently of inherited values, including same-value edits.
 - [M87](../reviews/459-order-filter.md) filters the selected column properties by label, path, changes and errors while preserving editable drafts and navigation.
 - [M86](../reviews/458-order-issues.md) groups validation errors and takes users to the affected order column, its property or the setting that hides it.
-- [M85](../reviews/457-wizard-decisions.md) lets the Angular reference owner confirm or reject a pending wizard move, protects save and close and ignores stale decisions.
 
 ## Exact next action
 
-Obtain Claude’s verdict on the exact [0.12.0 final ZIP](../reviews/462-final-012.md#identity) before considering a separate release rehearsal.
+Obtain and record Claude’s verdict on the exact [0.12.0 final ZIP](../reviews/462-final-012.md#identity) before integration. Await explicit authorization to push through the auxiliary PR.
 
 ## Blockers and boundaries
 
-M83–M88 and the final 0.12.0 preparation are committed locally on develop. Within the packages only the manifests and README files changed from `7022193`. The ZIP records the working tree over `7aa5183` before the preparation commit. Identify it by the digest in review 462. The protected workflow remains on M80 for 0.11.0. No push, staging or publication is authorized.
+Phase A is committed locally on develop. The rehearsal used the archives from `21f01dd`. The ZIP records local changes over `7aa5183`. Keep the original handoff and rehearsal separate. The rehearsal has no source commit and cannot replace evidence from clean protected main. No push, staging or publication is authorized.
 
 ## Open questions
 
@@ -51,10 +51,11 @@ Delayed local adoption during selected row moves, text with deferred owner decis
 
 ## Latest verification
 
-[Review 462](../reviews/462-final-012.md) verified identical code, types and CLI against RC.1, five unchanged definitions, 505 tests per Angular version and browser checks on Chromium, Firefox and WebKit. Both retained pilot variants passed 89/89 within budget. The workspace passed 2,472 unit tests. The full independent review closed with zero findings and no unresolved requests.
+[Review 463](../reviews/463-m84-release-rehearsal.md) covers identical rehearsal evidence from two clones, 75 release tests, 25 repository tests and two clean installations with identical package files, 505 unit tests and ten fast checks each. Independent review closed with zero findings and no unresolved requests. The [final package review](../reviews/462-final-012.md) covers browsers and pilot sizes.
 
 ## Task document map
 
+- [M84 rehearsal](../reviews/463-m84-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release target](../../scripts/release-target.mjs).
 - [Local final pair](../releases/0.12.0.md), [RC.1 acceptance](../reviews/461-rc1-integration.md) and [final identity and checks](../reviews/462-final-012.md).
 - [SPEC-086](../specs/086-order-sources.md), [ADR-100](../adrs/100-order-sources.md), [PLAN-091](../plans/091-order-sources.md) and [review 460](../reviews/460-order-sources.md).
 - [SPEC-085](../specs/085-order-filter.md), [ADR-099](../adrs/099-order-filter.md), [PLAN-090](../plans/090-order-filter.md) and [review 459](../reviews/459-order-filter.md).
