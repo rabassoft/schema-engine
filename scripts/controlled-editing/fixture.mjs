@@ -170,6 +170,7 @@ const valueOf = (row) => (Object.hasOwn(row, step) ? row[step] : 'absent');
 class Host {
   version = VERSION.full;
   alive = signal(true);
+  localValue = signal(initial);
   config = signal({
     formId: 'example',
     schema,
@@ -250,6 +251,12 @@ class Host {
 
   operation(op) {
     this.edits.push(op.type === 'remove-value' ? 'absent' : op.value);
+    if (globalThis.options.local) {
+      const result = this.editor.applyOperation(op, this.localValue);
+      if (!result.success) throw Error(JSON.stringify(result.diagnostics));
+      this.config.update((c) => ({ ...c, value: this.localValue() }));
+      return;
+    }
     if (
       (['refusal', 'supersede'].includes(kind) && this.edits.length === 1) ||
       (action === 'late' && this.edits.length <= 2)

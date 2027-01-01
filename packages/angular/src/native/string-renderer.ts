@@ -22,13 +22,13 @@ import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   FIELD_INSTANCE_CONTEXT,
-  injectSelectedField,
   describedBy,
   fieldDisabled,
   fieldInteractive,
   fieldUnavailable,
   fieldIds,
 } from './common.js';
+import { injectSelectedField } from './field-decision.js';
 
 @Component({
   selector: 'schema-string-renderer',
@@ -165,8 +165,7 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
   protected onInput(event: Event): void {
     if (!fieldInteractive(this.snapshot())) return;
     const value = (event.target as HTMLInputElement).value;
-    this.setValue.emit(value);
-    const selected = this.selectedField();
+    const selected = this.selectedField(() => this.setValue.emit(value));
     if (
       selected &&
       (selected.presence.kind !== 'value' || selected.presence.value !== value)

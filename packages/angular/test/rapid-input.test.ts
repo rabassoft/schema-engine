@@ -1,6 +1,8 @@
 import {
   Component,
   signal,
+  computed,
+  ViewChild,
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { By } from '@angular/platform-browser';
@@ -9,6 +11,8 @@ import {
   compileFormDefinition,
   applyFormOperation,
   type FormOperation,
+  type RuntimeActionResult,
+  type SchemaValidator,
 } from '@rabassoft/schema-engine';
 import { expect, it } from 'vitest';
 import {
@@ -461,3 +465,283 @@ it('checks the live identity for clear, including before a new owner value is re
   expect(host.config().value.rows[0]).not.toHaveProperty('attributes');
   expect(host.issues).toEqual([]);
 });
+
+const localSchema = {
+  ...schema,
+  properties: { ...schema.properties, count: { type: 'number' } },
+};
+const localBuilt = compileFormDefinition({
+  schema: localSchema,
+  structuredValues: true,
+  collectionPolicies: [{ path: ['rows'], itemIdentityProperty: 'id' }],
+});
+if (!localBuilt.success) throw Error('local fixture');
+const localDefinition = localBuilt.definition;
+const initial = { ...baselineValue, name: 'casa', count: 5 };
+type DocumentValue = typeof initial;
+
+@Component({
+  imports: [SchemaFormDirective],
+  template:
+    '<form [schemaForm]="config()" (schemaOperation)="decide($event)"></form>',
+})
+class LocalOwner {
+  @ViewChild(SchemaFormDirective) editor!: SchemaFormDirective<DocumentValue>;
+  value = signal<Readonly<DocumentValue>>(initial);
+  fail = false;
+  invalid = false;
+  validator: SchemaValidator = {
+    validate: () => {
+      if (this.fail) throw Error('failed validator');
+      if (this.invalid)
+        return {
+          valid: false,
+          issues: [
+            {
+              code: 'name',
+              path: ['name'],
+              parameters: {},
+              fallbackMessage: 'Bad name',
+            },
+          ],
+        };
+      return { valid: true as const, issues: [] };
+    },
+  };
+  config = computed(() => ({
+    schema: localSchema,
+    definition: localDefinition,
+    value: this.value(),
+    baselineValue: initial,
+    formId: 'local',
+    locale: 'en',
+    validator: this.validator,
+  }));
+  results: RuntimeActionResult[] = [];
+  operations: FormOperation[] = [];
+  before: ((operation: FormOperation) => void) | undefined;
+  decide(op: FormOperation) {
+    this.operations.push(op);
+    this.before?.(op);
+    this.results.push(this.editor.applyOperation(op, this.value));
+  }
+}
+function localOwner() {
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [
+      provideSchemaEngineAngularNative(),
+      provideZonelessChangeDetection(),
+    ],
+  });
+  const fixture = TestBed.createComponent(LocalOwner);
+  fixture.detectChanges();
+  const host = fixture.componentInstance;
+  const editor = host.editor;
+  const codes: string[] = [];
+  editor.schemaDiagnostics.subscribe((ds) =>
+    codes.push(...ds.map((d) => d.code)),
+  );
+  const input = (value: string) =>
+    Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('input'),
+    ).find((el) => el.value === value)!;
+  function write(el: HTMLInputElement, value: string) {
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  return { fixture, host, editor, codes, input, write };
+}
+
+it('accepts native bursts, paste and deletion on the exact owner root before render', () => {
+  const { host, editor, fixture, input, write, codes } = localOwner();
+  const field = input('casa');
+  for (const text of ['casax', 'casaxy', 'pasted text', '', 'casa']) {
+    write(field, text);
+    expect(host.value().name).toBe(text);
+    expect(editor.snapshot()?.value).toBe(host.value());
+    expect(editor.hasPendingInput()).toBe(false);
+  }
+  expect(host.results.map((r) => r.success)).toEqual([
+    true,
+    true,
+    true,
+    true,
+    true,
+  ]);
+  expect(editor.snapshot()?.dirty).toBe(false);
+  expect(codes).toEqual([]);
+  fixture.detectChanges();
+  expect(field.value).toBe('casa');
+});
+
+it('applies by identity to a reordered owner before Angular receives its new binding', () => {
+  const { host, editor } = localOwner();
+  const other = initial.rows[1]!;
+  host.value.set({
+    ...initial,
+    name: 'latest',
+    rows: [other, initial.rows[0]!],
+  });
+  editor.requestSetItemValue(
+    { collectionPath: ['rows'], itemId: 'one', relativePath: ['label'] },
+    'edited',
+  );
+  expect(host.value()).toMatchObject({
+    name: 'latest',
+    rows: [other, { id: 'one', label: 'edited' }],
+  });
+  expect(host.value().rows[0]).toBe(other);
+  expect(editor.snapshot()?.value).toBe(host.value());
+});
+
+it('consumes only the exact synchronous output once, across manual and automatic decisions', () => {
+  const { host, editor, codes } = localOwner();
+  const results: RuntimeActionResult[] = [];
+  host.before = (op) =>
+    results.push(editor.applyOperation({ ...op }, host.value));
+  editor.requestSetValue(['name'], 'first');
+  expect(results[0]?.success).toBe(false);
+  expect(host.value().name).toBe('first');
+  const first = host.operations[0]!;
+  expect(editor.applyOperation(first, host.value).success).toBe(false);
+  host.before = (op) => results.push(editor.confirmOperation(op, host.value()));
+  editor.requestSetValue(['name'], 'second');
+  expect(host.results.map((r) => r.success)).toEqual([true, false]);
+  expect(host.value().name).toBe('first');
+  expect(codes).toEqual(Array(3).fill('STALE_CONFIRMATION'));
+});
+
+it('rejects a superseded outer decision and preserves the nested acceptance', () => {
+  const { host, editor, codes } = localOwner();
+  host.before = () => {
+    host.before = undefined;
+    editor.requestSetValue(['name'], 'inner');
+  };
+  editor.requestSetValue(['name'], 'outer');
+  expect(host.results.map((r) => r.success)).toEqual([true, false]);
+  expect(codes).toEqual(['STALE_CONFIRMATION']);
+  expect(host.value().name).toBe('inner');
+});
+
+it.each(['strict', 'confirmation', 'signal'])(
+  'settles a numeric %s failure without publishing or blocking the next write',
+  (mode) => {
+    const { host, editor, input, write, fixture, codes } = localOwner();
+    const number = input('5');
+    if (mode === 'strict') host.value.set({ ...initial, count: 7 });
+    if (mode === 'signal')
+      host.before = (op) => {
+        // @ts-expect-error a readonly signal cannot accept the next root
+        host.results.push(editor.applyOperation(op, host.value.asReadonly()));
+      };
+    host.fail = mode === 'confirmation';
+    const owner = host.value();
+    write(number, '8');
+    expect(host.value()).toBe(owner);
+    expect(editor.snapshot()?.value).toBe(initial);
+    expect(host.results[0]?.success).toBe(false);
+    expect(codes).toEqual(
+      mode === 'strict'
+        ? ['STALE_OPERATION']
+        : mode === 'confirmation'
+          ? ['VALIDATOR_EXCEPTION']
+          : ['INVALID_OPERATION_SIGNAL', 'STALE_CONFIRMATION'],
+    );
+    expect(editor.pendingEdits()).toEqual([]);
+    host.before = undefined;
+    host.fail = false;
+    fixture.detectChanges();
+    expect(number.value).toBe(String(owner.count));
+    write(number, '9');
+    expect(host.value().count).toBe(9);
+    expect(editor.snapshot()?.value).toBe(host.value());
+    expect(editor.hasPendingInput()).toBe(false);
+  },
+);
+
+it('keeps the accepted text after failed validation and accepts the next edit', () => {
+  const { host, editor, input, write, fixture, codes } = localOwner();
+  const field = input('casa');
+  host.fail = true;
+  write(field, 'draft');
+  host.fail = false;
+  fixture.detectChanges();
+  expect(host.value()).toBe(initial);
+  expect(editor.snapshot()?.value).toBe(initial);
+  expect(codes).toEqual(['VALIDATOR_EXCEPTION']);
+  expect(field.value).toBe('casa');
+  write(field, 'ok');
+  expect(host.value().name).toBe('ok');
+});
+
+it('does not settle a foreign editor or accept after teardown', () => {
+  const { host, editor, fixture } = localOwner();
+  const second = TestBed.createComponent(LocalOwner);
+  second.detectChanges();
+  const other = second.componentInstance;
+  host.before = (op) =>
+    other.results.push(other.editor.applyOperation(op, other.value));
+  editor.requestSetValue(['name'], 'first');
+  expect(other.results[0]?.diagnostics[0]?.code).toBe('STALE_CONFIRMATION');
+  expect(other.value()).toBe(initial);
+  expect(host.value().name).toBe('first');
+  fixture.destroy();
+  expect(editor.applyOperation(host.operations[0]!, host.value).success).toBe(
+    false,
+  );
+});
+
+it('accepts a document with ordinary validation issues and leaves the baseline unchanged', () => {
+  const { host, editor, input, write } = localOwner();
+  host.invalid = true;
+  write(input('casa'), 'invalid');
+  expect(host.results[0]?.success).toBe(true);
+  expect(host.value().name).toBe('invalid');
+  expect(editor.snapshot()).toMatchObject({ valid: false, dirty: true });
+  host.invalid = false;
+  editor.requestSetValue(['name'], 'casa');
+  expect(editor.snapshot()).toMatchObject({ valid: true, dirty: false });
+});
+
+it('repairs only the failed edit against the last acceptance before paint', () => {
+  const { host, editor, input, write, fixture } = localOwner();
+  const number = input('5'),
+    field = input('casa');
+  write(number, 'abc');
+  write(field, 'casax');
+  host.fail = true;
+  write(field, 'casaxy');
+  host.fail = false;
+  fixture.detectChanges();
+  expect(field.value).toBe('casax');
+  expect(number.value).toBe('abc');
+  expect(editor.parseErrors().length).toBe(1);
+  expect(host.value().name).toBe('casax');
+});
+
+it.each(['5', 'casa'])(
+  'settles an explicitly attempted superseded local edit on %s',
+  (before) => {
+    const { host, editor, input, write, fixture, codes } = localOwner();
+    const field = input(before);
+    host.before = () => {
+      host.before = undefined;
+      editor.requestSetValue(
+        [before === '5' ? 'name' : 'count'],
+        before === '5' ? 'inner' : 7,
+      );
+    };
+    write(field, '8');
+    expect(host.results.map((r) => r.success)).toEqual([true, false]);
+    expect(codes).toEqual(['STALE_CONFIRMATION']);
+    expect(editor.pendingEdits()).toEqual([]);
+    fixture.detectChanges();
+    expect(field.value).toBe(before);
+    write(field, '9');
+    expect(host.value()).toMatchObject(
+      before === '5' ? { count: 9, name: 'inner' } : { count: 7, name: '9' },
+    );
+    expect(editor.hasPendingInput()).toBe(false);
+  },
+);

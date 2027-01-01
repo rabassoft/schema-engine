@@ -647,6 +647,46 @@ for (const mapped of [false, true]) {
     };
     return { ...m, queue, write, confirm };
   }
+  for (const late of [false, true])
+    it(
+      'guards a correction after a failed local successor, late refusal=' +
+        late +
+        ', mapped=' +
+        mapped,
+      () => {
+        const { host, editor, input, write, confirm, f, queue } =
+          delayedNumber();
+        write('7');
+        write('8');
+        write('8,');
+        const attempts: boolean[] = [];
+        host.edit = (op) => {
+          attempts.push(
+            // @ts-expect-error a readonly target forces a failed local decision
+            editor.applyOperation(op, signal(host.config().value).asReadonly())
+              .success,
+          );
+        };
+        if (late) expect(editor.rejectPendingOperation(queue[0]!)).toBe(true);
+        else confirm();
+        f.detectChanges();
+        expect(attempts).toEqual([false]);
+        expect(input.value).toBe('8,');
+        expect(editor.hasPendingInput()).toBe(false);
+        const owner = signal(host.config().value);
+        host.edit = (op) => {
+          attempts.push(editor.applyOperation(op, owner).success);
+          host.config.update((c) => ({ ...c, value: owner() }));
+        };
+        input.value = '8';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (!editor.hasPendingInput()) expect(owner()).toEqual({ n: 8 });
+        f.detectChanges();
+        expect(editor.hasPendingInput()).toBe(false);
+        expect(attempts).toEqual([false, true]);
+        expect(owner()).toEqual({ n: 8 });
+      },
+    );
   it(
     'refuses only the exact pending head after dispatch, mapped=' + mapped,
     () => {

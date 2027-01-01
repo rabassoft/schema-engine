@@ -454,8 +454,16 @@ export function selectionCases() {
     ])
       cases.push({ control, editor: 'form', action: 'textEcho', kind });
   for (const control of ['native', 'mapped', 'textarea', 'custom'])
-    for (const kind of ['typing', 'paste', 'replace', 'erase'])
+    for (const kind of ['typing', 'paste', 'replace', 'erase']) {
       cases.push({ control, editor: 'form', action: 'saveText', kind });
+      cases.push({
+        control,
+        editor: 'form',
+        action: 'saveText',
+        kind,
+        local: true,
+      });
+    }
   return cases;
 }
 

@@ -65,3 +65,4 @@
 59. [SPEC-072: Full-form input readiness](./072-input-readiness.md) — **Accepted 0.1.0.**
 60. [SPEC-073: Atomic JSON values in Angular editors](./073-json-leaves.md) — **Accepted 0.1.0.**
 61. [SPEC-074: Cold transfer of the selected editor](./074-route-transfer.md) — **Accepted 0.1.0.**
+62. [SPEC-075: Synchronous local acceptance in Angular full forms](./075-local-acceptance.md) — **Accepted 0.1.0.**

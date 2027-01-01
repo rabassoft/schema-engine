@@ -385,3 +385,26 @@ for (const remove of [true, false]) {
     },
   );
 }
+
+it('keeps save and close guarded until a coalesced local acceptance reaches the owner', () => {
+  const { host, title, editor, fixture } = mount();
+  const owner = signal(host.config().value);
+  const during: boolean[] = [];
+  host.propose = (op) => {
+    host.actions.push(op);
+    during.push(host.canSave() === true);
+    const result = editor.applyOperation(op, owner);
+    if (!result.success) throw Error('acceptance failed');
+    host.config.update((c) => ({ ...c, value: owner() }));
+  };
+  title.formField().value.set('casax');
+  title.formField().value.set('casaxy');
+  expect(host.canSave()).toBe(false);
+  expect(owner()).toMatchObject({ title: 'casa' });
+  fixture.detectChanges();
+  expect(host.actions).toHaveLength(1);
+  expect(during).toEqual([false]);
+  expect(owner()).toMatchObject({ title: 'casaxy' });
+  expect(editor.snapshot()?.value).toBe(owner());
+  expect(host.canSave()).toBe(true);
+});

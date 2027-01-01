@@ -1,8 +1,7 @@
-import { Component, ViewChild, signal } from '@angular/core';
+import { Component, computed, ViewChild, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
   compileFormDefinition,
-  applyFormOperation,
   type FormOperation,
   type SchemaValidator,
 } from '@rabassoft/schema-engine';
@@ -59,25 +58,19 @@ export class App {
   @ViewChild(SchemaFormDirective) form!: SchemaFormDirective<
     typeof baselineValue
   >;
-  readonly config = signal({
+  readonly value = signal<Readonly<typeof baselineValue>>(baselineValue);
+  readonly config = computed(() => ({
     formId: 'profile',
     locale: 'en',
     schema,
     definition,
-    value: baselineValue,
+    value: this.value(),
     baselineValue,
     validator,
-  });
+  }));
   apply(operation: FormOperation) {
-    const result = applyFormOperation(
-      definition,
-      this.config().value,
-      operation,
-    );
-    if (!result.success) return console.warn(result.diagnostics);
-    this.config.update((current) => ({ ...current, value: result.value }));
-    const confirmation = this.form.confirmOperation(operation, result.value);
-    if (confirmation.diagnostics.length) console.warn(confirmation.diagnostics);
+    const result = this.form.applyOperation(operation, this.value);
+    if (!result.success) console.warn(result.diagnostics);
   }
 }
 bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });

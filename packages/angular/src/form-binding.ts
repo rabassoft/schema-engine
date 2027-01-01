@@ -114,6 +114,8 @@ export abstract class FormBinding<TData extends object> {
   readonly #selectedNode = computed(() => this.#selection()?.node);
   /** @internal */
   readonly selectedItemMode = computed(() => !!this.#selectedNode());
+  /** @internal Restore native inputs only after an explicit local failure. */
+  dispatchRefused?(send: () => void): boolean;
   /** @internal Observe a coalesced mapped control until its output is delivered. */
   bindBuffer?(
     field: () => FieldRuntimeSnapshot | undefined,

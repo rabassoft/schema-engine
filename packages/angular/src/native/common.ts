@@ -190,16 +190,6 @@ export function currentFieldSnapshot(
     : undefined;
 }
 
-// A selected editor decides synchronously. Read its confirmed field after
-// dispatch, even if the leaf inputs still describe the previous render.
-export function injectSelectedField(context: FieldInstanceContext | null) {
-  const form = inject(FormBinding, { optional: true });
-  return () =>
-    context && form?.selectedItemMode()
-      ? currentFieldSnapshot(form, context, context.snapshot())
-      : undefined;
-}
-
 export function nodeIdBase(formId: string, path: DataPath): string {
   return `se-${encodeURIComponent(JSON.stringify([formId, path]))}`;
 }

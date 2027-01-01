@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — RC.2 consumer verdict and local M77 commit
+
+[Review 444](../reviews/444-rc2-integration.md) records the consumer results, unresolved intermittent Restore observation and verified patch source at `024cfa1`. The owner requested the local [M77](../reviews/443-local-acceptance.md) commit on develop over `fa2f09e` and a separate private 0.11.0-rc.1 from that clean commit. The review instructions request a failure trace and separate checks for manual and local acceptance. Private artifact receipts and verification reports stay in the ignored local store under [ADR-085](../adrs/085-private-candidates.md). No push or publication.
+
+## 2027-01-01 — M77 local acceptance on develop
+
+Prepared [SPEC-075](../specs/075-local-acceptance.md), [ADR-089](../adrs/089-local-acceptance.md) and [PLAN-080](../plans/080-local-acceptance.md) before implementation over `fa2f09e`. Angular full forms can apply a live operation to the owner's document signal before repaint. Updated the reference owner and installed consumer example. Added strict conflict, validation failure, nested decision, readiness and same-task browser tests. Fixed the two independent findings and isolated native decision handling from the selected route. The third complete independent review reported zero findings.
+
+[Review 443](../reviews/443-local-acceptance.md) records 2,396 workspace tests, 23 tooling checks, 42 reference browser tests, the installed suites on both Angular versions, five unchanged definitions and the retained pilot at 82,781 and 84,703 gzip bytes. Local only. No commit, push, publication or change to the RC.2 archive.
+
 ## 2027-01-01 — Local commit of M76 on develop
 
 The owner authorized the local commit of [M76](../reviews/442-route-transfer.md) over `c3225ab`. The RC.2 archive retained its verified digest. No push or publication.

@@ -1,7 +1,10 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
-import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
+import {
+  applyFormOperation,
+  createControlledFormRuntime,
+} from '@rabassoft/schema-engine/runtime';
 import { fieldInteractive } from './native/common.js';
 import { adapterDiagnostic } from './renderer.js';
 import {
@@ -13,6 +16,8 @@ import {
   type EffectRef,
   inject,
   Injector,
+  isWritableSignal,
+  type WritableSignal,
   Directive,
   output,
   signal,
@@ -20,6 +25,7 @@ import {
 } from '@angular/core';
 import type {
   FormRuntime,
+  Diagnostic,
   FormOperation,
   DataPath,
   FieldRuntimeSnapshot,
@@ -100,7 +106,7 @@ function replaceDisplay(host: HTMLElement | undefined, reset: () => void) {
 
 interface NumericDispatch {
   operation?: FormOperation;
-  rejected?: boolean;
+  rejected?: boolean | 'local';
   live(): boolean;
   observe(): void;
   reject(this: void): boolean;
@@ -295,9 +301,99 @@ export abstract class FullFormBinding<
   );
 
   #dispatching: NumericDispatch | undefined;
-  #emitting = false;
+  #emitting: { operation: FormOperation; decided: boolean } | undefined;
+
+  protected override consumeOperation(operation: FormOperation): boolean {
+    if (!super.consumeOperation(operation)) return false;
+    if (this.#emitting) this.#emitting.decided = true;
+    return true;
+  }
+
+  #refuseLocal(operation: FormOperation) {
+    const current = this.#dispatching;
+    if (current?.operation === operation) current.rejected = 'local';
+    if (this.#nativeDispatch?.operation === operation)
+      this.#nativeDispatch.refused = true;
+  }
+
+  #nativeDispatch: { operation?: FormOperation; refused: boolean } | undefined;
+
+  /** @internal An unanswered or manually handled edit keeps its normal display policy. */
+  override dispatchRefused(send: () => void) {
+    const outer = this.#nativeDispatch;
+    const dispatch = { refused: false };
+    this.#nativeDispatch = dispatch;
+    try {
+      send();
+      return dispatch.refused;
+    } finally {
+      this.#nativeDispatch = outer;
+    }
+  }
   readonly #settling = new Set<() => void>();
   readonly #outstanding = new Map<FormOperation, NumericDispatch>();
+
+  /** Accept the active schemaOperation into the owner's ordinary document signal. */
+  applyOperation(
+    operation: FormOperation,
+    value: WritableSignal<Readonly<TData>>,
+  ): RuntimeActionResult {
+    return untracked(() => {
+      const runtime = this.runtime;
+      const definition = this.acceptedDefinitionState();
+      if (!runtime || !definition || !this.consumeOperation(operation)) {
+        // A nested edit may have superseded the still-running handler.
+        // Only a local attempt on that exact undecided output settles it.
+        if (
+          this.#emitting &&
+          this.#emitting.operation === operation &&
+          !this.#emitting.decided
+        ) {
+          this.#emitting.decided = true;
+          this.#refuseLocal(operation);
+        }
+        const stale = unavailableResult('applyOperation', 'STALE_CONFIRMATION');
+        this.reportDiagnostics(stale.diagnostics);
+        return stale;
+      }
+
+      // The token is already consumed. A failed decision must release only
+      // its own numeric head, even when the owner has newer sibling data.
+      const fail = (
+        diagnostics: readonly Diagnostic[],
+      ): RuntimeActionResult => {
+        this.#refuseLocal(operation);
+        this.reportDiagnostics(diagnostics);
+        return Object.freeze({
+          success: false,
+          effects: Object.freeze({
+            snapshotChanged: false,
+            operationEmitted: false,
+          }),
+          diagnostics,
+        });
+      };
+      if (!isWritableSignal(value)) {
+        return fail(
+          Object.freeze([
+            adapterDiagnostic(
+              'INVALID_OPERATION_SIGNAL',
+              'error',
+              { action: 'applyOperation' },
+              'Local acceptance requires a writable document signal.',
+            ),
+          ]),
+        );
+      }
+      const applied = applyFormOperation<TData>(definition, value(), operation);
+      if (!applied.success) return fail(applied.diagnostics);
+      const accepted = runtime.updateExternalState({ value: applied.value });
+      if (!accepted.success) return fail(accepted.diagnostics);
+      value.set(applied.value);
+      this.reportDiagnostics(accepted.diagnostics);
+      return accepted;
+    });
+  }
 
   /** Decline an unanswered numeric output after its synchronous callback. */
   rejectPendingOperation(operation: FormOperation): boolean {
@@ -307,6 +403,7 @@ export abstract class FullFormBinding<
   }
 
   protected override emitOperation(operation: FormOperation): void {
+    if (this.#nativeDispatch) this.#nativeDispatch.operation ??= operation;
     // A nested programmatic request cannot take over a numeric dispatch.
     const current = this.#dispatching;
     if (current?.live() && !current.operation) {
@@ -314,7 +411,7 @@ export abstract class FullFormBinding<
       this.#outstanding.set(operation, current);
     }
     const previous = this.#emitting;
-    this.#emitting = true;
+    this.#emitting = { operation, decided: false };
     try {
       super.emitOperation(operation);
     } finally {
@@ -430,7 +527,7 @@ export abstract class FullFormBinding<
         finish();
       }
     };
-    const dispatch = () => {
+    const dispatch = (repair = false) => {
       while (queue.length) {
         const value = queue[0];
         const accepted = read();
@@ -439,7 +536,6 @@ export abstract class FullFormBinding<
           queue.shift();
           continue;
         }
-        const sent = queue;
         const previous = this.#dispatching;
         let echoed = false;
         const current: NumericDispatch = {
@@ -462,9 +558,7 @@ export abstract class FullFormBinding<
             if (echoed || !path() || !Object.is(read(), accepted)) return false;
             retire();
             queue.shift();
-            dispatch();
-            if (queue !== sent || queue.length) return true;
-            reconcile();
+            dispatch(true);
             return true;
           },
         };
@@ -481,10 +575,14 @@ export abstract class FullFormBinding<
           return;
         retire();
         queue.shift();
+        if (current.rejected === 'local' && !queue.length) repair = true;
         if (!current.operation || current.rejected) continue;
         confirmed = { value };
       }
       finish();
+      // Reconciliation can start a fresh watch for a newer parse error.
+      // Retire the drained queue first, and install the watch only once.
+      if (repair) reconcile();
     };
     const draft: NumericDraft = {
       clear,

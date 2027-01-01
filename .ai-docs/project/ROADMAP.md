@@ -1307,3 +1307,7 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 ### M76 — Reducir el peso inicial del editor de elementos
 
 [PLAN-079](../plans/079-route-transfer.md), [SPEC-074](../specs/074-route-transfer.md) y [ADR-088](../adrs/088-route-transfer.md) incorporan el desglose de módulos por ruta y unifican la comprobación de nodos, la construcción de filas y las operaciones sobre colecciones. La [revisión 442](../reviews/442-route-transfer.md) compara los mismos recorridos de M75 con y sin enlaces, incluidos los archivos compartidos.
+
+### M77 — Aceptación local en formularios Angular
+
+[PLAN-080](../plans/080-local-acceptance.md), [SPEC-075](../specs/075-local-acceptance.md) y [ADR-089](../adrs/089-local-acceptance.md) permiten aplicar y confirmar cada operación de un formulario completo sobre la señal de la aplicación antes del siguiente repintado. La [revisión 443](../reviews/443-local-acceptance.md) cubre los cambios consecutivos, las decisiones anidadas y la recuperación tras un rechazo.

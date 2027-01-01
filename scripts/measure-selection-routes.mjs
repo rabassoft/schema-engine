@@ -124,7 +124,7 @@ function measure(routes, loader, provider, formsProvider) {
         for (const file of inputs)
           assert.doesNotMatch(
             file,
-            /\/(runtime|operations|full-form-text|collection-structure|child-collection-operation|full-form-binding|collection-views|wizard)\.js$/,
+            /\/(runtime|operations|full-form-text|collection-structure|child-collection-operation|full-form-binding|field-decision|collection-views|wizard)\.js$/,
           );
       }
     }

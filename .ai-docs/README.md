@@ -1,5 +1,13 @@
 # Architecture Documentation
 
+## Consumer review of 0.10.1-rc.2
+
+[Review 444](./reviews/444-rc2-integration.md) identifies the reviewed patch source, the intermittent Restore observation and the separate consumer pass required for M74–M77.
+
+## M77 synchronous local acceptance
+
+[PLAN-080](./plans/080-local-acceptance.md), [SPEC-075 v0.1.0](./specs/075-local-acceptance.md) and [ADR-089](./adrs/089-local-acceptance.md) cover strict acceptance into the application signal in Angular full forms. See [the owner example](../packages/angular/README.md#local-acceptance-in-full-forms-develop) and [review 443](./reviews/443-local-acceptance.md).
+
 ## M76 cold transfer of the selected editor
 
 [PLAN-079](./plans/079-route-transfer.md), [SPEC-074 v0.1.0](./specs/074-route-transfer.md) and [ADR-088](./adrs/088-route-transfer.md) cover production route profiling and shared implementation of collection operations and snapshots. [Review 442](./reviews/442-route-transfer.md) compares both navigation variants against M75 and the [retained pilot](./reviews/441-json-leaves.md#transfer).

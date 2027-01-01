@@ -598,6 +598,32 @@ Apply operations against the current
 document and return accepted values in order. Prefer synchronous
 `confirmOperation` inside the output handler when possible.
 
+### Local acceptance in full forms (develop)
+
+For synchronous edits, call `editor.applyOperation(operation, this.value)`
+once inside the emitting form's `schemaOperation` handler. Pass the ordinary
+writable Angular signal used as the document in your binding. Use immutable
+updates and identity equality. Keep validation pure. The editor applies the
+exact operation strictly against the latest owner value, confirms it in the
+runtime and sets that signal before returning. Two native edits in one
+task can therefore build on each other. Mapped controls still coalesce
+writes until delivery. The baseline stays unchanged.
+
+Check the returned `RuntimeActionResult`. A strict conflict or a failure
+to run validation leaves the signal unchanged and refuses that numeric
+proposal. Ordinary validation issues still allow an accepted edit and
+can make the form invalid. Diagnostics are also sent to `schemaDiagnostics`.
+A copied, late or already decided operation fails with `STALE_CONFIRMATION`.
+If a nested edit supersedes an undecided handler, attempting local
+acceptance in that outer handler also releases its numeric proposal.
+A read-only signal fails with `INVALID_OPERATION_SIGNAL`. Bind custom
+controls to the accepted state and reconcile any private drafts yourself.
+
+For transformations, cleanup or deferred decisions keep the manual API.
+Choose one decision path per output. Never await inside a local acceptance
+or call `confirmOperation` again for it. Continue to accept selected rows
+directly in the application. This method is exclusive to `schemaForm`.
+
 ### Pending edits in full forms
 
 On develop, `SchemaFormDirective.hasPendingInput()` is a readonly boolean
@@ -641,15 +667,8 @@ readonly canSave = computed(() => {
 apply(operation: FormOperation) {
   const editor = this.editor();
   if (!editor) return;
-  const result = applyFormOperation(this.definition, this.value(), operation);
-  if (!result.success) {
-    editor.rejectOperation(operation);
-    this.report(result.diagnostics);
-    return;
-  }
-  this.value.set(result.value);
-  const confirmed = editor.confirmOperation(operation, result.value);
-  if (!confirmed.success) this.report(confirmed.diagnostics);
+  const result = editor.applyOperation(operation, this.value);
+  if (!result.success) this.report(result.diagnostics);
 }
 
 async save(event: Event) {

@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M77
+
+[SPEC-075](../specs/075-local-acceptance.md) y [ADR-089](../adrs/089-local-acceptance.md) amplían D-011 y D-024 para aceptar una operación síncrona desde el propietario de un formulario Angular. Las decisiones aplazadas, la persistencia y el orden de las respuestas externas siguen a cargo de la aplicación.
+
 ### Alcance promovido en M69
 
 [SPEC-067](../specs/067-pending-rejection.md) y [ADR-081](../adrs/081-pending-rejection.md) amplían D-011 y D-024 para rechazar una propuesta numérica concreta aún pendiente en el formulario Angular completo. El propietario conserva la responsabilidad de cancelar las respuestas obsoletas. D-002, D-020 y D-032 siguen aplazados.

@@ -143,6 +143,7 @@ export function consumerFiles() {
       'control-config.test',
       'json-control-values.test',
       'input-readiness.test',
+      'rapid-input.test',
       'generic.spec',
       'field-navigation.test',
       'selection-feedback.test',

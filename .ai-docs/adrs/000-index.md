@@ -115,6 +115,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 76. [ADR 086: Observe delivery before owner actions](./086-input-readiness.md) — **Accepted revision 0.**
 77. [ADR 087: Keep JSON keys outside the Angular field tree](./087-json-leaves.md) — **Accepted revision 0.**
 78. [ADR 088: Measure shared modules before reducing transfer](./088-route-transfer.md) — **Accepted revision 0.**
+79. [ADR 089: Bind strict local acceptance to the active Angular output](./089-local-acceptance.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

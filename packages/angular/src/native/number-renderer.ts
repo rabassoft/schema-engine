@@ -27,13 +27,13 @@ import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   bindParser,
   FIELD_INSTANCE_CONTEXT,
-  injectSelectedField,
   describedBy,
   fieldDisabled,
   fieldInteractive,
   fieldUnavailable,
   fieldIds,
 } from './common.js';
+import { injectSelectedField } from './field-decision.js';
 import { createNumberCodec } from './number-codec.js';
 
 @Component({

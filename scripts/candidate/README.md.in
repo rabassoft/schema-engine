@@ -8,6 +8,8 @@ npx --yes --package=@playwright/test@1.61.1 playwright install chromium firefox 
 node verify.mjs 22.0.6
 ~~~
 
-Repite con `node verify.mjs 22.3.4` en la segunda copia. El guion instala ambos archivos locales juntos. Comprueba los productores 12 y 13, los tipos, las 438 pruebas, las 10 comprobaciones de Node, los seis guiones históricos, 240 casos de teclado, 63 de ciclo de edición y 104 de selección y guardado por motor. Un fallo detiene la ejecución. El equipo debe tener las dependencias de sistema de Playwright.
+Repite con `node verify.mjs 22.3.4` en la segunda copia. El guion instala ambos archivos locales juntos. Comprueba los productores 12 y 13, los tipos, las 466 pruebas, las 10 comprobaciones de Node, los seis guiones históricos, 240 casos de teclado, 63 de ciclo de edición y 120 de selección y guardado por motor. Un fallo detiene la ejecución. El equipo debe tener las dependencias de sistema de Playwright.
+
+Los README de los paquetes describen la versión publicada y señalan las novedades de desarrollo. Para esta revisión usa únicamente la pareja privada {{version}} incluida aquí.
 
 Para probar la pareja en otra aplicación instala juntos los dos .tgz con `npm install --strict-peer-deps --ignore-scripts`. La aplicación debe aplicar cada cambio de fila localmente por identidad y ordenar las respuestas de persistencia. Los paquetes son privados. No los publiques.

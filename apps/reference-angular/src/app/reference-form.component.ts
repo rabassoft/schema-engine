@@ -1821,21 +1821,24 @@ export class ReferenceFormComponent {
       editor?.rejectOperation(operation);
       return;
     }
+    if (editor) {
+      const result = editor.applyOperation(operation, this.valueState);
+      this.appendHistory(
+        operation,
+        result.success ? 'applied' : 'failed',
+        result.diagnostics,
+      );
+      return;
+    }
     const definition = this.definition();
     if (!definition) return;
     const applied = applyFormOperation(definition, this.value(), operation);
-    if (!applied.success) {
-      this.appendHistory(operation, 'failed', applied.diagnostics);
-      editor?.rejectOperation(operation);
-      return;
-    }
-    const result = editor?.confirmOperation(operation, applied.value);
-    if (result && !result.success) {
-      this.appendHistory(operation, 'failed', result.diagnostics);
-      return;
-    }
-    this.valueState.set(applied.value);
-    this.appendHistory(operation, 'applied', applied.diagnostics);
+    if (applied.success) this.valueState.set(applied.value);
+    this.appendHistory(
+      operation,
+      applied.success ? 'applied' : 'failed',
+      applied.diagnostics,
+    );
   }
 
   handleWizardIntention(intention: WizardIntention, generation: number): void {
