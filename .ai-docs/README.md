@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## Local verification of 0.12.0
+## Published 0.12.0 release — M83–M84
 
-The [local pair](./releases/0.12.0.md) includes the Angular refusal guard for full forms and wizards. See the [RC.1 verdict](./reviews/461-rc1-integration.md), [final archive identities](./reviews/462-final-012.md) and [offline rehearsal](./reviews/463-m84-release-rehearsal.md). Final consumer verification is pending.
+The [published pair](./releases/0.12.0.md#published-pair) includes the Angular refusal guard for full forms and wizards. See the [migration guide](./releases/0.12.0.md#migration-from-0110), [RC.1 verdict](./reviews/461-rc1-integration.md), [final archive identities](./reviews/462-final-012.md) and [offline rehearsal](./reviews/463-m84-release-rehearsal.md).
 
 ## Published 0.11.0 release — M72–M80
 
