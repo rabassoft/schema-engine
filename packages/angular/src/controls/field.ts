@@ -72,7 +72,7 @@ import { SchemaNativeInput, SchemaNativeTextarea } from './native.js';
   template: `<ng-template #frameHost />`,
 })
 export class SchemaGenericField
-  implements AngularFieldRenderer, SchemaControlState
+  implements AngularFieldRenderer, SchemaControlState, OnInit
 {
   private static count = 0;
   readonly #formDirective = inject(FormBinding, {
@@ -186,14 +186,13 @@ export class SchemaGenericField
     }));
   });
 
-  readonly jsonValues = computed(() => {
+  #json() {
     const field = this.field();
-    return (
-      field.kind === 'structured-value' &&
-      field.shape.kind === 'json' &&
-      this.definition().jsonValues === true
-    );
-  });
+    return field.kind === 'structured-value' && field.shape.kind === 'json';
+  }
+  readonly jsonValues = computed(
+    () => this.#json() && this.definition().jsonValues === true,
+  );
 
   #numeric() {
     return this.field().kind === 'number';
@@ -287,13 +286,67 @@ export class SchemaGenericField
     }
     return value;
   }
-  readonly formField = form(this.#bindModel(), (path) => {
-    disabled(path, () => !this.enabled());
-    required(path, { when: () => this.required(), error: () => [] });
-    validate(path, () =>
-      this.#schemaErrors().map((message) => ({ kind: 'schema', message })),
+  formField!: SchemaControlState['formField'];
+
+  ngOnInit() {
+    const value = this.#bindModel();
+    const json = this.#json();
+    // Signal Forms materializes object keys as children and annotates array
+    // entries. JSON editors expose a single leaf, even for frozen documents.
+    const tree = form(
+      json ? signal<unknown>(undefined) : value,
+      (path) => {
+        disabled(path, () => !this.enabled());
+        required(path, { when: () => this.required(), error: () => [] });
+        validate(path, () =>
+          this.#schemaErrors().map((message) => ({
+            kind: 'schema',
+            message,
+          })),
+        );
+      },
+      { injector: this.#injector },
     );
-  });
+    this.formField = tree;
+    if (!json) return;
+    // Delegate interaction and validation to Angular. Expose the existing
+    // guarded buffer to both direct writers and FormField bindings. A control
+    // write marks the field dirty just as Angular's controlValue does.
+    const field = tree();
+    const controlValue = linkedSignal(value);
+    controlValue.set = (next) => {
+      field.markAsDirty();
+      value.set(next);
+    };
+    controlValue.update = (update) => {
+      field.markAsDirty();
+      value.update(update);
+    };
+    const leaf = Object.create(field, {
+      value: { value },
+      controlValue: { value: controlValue },
+      fieldTree: { value: (): typeof field => leaf },
+      reset: {
+        value: (next?: unknown) => {
+          if (next !== undefined) value.set(next);
+          field.reset();
+        },
+      },
+    }) as typeof field;
+    // References carried by validation and disabled reasons must lead back
+    // to the same public leaf, never to the structural placeholder.
+    for (const key of ['errors', 'errorSummary', 'disabledReasons'] as const) {
+      Object.defineProperty(leaf, key, {
+        value: computed(() =>
+          field[key]().map((reason) => ({
+            ...reason,
+            fieldTree: leaf.fieldTree,
+          })),
+        ),
+      });
+    }
+    this.formField = leaf.fieldTree;
+  }
 
   readonly #parseIssues = bindParser(
     this.field,

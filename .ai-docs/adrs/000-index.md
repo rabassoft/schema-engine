@@ -113,6 +113,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 74. [ADR 084: Keep selection with the live editor](./084-input-selection.md) — **Accepted revision 0.**
 75. [ADR 085: Keep private verification outside the release workflow](./085-private-candidates.md) — **Accepted revision 0.**
 76. [ADR 086: Observe delivery before owner actions](./086-input-readiness.md) — **Accepted revision 0.**
+77. [ADR 087: Keep JSON keys outside the Angular field tree](./087-json-leaves.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

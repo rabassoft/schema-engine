@@ -141,6 +141,8 @@ export function consumerFiles() {
     ],
     angular: [
       'control-config.test',
+      'json-control-values.test',
+      'input-readiness.test',
       'generic.spec',
       'field-navigation.test',
       'selection-feedback.test',

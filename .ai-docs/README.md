@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M75 atomic JSON controls
+
+[PLAN-078](./plans/078-json-leaves.md), [SPEC-073 v0.1.0](./specs/073-json-leaves.md) and [ADR-087](./adrs/087-json-leaves.md) cover mapped JSON values in both Angular editors. The [control guide](../packages/angular/README.md#explicit-json-values) explains how to replace a value. [Review 441](./reviews/441-json-leaves.md) records the regression cases and bundle measurements.
+
 ## M74 full-form input readiness
 
 [PLAN-077](./plans/077-input-readiness.md), [SPEC-072 v0.1.0](./specs/072-input-readiness.md) and [ADR-086](./adrs/086-input-readiness.md) cover the signal for input awaiting delivery or numeric confirmation. The [Angular example](../packages/angular/README.md#pending-edits-in-full-forms) combines it with validation and owner work. [Review 440](./reviews/440-input-readiness.md) records the local checks. The private RC.2 predates this API.

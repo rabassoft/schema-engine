@@ -7,6 +7,8 @@ export default defineConfig({
       "generic.spec.ts",
       "form-changes.test.ts",
       "item-acceptance.test.ts",
+      "json-control-values.test.ts",
+      "input-readiness.test.ts",
       "selection-feedback.test.ts",
       "wizard-runtime.test.ts", "input-validation.test.ts", "control-config.test.ts", "field-navigation.test.ts", "field-location.test.ts", "field-inspection.test.ts",
     ],

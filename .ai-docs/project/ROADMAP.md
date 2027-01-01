@@ -1299,3 +1299,7 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 ### M74 — Comprobar la entrada antes de guardar o cerrar
 
 [PLAN-077](../plans/077-input-readiness.md), [SPEC-072](../specs/072-input-readiness.md) y [ADR-086](../adrs/086-input-readiness.md) cubren la señal `hasPendingInput()` del formulario Angular, la navegación del asistente y las comprobaciones en la aplicación de referencia. La [revisión 440](../reviews/440-input-readiness.md) distingue la entrega del control de las decisiones que siguen a cargo de la aplicación.
+
+### M75 — Valores JSON en controles Angular
+
+[PLAN-078](../plans/078-json-leaves.md), [SPEC-073](../specs/073-json-leaves.md) y [ADR-087](../adrs/087-json-leaves.md) mantienen cada valor JSON libre u opaco como un campo en los dos editores. La [revisión 441](../reviews/441-json-leaves.md) recoge las pruebas con claves anidadas, objetos congelados, sustitución externa y restauración en las dos versiones de Angular.

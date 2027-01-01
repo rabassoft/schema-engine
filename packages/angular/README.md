@@ -225,6 +225,12 @@ false to suppress the corresponding native legends and buttons.
 
 ## Explicit JSON values
 
+On develop, mapped free and opaque JSON values are single fields in both
+editors. Read or replace the whole value through `state.formField().value`.
+Keys such as `hasOwnProperty` remain data, including inside arrays. Dictionaries
+with a null prototype and frozen objects are supported. The adapter keeps
+Angular child tracking outside these values. Treat owner data as immutable.
+
 Opt in per mapped control on either editor. Use the same descriptor for a
 custom name returned by `choose` when needed.
 

@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local commit of M75 on develop
+
+The owner authorized the local commit of [M75](../reviews/441-json-leaves.md) over `2aec852`. The private RC.2 and the release target remain unchanged. No push or publication.
+
+## 2027-01-01 — M75 atomic JSON controls
+
+The owner approved [PLAN-078](../plans/078-json-leaves.md) on develop. [SPEC-073](../specs/073-json-leaves.md) and [ADR-087](../adrs/087-json-leaves.md) preserve mapped JSON as one value. Collection rendering and absolute object text now stay with the full form. The installed bank adds JSON and readiness coverage.
+
+[Review 441](../reviews/441-json-leaves.md) records the reproductions, correction of field references after independent review, clean repeat review and verification of both Angular versions and transfer budgets. The local rehearsal did not replace the RC.2 handoff. No publication or Git delivery.
+
 ## 2027-01-01 — Local commit of M74 on develop
 
 The owner authorized the local commit of [M74](../reviews/440-input-readiness.md) over `024cfa1`. The private RC.2 and the temporary verification artifacts remain outside Git. No push or publication.

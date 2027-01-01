@@ -8,4 +8,6 @@ En `schemaForm` confirma a 400 ms. Escribe `x` al final de «casa», sal con Tab
 
 En el formulario completo, comprueba `hasPendingInput()` junto con la validez y las operaciones pendientes de la aplicación antes de guardar o cerrar. Escribe, pega, sustituye y borra texto. Prueba Intro, el botón de guardar y el cierre antes del repintado. Solo debe guardarse el valor actualizado. Si la acción queda bloqueada, repítela tras la entrega. `pendingEdits()` sigue indicando solo rutas numéricas.
 
+En los dos editores sustituye un JSON con claves anidadas por otro que contenga `hasOwnProperty`. Incluye diccionarios sin prototipo y listas de objetos congelados. Comprueba el valor del control, el documento y el destino del error al rechazar, restaurar y cambiar de fila. Una actualización externa debe ser silenciosa.
+
 Indica regresiones, pasos mínimos, versiones, resultados y pruebas omitidas. Distingue los resultados reales de rbTable de las cifras del modelo de cinco rutas.
