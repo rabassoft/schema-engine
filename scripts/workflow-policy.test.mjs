@@ -127,13 +127,16 @@ test('the only active workflow stages the reviewed MIT pair from protected main'
   assert.ok(evaluateNpmWorkflow(npmWorkflow).length);
   assert.ok(evaluateM23NpmWorkflow(current).length);
   for (const [before, after] of [
-    ['options: [m69]', 'options: [m62]'],
-    ['"m69"', '"m62"'],
-    ['.release/0.10.0', '.release/0.8.0'],
-    ['rabassoft-schema-engine-0.10.0.tgz', 'rabassoft-schema-engine-0.8.0.tgz'],
+    ['options: [m80]', 'options: [m69]'],
+    ['"m80"', '"m69"'],
+    ['.release/0.11.0', '.release/0.10.0'],
     [
-      'rabassoft-schema-engine-angular-0.10.0.tgz',
+      'rabassoft-schema-engine-0.11.0.tgz',
       'rabassoft-schema-engine-0.10.0.tgz',
+    ],
+    [
+      'rabassoft-schema-engine-angular-0.11.0.tgz',
+      'rabassoft-schema-engine-0.11.0.tgz',
     ],
     ['needs: verify', 'needs: other'],
     ['sha256sum --check SHA256SUMS', 'true'],
@@ -142,7 +145,7 @@ test('the only active workflow stages the reviewed MIT pair from protected main'
     ['refs/heads/main', 'refs/heads/develop'],
     ['environment: npm-publish', 'environment: test'],
     ['id-token: write', 'contents: write'],
-    ['--release=m69', '--release=m62'],
+    ['--release=m80', '--release=m69'],
     [
       'npm stage publish',
       'npm stage publish other.tgz\n          npm stage publish',

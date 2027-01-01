@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local 0.11.0 phase A commit
+
+Committed the [M80 release tooling, tests and guide](../reviews/454-m80-release-rehearsal.md) on develop over `3838518`. Rechecked the workflow and local evidence digests, the original ZIP and both tarballs. The package tree remains unchanged. No push or live release action.
+
+## 2027-01-01 — Local 0.11.0 release rehearsal
+
+Recorded [Claude’s final acceptance](../reviews/453-final-011-integration.md) and prepared the [M80 release procedure](../releases/0.11.0.md) on develop over `3838518`. Three [offline rehearsals](../reviews/454-m80-release-rehearsal.md) reused the exact review 452 tarballs and produced identical local evidence. M69 remains available for historical verification. The original packages and handoff are unchanged. The full independent review closed with zero findings after the guide link was corrected. No commit, push or live release action.
+
 ## 2027-01-01 — Local 0.11.0 preparation commit
 
 Committed the [final pair preparation](../reviews/452-final-011.md) on develop over `6235f1c`. Verified the original ZIP and both tarball receipts. The handoff remains unchanged pending Claude’s template check. No push or publication.

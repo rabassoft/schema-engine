@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Verify the final 0.11.0 archives in the current template. Claude cleared the RC.2 code at `3c43fda`. The last published pair remains 0.10.0.
+Prepare the reviewed 0.11.0 pair for protected integration. The final template verdict is positive. The published pair remains 0.10.0.
 
 ## In progress
 
@@ -31,19 +31,19 @@ None.
 
 ## Latest completed work
 
-- [Final 0.11.0 pair](../reviews/452-final-011.md) committed locally on develop over `6235f1c`. Both archives match the rebuild from `3c43fda` with the four final files. Only the two manifests and two README files differ from RC.2. The local ZIP retains its pre-commit manifest and original receipt.
-- [RC.2 integration](../reviews/451-rc2-integration.md) cleared the comparator and save example. The two consumer pilot builds weighed 82,976 and 84,868 bytes. The single timeout round did not reproduce under load.
-- [M82](../reviews/450-order-interaction.md) improved private order view updates. Production Chromium measured 5.7 ms median per heading key at 1,000 columns. Committed locally as `6235f1c` with the package tree unchanged.
-- [RC.2](../reviews/449-private-011-rc2.md) includes the optimized core comparator and revised Angular save example. Commit `3c43fda` includes the README changes missing from the original manifest’s base commit.
-- [M81](../reviews/448-order-history.md) added up to 50 undo and redo actions to the private order editor. Saving and field restoration keep their separate semantics.
+- [Phase A](../reviews/454-m80-release-rehearsal.md) selects M80 for the manual workflow. Three offline rehearsals with the unchanged review 452 tarballs yielded identical evidence. Committed locally on develop over `3838518`.
+- [Consumer acceptance](../reviews/453-final-011-integration.md) covers the exact 0.11.0 delivery. Claude measured 82,976 and 84,872 gzip bytes and reported six 89/89 pilot runs.
+- [Final pair](../reviews/452-final-011.md) prepared in `3838518`. Only the two manifests and README files differ from RC.2. The ZIP retains the pre-commit manifest.
+- [M82](../reviews/450-order-interaction.md) improved private order view updates. Production Chromium measured 5.7 ms median per heading key at 1,000 columns. The package tree stayed unchanged.
+- [RC.2 integration](../reviews/451-rc2-integration.md) cleared the comparator and save example. The original delivery remains intact.
 
 ## Exact next action
 
-Give Claude the [final ZIP and receipt](../reviews/452-final-011.md#identity) for a separate template check using PARA-CLAUDE.md. Retain the RC.2 receipt and compare the final results with [review 451](../reviews/451-rc2-integration.md).
+Await authorization to push the local commits through an auxiliary PR into protected develop. Follow the [0.11.0 guide](../releases/0.11.0.md#before-staging) for the subsequent PR to main, post-merge CI, clean main evidence and preflight.
 
 ## Blockers and boundaries
 
-Final external verification is outstanding. The protected M69 target remains at 0.10.0 and rejects 0.11.0. No release workflow changes, staging, publication or push are authorized. Selected rows require ordered owner updates. Full forms need application guards for validity, pending work and refusals.
+The retained rehearsal has a null source commit. Rebuild from approved protected main and compare both archives before dispatch. Renew the npm CLI session and recheck both stage-only publishers. No push, live staging, npm approval or tag change is authorized. Keep the approved `packages/` tree and delivery intact.
 
 ## Open questions
 
@@ -51,11 +51,12 @@ Capture traces if customer or agent time out again. Immediate refusal display, t
 
 ## Latest verification
 
-[Review 452](../reviews/452-final-011.md) records the exact package comparison, 470 bundled tests and 120 selection cases per engine on each Angular version, unchanged definitions and 89/89 on both retained pilot builds. Production gzip measured 82,981 and 84,860 bytes. Workspace checks passed. The full independent review closed with zero findings.
+[Review 454](../reviews/454-m80-release-rehearsal.md) records the workflow checks, historical evidence, security audit, four offline dry runs per rehearsal and installs on Angular 22.0.6 and 22.3.4. All 473 installed files matched in each project. Both passed 470 bundled and ten editing tests. The 72 release tooling tests and 25 public repository tests passed. The complete independent review closed with zero findings.
 
 ## Task document map
 
-- [0.11.0 verification](../releases/0.11.0.md), [consumer verdict](../reviews/451-rc2-integration.md) and [local evidence](../reviews/452-final-011.md).
+- [Operator guide](../releases/0.11.0.md), [consumer acceptance](../reviews/453-final-011-integration.md), [rehearsal](../reviews/454-m80-release-rehearsal.md), [ADR-070](../adrs/070-release-preparation.md) and [ADR-026](../adrs/026-public-repository-and-secure-releases.md).
+- [RC.2 verdict](../reviews/451-rc2-integration.md) and [final archive identities](../reviews/452-final-011.md).
 - [SPEC-080](../specs/080-order-interaction.md), [ADR-094](../adrs/094-order-interaction.md), [PLAN-085](../plans/085-order-interaction.md) and [review 450](../reviews/450-order-interaction.md).
 - [0.11.0 candidates](../reviews/449-private-011-rc2.md), [private commands](../../scripts/candidate/README.md) and [save guard](../../packages/angular/README.md#pending-edits-in-full-forms).
 - [SPEC-079](../specs/079-order-history.md), [ADR-093](../adrs/093-order-history.md), [PLAN-084](../plans/084-order-history.md) and [review 448](../reviews/448-order-history.md).

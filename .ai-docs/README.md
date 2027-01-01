@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## Local 0.11.0 final packages
+## 0.11.0 release preparation
 
-The [verification guide](./releases/0.11.0.md) links the [RC.2 consumer verdict](./reviews/451-rc2-integration.md) to the [final archives and checks](./reviews/452-final-011.md). The published pair remains 0.10.0.
+The [operator guide](./releases/0.11.0.md) covers the M80 release target. See the [RC.2 results](./reviews/451-rc2-integration.md), [final archive identities](./reviews/452-final-011.md), [consumer acceptance](./reviews/453-final-011-integration.md) and [offline rehearsal](./reviews/454-m80-release-rehearsal.md). The published pair remains 0.10.0.
 
 ## Private 0.11.0 candidates
 
