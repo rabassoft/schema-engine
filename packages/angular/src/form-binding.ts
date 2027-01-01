@@ -114,6 +114,12 @@ export abstract class FormBinding<TData extends object> {
   readonly #selectedNode = computed(() => this.#selection()?.node);
   /** @internal */
   readonly selectedItemMode = computed(() => !!this.#selectedNode());
+  /** @internal Observe a coalesced mapped control until its output is delivered. */
+  bindBuffer?(
+    field: () => FieldRuntimeSnapshot | undefined,
+    deliver: () => void,
+    reset: () => void,
+  ): (pending: boolean) => void;
   /** @internal Full forms serialize writes. Selected sessions decide immediately. */
   numericDraft?(
     field: () => FieldRuntimeSnapshot | undefined,

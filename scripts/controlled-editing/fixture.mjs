@@ -34,7 +34,7 @@ import { TableOwner } from './owner.mjs';
 const { editor, control, action, delay, step = 'n' } = globalThis.options;
 const selected = editor === 'item';
 const { kind } = globalThis.options;
-const textField = action === 'textEcho';
+const textField = action === 'textEcho' || action === 'saveText';
 const wizard = action === 'wizard';
 const initial = selected
   ? {
@@ -273,7 +273,11 @@ class Host {
       const result = applyFormOperation(definition, c.value, op);
       if (!result.success) throw Error(JSON.stringify(result.diagnostics));
       this.config.set({ ...c, value: result.value });
-      if (action === 'reject' || action === 'restore') {
+      if (
+        action === 'reject' ||
+        action === 'restore' ||
+        action === 'saveText'
+      ) {
         if (!this.editor.confirmOperation(op, result.value).success)
           throw Error('Stale confirmation');
       }
@@ -303,7 +307,7 @@ class Host {
     return result;
   }
   idle() {
-    return this.outstanding === 0 && !this.editor.pendingEdits?.().length;
+    return this.outstanding === 0 && !this.editor.hasPendingInput?.();
   }
   canLeave() {
     return this.editor.snapshot()?.valid === true && this.idle();
@@ -315,7 +319,9 @@ class Host {
   submissions = [];
   submit(event) {
     event.preventDefault();
-    this.submissions.push(this.canLeave() ? this.config().value.n : 'blocked');
+    this.submissions.push(
+      this.canLeave() ? valueOf(this.config().value) : 'blocked',
+    );
   }
   close() {
     if (!this.canLeave()) return false;

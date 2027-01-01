@@ -136,6 +136,7 @@ export class SchemaGenericField
       untracked(() => {
         if (this.#lifetime.destroyed || change !== this.#change()) return;
         this.#parseIssues.clear();
+        this.#markInput?.(false);
         const saved = change?.baselinePresence;
         if (this.enabled() && this.#parseIssues().length)
           this.formField().reset();
@@ -144,8 +145,9 @@ export class SchemaGenericField
         this.#syncBuffer();
         if (saved.kind === 'value') this.setValue.emit(saved.value);
         else this.removeValue.emit();
-        // Let Angular paint the restored value together with the button removal.
-        if (!this.#lifetime.destroyed && this.#current())
+        // Text follows the live owner through the linked signal. A second
+        // write can already have replaced it inside the restore callback.
+        if (this.#numeric() && !this.#lifetime.destroyed && this.#current())
           this.#resetBuffer(this.#acceptedBuffer());
       });
   }
@@ -248,8 +250,13 @@ export class SchemaGenericField
   readonly #resetBuffer = this.#model.set.bind(this.#model);
   // JSON and selected items must deliver each write before another signal
   // change can coalesce it. Only the owner can advance the strict expectation.
-  readonly #immediate = computed(
-    () => this.jsonValues() || !!this.#formDirective?.selectedItemMode(),
+  #immediate() {
+    return this.jsonValues() || this.#formDirective?.selectedItemMode();
+  }
+  readonly #markInput = this.#formDirective?.bindBuffer?.(
+    this.#current,
+    () => this.#propose(this.#model()),
+    () => this.#syncBuffer(undefined, true),
   );
   #bindModel() {
     const buffer = this.#model;
@@ -260,19 +267,15 @@ export class SchemaGenericField
 
   #write(update: (value: unknown) => unknown) {
     untracked(() => {
-      if (!this.enabled()) return;
-      if (!this.#immediate() && !this.#numeric()) {
-        this.#resetBuffer(update(this.#model()));
-        return;
-      }
+      if (this.#lifetime.destroyed || !this.enabled()) return;
       const field = this.#current();
       if (!field || !fieldInteractive(field)) return;
-      const current = this.value();
-      const next = update(
-        this.#immediate() ? this.#bufferValue(current) : this.#model(),
-      );
+      const immediate = this.#immediate();
+      const next = update(immediate ? this.#acceptedBuffer() : this.#model());
       this.#resetBuffer(next);
-      this.#propose(next, current);
+      if (!immediate && !this.#numeric() && this.#markInput)
+        this.#markInput(true);
+      else this.#propose(next);
     });
   }
   readonly enabled = computed(() => fieldInteractive(this.snapshot()));
@@ -334,11 +337,6 @@ export class SchemaGenericField
       });
     });
 
-    effect(() => {
-      if (this.#immediate() || this.#numeric()) return;
-      const next = this.#model();
-      untracked(() => this.#propose(next, this.value()));
-    });
     // A control may report touch without a bubbling focusout. Validation
     // visibility is independent of interaction and must never synthesize blur.
     effect(() => {
@@ -347,7 +345,7 @@ export class SchemaGenericField
   }
 
   readonly #injector = inject(Injector);
-  #propose(next: unknown, current: unknown) {
+  #propose(next: unknown) {
     if (!this.enabled()) return;
     if (this.#numeric()) {
       this.#editing = true;
@@ -355,7 +353,7 @@ export class SchemaGenericField
       // A selected owner decides now. An older echo can arrive before paint.
       if (!this.#immediate() || Object.is(next, this.#acceptedBuffer())) return;
       this.#editing = false;
-    } else if (Object.is(next, this.#bufferValue(current))) return;
+    } else if (Object.is(next, this.#acceptedBuffer())) return;
     else if (
       next === undefined ||
       (!this.jsonValues() &&
@@ -363,6 +361,7 @@ export class SchemaGenericField
     )
       this.removeValue.emit();
     else this.setValue.emit(next);
+    if (this.#lifetime.destroyed) return;
     afterNextRender(
       () => {
         if (Object.is(this.#model(), next)) this.#acknowledge();

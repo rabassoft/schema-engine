@@ -131,7 +131,7 @@ export const referenceSnippets = Object.freeze({
     "  if (!snapshot || !this.formConfig()) return 'Editor unavailable.';",
     '  if (this.inputErrors().length)',
     "    return 'Correct the input errors before saving.';",
-    '  if (this.pendingEntries().length || this.pendingPaths().length)',
+    '  if (this.pendingEntries().length || this.formDirective?.hasPendingInput())',
     "    return 'Resolve pending edits before saving.';",
     '  if (',
     '    snapshot.value !== this.value() ||',

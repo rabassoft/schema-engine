@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local commit of M74 on develop
+
+The owner authorized the local commit of [M74](../reviews/440-input-readiness.md) over `024cfa1`. The private RC.2 and the temporary verification artifacts remain outside Git. No push or publication.
+
+## 2027-01-01 — M74 full-form input readiness
+
+The owner authorized [PLAN-077](../plans/077-input-readiness.md) on develop. [SPEC-072](../specs/072-input-readiness.md) and [ADR-086](../adrs/086-input-readiness.md) preceded implementation. A same-turn submission could save casa after typing casaxy. The Angular full form now exposes hasPendingInput for buffered model writes and numeric pending paths. The owner guards save and close and tracks its deferred work. Updated wizard availability, the reference owner and the installed browser bank. Protected numeric decisions, selection, producer formats and the private RC.2.
+
+[Review 440](../reviews/440-input-readiness.md) records four lifecycle corrections, the clean second independent review, package and workspace checks, 624 selection and save cases, 210 rapid browser actions and the retained rbTable pilot. A separate JSON issue reproduced on both RC.2 and M74 with Angular 22.0.6. Kept local without commit, push, handoff or publication.
+
 ## 2027-01-01 — Local commit of the 0.10.1-rc.2 corrections on develop
 
 The owner authorized the local commit of the [RC.2 corrections](../reviews/439-text-end-selection.md). The Angular binding and consumer checks match the verified private archives. The ZIP, tarballs and local verification report remain outside Git. No push or publication.

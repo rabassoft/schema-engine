@@ -6,6 +6,7 @@ import { fieldInteractive } from './native/common.js';
 import { adapterDiagnostic } from './renderer.js';
 import {
   afterNextRender,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
@@ -132,9 +133,12 @@ export abstract class FullFormBinding<
   }
 
   override discardPendingInput() {
-    replaceDisplay(this.#host?.nativeElement, () =>
-      super.discardPendingInput(),
-    );
+    replaceDisplay(this.#host?.nativeElement, () => {
+      untracked(() => {
+        for (const entry of this.#buffered()) entry.discard();
+      });
+      super.discardPendingInput();
+    });
   }
 
   #preserveSelection(host?: HTMLElement) {
@@ -204,6 +208,90 @@ export abstract class FullFormBinding<
         .map((path) => path())
         .filter((path) => path !== undefined),
     ),
+  );
+
+  readonly #buffered = signal<
+    readonly { path(): DataPath | undefined; discard(): void }[]
+  >([]);
+
+  /** @internal Keep mapped writes coalesced without exposing an idle render gap. */
+  override bindBuffer(
+    field: () => FieldRuntimeSnapshot | undefined,
+    deliver: () => void,
+    reset: () => void,
+  ) {
+    const revision = signal(0);
+    let source: FieldRuntimeSnapshot | undefined;
+    const finish = () => {
+      if (!source) return;
+      this.#settling.delete(observe);
+      source = undefined;
+      this.#buffered.update((all) => all.filter((entry) => entry !== buffer));
+    };
+    const buffer = {
+      path: () => {
+        const current = field();
+        return current && fieldInteractive(current) ? current.path : undefined;
+      },
+      discard: () => {
+        finish();
+        reset();
+      },
+    };
+    // A row or condition can disappear and return between paints. Observe
+    // every installed snapshot until delivery, even if the last one matches.
+    const observe = () => {
+      const current = field();
+      if (
+        !current ||
+        current.key !== source?.key ||
+        !fieldInteractive(current) ||
+        current.presence.kind !== source.presence.kind ||
+        (current.presence.kind === 'value' &&
+          source.presence.kind === 'value' &&
+          !Object.is(current.presence.value, source.presence.value))
+      )
+        buffer.discard();
+    };
+    inject(DestroyRef).onDestroy(finish);
+    effect(() => {
+      const current = revision();
+      if (!source) return;
+      untracked(() => {
+        this.#settling.delete(observe);
+        try {
+          if (buffer.path()) deliver();
+          else reset();
+        } finally {
+          // A write during the output belongs to the next dispatch.
+          if (current === revision()) finish();
+        }
+      });
+    });
+    return (pending: boolean) => {
+      if (!pending) {
+        if (source) buffer.discard();
+        return;
+      }
+      const current = field();
+      if (!current) return;
+      if (!source) this.#buffered.update((all) => [...all, buffer]);
+      source = current;
+      this.#settling.add(observe);
+      revision.update((n) => n + 1);
+    };
+  }
+
+  readonly #pendingInputPaths = computed(() => [
+    ...this.pendingEdits(),
+    ...this.#buffered()
+      .map((entry) => entry.path())
+      .filter((path) => path !== undefined),
+  ]);
+
+  /** Check again before save or close, together with validity and owner work. */
+  readonly hasPendingInput = computed(
+    () => this.#pendingInputPaths().length > 0,
   );
 
   #dispatching: NumericDispatch | undefined;
@@ -835,7 +923,7 @@ export abstract class FullFormBinding<
   protected override projectInput(snapshot: FormRuntimeSnapshot<TData>) {
     if (!snapshot.wizard) return super.projectInput(snapshot);
     const invalidInput = this.parseErrors().length > 0;
-    const pending = this.pendingEdits();
+    const pending = this.#pendingInputPaths();
     if (!invalidInput && !pending.length) return snapshot;
     return this.runtime?.getSnapshot({
       invalidInput,
@@ -860,14 +948,14 @@ export abstract class FullFormBinding<
     const path =
       issue?.path ??
       (action !== 'previous' &&
-        this.#blockingPath(this.pendingEdits(), complete));
+        this.#blockingPath(this.#pendingInputPaths(), complete));
     if (path) {
       const diagnostics = Object.freeze([
         adapterDiagnostic(
           issue ? 'PENDING_INPUT' : 'PENDING_CONFIRMATION',
           'error',
           issue ? { action, kind: issue.code } : { action },
-          issue?.message ?? 'Wait for numeric edits to be confirmed.',
+          issue?.message ?? 'Wait for pending input to settle.',
           path,
         ),
       ]);

@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M74 full-form input readiness
+
+[PLAN-077](./plans/077-input-readiness.md), [SPEC-072 v0.1.0](./specs/072-input-readiness.md) and [ADR-086](./adrs/086-input-readiness.md) cover the signal for input awaiting delivery or numeric confirmation. The [Angular example](../packages/angular/README.md#pending-edits-in-full-forms) combines it with validation and owner work. [Review 440](./reviews/440-input-readiness.md) records the local checks. The private RC.2 predates this API.
+
 ## M73 private candidate verification
 
 [PLAN-076](./plans/076-private-candidates.md), [SPEC-071 v0.1.0](./specs/071-private-candidates.md) and [ADR-085](./adrs/085-private-candidates.md) govern the [local commands](../scripts/candidate/README.md). The [rehearsal](./reviews/438-private-candidates.md) uses disposable directories. The [0.10.1-rc.2 handoff](./reviews/439-text-end-selection.md) corrects the text caret and selection after a delayed reply.

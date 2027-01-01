@@ -62,3 +62,4 @@
 56. [SPEC-069: Protect drafts in the Angular reference application](./069-draft-transitions.md) — **Accepted 0.1.0.**
 57. [SPEC-070: Preserve selection during controlled editing](./070-input-selection.md) — **Accepted 0.1.0.**
 58. [SPEC-071: Reproducible private candidates](./071-private-candidates.md) — **Accepted 0.1.0.**
+59. [SPEC-072: Full-form input readiness](./072-input-readiness.md) — **Accepted 0.1.0.**

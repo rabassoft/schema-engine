@@ -1295,3 +1295,7 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 ### M73 — Preparación y verificación local de candidatas privadas
 
 [PLAN-076](../plans/076-private-candidates.md), [SPEC-071](../specs/071-private-candidates.md) y [ADR-085](../adrs/085-private-candidates.md) cubren la generación del ZIP y la comprobación de los dos paquetes instalados. La [revisión 438](../reviews/438-private-candidates.md) distingue las pruebas del repositorio de las medidas de integración. La publicación y el flujo protegido quedan fuera del hito.
+
+### M74 — Comprobar la entrada antes de guardar o cerrar
+
+[PLAN-077](../plans/077-input-readiness.md), [SPEC-072](../specs/072-input-readiness.md) y [ADR-086](../adrs/086-input-readiness.md) cubren la señal `hasPendingInput()` del formulario Angular, la navegación del asistente y las comprobaciones en la aplicación de referencia. La [revisión 440](../reviews/440-input-readiness.md) distingue la entrega del control de las decisiones que siguen a cargo de la aplicación.

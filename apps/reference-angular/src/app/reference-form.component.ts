@@ -1893,7 +1893,7 @@ export class ReferenceFormComponent {
     if (!snapshot || !this.formConfig()) return 'Editor unavailable.';
     if (this.inputErrors().length)
       return 'Correct the input errors before saving.';
-    if (this.pendingEntries().length || this.pendingPaths().length)
+    if (this.pendingEntries().length || this.formDirective?.hasPendingInput())
       return 'Resolve pending edits before saving.';
     if (
       snapshot.value !== this.value() ||
@@ -2130,6 +2130,8 @@ export class ReferenceFormComponent {
             .map((path) => path.join('.'))
             .join(', '),
       );
+    else if (this.formDirective?.hasPendingInput())
+      losses.push('input awaiting delivery');
     if (this.pendingEntries().length)
       losses.push('pending operation decisions');
     if (

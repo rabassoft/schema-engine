@@ -104,7 +104,7 @@ This small validator implements the example schema only. Keep the validator stab
 
 Angular 0.10.0 requires exactly one shared core 0.10.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
 
-For Angular test doubles implementing `SchemaControlState`, provide the new `config` and `path` signals. Keep `visible` when upgrading from earlier releases. Check `snapshot()?.valid` for input errors as well as schema validation. Before saving or closing a full form also check `pendingEdits()` and outstanding application writes. Apply selected rows locally inside `itemChange` before asynchronous persistence.
+For Angular test doubles implementing `SchemaControlState`, provide the new `config` and `path` signals. Keep `visible` when upgrading from earlier releases. Check `snapshot()?.valid` for input errors as well as schema validation. On 0.10.0, check `pendingEdits()` and owner work before saving or closing. On develop, use the [aggregate guard](#pending-edits-in-full-forms) to cover unsent model writes too. Apply selected rows locally inside `itemChange` before asynchronous persistence.
 
 ## Upgrading from RC.13
 
@@ -594,6 +594,22 @@ document and return accepted values in order. Prefer synchronous
 
 ### Pending edits in full forms
 
+On develop, `SchemaFormDirective.hasPendingInput()` is a readonly boolean
+signal. Read it again on submit (including Enter), before closing a dialog
+and before replacing an editor. A mapped control can already display
+`casaxy` while the accepted document still says `casa`. Its same-turn writes
+are coalesced before dispatch. The signal covers this interval and numeric
+queues. A valid snapshot alone can still describe the earlier document.
+A blocked action is never replayed.
+
+For nonnumeric writes the owner takes responsibility at dispatch. Set an
+owner busy signal inside the callback before deferring a decision. Prefer
+applying the operation locally and confirming it immediately. Confirm before
+writing to the same field again inside the handler. Track pending
+validation, persistence and any draft a control keeps before writing its
+model separately. A parse error alone affects validity, not readiness.
+The selected editor continues to apply each accepted row immediately.
+
 `SchemaFormDirective.pendingEdits()` returns a frozen list of concrete field
 paths, one per live numeric queue. It includes a removal or null proposal
 and stays populated between consecutive writes on that field. Read the
@@ -612,7 +628,7 @@ readonly ownerBusy = signal(false);
 readonly canSave = computed(() => {
   const editor = this.editor();
   return editor?.snapshot()?.valid === true &&
-    editor.pendingEdits().length === 0 &&
+    !editor.hasPendingInput() &&
     !this.ownerBusy() && !this.saving();
 });
 
@@ -682,7 +698,7 @@ a newer document. Track the revision per row and ignore stale replies.
 Order or version-check writes on the server as well.
 
 A wizard disables Next on the affected step and Complete while any parse
-error or numeric confirmation remains. A blocked request reports
+error, buffered write or numeric confirmation remains. A blocked request reports
 `PENDING_INPUT` for an applicable parse error, otherwise
 `PENDING_CONFIRMATION` with the field path and action. Previous retains
 its usual rules. Confirming an edit does not retry navigation.
@@ -710,7 +726,7 @@ apply the operation strictly against the current document and update the
 binding. A host update becomes visible to the editor only when delivered.
 
 A refusal can emit the next proposal **before the method returns**. Retire
-the old request before calling it. Recheck `pendingEdits()` before saving.
+the old request before calling it. Recheck `hasPendingInput()` before saving.
 If 7 was followed by 8, the proposal for 8 uses the last accepted price.
 If there is no newer input, the editor restores the accepted number.
 An unfinished decimal in this field or any other field keeps its text and

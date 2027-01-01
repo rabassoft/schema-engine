@@ -325,6 +325,58 @@ async function reorder(page, field, kind) {
   return 8;
 }
 
+async function saveText(page, field, kind, control) {
+  const values = {
+    typing: ['casax', 'casaxy'],
+    paste: ['casa con jardín'],
+    replace: ['otro'],
+    erase: [''],
+  }[kind];
+  const want = values.at(-1) || (control === 'native' ? '' : 'absent');
+  // Keep the action in the input task. Waiting even one render can hide a
+  // stale save, including when the owner confirms every operation in line.
+  const early = await field.evaluate(
+    (el, { kind, values }) => {
+      const host = globalThis.host;
+      const inputType =
+        kind === 'paste'
+          ? 'insertFromPaste'
+          : kind === 'erase'
+            ? 'deleteContentBackward'
+            : 'insertText';
+      for (const value of values) {
+        el.value = value;
+        el.dispatchEvent(
+          new globalThis.InputEvent('input', { bubbles: true, inputType }),
+        );
+      }
+      el.form.requestSubmit();
+      return [
+        host.submissions[0],
+        host.editor.pendingEdits(),
+        host.editor.snapshot().valid,
+        host.edits.length ? null : host.close(),
+      ];
+    },
+    { kind, values },
+  );
+  assert.deepEqual(
+    early,
+    control === 'native'
+      ? [want, [], true, null]
+      : ['blocked', [], true, false],
+  );
+  await page.waitForFunction(
+    () => globalThis.host.stable && globalThis.host.idle(),
+  );
+  const saved = await field.evaluate((el) => {
+    el.form.requestSubmit();
+    return globalThis.host.submissions.at(-1);
+  });
+  assert.equal(saved, want);
+  return want;
+}
+
 export function selectionCases() {
   const cases = [];
   for (const control of ['native', 'mapped'])
@@ -401,6 +453,9 @@ export function selectionCases() {
       ...(control === 'textarea' ? ['tabOnly'] : []),
     ])
       cases.push({ control, editor: 'form', action: 'textEcho', kind });
+  for (const control of ['native', 'mapped', 'textarea', 'custom'])
+    for (const kind of ['typing', 'paste', 'replace', 'erase'])
+      cases.push({ control, editor: 'form', action: 'saveText', kind });
   return cases;
 }
 
@@ -426,23 +481,28 @@ export async function runSelection(browser, js, version) {
       await field.focus();
       assert.equal(await page.evaluate(() => globalThis.host.version), version);
       const want = await (
-        kind.startsWith('instant')
-          ? instant
-          : endCases.includes(kind) || kind === 'tabOnly'
-            ? textEnd
-            : text
-              ? textEcho
-              : rows
-                ? reorder
-                : ['supersede', 'move', 'newDraft'].includes(kind)
-                  ? supersede
-                  : discard
-      )(page, field, kind);
+        job.action === 'saveText'
+          ? saveText
+          : kind.startsWith('instant')
+            ? instant
+            : endCases.includes(kind) || kind === 'tabOnly'
+              ? textEnd
+              : text
+                ? textEcho
+                : rows
+                  ? reorder
+                  : ['supersede', 'move', 'newDraft'].includes(kind)
+                    ? supersede
+                    : discard
+      )(page, field, kind, control);
       await page.waitForFunction(
         () => globalThis.host.stable && globalThis.host.idle(),
       );
       const state = await page.evaluate(() => globalThis.host.state());
-      assert.equal(await field.inputValue(), String(want).replace('.', ','));
+      assert.equal(
+        await field.inputValue(),
+        want === 'absent' ? '' : String(want).replace('.', ','),
+      );
       assert.deepEqual(
         state.rows,
         rows ? (kind === 'switch' ? [8, 12.5] : [9, 8]) : [want],
