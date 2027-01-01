@@ -45,29 +45,36 @@ exact implemented boundary.
 
 ## Start here
 
-**0.10.0** · Published on npm · MIT License · Experimental API.
+**0.11.0** · Published on npm · MIT License · Experimental API.
 
-The [0.10.0 release](.ai-docs/releases/0.10.0.md) adds [configured controls](https://github.com/rabassoft/schema-engine/blob/e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e/packages/angular/README.md#configured-controls), [field location](https://github.com/rabassoft/schema-engine/blob/e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e/packages/core/README.md#locate-a-field) and [Angular navigation](https://github.com/rabassoft/schema-engine/blob/e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e/packages/angular/README.md#reveal-a-field). Angular editors report invalid input while the application retains the accepted value. Full forms track pending numeric edits per field.
+The [0.11.0 release](.ai-docs/releases/0.11.0.md) improves text selection and numeric drafts during controlled edits. Angular full forms can apply a change to the owner's signal immediately and check for pending input before saving. The selected editor downloads less code, and [whole-document comparisons](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/core/README.md#whole-document-changes) preserve report order while doing less work.
 
-Both `latest` and `next` resolve to **0.10.0**. The commands below pin that version. See the [reviewed package hashes](.ai-docs/reviews/435-final-010.md) and [release commit](https://github.com/rabassoft/schema-engine/commit/e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e) on protected main.
+Both `latest` and `next` resolve to **0.11.0**. The commands below pin that version. See the [reviewed package hashes](.ai-docs/reviews/452-final-011.md) and [release commit](https://github.com/rabassoft/schema-engine/commit/1db687967ae28e81b88b750431fe999a4a77e38f) on protected main.
 
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.10.0
+npm install --save-exact @rabassoft/schema-engine@0.11.0
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.10.0 @rabassoft/schema-engine-angular@0.10.0
+npm install --save-exact @rabassoft/schema-engine@0.11.0 @rabassoft/schema-engine-angular@0.11.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
-Start with the published [Angular example](https://github.com/rabassoft/schema-engine/blob/e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e/packages/angular/README.md) or [framework-neutral core](https://github.com/rabassoft/schema-engine/blob/e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e/packages/core/README.md). [Release notes](.ai-docs/releases/0.10.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `e577fbf`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the published [Angular example](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md) or [framework-neutral core](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/core/README.md). [Release notes](.ai-docs/releases/0.11.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `1db6879`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
-Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](https://github.com/rabassoft/schema-engine/blob/e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e/packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](https://github.com/rabassoft/schema-engine/blob/e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e/packages/angular/README.md#explicit-json-values) on the control descriptor.
+Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#explicit-json-values) on the control descriptor.
+
+## Upgrading to 0.11.0 from 0.10.0
+
+- [Upgrade core and Angular together](.ai-docs/releases/0.11.0.md#migration-from-0100). Definitions from **0.10.0** using producer 12 or 13 remain compatible.
+- In full forms, use [applyOperation](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#local-acceptance-in-full-forms) for immediate acceptance or continue confirming edits manually. Choose one path for each operation.
+- Before saving or closing, check [hasPendingInput()](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#pending-edits-in-full-forms), snapshot validity and any outstanding work or refusals tracked by the application. If a submission is blocked, tell the user when to retry.
+- Both Angular editors treat mapped free and opaque JSON as single fields. Existing control registrations still work.
 
 ## Upgrading to 0.10.0 from 0.8.0
 
@@ -89,9 +96,9 @@ Upgrade core and Angular together. Check existing definitions with the installed
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.10.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.11.0`.
 From the consuming project, run the [installation check](scripts/verify-050-installation.mjs)
-with Node and `--version=0.10.0` to verify the two versions and the shared core instance.
+with Node and `--version=0.11.0` to verify the two versions and the shared core instance.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -226,12 +233,6 @@ v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
 SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0, SPEC-078 v0.1.0, SPEC-079 v0.1.0 and SPEC-080 v0.1.0.
 
 ## Private review builds
-
-**0.11.0** is ready for local verification. The [Angular](packages/angular/README.md) and [core](packages/core/README.md) guides in this checkout describe that version. Until publication, use the matching local archives and follow the [verification guide](.ai-docs/releases/0.11.0.md).
-
-- In both Angular editors, mapped [JSON controls](packages/angular/README.md#explicit-json-values) read and replace one value, including frozen arrays and objects with keys such as `hasOwnProperty`.
-- Full forms can [accept an operation locally](packages/angular/README.md#local-acceptance-in-full-forms) with `editor.applyOperation(operation, this.value)`. Consecutive edits then use the latest accepted document before Angular renders again.
-- In full forms, check [hasPendingInput()](packages/angular/README.md#pending-edits-in-full-forms) and your own outstanding writes before saving or closing. Refuse numeric edits with `rejectOperation(operation)` during dispatch or [rejectPendingOperation](packages/angular/README.md#late-refusal) for the outstanding operation after dispatch.
 
 The [local candidate guide](scripts/candidate/README.md) covers preparing private core and Angular tarballs, testing the installed pair, and reading the verification report. Browser and transfer checks remain separate from hosted CI.
 

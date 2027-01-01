@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## 0.11.0 release preparation
+## Published 0.11.0 release — M72–M80
 
-The [operator guide](./releases/0.11.0.md) covers the M80 release target. See the [RC.2 results](./reviews/451-rc2-integration.md), [final archive identities](./reviews/452-final-011.md), [consumer acceptance](./reviews/453-final-011-integration.md) and [offline rehearsal](./reviews/454-m80-release-rehearsal.md). The published pair remains 0.10.0.
+The [published pair](./releases/0.11.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [RC.2 results](./reviews/451-rc2-integration.md), [final archive identities](./reviews/452-final-011.md), [consumer acceptance](./reviews/453-final-011-integration.md) and [offline rehearsal](./reviews/454-m80-release-rehearsal.md).
 
 ## Private 0.11.0 candidates
 

@@ -1324,6 +1324,10 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 
 [PLAN-083](../plans/083-comparison-performance.md), [SPEC-078](../specs/078-comparison-performance.md) y [ADR-092](../adrs/092-comparison-performance.md) reducen el trabajo repetido al comparar documentos y editar columnas. La [revisión 447](../reviews/447-comparison-performance.md) separa las mediciones del núcleo y de Chromium. El objetivo de 10 ms por tecla con 1.000 columnas se retoma en M82.
 
+### Publicación de la 0.11.0 — M72 a M80
+
+Los [paquetes publicados](../releases/0.11.0.md#published-pair) coinciden con la [revisión 452](../reviews/452-final-011.md). Se verificaron las firmas, la procedencia y la instalación conjunta por versión exacta, con `next` y sin especificar versión. M81 y M82 afectan al ejemplo privado.
+
 ### M81 — Deshacer y rehacer en el ejemplo de pedidos
 
 [PLAN-084](../plans/084-order-history.md), [SPEC-079](../specs/079-order-history.md) y [ADR-093](../adrs/093-order-history.md) incorporan hasta 50 acciones al editor privado. La [revisión 448](../reviews/448-order-history.md) documenta la integración con los guardados pendientes y el coste medido en Chromium. La API de los paquetes se mantiene.
