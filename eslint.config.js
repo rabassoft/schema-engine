@@ -4,6 +4,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   {
     ignores: [
+      '.release/**',
       '**/.angular/**',
       '**/coverage/**',
       '**/dist/**',
@@ -14,6 +15,17 @@ export default tseslint.config(
     ],
   },
   js.configs.recommended,
+  {
+    files: ['scripts/candidate/fixtures/*.cjs'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        window: 'readonly',
+        document: 'readonly',
+      },
+    },
+  },
   ...tseslint.configs.recommendedTypeChecked.map((config) => ({
     ...config,
     files: ['**/*.{ts,tsx}'],

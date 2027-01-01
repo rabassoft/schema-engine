@@ -60,3 +60,14 @@
 54. [SPEC-067: Reject an outstanding numeric proposal](./067-pending-rejection.md) — **Accepted 0.1.0.**
 55. [SPEC-068: Controlled editing in the Angular reference application](./068-reference-editing.md) — **Accepted 0.1.0.**
 56. [SPEC-069: Protect drafts in the Angular reference application](./069-draft-transitions.md) — **Accepted 0.1.0.**
+57. [SPEC-070: Preserve selection during controlled editing](./070-input-selection.md) — **Accepted 0.1.0.**
+58. [SPEC-071: Reproducible private candidates](./071-private-candidates.md) — **Accepted 0.1.0.**
+59. [SPEC-072: Full-form input readiness](./072-input-readiness.md) — **Accepted 0.1.0.**
+60. [SPEC-073: Atomic JSON values in Angular editors](./073-json-leaves.md) — **Accepted 0.1.0.**
+61. [SPEC-074: Cold transfer of the selected editor](./074-route-transfer.md) — **Accepted 0.1.0.**
+62. [SPEC-075: Synchronous local acceptance in Angular full forms](./075-local-acceptance.md) — **Accepted 0.1.0.**
+63. [SPEC-076: Editing across context changes](./076-editing-context.md) — **Accepted 0.1.0.**
+64. [SPEC-077: Order column editor in the Angular reference app](./077-order-columns.md) — **Accepted 0.1.0.**
+65. [SPEC-078: Whole-document comparison and preview performance](./078-comparison-performance.md) — **Accepted 0.1.0.**
+66. [SPEC-079: Undo and redo in the order column example](./079-order-history.md) — **Accepted 0.1.0.**
+67. [SPEC-080: Interactive performance in the order column example](./080-order-interaction.md) — **Accepted 0.1.0.**

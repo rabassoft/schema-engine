@@ -7,6 +7,7 @@ import {
   extraCases,
   matrix,
   verifyCoverage,
+  requireCases,
   checkEdits,
   scenarios,
 } from './matrix.mjs';
@@ -342,6 +343,10 @@ const lifecycle = {
     for (const value of [5, 57]) {
       const state = await read(page);
       assert.deepEqual(state.rows, [value]);
+      assert.deepEqual(state.pending, [[step]]);
+      // The pending signal is synchronous. Read the rendered button only
+      // after Angular has painted it, still withholding the owner reply.
+      await page.waitForFunction(() => globalThis.host.stable);
       assert.equal(await button.isDisabled(), true);
       assert.equal(
         await page.evaluate(() => globalThis.host.navigate().success),
@@ -436,7 +441,7 @@ export async function runCases(browser, js, version) {
       }))
     : [...extra, ...matrix];
   const completed = [];
-  let done = 0;
+  const done = [];
   const run = async (job) => {
     const page = await browser.newPage();
     const errors = [];
@@ -459,7 +464,7 @@ export async function runCases(browser, js, version) {
       if (job.action in lifecycle) {
         await field.press('Shift+Home');
         await lifecycle[job.action](page, field, job);
-        done++;
+        done.push(job);
       } else {
         await exercise(page, field, job);
         completed.push(job);
@@ -506,18 +511,18 @@ export async function runCases(browser, js, version) {
     }),
   );
   if (burst) {
-    assert.equal(done, 2);
+    assert.equal(done.length, 2);
     console.log('Angular', version, 'same-turn refusal and retry passed');
     return;
   }
-  assert.equal(done, extra.length);
+  requireCases('lifecycle', done);
   verifyCoverage(completed);
   console.log(
     'Angular',
     version,
     completed.length,
     'keyboard cases and',
-    done,
+    done.length,
     'lifecycle cases passed',
   );
 }

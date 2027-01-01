@@ -87,8 +87,8 @@ assert.deepEqual(shell.devDependencies, {
 assert.equal(shell.scripts?.dev.includes('4213'), true);
 assert.equal(shell.scripts?.['dev:e2e'].includes('4214'), true);
 
-assert.equal(readJson('packages/core/package.json').version, '0.10.0');
-assert.equal(readJson('packages/angular/package.json').version, '0.10.0');
+assert.equal(readJson('packages/core/package.json').version, '0.11.0');
+assert.equal(readJson('packages/angular/package.json').version, '0.11.0');
 assert.equal(readJson('packages/angular-aria/package.json').version, '0.2.1');
 
 const lockfile = readFileSync(resolve(root, 'pnpm-lock.yaml'), 'utf8');

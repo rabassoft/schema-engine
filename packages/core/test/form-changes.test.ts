@@ -395,3 +395,64 @@ it('reports just the first failure even when both documents are malformed', () =
     { side: 'value', path: ['label'], reason: 'non-json' },
   ]);
 });
+
+it('checks shared and unmatched containers in document order before deeper errors', () => {
+  const shared = {
+    field: 'same',
+    rules: [{ id: 'x' }, { id: 'x' }],
+    config: 0,
+  };
+  const removed = { field: 'gone', config: [] };
+  const value = { columns: [shared] };
+  for (const [before, after, side] of [
+    [value, value, 'baselineValue'],
+    [{}, value, 'value'],
+    [value, {}, 'baselineValue'],
+    [{ columns: [shared, removed] }, value, 'baselineValue'],
+  ] as const) {
+    const report = compare(before, after);
+    expect(report.complete).toBe(false);
+    expect(report.diagnostics).toEqual([
+      {
+        side,
+        path: ['columns', { itemId: 'same' }, 'rules'],
+        reason: 'duplicate-identity',
+        index: 1,
+        firstIndex: 0,
+      },
+    ]);
+    expect(report.removedItems).toEqual([]);
+  }
+  expect(
+    compare({ columns: [{ field: 'a', config: null }] }, { columns: [shared] })
+      .diagnostics,
+  ).toEqual([
+    {
+      side: 'baselineValue',
+      path: ['columns', { itemId: 'a' }, 'config'],
+      reason: 'incompatible-container',
+    },
+  ]);
+});
+
+it('preserves left then new key order, sees fresh inputs and detaches reported values', () => {
+  const row = { field: 'a', label: 'before', rules: [{ id: 'x' }] };
+  const a = { columns: [row] };
+  expect(compare(a, a).hasChanges).toBe(false);
+  row.rules.push({ id: 'x' });
+  expect(compare(a, a).diagnostics[0]?.reason).toBe('duplicate-identity');
+  const extra = { n: -0 };
+  const report = compare(
+    { config: {}, label: 'a', z: false, y: null },
+    { y: 0, label: 'b', config: { label: 'c' }, ['__proto__']: extra, x: 1 },
+  );
+  expect(report.unmanagedChanges.map((x) => x.path)).toEqual([
+    ['z'],
+    ['y'],
+    ['__proto__'],
+    ['x'],
+  ]);
+  extra.n = 2;
+  expect(report.unmanagedChanges[2]?.after).toEqual({ n: -0 });
+  expect(Object.isFrozen(report.unmanagedChanges[2]?.after)).toBe(true);
+});

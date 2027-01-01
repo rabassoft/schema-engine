@@ -3,6 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { staticFiles, moduleProfile } from './route-profile.mjs';
 import { compareTransfer } from './transfer.mjs';
 
 const bind = (navigate, selected) => ({
@@ -41,4 +42,37 @@ test('refuse missing, duplicated, invalid or differently composed route evidence
   }
   assert.throws(() => compareTransfer([plain]));
   assert.throws(() => compareTransfer([plain, linked, linked]));
+});
+
+test('attribute shared files once and retain split module contributions', () => {
+  const part = (bytesInOutput, imports = []) => ({
+    imports,
+    inputs: { 'src/field.js': { bytesInOutput } },
+  });
+  const outputs = {
+    editor: part(10, [
+      { path: 'shared' },
+      { path: 'panel' },
+      { path: 'later', kind: 'dynamic-import' },
+    ]),
+    panel: part(4, [{ path: 'shared' }, { path: 'external', external: true }]),
+    other: part(8, [{ path: 'shared' }]),
+    shared: part(6),
+    later: part(40),
+  };
+  const editor = staticFiles(outputs, 'editor');
+  const other = staticFiles(outputs, 'other');
+  assert.deepEqual([...editor], ['editor', 'shared', 'panel']);
+  assert.deepEqual(moduleProfile(outputs, { editor, other }), [
+    {
+      input: 'src/field.js',
+      bytes: 28,
+      outputs: [
+        { file: 'editor', bytes: 10, routes: ['editor'] },
+        { file: 'shared', bytes: 6, routes: ['editor', 'other'] },
+        { file: 'panel', bytes: 4, routes: ['editor'] },
+        { file: 'other', bytes: 8, routes: ['other'] },
+      ],
+    },
+  ]);
 });

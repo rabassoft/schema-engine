@@ -13,6 +13,7 @@ import {
   model,
   signal,
   VERSION,
+  ViewEncapsulation,
 } from '@angular/core';
 import { transformedValue } from '@angular/forms/signals';
 import { bootstrapApplication } from '@angular/platform-browser';
@@ -32,18 +33,27 @@ import { TableOwner } from './owner.mjs';
 
 const { editor, control, action, delay, step = 'n' } = globalThis.options;
 const selected = editor === 'item';
+const { kind } = globalThis.options;
+const textField = action === 'textEcho' || action === 'saveText';
 const wizard = action === 'wizard';
 const initial = selected
   ? {
       rows: [
-        { id: 'a', n: 5 },
+        { id: 'a', n: textField ? 'casa' : 5 },
         ...(action === 'revisions' ? [{ id: 'b', n: 9 }] : []),
         ...(action === 'switchDraft' ? [{ id: 'b', n: 5 }] : []),
       ],
     }
   : wizard
     ? { n: 5, other: 5 }
-    : { n: 5 };
+    : {
+        n: textField
+          ? kind === 'empty' || kind === 'emptyClick' || kind === 'instantEmpty'
+            ? ''
+            : 'casa'
+          : 5,
+        ...(kind === 'cross' ? { other: 5 } : {}),
+      };
 
 class Decimal {
   value = model(null);
@@ -63,6 +73,15 @@ Component({
   template:
     '<input [value]="text()" (input)="text.set($any($event.target).value)" />',
 })(Decimal);
+class TextControl {
+  value = model('');
+}
+Input({ isSignal: true, alias: 'value' })(TextControl.prototype, 'value');
+Output('valueChange')(TextControl.prototype, 'value');
+Component({
+  template:
+    '<input [value]="value()" (input)="value.set($any($event.target).value)" />',
+})(TextControl);
 class Frame {
   state = inject(SCHEMA_CONTROL);
   injector = inject(Injector);
@@ -88,7 +107,13 @@ Component({
         : ''),
 })(Frame);
 
-const number = { type: action === 'setNull' ? ['number', 'null'] : 'number' };
+const number = {
+  type: textField
+    ? 'string'
+    : action === 'setNull'
+      ? ['number', 'null']
+      : 'number',
+};
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
@@ -105,7 +130,10 @@ const schema = {
       }
     : wizard
       ? { n: number, other: number }
-      : { n: number },
+      : {
+          n: number,
+          ...(kind === 'cross' ? { other: { type: 'number' } } : {}),
+        },
 };
 const options = selected
   ? {
@@ -142,6 +170,7 @@ const valueOf = (row) => (Object.hasOwn(row, step) ? row[step] : 'absent');
 class Host {
   version = VERSION.full;
   alive = signal(true);
+  localValue = signal(initial);
   config = signal({
     formId: 'example',
     schema,
@@ -154,6 +183,9 @@ class Host {
       ? {
           collection: ['rows'],
           itemId: 'a',
+          ...(kind === 'refusal'
+            ? { acceptItemChange: (op) => op.value !== 57 }
+            : {}),
           ...(action === 'revisions'
             ? {
                 acceptItemChange: (op) =>
@@ -191,7 +223,7 @@ class Host {
       this.saves.push(save);
       return;
     }
-    if (action === 'switchDraft') {
+    if (textField || action === 'switchDraft') {
       this.config.update((c) => ({
         ...c,
         value: {
@@ -219,7 +251,16 @@ class Host {
 
   operation(op) {
     this.edits.push(op.type === 'remove-value' ? 'absent' : op.value);
-    if (action === 'late' && this.edits.length <= 2) {
+    if (globalThis.options.local) {
+      const result = this.editor.applyOperation(op, this.localValue);
+      if (!result.success) throw Error(JSON.stringify(result.diagnostics));
+      this.config.update((c) => ({ ...c, value: this.localValue() }));
+      return;
+    }
+    if (
+      (['refusal', 'supersede'].includes(kind) && this.edits.length === 1) ||
+      (action === 'late' && this.edits.length <= 2)
+    ) {
       this.decline = () => this.editor.rejectPendingOperation(op);
       return;
     }
@@ -239,7 +280,11 @@ class Host {
       const result = applyFormOperation(definition, c.value, op);
       if (!result.success) throw Error(JSON.stringify(result.diagnostics));
       this.config.set({ ...c, value: result.value });
-      if (action === 'reject' || action === 'restore') {
+      if (
+        action === 'reject' ||
+        action === 'restore' ||
+        action === 'saveText'
+      ) {
         if (!this.editor.confirmOperation(op, result.value).success)
           throw Error('Stale confirmation');
       }
@@ -254,7 +299,11 @@ class Host {
       apply();
       return true;
     };
-    if (['close', 'teardown', 'wizard', 'emptyReturn'].includes(action))
+    if (
+      ['textEcho', 'close', 'teardown', 'wizard', 'emptyReturn'].includes(
+        action,
+      )
+    )
       this.replies.push(reply);
     else if (delay) globalThis.setTimeout(reply, delay);
     else reply();
@@ -265,7 +314,7 @@ class Host {
     return result;
   }
   idle() {
-    return this.outstanding === 0 && !this.editor.pendingEdits?.().length;
+    return this.outstanding === 0 && !this.editor.hasPendingInput?.();
   }
   canLeave() {
     return this.editor.snapshot()?.valid === true && this.idle();
@@ -277,7 +326,9 @@ class Host {
   submissions = [];
   submit(event) {
     event.preventDefault();
-    this.submissions.push(this.canLeave() ? this.config().value.n : 'blocked');
+    this.submissions.push(
+      this.canLeave() ? valueOf(this.config().value) : 'blocked',
+    );
   }
   close() {
     if (!this.canLeave()) return false;
@@ -307,6 +358,7 @@ class Host {
 ViewChild('editor')(Host.prototype, 'editor');
 Component({
   selector: 'editing-app',
+  ...(kind === 'shadow' ? { encapsulation: ViewEncapsulation.ShadowDom } : {}),
   imports: [selected ? SchemaItemDirective : SchemaFormDirective],
   template:
     '@if(alive()){<form (submit)="submit($event)" (schemaDiagnostics)="report($event)" ' +
@@ -317,10 +369,20 @@ Component({
 })(Host);
 void bootstrapApplication(Host, {
   providers: [
-    control === 'mapped'
+    control !== 'native'
       ? provideSchemaControls({
           frame: Frame,
-          controls: { number: { use: Decimal } },
+          controls: {
+            text: {
+              use:
+                control === 'custom'
+                  ? TextControl
+                  : control === 'textarea'
+                    ? 'textarea'
+                    : 'input',
+            },
+            number: { use: Decimal },
+          },
         })
       : provideSchemaEngineAngularNative(),
   ],

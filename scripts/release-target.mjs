@@ -410,7 +410,24 @@ export const M69_RELEASE_DESCRIPTOR = reviewedMitPair(
   },
 );
 
-export const ACTIVE_RELEASE = M69_RELEASE_DESCRIPTOR;
+export const M80_RELEASE_DESCRIPTOR = reviewedMitPair(
+  'm80',
+  '0.11.0',
+  {
+    bytes: 623346,
+    sha256: 'f91aeb6df2acf29554272ecd2b5bd68fa20a260a57c24c4457d0428563711dd0',
+    sha512:
+      'e03f8efa40390921c9cad01ee8ec6d1a4eb91d8668d44719ff8502b039fc45398e8d96220c48a55ff75d60c9d839e68a43567abef38ea3e26cc36d55da1a813e',
+  },
+  {
+    bytes: 288882,
+    sha256: '223d6bf409b0088534d3e98ad3671f21ff8cb74c9d75338434831b087d36802a',
+    sha512:
+      '7879f812b0f893b1cb6c63fc6ff2265b98d8e46105077798b54e6d47599589cc6f38913975c06a0b48c6cca24ec72252b98e5b392d16ccb88013fb6b09cc99f8',
+  },
+);
+
+export const ACTIVE_RELEASE = M80_RELEASE_DESCRIPTOR;
 
 const reviewedPairs = deepFreeze({
   m58: M58_RELEASE_DESCRIPTOR,
@@ -418,6 +435,7 @@ const reviewedPairs = deepFreeze({
   m61: M61_RELEASE_DESCRIPTOR,
   m62: M62_RELEASE_DESCRIPTOR,
   m69: M69_RELEASE_DESCRIPTOR,
+  m80: M80_RELEASE_DESCRIPTOR,
 });
 
 // Historical MIT evidence must keep its source and integrity checks even

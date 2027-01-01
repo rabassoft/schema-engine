@@ -22,13 +22,13 @@ import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   FIELD_INSTANCE_CONTEXT,
-  injectSelectedField,
   describedBy,
   fieldDisabled,
   fieldInteractive,
   fieldUnavailable,
   fieldIds,
 } from './common.js';
+import { injectSelectedField } from './field-decision.js';
 
 @Component({
   selector: 'schema-boolean-renderer',
@@ -153,8 +153,9 @@ export class SchemaBooleanRendererComponent implements AngularFieldRenderer {
   protected onChange(event: Event): void {
     if (!fieldInteractive(this.snapshot())) return;
     const checked = (event.target as HTMLInputElement).checked;
-    this.setValue.emit(checked);
-    const presence = this.selectedField()?.presence;
+    const presence = this.selectedField(() =>
+      this.setValue.emit(checked),
+    )?.presence;
     if (presence && (presence.kind !== 'value' || presence.value !== checked))
       this.controlField().reset(
         presence.kind === 'value' && presence.value === true,

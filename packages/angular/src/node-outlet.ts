@@ -44,7 +44,6 @@ import { FormBinding, readRuntimeContext } from './form-binding.js';
 import {
   FIELD_INSTANCE_CONTEXT,
   itemNodeIdBase,
-  childItemNodeIdBase,
   nodeIdBase,
 } from './native/common.js';
 import { adapterDiagnostic } from './renderer.js';
@@ -69,6 +68,16 @@ import type { collectionViews } from './collection-views.js';
 export const COLLECTION_VIEWS = new InjectionToken<
   ReturnType<typeof collectionViews>
 >('schema.collection.views');
+function destroyHost(
+  container: ViewContainerRef,
+  ref: ComponentRef<unknown> | undefined,
+): void {
+  if (!ref) return container.clear();
+  const index = container.indexOf(ref.hostView);
+  if (index >= 0) container.remove(index);
+  else if (!ref.hostView.destroyed) ref.destroy();
+}
+
 /** @internal */
 @Component({
   selector: 'schema-node-outlet',
@@ -116,8 +125,17 @@ export class SchemaNodeOutletComponent {
       this.#lastIdentity = identity;
       this.#destroyComponent(container);
 
-      try {
-        if (definition.kind === 'array' && !this.#views) {
+      if (definition.kind === 'array') {
+        if (this.#views) {
+          this.#componentRef = this.#views.create(
+            container,
+            this.#environmentInjector,
+            this.definition,
+            this.snapshot,
+            definition,
+            snapshot,
+          );
+        } else {
           this.#form.reportDiagnostics([
             adapterDiagnostic(
               'COLLECTION_VIEW_UNAVAILABLE',
@@ -127,8 +145,10 @@ export class SchemaNodeOutletComponent {
               snapshot.path,
             ),
           ]);
-          return;
         }
+        return;
+      }
+      try {
         if (
           (definition.kind === 'object' ||
             definition.kind === 'discriminated-object') &&
@@ -158,42 +178,7 @@ export class SchemaNodeOutletComponent {
           return;
         }
         if (
-          definition.kind === 'array' &&
-          'path' in definition &&
-          snapshot.nodeKind === 'array'
-        ) {
-          this.#componentRef = this.#views!.factory.create(
-            container,
-            this.#environmentInjector,
-            () => {
-              const candidate = this.definition();
-              return candidate.kind === 'array' && 'path' in candidate
-                ? candidate
-                : definition;
-            },
-            () => {
-              const candidate = this.snapshot();
-              return candidate.nodeKind === 'array' ? candidate : snapshot;
-            },
-          );
-          return;
-        }
-        if (
-          definition.kind === 'array' &&
-          snapshot.nodeKind === 'child-array'
-        ) {
-          this.#componentRef = container.createComponent(this.#views!.child, {
-            environmentInjector: this.#environmentInjector,
-            bindings: [
-              inputBinding('definition', () => this.definition()),
-              inputBinding('snapshot', () => this.snapshot()),
-            ],
-          });
-          return;
-        }
-        if (
           definition.kind !== 'object' &&
-          definition.kind !== 'array' &&
           definition.kind !== 'discriminated-object' &&
           snapshot.nodeKind === 'field'
         ) {
@@ -220,17 +205,7 @@ export class SchemaNodeOutletComponent {
         }
       } catch {
         this.#destroyComponent(container);
-        if (definition.kind === 'array') {
-          this.#form.reportDiagnostics([
-            adapterDiagnostic(
-              'COLLECTION_HOST_INSTANTIATION_FAILED',
-              'error',
-              { node: definition.name },
-              'Collection host could not be instantiated.',
-              'path' in definition ? definition.path : snapshot.path,
-            ),
-          ]);
-        } else if (
+        if (
           definition.kind === 'object' ||
           definition.kind === 'discriminated-object'
         ) {
@@ -252,13 +227,7 @@ export class SchemaNodeOutletComponent {
   #destroyComponent(container: ViewContainerRef): void {
     const ref = this.#componentRef;
     this.#componentRef = undefined;
-    if (ref === undefined) {
-      container.clear();
-      return;
-    }
-    const index = container.indexOf(ref.hostView);
-    if (index >= 0) container.remove(index);
-    else if (!ref.hostView.destroyed) ref.destroy();
+    destroyHost(container, ref);
   }
 }
 
@@ -296,32 +265,7 @@ export class SchemaPresentationOutletComponent {
       this.#lastEntry = entry;
       this.#destroyComponent(container);
       try {
-        if (entry.kind === 'form-node') {
-          this.#componentRef = container.createComponent(
-            SchemaNodeOutletComponent,
-            {
-              environmentInjector: this.#environmentInjector,
-              injector: this.#injector,
-              bindings: [
-                inputBinding('definition', () => entry.node),
-                inputBinding('snapshot', () => this.#nodeSnapshot(entry.node)),
-                inputBinding('address', () => this.#nodeAddress(entry.node)),
-              ],
-            },
-          );
-          return;
-        }
-        this.#componentRef = this.#presentationHostFactory.create(
-          container,
-          this.#environmentInjector,
-          this.#injector,
-          () => entry,
-          () => this.owner(),
-          () => this.definition(),
-          () => this.snapshot(),
-          () => this.locale(),
-          (child, childContainer) => this.#renderEntry(child, childContainer),
-        );
+        this.#componentRef = this.#renderEntry(entry, container);
       } catch {
         this.#destroyComponent(container);
         if (entry.kind !== 'form-node')
@@ -338,14 +282,19 @@ export class SchemaPresentationOutletComponent {
     container: ViewContainerRef,
   ): ComponentRef<unknown> {
     if (entry.kind === 'form-node') {
-      const node = entry.node;
       return container.createComponent(SchemaNodeOutletComponent, {
         environmentInjector: this.#environmentInjector,
         injector: this.#injector,
         bindings: [
-          inputBinding('definition', () => node),
-          inputBinding('snapshot', () => this.#nodeSnapshot(node)),
-          inputBinding('address', () => this.#nodeAddress(node)),
+          inputBinding('definition', () => entry.node),
+          inputBinding('snapshot', () =>
+            presentationNodeSnapshot(
+              this.definition(),
+              this.snapshot(),
+              entry.node,
+            ),
+          ),
+          inputBinding('address', () => this.#nodeAddress(entry.node)),
         ],
       });
     }
@@ -354,16 +303,12 @@ export class SchemaPresentationOutletComponent {
       this.#environmentInjector,
       this.#injector,
       () => entry,
-      () => this.owner(),
-      () => this.definition(),
-      () => this.snapshot(),
-      () => this.locale(),
+      this.owner,
+      this.definition,
+      this.snapshot,
+      this.locale,
       (child, childContainer) => this.#renderEntry(child, childContainer),
     );
-  }
-
-  #nodeSnapshot(node: AngularPresentationNode): NodeRuntimeSnapshot {
-    return presentationNodeSnapshot(this.definition(), this.snapshot(), node);
   }
 
   #nodeAddress(
@@ -392,13 +337,7 @@ export class SchemaPresentationOutletComponent {
   #destroyComponent(container: ViewContainerRef): void {
     const ref = this.#componentRef;
     this.#componentRef = undefined;
-    if (ref === undefined) {
-      container.clear();
-      return;
-    }
-    const index = container.indexOf(ref.hostView);
-    if (index >= 0) container.remove(index);
-    else if (!ref.hostView.destroyed) ref.destroy();
+    destroyHost(container, ref);
   }
 }
 
@@ -542,6 +481,7 @@ class ObjectHostComponent {
   readonly address = input<CollectionNodeAddress | ChildNodeAddress>();
 
   readonly #form = inject(FormBinding);
+  readonly #views = inject(COLLECTION_VIEWS, { optional: true });
   readonly #projector = inject(AngularTextProjector);
   readonly #textsState = signal<AngularObjectTextSnapshot>(
     emptyObjectTextSnapshot(),
@@ -602,28 +542,7 @@ class ObjectHostComponent {
     if (address === undefined)
       throw new Error('Template object owner address is unavailable.');
     if ('kind' in address && address.kind === 'child-node') {
-      const collection = address.item.collection;
-      return Object.freeze({
-        kind: 'child-template-object',
-        ownerPath: collection.parentCollectionPath,
-        templatePath: definition.relativePath,
-        itemId: address.item.itemId,
-        address: address.item,
-        staticOwner: Object.freeze([
-          'child-template-object',
-          collection.parentCollectionPath,
-          collection.relativePath,
-          definition.relativePath,
-        ]),
-        ownerInstance: Object.freeze([
-          'child-item-object',
-          collection.parentCollectionPath,
-          collection.parentItemId,
-          collection.relativePath,
-          address.item.itemId,
-          definition.relativePath,
-        ]),
-      });
+      return this.#views!.childOwner(address, definition.relativePath);
     }
     const parentAddress = address as CollectionNodeAddress;
     const itemAddress = Object.freeze({
@@ -660,7 +579,7 @@ class ObjectHostComponent {
             (definition as ObjectFieldDefinition).path,
           )
         : 'kind' in address && address.kind === 'child-node'
-          ? childItemNodeIdBase(context?.formId ?? '', address)
+          ? this.#views!.childId(context?.formId ?? '', address)
           : itemNodeIdBase(
               context?.formId ?? '',
               (address as CollectionNodeAddress).collectionPath,
@@ -704,7 +623,7 @@ class ObjectHostComponent {
       const context = readRuntimeContext(this.#form);
       const locale = this.#form.snapshot()?.locale;
       if (context === undefined || locale === undefined) return;
-      if (!('path' in definition)) {
+      if (!('path' in definition) || !this.#projector.projectObject) {
         this.#textsState.set(
           Object.freeze({
             label: definition.label,

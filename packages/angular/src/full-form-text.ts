@@ -11,6 +11,9 @@ import type {
   ItemRuntimeSnapshot,
   CollectionTextMember,
   ObjectTextMember,
+  ObjectNodeDefinition,
+  ObjectRuntimeSnapshot,
+  DiscriminatedObjectRuntimeSnapshot,
   Diagnostic,
   WizardTextResolutionContext,
 } from '@rabassoft/schema-engine';
@@ -20,6 +23,7 @@ import {
   identityResolver,
   resolveText,
   type SchemaText,
+  type ObjectTextProjectionResult,
   type CollectionNodeTextProjectionResult,
   type IssueTextProjectionResult,
   type OptionalTextProjectionResult,
@@ -42,6 +46,57 @@ export class FullFormTextProjector extends AngularTextProjector {
     object,
     Map<string, WizardTextProjectionResult>
   >();
+
+  override projectObject(
+    node: ObjectNodeDefinition,
+    snapshot: ObjectRuntimeSnapshot | DiscriminatedObjectRuntimeSnapshot,
+    formId: string,
+    locale: string,
+  ): ObjectTextProjectionResult {
+    const diagnostics: Diagnostic[] = [...this.parsed.diagnostics];
+    const common = { formId, locale, node } as const;
+    const resolve = (
+      source: string,
+      member: Exclude<ObjectTextMember, 'issue'>,
+      rejectBlank = false,
+    ): string =>
+      resolveText(
+        this.parsed.resolver,
+        source,
+        { ...common, member },
+        diagnostics,
+        snapshot.path,
+        rejectBlank,
+      );
+    const label = resolve(node.label, 'label', true);
+    const description =
+      node.description === undefined
+        ? undefined
+        : resolve(node.description, 'description');
+    const hint =
+      node.hint === undefined ? undefined : resolve(node.hint, 'hint');
+    const tooltip =
+      node.tooltip === undefined ? undefined : resolve(node.tooltip, 'tooltip');
+    const issueMessages = snapshot.issues.map((issue) =>
+      resolveText(
+        this.parsed.resolver,
+        issue.fallbackMessage ?? issue.code,
+        { ...common, member: 'issue', issue },
+        diagnostics,
+        snapshot.path,
+      ),
+    );
+    return Object.freeze({
+      texts: Object.freeze({
+        label,
+        ...(description === undefined ? {} : { description }),
+        ...(hint === undefined ? {} : { hint }),
+        ...(tooltip === undefined ? {} : { tooltip }),
+        issueMessages: Object.freeze(issueMessages),
+      }),
+      diagnostics: Object.freeze(diagnostics),
+    });
+  }
 
   /** @internal */
   projectGlobalIssue(

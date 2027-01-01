@@ -8,6 +8,7 @@ import type {
   Diagnostic,
   FormDefinition,
   FormOperation,
+  DataPath,
 } from '../contracts.js';
 import { createDefinitionView, sharedPreparation } from './definition-view.js';
 import { diagnostic } from './diagnostics.js';
@@ -23,6 +24,8 @@ import {
   isOrdinaryObject,
   readOwnDataMember,
   readOwnArrayLength,
+  readAddressPath,
+  memberProblem,
 } from './path.js';
 import { actualType, describeActualValue } from './value.js';
 
@@ -222,7 +225,7 @@ export function applyCollectionEdit<TData extends object>(
     operation.type === 'insert-item' &&
     (operation.placement.kind === 'start' ||
       operation.placement.kind === 'end');
-  const traversal = traverseCollection(
+  const traversal = traversePath(
     currentValue,
     operation.collectionPath,
     allowMaterialize,
@@ -232,14 +235,14 @@ export function applyCollectionEdit<TData extends object>(
     if (!allowMaterialize) {
       return failure(currentValue, [stale(operation, 'collection-missing')]);
     }
-  } else if (!Array.isArray(traversal.collection)) {
+  } else if (!Array.isArray(traversal.actual)) {
     return failure(currentValue, [
-      incompatible(operation, 'collection-not-array', traversal.collection),
+      incompatible(operation, 'collection-not-array', traversal.actual),
     ]);
   }
 
   const collection = traversal.present
-    ? (traversal.collection as readonly unknown[])
+    ? (traversal.actual as readonly unknown[])
     : [];
   const scan = scanIdentities(collection, operation);
   if (!scan.success) return failure(currentValue, [scan.diagnostic]);
@@ -252,12 +255,10 @@ export function applyCollectionEdit<TData extends object>(
     const itemMember = readOwnDataMember(collection, String(index));
     const item =
       itemMember.kind === 'value' ? (itemMember.value as object) : {};
-    const leaf = traverseLeaf(
-      item,
-      operation.relativePath,
+    const leaf = traversePath(item, operation.relativePath, true, [
+      ...operation.collectionPath,
       index,
-      operation.collectionPath,
-    );
+    ]);
     if (!leaf.success) return failure(currentValue, [leaf.diagnostic]);
     if (!expectationMatches(operation.expected, leaf.present, leaf.actual)) {
       return failure(currentValue, [
@@ -311,7 +312,7 @@ export function applyCollectionEdit<TData extends object>(
     ) {
       return success(currentValue, false);
     }
-    const nextItem = rebuildLeaf(
+    const nextItem = rebuildPath(
       leaf.parents,
       operation.relativePath,
       replacement,
@@ -406,7 +407,6 @@ function parseOperation(
         readOwnDataMember(target.value, 'relativePath'),
         'target.relativePath',
         'non-empty string-only relative path',
-        true,
         diagnostics,
         collectionPath,
       );
@@ -514,7 +514,6 @@ export function validateCollectionPath(
     ),
     memberName,
     'non-empty string-only path',
-    true,
     diagnostics,
   );
 }
@@ -524,80 +523,21 @@ function validateStringPath(
   entry: Member,
   name: string,
   expected: string,
-  nonEmpty: boolean,
   diagnostics: Diagnostic[],
   path?: readonly string[],
 ): readonly string[] | undefined {
-  if (entry.kind !== 'value') {
+  return readAddressPath(entry, 'first', (part, index) => {
     diagnostics.push(
       invalidCollection(
         type,
-        name,
-        expected,
-        descriptorReason(entry.kind),
+        index === undefined ? name : `${name}.${index}`,
+        index === undefined ? expected : 'string',
+        memberProblem(part),
         path,
+        part.kind === 'value' ? part.value : undefined,
       ),
     );
-    return undefined;
-  }
-  if (!Array.isArray(entry.value)) {
-    diagnostics.push(
-      invalidCollection(
-        type,
-        name,
-        expected,
-        'invalid-value',
-        path,
-        entry.value,
-      ),
-    );
-    return undefined;
-  }
-  const length = readOwnArrayLength(entry.value);
-  if (length === undefined || (nonEmpty && length === 0)) {
-    diagnostics.push(
-      invalidCollection(
-        type,
-        name,
-        expected,
-        'invalid-value',
-        path,
-        entry.value,
-      ),
-    );
-    return undefined;
-  }
-  const result: string[] = [];
-  for (let index = 0; index < length; index += 1) {
-    const part = readOwnDataMember(entry.value, String(index));
-    if (part.kind !== 'value') {
-      diagnostics.push(
-        invalidCollection(
-          type,
-          `${name}.${index}`,
-          'string',
-          descriptorReason(part.kind),
-          path,
-        ),
-      );
-      return undefined;
-    }
-    if (typeof part.value !== 'string') {
-      diagnostics.push(
-        invalidCollection(
-          type,
-          `${name}.${index}`,
-          'string',
-          'invalid-value',
-          path,
-          part.value,
-        ),
-      );
-      return undefined;
-    }
-    result.push(part.value);
-  }
-  return Object.freeze(result);
+  });
 }
 
 export function validateString(
@@ -611,35 +551,23 @@ export function validateString(
   path?: readonly string[],
 ): string | undefined {
   const entry = readOwnDataMember(object, key);
-  if (entry.kind !== 'value') {
-    diagnostics.push(
-      invalidCollection(
-        type,
-        name,
-        expected,
-        descriptorReason(entry.kind),
-        path,
-      ),
-    );
-    return undefined;
-  }
   if (
-    typeof entry.value !== 'string' ||
-    (nonBlank && entry.value.trim().length === 0)
-  ) {
-    diagnostics.push(
-      invalidCollection(
-        type,
-        name,
-        expected,
-        'invalid-value',
-        path,
-        entry.value,
-      ),
-    );
-    return undefined;
-  }
-  return entry.value;
+    entry.kind === 'value' &&
+    typeof entry.value === 'string' &&
+    (!nonBlank || entry.value.trim())
+  )
+    return entry.value;
+  diagnostics.push(
+    invalidCollection(
+      type,
+      name,
+      expected,
+      memberProblem(entry),
+      path,
+      entry.kind === 'value' ? entry.value : undefined,
+    ),
+  );
+  return undefined;
 }
 
 export function validateCollectionExpectation(
@@ -824,28 +752,32 @@ type CollectionTraversal =
       readonly success: true;
       readonly parents: readonly object[];
       readonly present: boolean;
-      readonly collection?: unknown;
+      readonly actual: unknown;
     }
   | { readonly success: false; readonly diagnostic: Diagnostic };
 
-function traverseCollection(
+function traversePath(
   root: object,
   path: readonly string[],
   materialize: boolean,
+  prefix: DataPath = [],
 ): CollectionTraversal {
   const parents: object[] = [root];
   let parent = root;
   for (let index = 0; index < path.length - 1; index += 1) {
     const property = path[index] as string;
-    const prefix = path.slice(0, index + 1);
     const entry = readOwnDataMember(parent, property);
     if (entry.kind === 'accessor')
       return {
         success: false,
-        diagnostic: unsupportedProperty(property, prefix),
+        diagnostic: unsupportedProperty(property, [
+          ...prefix,
+          ...path.slice(0, index + 1),
+        ]),
       };
     if (entry.kind === 'missing') {
-      if (!materialize) return { success: true, parents, present: false };
+      if (!materialize)
+        return { success: true, parents, present: false, actual: undefined };
       const created = {};
       parents.push(created);
       parent = created;
@@ -861,7 +793,7 @@ function traverseCollection(
             actualType: actualType(entry.value),
           },
           'Operation ancestor is not an ordinary object.',
-          prefix,
+          [...prefix, ...path.slice(0, index + 1)],
         ),
       };
     parents.push(entry.value);
@@ -870,12 +802,15 @@ function traverseCollection(
   const terminal = path.at(-1) as string;
   const entry = readOwnDataMember(parent, terminal);
   if (entry.kind === 'accessor')
-    return { success: false, diagnostic: unsupportedProperty(terminal, path) };
+    return {
+      success: false,
+      diagnostic: unsupportedProperty(terminal, [...prefix, ...path]),
+    };
   return {
     success: true,
     parents,
     present: entry.kind === 'value',
-    ...(entry.kind === 'value' ? { collection: entry.value } : {}),
+    actual: entry.kind === 'value' ? entry.value : undefined,
   };
 }
 
@@ -914,78 +849,7 @@ function scanIdentities(
   return { success: true, indices };
 }
 
-type LeafTraversal =
-  | {
-      readonly success: true;
-      readonly parents: readonly object[];
-      readonly present: boolean;
-      readonly actual: unknown;
-    }
-  | { readonly success: false; readonly diagnostic: Diagnostic };
-
-function traverseLeaf(
-  item: object,
-  relativePath: readonly string[],
-  index: number,
-  collectionPath: readonly string[],
-): LeafTraversal {
-  const parents: object[] = [item];
-  let parent = item;
-  for (let offset = 0; offset < relativePath.length - 1; offset += 1) {
-    const property = relativePath[offset] as string;
-    const prefix = [
-      ...collectionPath,
-      index,
-      ...relativePath.slice(0, offset + 1),
-    ];
-    const entry = readOwnDataMember(parent, property);
-    if (entry.kind === 'accessor')
-      return {
-        success: false,
-        diagnostic: unsupportedProperty(property, prefix),
-      };
-    if (entry.kind === 'missing') {
-      const created = {};
-      parents.push(created);
-      parent = created;
-      continue;
-    }
-    if (!isOrdinaryObject(entry.value))
-      return {
-        success: false,
-        diagnostic: runtimeDiagnostic(
-          'INCOMPATIBLE_OPERATION_ANCESTOR',
-          {
-            reason: 'non-object-ancestor',
-            actualType: actualType(entry.value),
-          },
-          'Operation ancestor is not an ordinary object.',
-          prefix,
-        ),
-      };
-    parents.push(entry.value);
-    parent = entry.value;
-  }
-  const terminal = relativePath.at(-1) as string;
-  const entry = readOwnDataMember(parent, terminal);
-  if (entry.kind === 'accessor')
-    return {
-      success: false,
-      diagnostic: unsupportedProperty(terminal, [
-        ...collectionPath,
-        index,
-        ...relativePath,
-      ]),
-    };
-  return {
-    success: true,
-    parents,
-    present: entry.kind === 'value',
-    actual: entry.kind === 'value' ? entry.value : undefined,
-  };
-}
-
-function rebuildLeaf(
+function rebuildPath(
   parents: readonly object[],
   path: readonly string[],
   value: unknown,
@@ -1009,19 +873,7 @@ export function rebuildCollection(
   path: readonly string[],
   collection: readonly unknown[],
 ): object {
-  const terminal = path.length - 1;
-  let next = cloneWithSet(
-    traversal.parents[terminal] as object,
-    path[terminal] as string,
-    collection,
-  );
-  for (let index = terminal - 1; index >= 0; index -= 1)
-    next = cloneWithSet(
-      traversal.parents[index] as object,
-      path[index] as string,
-      next,
-    );
-  return next;
+  return rebuildPath(traversal.parents, path, collection, false);
 }
 
 export function spliceArray(

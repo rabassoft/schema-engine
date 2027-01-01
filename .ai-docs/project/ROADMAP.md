@@ -1287,3 +1287,47 @@ La [0.8.0 definitiva](../releases/0.8.0.md) conserva el código de la RC.2. La [
 ### Publicación de la 0.10.0 — M63 a M69
 
 El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite preparar la [pareja definitiva](../releases/0.10.0.md) con el código de `497fc7e`. M70 y M71 se limitan a la aplicación de referencia y su documentación. Los [paquetes publicados](../releases/0.10.0.md#published-pair) coinciden con la [revisión 435](../reviews/435-final-010.md). Se verificaron las firmas, la procedencia y la instalación conjunta por versión exacta, con `next` y sin especificar versión.
+
+### M72 — Selección durante la edición controlada
+
+[PLAN-075](../plans/075-input-selection.md), [SPEC-070](../specs/070-input-selection.md) y [ADR-084](../adrs/084-input-selection.md) cubren la selección al volver al campo, confirmar texto, rechazar números y descartar borradores antes del repintado. La [revisión 437](../reviews/437-input-selection.md) separa las pruebas de los tres motores de navegador de las medidas del piloto. La aplicación conserva la responsabilidad de aplicar cada fila localmente por identidad y ordenar las respuestas de persistencia.
+
+### M73 — Preparación y verificación local de candidatas privadas
+
+[PLAN-076](../plans/076-private-candidates.md), [SPEC-071](../specs/071-private-candidates.md) y [ADR-085](../adrs/085-private-candidates.md) cubren la generación del ZIP y la comprobación de los dos paquetes instalados. La [revisión 438](../reviews/438-private-candidates.md) distingue las pruebas del repositorio de las medidas de integración. La publicación y el flujo protegido quedan fuera del hito.
+
+### M74 — Comprobar la entrada antes de guardar o cerrar
+
+[PLAN-077](../plans/077-input-readiness.md), [SPEC-072](../specs/072-input-readiness.md) y [ADR-086](../adrs/086-input-readiness.md) cubren la señal `hasPendingInput()` del formulario Angular, la navegación del asistente y las comprobaciones en la aplicación de referencia. La [revisión 440](../reviews/440-input-readiness.md) distingue la entrega del control de las decisiones que siguen a cargo de la aplicación.
+
+### M75 — Valores JSON en controles Angular
+
+[PLAN-078](../plans/078-json-leaves.md), [SPEC-073](../specs/073-json-leaves.md) y [ADR-087](../adrs/087-json-leaves.md) mantienen cada valor JSON libre u opaco como un campo en los dos editores. La [revisión 441](../reviews/441-json-leaves.md) recoge las pruebas con claves anidadas, objetos congelados, sustitución externa y restauración en las dos versiones de Angular.
+
+### M76 — Reducir el peso inicial del editor de elementos
+
+[PLAN-079](../plans/079-route-transfer.md), [SPEC-074](../specs/074-route-transfer.md) y [ADR-088](../adrs/088-route-transfer.md) incorporan el desglose de módulos por ruta y unifican la comprobación de nodos, la construcción de filas y las operaciones sobre colecciones. La [revisión 442](../reviews/442-route-transfer.md) compara los mismos recorridos de M75 con y sin enlaces, incluidos los archivos compartidos.
+
+### M77 — Aceptación local en formularios Angular
+
+[PLAN-080](../plans/080-local-acceptance.md), [SPEC-075](../specs/075-local-acceptance.md) y [ADR-089](../adrs/089-local-acceptance.md) permiten aplicar y confirmar cada operación de un formulario completo sobre la señal de la aplicación antes del siguiente repintado. La [revisión 443](../reviews/443-local-acceptance.md) cubre los cambios consecutivos, las decisiones anidadas y la recuperación tras un rechazo.
+
+### M78 — Edición al cambiar de contexto
+
+[PLAN-081](../plans/081-editing-context.md), [SPEC-076](../specs/076-editing-context.md) y [ADR-090](../adrs/090-editing-context.md) separan la aplicación inmediata de una fila del guardado diferido. La [revisión 445](../reviews/445-editing-context.md) recoge qué se selecciona al volver con el teclado y cómo reproducir un cambio de valor entre el foco y la siguiente tecla.
+
+### M79 — Editor de columnas de pedidos
+
+[PLAN-082](../plans/082-order-columns.md), [SPEC-077](../specs/077-order-columns.md) y [ADR-091](../adrs/091-order-columns.md) incorporan al ejemplo Angular un editor de propiedades con vista previa y guardados simulados. La [revisión 446](../reviews/446-order-columns.md) recoge las pruebas y las mediciones de Chromium con 50, 200 y 1.000 columnas.
+
+### M80 — Rendimiento de la comparación y la vista previa
+
+[PLAN-083](../plans/083-comparison-performance.md), [SPEC-078](../specs/078-comparison-performance.md) y [ADR-092](../adrs/092-comparison-performance.md) reducen el trabajo repetido al comparar documentos y editar columnas. La [revisión 447](../reviews/447-comparison-performance.md) separa las mediciones del núcleo y de Chromium. El objetivo de 10 ms por tecla con 1.000 columnas se retoma en M82.
+
+### M81 — Deshacer y rehacer en el ejemplo de pedidos
+
+[PLAN-084](../plans/084-order-history.md), [SPEC-079](../specs/079-order-history.md) y [ADR-093](../adrs/093-order-history.md) incorporan hasta 50 acciones al editor privado. La [revisión 448](../reviews/448-order-history.md) documenta la integración con los guardados pendientes y el coste medido en Chromium. La API de los paquetes se mantiene.
+
+### M82 — Tiempo de respuesta del editor de pedidos
+
+[PLAN-085](../plans/085-order-interaction.md), [SPEC-080](../specs/080-order-interaction.md) y [ADR-094](../adrs/094-order-interaction.md) actualizan la vista del ejemplo privado al terminar de procesar cada edición o movimiento. La [revisión 450](../reviews/450-order-interaction.md) compara los tiempos con M81 y explica cómo repetir las mediciones sin cambiar los paquetes.

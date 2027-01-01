@@ -66,6 +66,7 @@ class ClassicJson implements ControlValueAccessor {
   readonly writes: unknown[] = [];
   change: (v: unknown) => void = () => undefined;
   writeValue(value: unknown) {
+    this.value = value;
     this.writes.push(value);
   }
   registerOnChange(fn: (v: unknown) => void) {
@@ -236,6 +237,12 @@ async function render(
           { id: 'two', address: 'B' },
         ],
       },
+      baselineValue: {
+        rows: [
+          { id: 'one', ...data },
+          { id: 'two', address: 'B' },
+        ],
+      },
       collection: ['rows'],
       itemId: 'one',
     });
@@ -259,7 +266,7 @@ async function render(
   const buffer = frame.state.formField().value;
   expect(host.operations).toEqual([]);
   expect(host.items).toEqual([]);
-  return { host, buffer, flush, fixture };
+  return { host, buffer, flush, fixture, state: frame.state };
 }
 
 for (const mode of ['form', 'item'] as const) {
@@ -380,9 +387,17 @@ it('keeps rapid selected writes on one identity and rebinds without writing', as
 });
 
 it('keeps disabled fields unchanged', async () => {
-  const { host, buffer, flush } = await render('form', initial, nullable, {
-    disabled: true,
-  });
+  const { host, buffer, flush, state } = await render(
+    'form',
+    initial,
+    nullable,
+    {
+      disabled: true,
+    },
+  );
+  expect(state.formField().disabledReasons()[0]?.fieldTree).toBe(
+    state.formField,
+  );
   buffer.set(null);
   await flush();
   expect(buffer()).toEqual(initial.address);
@@ -588,4 +603,180 @@ it('reads the last confirmed value after a rejected synchronous write', async ()
   expect(host.form()!.value).toStrictEqual({ address: '' });
   expect(host.operations).toHaveLength(3);
   expect(host.diagnostics).toEqual([]);
+});
+
+for (const mode of ['form', 'item'] as const) {
+  for (const [name, address] of [
+    ['dictionary', Object.assign(Object.create(null) as object, { k: 'x' })],
+    [
+      'ordinary key',
+      JSON.parse(
+        '{"k":"x","hasOwnProperty":"ok","__proto__":42,"constructor":false}',
+      ) as unknown,
+    ],
+    ['nested key', { k: { v: 'x', hasOwnProperty: null } }],
+    ['frozen array', Object.freeze([Object.freeze({ k: 'x' })])],
+  ] as const) {
+    it(`rebinds ${name} silently as one JSON value in ${mode}`, async () => {
+      const { host, state, buffer, flush } = await render(
+        mode,
+        { address: { k: { v: 'old' } } },
+        true,
+      );
+      if (mode === 'form')
+        host.form.update((c) => ({ ...c!, value: { address } }));
+      else
+        host.item.update((c) => ({
+          ...c!,
+          value: { rows: [{ id: 'one', address }] },
+        }));
+      await flush();
+      expect(buffer()).toEqual(address);
+      expect(state.value()).toEqual(address);
+      expect(state.formField().controlValue()).toEqual(address);
+      expect(Object.keys(state.formField)).toEqual([]);
+      expect(host.operations).toEqual([]);
+      expect(host.items).toEqual([]);
+      expect(host.diagnostics).toEqual([]);
+      if (mode === 'form') expect(host.directive.hasPendingInput()).toBe(false);
+    });
+  }
+
+  for (const outlet of [true, 'classic'] as const) {
+    it(`edits and restores opaque JSON via ${outlet === true ? 'model' : 'accessor'} in ${mode}`, async () => {
+      const original = Object.freeze({ street: 'A', hasOwnProperty: 'data' });
+      const { host, state, fixture, flush, buffer } = await render(
+        mode,
+        { address: original },
+        nullable,
+        { outlet },
+      );
+      const control =
+        outlet === true
+          ? fixture.debugElement
+              .query(By.directive(JsonInput))
+              .injector.get(JsonInput)
+          : fixture.debugElement
+              .query(By.directive(ClassicJson))
+              .injector.get(ClassicJson);
+      expect(control.value).toEqual(original);
+      const child = { hasOwnProperty: false, key: 'new' };
+      const next = [child];
+      if (control instanceof JsonInput) control.valueChange.emit(next);
+      else control.change(next);
+      await flush();
+      expect(state.formField().dirty()).toBe(true);
+      expect(Reflect.ownKeys(child)).toEqual(['hasOwnProperty', 'key']);
+      expect(buffer()).toEqual(next);
+      expect(state.value()).toEqual(next);
+      expect(state.canRestore()).toBe(true);
+      state.restore();
+      await flush();
+      expect(control.value).toEqual(original);
+      expect(buffer()).toEqual(original);
+      expect(state.value()).toEqual(original);
+      if (mode === 'form') {
+        expect(host.operations).toMatchObject([
+          {
+            type: 'set-value',
+            value: next,
+            expected: { kind: 'value', value: original },
+          },
+          {
+            type: 'set-value',
+            value: original,
+            expected: { kind: 'value', value: next },
+          },
+        ]);
+        expect(host.directive.hasPendingInput()).toBe(false);
+      } else {
+        host.item.update((c) => ({ ...c!, itemId: 'two' }));
+        await flush();
+        expect(control.value).toBe('B');
+        expect(host.items).toEqual([
+          { id: 'one', address: next },
+          { id: 'one', address: original },
+        ]);
+      }
+      expect(host.diagnostics).toEqual([]);
+    });
+  }
+}
+it('rolls back a rejected JSON edit and keeps touch and reset local', async () => {
+  const { host, buffer, state, flush } = await render(
+    'form',
+    { address: { k: 1, hasOwnProperty: true } },
+    true,
+  );
+  host.reject = true;
+  const field = state.formField();
+  field.markAsTouched();
+  buffer.update(() => ({ k: 2, hasOwnProperty: false }));
+  await flush();
+  expect(buffer()).toEqual({ k: 1, hasOwnProperty: true });
+  expect(field.touched()).toBe(true);
+  field.reset();
+  expect(field.touched()).toBe(false);
+  expect(field.dirty()).toBe(false);
+  expect(host.operations).toHaveLength(1);
+  expect(host.directive.hasPendingInput()).toBe(false);
+});
+
+for (const mode of ['form', 'item'] as const) {
+  it(`keeps legacy clearing for a frozen JSON array in ${mode}`, async () => {
+    const address = Object.freeze([Object.freeze({ k: 0 })]);
+    const { host, buffer, flush } = await render(mode, { address }, true, {
+      legacy: true,
+    });
+    expect(buffer()).toEqual(address);
+    buffer.set(null);
+    await flush();
+    if (mode === 'form') expect(host.form()!.value).toStrictEqual({});
+    else expect(host.items).toEqual([{ id: 'one' }]);
+  });
+
+  it(`resets an atomic JSON control in ${mode} without retaining children`, async () => {
+    const { state, buffer, host, flush } = await render(mode, {}, true, {
+      required: true,
+    });
+    const field = state.formField();
+    expect(field.required()).toBe(true);
+    expect(field.fieldTree).toBe(state.formField);
+    field.controlValue.update(() => ({ hasOwnProperty: 'data' }));
+    await flush();
+    expect(field.dirty()).toBe(true);
+    expect(buffer()).toEqual({ hasOwnProperty: 'data' });
+    field.reset([{ nested: null }]);
+    await flush();
+    expect(field.dirty()).toBe(false);
+    expect(buffer()).toEqual([{ nested: null }]);
+    expect(host.operations.length + host.items.length).toBe(2);
+  });
+}
+
+it('restores rejected selected JSON and exposes the owner issue', async () => {
+  const address = { k: 1, hasOwnProperty: 'x' };
+  const { host, state, flush, buffer } = await render(
+    'item',
+    { address },
+    true,
+  );
+  host.item.update((c) => ({
+    ...c!,
+    acceptItemChange: () => false,
+    issues: [{ path: ['address'], code: 'bad', message: 'Check value' }],
+  }));
+  await flush();
+  buffer.set([{ unconfirmed: true }]);
+  await flush();
+  expect(buffer()).toEqual(address);
+  expect(state.formField().errors()[0]?.fieldTree).toBe(state.formField);
+  expect(state.formField().getError('schema')?.fieldTree).toBe(state.formField);
+  expect(state.formField().errorSummary()[0]?.fieldTree().value()).toEqual(
+    address,
+  );
+  expect(state.formField().errors()).toMatchObject([
+    { kind: 'schema', message: 'Check value' },
+  ]);
+  expect(host.items).toEqual([]);
 });

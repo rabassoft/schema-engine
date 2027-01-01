@@ -1,0 +1,259 @@
+@let selectedField = active();
+@let hasDraftError = parsing();
+@let invalidColumns = invalid();
+@let changedColumns = dirty();
+<header class="order-tools">
+  <div>
+    <h2>Order columns</h2>
+    <p>
+      Choose a column to edit its properties. Changes appear in the preview
+      immediately.
+    </p>
+  </div>
+  <div class="order-actions">
+    @if (changes(); as report) {
+      <span class="change-summary"
+        >{{
+          report.complete
+            ? report.changedFields.length +
+              (report.changedFields.length === 1
+                ? ' field changed'
+                : ' fields changed')
+            : 'Comparison incomplete'
+        }}{{ reordered() ? ' · order changed' : '' }}</span
+      >
+    } @else {
+      <span class="change-summary"
+        >{{ modified() ? 'Modified' : 'Saved' }} · comparison off</span
+      >
+    }
+    <button
+      type="button"
+      (click)="navigate('undo')"
+      [disabled]="hasDraftError || !history().canUndo"
+    >
+      Undo
+    </button>
+    <button
+      type="button"
+      (click)="navigate('redo')"
+      [disabled]="hasDraftError || !history().canRedo"
+    >
+      Redo
+    </button>
+    <button
+      type="button"
+      (click)="reset()"
+      [disabled]="
+        !modified() &&
+        !hasDraftError &&
+        !saves.pending().length &&
+        !history().canUndo &&
+        !history().canRedo
+      "
+    >
+      Reset to saved
+    </button>
+    <button
+      type="button"
+      class="save-order"
+      [disabled]="!canSend()"
+      (click)="send()"
+    >
+      Save snapshot
+    </button>
+  </div>
+</header>
+<div class="order-feedback" role="status">
+  @if (hasDraftError) {
+    <span class="problem"
+      >Correct the number or reset before switching columns, undoing or
+      redoing.</span
+    >
+  }
+  @if (!validation().valid) {
+    <span class="problem"
+      >Saving blocked. Check {{ invalidColumns.size }} marked
+      {{ invalidColumns.size === 1 ? 'column' : 'columns' }}.</span
+    >
+  }
+  {{ message() }}
+</div>
+@if (saves.pending().length) {
+  <div class="order-queue">
+    <strong>Pending saves</strong> Choose a reply to simulate the server. Try
+    the newest first.
+    @for (request of saves.pending(); track request.id) {
+      <button type="button" (click)="reply(request.id)">
+        Reply #{{ request.id }}
+      </button>
+    }
+  </div>
+}
+<div class="order-grid">
+  <section aria-label="Columns" class="order-panel picker">
+    <h3>
+      Columns <span>{{ value().columns.length }}</span>
+    </h3>
+    <div #list class="order-list">
+      @for (c of value().columns; track c.field) {
+        <button
+          type="button"
+          [attr.data-column]="c.field"
+          [attr.aria-pressed]="selectedField === c.field"
+          [disabled]="hasDraftError"
+          (click)="select(c.field)"
+        >
+          <span class="row-index">{{ $index + 1 }}</span>
+          <span
+            >{{ heading(c)
+            }}<small
+              >{{ c.field }}{{ c.visible ? '' : ' · hidden'
+              }}{{ c.pinned ? ' · pinned' : '' }}</small
+            ></span
+          >
+          @if (invalidColumns.has(c.field)) {
+            <span class="issue-dot" aria-label="Error">!</span>
+          } @else if (changedColumns.has(c.field)) {
+            <span class="change-dot" aria-label="Modified">●</span>
+          }
+        </button>
+      }
+    </div>
+    <div class="moves">
+      <button
+        type="button"
+        (click)="shift(-1)"
+        [disabled]="index() === 0 || hasDraftError"
+      >
+        ↑ Move up
+      </button>
+      <button
+        type="button"
+        (click)="shift(1)"
+        [disabled]="index() === value().columns.length - 1 || hasDraftError"
+      >
+        ↓ Move down
+      </button>
+    </div>
+  </section>
+
+  <div class="order-center">
+    <section class="order-panel">
+      <h3>Orders <span class="live">Live preview</span></h3>
+      @if (preview().length) {
+        <div
+          class="order-scroll"
+          #viewport
+          [style.scroll-padding-inline-start.px]="pinnedWidth()"
+          tabindex="0"
+          role="region"
+          aria-label="Table preview"
+        >
+          <table aria-label="Orders">
+            <thead>
+              <tr>
+                @for (part of preview(); track part.c.field) {
+                  <th
+                    scope="col"
+                    [style.width.px]="part.width"
+                    [style.minWidth.px]="part.width"
+                    [style.left.px]="part.left"
+                    [class.frozen]="part.c.pinned && pinnedWidth() > 0"
+                    [class.selected]="selectedField === part.c.field"
+                  >
+                    <button
+                      type="button"
+                      [disabled]="hasDraftError"
+                      [attr.aria-pressed]="selectedField === part.c.field"
+                      (click)="select(part.c.field)"
+                    >
+                      {{ heading(part.c) }}
+                    </button>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody
+              orderRows
+              [parts]="body()"
+              [active]="selectedField"
+              [sticky]="pinnedWidth() > 0"
+            ></tbody>
+          </table>
+        </div>
+      } @else {
+        <p>All columns are hidden. Choose a column and turn on Visible.</p>
+      }
+      <p>
+        {{ records.length }} sample orders · {{ preview().length }} visible
+        columns · Pinned columns appear first.
+      </p>
+    </section>
+    <section class="order-panel activity">
+      <h3>Recent operations <span>In memory</span></h3>
+      @if (activity().length) {
+        <ol>
+          @for (entry of activity(); track $index) {
+            <li>{{ entry }}</li>
+          }
+        </ol>
+      } @else {
+        <p>Edit a property to see its operation here.</p>
+      }
+    </section>
+  </div>
+  <section class="order-panel properties" aria-label="Properties">
+    <h3>{{ heading(column()) }} <span>Properties</span></h3>
+    @for (w of warnings(); track $index) {
+      <div class="order-warning" role="alert">
+        <strong>{{ w.label }}</strong> {{ w.message }}
+        @if (w.source && w.target; as target) {
+          <div>Set {{ w.source }} to {{ w.expected }} to edit it.</div>
+          <button type="button" (click)="reveal(target)">
+            Go to {{ w.source }}
+          </button>
+        } @else {
+          <span>({{ w.reason }})</span>
+        }
+      </div>
+    }
+    <form
+      [schemaItem]="config()"
+      (input)="refreshControl($event)"
+      (change)="refreshControl($event)"
+      (focusout)="endTyping()"
+      (itemChange)="edit($event)"
+      (schemaDiagnostics)="report($event)"
+      (submit)="$event.preventDefault()"
+    ></form>
+  </section>
+</div>
+<button
+  class="inspect-toggle"
+  type="button"
+  [attr.aria-expanded]="inspecting()"
+  (click)="inspecting.set(!inspecting())"
+>
+  {{ inspecting() ? 'Hide' : 'Inspect' }} schema and configuration
+</button>
+@if (inspecting()) {
+  <div class="order-inspect">
+    <section>
+      <h3>JSON Schema</h3>
+      <pre tabindex="0">{{ metadata.schema | json }}</pre>
+    </section>
+    <section>
+      <h3>UI Schema</h3>
+      <pre tabindex="0">{{ metadata.uiSchema | json }}</pre>
+    </section>
+    <section>
+      <h3>Current configuration</h3>
+      <pre tabindex="0">{{ value() | json }}</pre>
+    </section>
+    <section>
+      <h3>Saved configuration</h3>
+      <pre tabindex="0">{{ saves.baseline() | json }}</pre>
+    </section>
+  </div>
+}

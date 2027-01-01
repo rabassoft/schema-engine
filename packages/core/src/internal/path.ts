@@ -90,3 +90,37 @@ export function sameDataPath(
     left.every((segment, index) => segment === right[index])
   );
 }
+
+// Address parsers share the descriptor rules. Actions collect all segment
+// errors while a strict operation stops at the first one.
+export function readAddressPath(
+  entry: OwnDataMember,
+  reporting: 'first' | 'all',
+  invalid: (entry: OwnDataMember, index?: number) => void,
+): readonly string[] | undefined {
+  const value = entry.kind === 'value' ? entry.value : undefined;
+  const length = Array.isArray(value) ? readOwnArrayLength(value) : undefined;
+  if (!length) {
+    invalid(entry);
+    return undefined;
+  }
+  const path: string[] = [];
+  for (let i = 0; i < length; i++) {
+    const part = readOwnDataMember(value as object, String(i));
+    if (part.kind === 'value' && typeof part.value === 'string')
+      path.push(part.value);
+    else {
+      invalid(part, i);
+      if (reporting === 'first') return undefined;
+    }
+  }
+  return path.length === length ? Object.freeze(path) : undefined;
+}
+
+export function memberProblem(member: OwnDataMember) {
+  return member.kind === 'value'
+    ? 'invalid-value'
+    : member.kind === 'accessor'
+      ? 'accessor-member'
+      : 'missing-member';
+}

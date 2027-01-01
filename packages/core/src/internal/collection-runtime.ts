@@ -9,6 +9,7 @@ import type {
   ChildItemRuntimeSnapshot,
   ChildCollectionAddress,
   ChildItemAddress,
+  CollectionItemAddress,
   ArrayPresence,
   ArrayRuntimeSnapshot,
   CollectionIdentityState,
@@ -229,7 +230,7 @@ export function firstManagedCollectionAccessor(
     const items: readonly object[] = inspection.identity.items;
     for (let index = 0; index < items.length; index += 1) {
       const item = items[index] as object;
-      const accessor = firstTemplateAccessor(
+      const accessor = findAccessor(
         item,
         definition.item.children,
         definition.path,
@@ -245,71 +246,68 @@ export function firstManagedDataAccessor(
   root: object,
   definitions: readonly FormNodeDefinition[],
 ): DataPath | undefined {
-  const stack: Array<{
-    readonly parent: object;
-    readonly node: FormNodeDefinition;
-  }> = [];
-  const rootNodes = copyOwnArray(definitions);
-  for (let index = rootNodes.length - 1; index >= 0; index -= 1) {
-    stack.push({
-      parent: root,
-      node: rootNodes[index] as FormNodeDefinition,
-    });
+  return findAccessor(root, definitions);
+}
+
+// Iterate object depth. Recursion is limited to the two collection levels.
+function findAccessor(
+  root: object,
+  definitions: readonly (FormNodeDefinition | FormNodeTemplate)[],
+  collectionPath?: DataPath,
+  index?: number,
+): DataPath | undefined {
+  type Node = FormNodeDefinition | FormNodeTemplate;
+  const stack: { parent: object; node: Node }[] = [];
+  function push(parent: object, nodes: readonly Node[]) {
+    const children = copyOwnArray(nodes);
+    for (let i = children.length - 1; i >= 0; i--)
+      stack.push({ parent, node: children[i]! });
   }
-  while (stack.length > 0) {
-    const frame = stack.pop();
-    if (frame === undefined) break;
-    const entry = readOwnDataMember(frame.parent, frame.node.name);
-    if (entry.kind === 'accessor') return frame.node.path;
+  function path(node: Node) {
+    return collectionPath === undefined
+      ? (node as FormNodeDefinition).path
+      : Object.freeze([
+          ...copyOwnArray(collectionPath),
+          index!,
+          ...copyOwnArray((node as FormNodeTemplate).relativePath),
+        ]);
+  }
+  push(root, definitions);
+  while (stack.length) {
+    const { parent, node } = stack.pop()!;
+    const entry = readOwnDataMember(parent, node.name);
+    if (entry.kind === 'accessor') return path(node);
+    if (entry.kind !== 'value') continue;
     if (
-      (frame.node.kind === 'object' ||
-        frame.node.kind === 'discriminated-object') &&
-      entry.kind === 'value' &&
+      (node.kind === 'object' || node.kind === 'discriminated-object') &&
       isOrdinaryObject(entry.value)
     ) {
-      const children = copyOwnArray(frame.node.children);
-      for (let child = children.length - 1; child >= 0; child -= 1) {
-        stack.push({
-          parent: entry.value,
-          node: children[child] as FormNodeDefinition,
-        });
-      }
+      push(entry.value, node.children);
       continue;
     }
-    if (
-      (frame.node.kind === 'string-enum-array' ||
-        frame.node.kind === 'primitive-array') &&
-      entry.kind === 'value' &&
-      Array.isArray(entry.value)
-    ) {
+    if (node.kind === 'string-enum-array' || node.kind === 'primitive-array') {
+      if (!Array.isArray(entry.value)) continue;
       const length = readOwnArrayLength(entry.value) ?? 0;
-      for (let index = 0; index < length; index += 1) {
-        if (readOwnDataMember(entry.value, String(index)).kind === 'accessor') {
-          return Object.freeze([...copyOwnArray(frame.node.path), index]);
-        }
+      for (let i = 0; i < length; i++) {
+        if (readOwnDataMember(entry.value, String(i)).kind === 'accessor')
+          return Object.freeze([...copyOwnArray(node.path), i]);
       }
-      continue;
-    }
-    if (
-      frame.node.kind !== 'array' ||
-      entry.kind !== 'value' ||
-      !Array.isArray(entry.value)
-    ) {
-      continue;
-    }
-    const identity = inspectCollectionIdentity(
-      entry.value,
-      frame.node.identity.property,
-    );
-    if (identity.state.kind !== 'valid') continue;
-    for (let index = 0; index < identity.items.length; index += 1) {
-      const accessor = firstTemplateAccessor(
-        identity.items[index] as object,
-        frame.node.item.children,
-        frame.node.path,
-        index,
+    } else if (node.kind === 'array' && Array.isArray(entry.value)) {
+      const identity = inspectCollectionIdentity(
+        entry.value,
+        node.identity.property,
       );
-      if (accessor !== undefined) return accessor;
+      if (identity.state.kind !== 'valid') continue;
+      const parentPath = path(node);
+      for (let i = 0; i < identity.items.length; i++) {
+        const accessor = findAccessor(
+          identity.items[i]!,
+          node.item.children,
+          parentPath,
+          i,
+        );
+        if (accessor) return accessor;
+      }
     }
   }
   return undefined;
@@ -390,18 +388,7 @@ export function buildCollectionSnapshotShell(
   );
   const items: ItemRuntimeSnapshot[] = [];
   if (addressable) {
-    const baselineById = new Map<string, object>();
-    if (
-      baseline.presence.kind === 'array' &&
-      baseline.identity.state.kind === 'valid'
-    ) {
-      for (let index = 0; index < baseline.identity.ids.length; index += 1) {
-        baselineById.set(
-          baseline.identity.ids[index] as string,
-          baseline.identity.items[index] as object,
-        );
-      }
-    }
+    const baselineById = indexBaseline(baseline);
     for (let index = 0; index < current.identity.ids.length; index += 1) {
       const itemId = current.identity.ids[index] as string;
       const prior = previousItems.get(itemId);
@@ -450,138 +437,82 @@ export function buildCollectionSnapshotShell(
       items.push(candidate);
     }
   }
-  const structuralDirty = collectionShellDirty(current, baseline);
-  const frozenItems = Object.freeze(items);
-  const ownIssues = collectionOwnIssues(definition, current, issues);
-  const collectionTouched = items.some((item) => item.touched);
+  const path = Object.freeze(
+    copyOwnArray(definition.path as readonly string[]),
+  );
   const candidate: ArrayRuntimeSnapshot = Object.freeze({
     nodeKind: 'array',
     key: definition.key,
-    path: Object.freeze(copyOwnArray(definition.path as readonly string[])),
-    presence: current.presence,
-    identityState: current.identity.state,
-    dirty: structuralDirty || items.some((item) => item.dirty),
-    touched: collectionTouched,
-    focused: items.some((item) => item.focused),
-    valid:
-      ownIssues.length === 0 &&
-      current.identity.state.kind === 'valid' &&
-      items.every((item) => item.valid),
-    issues: ownIssues,
-    showIssues:
-      ownIssues.length > 0 &&
-      (showAll || collectionTouched || forced.has(definition.key)),
-    items: frozenItems,
+    path,
+    ...collectionState(
+      definition.key,
+      path,
+      current,
+      baseline,
+      issues,
+      items,
+      showAll,
+      forced,
+    ),
   });
   return previous !== undefined && sameCollectionShell(previous, candidate)
     ? previous
     : candidate;
 }
 
-function collectionOwnIssues(
-  definition: ArrayNodeDefinition,
-  current: Extract<CollectionValueInspection, { readonly success: true }>,
-  issues: readonly ValidationIssue[],
-): readonly ValidationIssue[] {
-  const path = copyOwnArray(definition.path);
-  const length = current.identity.ids.length;
-  return Object.freeze(
-    issues.filter((issue) => {
-      if (sameReferences(issue.path, path)) return true;
-      if (!startsWithPath(issue.path, path)) return false;
-      if (current.identity.state.kind === 'invalid') return true;
-      const index = issue.path[path.length];
-      return !isItemIndex(index, length);
-    }),
-  );
+type InspectedValue = Extract<CollectionValueInspection, { success: true }>;
+
+function indexBaseline(baseline: InspectedValue | undefined) {
+  const result = new Map<string, object>();
+  if (
+    baseline?.presence.kind === 'array' &&
+    baseline.identity.state.kind === 'valid'
+  )
+    baseline.identity.ids.forEach((id, i) =>
+      result.set(id, baseline.identity.items[i]!),
+    );
+  return result;
 }
 
-export function buildItemFieldSnapshots(
-  collection: ArrayNodeDefinition,
-  item: object,
-  baselineItem: object | undefined,
-  itemId: string,
-  index: number,
-  issues: readonly ValidationIssue[] = Object.freeze([]),
-  touched: ReadonlySet<string> = new Set(),
-  focused?: string,
-  showAll = false,
-  forced: ReadonlySet<string> = new Set(),
-  previous?: ItemRuntimeSnapshot,
-): readonly FieldRuntimeSnapshot[] {
-  const previousByKey = new Map(
-    (previous?.fields ?? []).map((field) => [field.key, field]),
+function collectionState<
+  T extends ItemRuntimeSnapshot | ChildItemRuntimeSnapshot,
+>(
+  key: string,
+  path: DataPath,
+  current: InspectedValue,
+  baseline: InspectedValue | undefined,
+  issues: readonly ValidationIssue[],
+  items: readonly T[],
+  showAll: boolean,
+  forced: ReadonlySet<string>,
+) {
+  const validIdentity = current.identity.state.kind === 'valid';
+  const ownIssues = Object.freeze(
+    issues.filter(
+      (issue) =>
+        startsWithPath(issue.path, path) &&
+        (!validIdentity ||
+          issue.path.length === path.length ||
+          !isItemIndex(issue.path[path.length], items.length)),
+    ),
   );
-  return Object.freeze(
-    copyOwnArray(collection.item.fields).map((field) => {
-      const key = canonicalInstanceNodeKey(
-        collection.path as readonly string[],
-        itemId,
-        field.relativePath,
-      );
-      const path = Object.freeze([
-        ...copyOwnArray(collection.path),
-        index,
-        ...copyOwnArray(field.relativePath),
-      ]);
-      const positionalPrefix = [...copyOwnArray(collection.path), index];
-      const presence = resolveTemplateFieldPresence(
-        item,
-        field,
-        positionalPrefix,
-      );
-      const baselinePresence =
-        baselineItem === undefined
-          ? undefined
-          : resolveTemplateFieldPresence(baselineItem, field, positionalPrefix);
-      const ownIssues = Object.freeze(
-        issues.filter(
-          (issue) =>
-            assignedItemTemplateKey(collection, issue.path, index, itemId) ===
-            key,
-        ),
-      );
-      const rule = field.visibleWhen;
-      const source =
-        rule &&
-        resolveTemplateFieldPresence(
-          item,
-          { relativePath: rule.sourcePath },
-          positionalPrefix,
-        );
-      const visible =
-        !rule ||
-        (source?.kind === 'value' && Object.is(source.value, rule.equals));
-      const isTouched = touched.has(key);
-      const candidate: FieldRuntimeSnapshot = Object.freeze({
-        nodeKind: 'field',
-        key,
-        path,
-        presence,
-        dirty:
-          baselinePresence === undefined
-            ? false
-            : fieldPresenceDirty(presence, baselinePresence),
-        touched: isTouched,
-        focused: focused === key,
-        visible,
-        enabled: true,
-        valid: ownIssues.length === 0,
-        issues: ownIssues,
-        showIssues:
-          ownIssues.length > 0 && (showAll || isTouched || forced.has(key)),
-      });
-      rememberBaseline(candidate, field, baselinePresence, {
-        collectionPath: collection.path as readonly string[],
-        itemId,
-        relativePath: field.relativePath,
-      });
-      const prior = previousByKey.get(key);
-      return prior !== undefined && sameFieldSnapshot(prior, candidate)
-        ? prior
-        : candidate;
-    }),
-  );
+  const touched = items.some((item) => item.touched);
+  return {
+    presence: current.presence,
+    identityState: current.identity.state,
+    dirty:
+      (baseline !== undefined && collectionShellDirty(current, baseline)) ||
+      items.some((item) => item.dirty),
+    touched,
+    focused: items.some((item) => item.focused),
+    valid:
+      ownIssues.length === 0 &&
+      validIdentity &&
+      items.every((item) => item.valid),
+    issues: ownIssues,
+    showIssues: ownIssues.length > 0 && (showAll || touched || forced.has(key)),
+    items: Object.freeze(items),
+  };
 }
 
 export function buildItemSnapshot(
@@ -598,91 +529,37 @@ export function buildItemSnapshot(
   previous?: ItemRuntimeSnapshot,
   reuse?: ChildReuse,
 ): ItemRuntimeSnapshot {
-  const ownFields = buildItemFieldSnapshots(
-    collection,
-    item,
-    baselineItem,
-    itemId,
-    index,
-    issues,
-    touched,
-    focused,
-    showAll,
-    forced,
-    previous,
-  );
-  const fieldsByKey = new Map(ownFields.map((field) => [field.key, field]));
-  const children = buildTemplateSnapshots(
-    collection,
-    collection.item.children,
-    item,
-    baselineItem,
-    itemId,
-    index,
-    issues,
-    fieldsByKey,
-    showAll,
-    forced,
-    touched,
-    focused,
-    previous,
-    reuse,
-  );
-  const dynamicFields: FieldRuntimeSnapshot[] = [];
-  const pending = [...children].reverse();
-  while (pending.length > 0) {
-    const node = pending.pop();
-    if (node === undefined) break;
-    if (node.nodeKind === 'field') dynamicFields.push(node);
-    else if (
-      node.nodeKind === 'object' ||
-      node.nodeKind === 'discriminated-object'
-    )
-      pending.push(...copyOwnArray(node.children).reverse());
-    else if (node.nodeKind === 'child-array') {
-      for (
-        let itemIndex = node.items.length - 1;
-        itemIndex >= 0;
-        itemIndex -= 1
-      ) {
-        pending.push(...[...(node.items[itemIndex]?.children ?? [])].reverse());
-      }
-    }
-  }
-  const fields = Object.freeze(dynamicFields);
-  const dataPath = Object.freeze([...copyOwnArray(collection.path), index]);
-  const ownIssues = Object.freeze(
-    issues.filter(
-      (issue) =>
-        assignedItemTemplateKey(collection, issue.path, index, itemId) ===
-        undefined,
-    ),
-  );
   const address = Object.freeze({
     collectionPath: Object.freeze(
       copyOwnArray(collection.path as readonly string[]),
     ),
     itemId,
   });
-  const itemTouched = children.some((child) => child.touched);
+  const dataPath = Object.freeze([...address.collectionPath, index]);
+  const key = canonicalItemKey(address.collectionPath, itemId);
+  const row = projectRow(
+    collection,
+    address,
+    key,
+    dataPath,
+    item,
+    baselineItem,
+    index,
+    issues,
+    touched,
+    focused,
+    showAll,
+    forced,
+    previous,
+    reuse,
+  );
   const candidate: ItemRuntimeSnapshot = Object.freeze({
     nodeKind: 'item',
-    key: canonicalItemKey(address.collectionPath, itemId),
+    key,
     address,
     index,
     dataPath,
-    dirty: children.some((child) => child.dirty),
-    touched: itemTouched,
-    focused: children.some((child) => child.focused),
-    valid: ownIssues.length === 0 && children.every((child) => child.valid),
-    issues: ownIssues,
-    showIssues:
-      ownIssues.length > 0 &&
-      (showAll ||
-        itemTouched ||
-        forced.has(canonicalItemKey(address.collectionPath, itemId))),
-    children,
-    fields,
+    ...row,
   });
   return previous !== undefined && sameItemSnapshot(previous, candidate)
     ? previous
@@ -781,81 +658,6 @@ function successful(
   });
 }
 
-function firstTemplateAccessor(
-  item: object,
-  templates: readonly FormNodeTemplate[],
-  collectionPath: DataPath,
-  index: number,
-): DataPath | undefined {
-  const stack: Array<{
-    readonly parent: object;
-    readonly template: FormNodeTemplate;
-  }> = [];
-  const initialTemplates = copyOwnArray(templates);
-  for (let child = initialTemplates.length - 1; child >= 0; child -= 1) {
-    stack.push({
-      parent: item,
-      template: initialTemplates[child] as FormNodeTemplate,
-    });
-  }
-  while (stack.length > 0) {
-    const frame = stack.pop();
-    if (frame === undefined) break;
-    const entry = readOwnDataMember(frame.parent, frame.template.name);
-    if (entry.kind === 'accessor') {
-      return Object.freeze([
-        ...copyOwnArray(collectionPath),
-        index,
-        ...copyOwnArray(frame.template.relativePath),
-      ]);
-    }
-    if (
-      frame.template.kind === 'array' &&
-      entry.kind === 'value' &&
-      Array.isArray(entry.value)
-    ) {
-      const identity = inspectCollectionIdentity(
-        entry.value,
-        frame.template.identity.property,
-      );
-      if (identity.state.kind === 'valid') {
-        const childCollectionPath = [
-          ...copyOwnArray(collectionPath),
-          index,
-          ...copyOwnArray(frame.template.relativePath),
-        ];
-        for (
-          let childIndex = 0;
-          childIndex < identity.items.length;
-          childIndex += 1
-        ) {
-          const childAccessor = firstTemplateAccessor(
-            identity.items[childIndex] as object,
-            frame.template.item.children,
-            childCollectionPath,
-            childIndex,
-          );
-          if (childAccessor !== undefined) return childAccessor;
-        }
-      }
-    }
-    if (
-      frame.template.kind === 'object' &&
-      entry.kind === 'value' &&
-      isOrdinaryObject(entry.value)
-    ) {
-      const nestedTemplates = copyOwnArray(frame.template.children);
-      for (let child = nestedTemplates.length - 1; child >= 0; child -= 1) {
-        stack.push({
-          parent: entry.value,
-          template: nestedTemplates[child] as FormNodeTemplate,
-        });
-      }
-    }
-  }
-  return undefined;
-}
-
 function isItemIndex(
   index: string | number | undefined,
   length: number,
@@ -878,76 +680,35 @@ function collectionShellDirty(
     current.identity.state.kind === 'valid' &&
     baseline.identity.state.kind === 'valid'
   ) {
-    return (
-      current.identity.ids.length !== baseline.identity.ids.length ||
-      current.identity.ids.some(
-        (identity, index) => identity !== baseline.identity.ids[index],
-      )
-    );
+    return !sameReferences(current.identity.ids, baseline.identity.ids);
   }
-  if (current.presence.kind !== baseline.presence.kind) return true;
-  if (
-    current.presence.kind === 'incompatible' &&
-    baseline.presence.kind === 'incompatible'
-  ) {
-    return !Object.is(current.presence.value, baseline.presence.value);
-  }
-  if (current.presence.kind === 'array' && baseline.presence.kind === 'array') {
+  if (!samePresence(current.presence, baseline.presence)) return true;
+  // Invalid arrays and blocked ancestors retain the unavailable input too.
+  if (current.presence.kind === 'array') {
     return !Object.is(current.value, baseline.value);
   }
-  if (
+  return (
     current.presence.kind === 'blocked' &&
-    baseline.presence.kind === 'blocked'
-  ) {
-    if (
-      current.presence.reason !== baseline.presence.reason ||
-      !sameReferences(current.presence.at, baseline.presence.at)
-    )
-      return true;
-    return (
-      current.presence.reason === 'incompatible-ancestor' &&
-      !Object.is(current.unavailableValue, baseline.unavailableValue)
-    );
-  }
-  return false;
+    current.presence.reason === 'incompatible-ancestor' &&
+    !Object.is(current.unavailableValue, baseline.unavailableValue)
+  );
 }
 
 function sameCollectionShell(
-  left: ArrayRuntimeSnapshot,
-  right: ArrayRuntimeSnapshot,
+  left: ArrayRuntimeSnapshot | ChildArrayRuntimeSnapshot,
+  right: ArrayRuntimeSnapshot | ChildArrayRuntimeSnapshot,
 ): boolean {
   return (
     left.key === right.key &&
-    sameArrayPresence(left.presence, right.presence) &&
+    samePresence(left.presence, right.presence) &&
     left.identityState.kind === right.identityState.kind &&
     (left.identityState.kind === 'valid' ||
       (right.identityState.kind === 'invalid' &&
         left.identityState.reason === right.identityState.reason &&
         left.identityState.index === right.identityState.index &&
         left.identityState.firstIndex === right.identityState.firstIndex)) &&
-    left.dirty === right.dirty &&
-    left.touched === right.touched &&
-    left.focused === right.focused &&
-    left.valid === right.valid &&
-    left.showIssues === right.showIssues &&
-    left.issues.length === right.issues.length &&
-    left.issues.every((issue, index) => issue === right.issues[index]) &&
-    left.items.length === right.items.length &&
-    left.items.every((item, index) => item === right.items[index])
-  );
-}
-
-function sameArrayPresence(left: ArrayPresence, right: ArrayPresence): boolean {
-  if (left.kind !== right.kind) return false;
-  if (left.kind === 'missing' || left.kind === 'array') return true;
-  if (left.kind === 'incompatible') {
-    return right.kind === 'incompatible' && Object.is(left.value, right.value);
-  }
-  return (
-    right.kind === 'blocked' &&
-    left.reason === right.reason &&
-    left.at.length === right.at.length &&
-    left.at.every((segment, index) => segment === right.at[index])
+    sameState(left, right) &&
+    sameReferences(left.items, right.items)
   );
 }
 
@@ -970,14 +731,25 @@ export function resolveFieldPresence(
   relativePath: DataPath,
   positionalPrefix: DataPath = [],
 ): FieldPresence {
+  return resolvePresence(item, relativePath, positionalPrefix, (entry) =>
+    entry.kind === 'value'
+      ? Object.freeze({ kind: 'value', value: entry.value })
+      : Object.freeze({ kind: 'missing' }),
+  );
+}
+
+function resolvePresence<T extends FieldPresence | ObjectPresence>(
+  item: object,
+  relativePath: DataPath,
+  positionalPrefix: DataPath,
+  leaf: (entry: ReturnType<typeof readOwnDataMember>) => T,
+): T | Extract<FieldPresence, { kind: 'missing' | 'blocked' }> {
   let current = item;
   for (let index = 0; index < relativePath.length; index += 1) {
     const property = relativePath[index] as string;
     const entry = readOwnDataMember(current, property);
     if (index === relativePath.length - 1) {
-      return entry.kind === 'value'
-        ? Object.freeze({ kind: 'value', value: entry.value })
-        : Object.freeze({ kind: 'missing' });
+      return leaf(entry);
     }
     const at = Object.freeze([
       ...positionalPrefix,
@@ -1007,28 +779,16 @@ function fieldPresenceDirty(
   baseline: FieldPresence,
 ): boolean {
   if (current.kind === 'blocked' || baseline.kind === 'blocked') return false;
-  if (current.kind !== baseline.kind) return true;
-  return (
-    current.kind === 'value' &&
-    baseline.kind === 'value' &&
-    !Object.is(current.value, baseline.value)
-  );
+  return !samePresence(current, baseline);
 }
 
-function assignedItemTemplateKey(
-  collection: ArrayNodeDefinition,
+function issueTemplate(
+  collection: ArrayNodeDefinition | ArrayNodeTemplate,
   issuePath: DataPath,
-  index: number,
-  itemId: string,
-): string | undefined | null {
-  const collectionPath = copyOwnArray(collection.path);
-  if (
-    !startsWithPath(issuePath, collectionPath) ||
-    issuePath[collectionPath.length] !== index
-  ) {
-    return null;
-  }
-  const relativePath = issuePath.slice(collectionPath.length + 1);
+  dataPath: DataPath,
+): FormNodeTemplate | undefined | null {
+  if (!startsWithPath(issuePath, dataPath)) return null;
+  const relativePath = issuePath.slice(dataPath.length);
   if (
     relativePath.length === 0 ||
     (relativePath.length === 1 &&
@@ -1057,13 +817,7 @@ function assignedItemTemplateKey(
         stack.push(children[child] as FormNodeTemplate);
     }
   }
-  return best === undefined
-    ? undefined
-    : canonicalInstanceNodeKey(
-        collection.path as readonly string[],
-        itemId,
-        best.relativePath,
-      );
+  return best;
 }
 
 function startsWithPath(path: DataPath, prefix: DataPath): boolean {
@@ -1076,24 +830,15 @@ function startsWithPath(path: DataPath, prefix: DataPath): boolean {
 }
 
 function sameItemSnapshot(
-  left: ItemRuntimeSnapshot,
-  right: ItemRuntimeSnapshot,
+  left: ItemRuntimeSnapshot | ChildItemRuntimeSnapshot,
+  right: ItemRuntimeSnapshot | ChildItemRuntimeSnapshot,
 ): boolean {
   return (
     left.key === right.key &&
     left.index === right.index &&
     sameReferences(left.dataPath, right.dataPath) &&
-    left.dirty === right.dirty &&
-    left.touched === right.touched &&
-    left.focused === right.focused &&
-    left.valid === right.valid &&
-    left.showIssues === right.showIssues &&
-    sameReferences(left.issues, right.issues) &&
-    sameTreeLists(left.children, right.children) &&
-    left.fields.length === right.fields.length &&
-    left.fields.every((field, index) =>
-      sameFieldSnapshot(field, right.fields[index] as FieldRuntimeSnapshot),
-    )
+    sameState(left, right) &&
+    sameTreeLists(left.children, right.children)
   );
 }
 
@@ -1124,13 +869,8 @@ function sameNodeSnapshot(
   return (
     left.key === right.key &&
     sameReferences(left.path, right.path) &&
-    sameObjectPresence(left.presence, right.presence) &&
-    left.dirty === right.dirty &&
-    left.touched === right.touched &&
-    left.focused === right.focused &&
-    left.valid === right.valid &&
-    left.showIssues === right.showIssues &&
-    sameReferences(left.issues, right.issues) &&
+    samePresence(left.presence, right.presence) &&
+    sameState(left, right) &&
     sameTreeLists(left.children, right.children)
   );
 }
@@ -1142,46 +882,36 @@ export function sameFieldSnapshot(
   return (
     left.key === right.key &&
     sameReferences(left.path, right.path) &&
-    sameFieldPresence(left.presence, right.presence) &&
+    samePresence(left.presence, right.presence) &&
     sameBaseline(left, right) &&
-    left.dirty === right.dirty &&
-    left.touched === right.touched &&
-    left.focused === right.focused &&
     left.visible === right.visible &&
     left.enabled === right.enabled &&
-    left.valid === right.valid &&
-    left.showIssues === right.showIssues &&
-    sameReferences(left.issues, right.issues)
+    sameState(left, right)
   );
 }
 
-function sameFieldPresence(left: FieldPresence, right: FieldPresence): boolean {
-  if (left.kind !== right.kind) return false;
-  if (left.kind === 'missing') return true;
-  if (left.kind === 'value') {
-    return right.kind === 'value' && Object.is(left.value, right.value);
-  }
-  return (
-    right.kind === 'blocked' &&
-    left.reason === right.reason &&
-    sameReferences(left.at, right.at)
-  );
-}
+type Presence = FieldPresence | ObjectPresence | ArrayPresence;
 
-export function sameObjectPresence(
-  left: ObjectPresence,
-  right: ObjectPresence,
-): boolean {
+export function samePresence(left: Presence, right: Presence): boolean {
   if (left.kind !== right.kind) return false;
-  if (left.kind === 'missing' || left.kind === 'object') return true;
-  if (left.kind === 'incompatible') {
-    return right.kind === 'incompatible' && Object.is(left.value, right.value);
+  switch (left.kind) {
+    case 'blocked':
+      return (
+        right.kind === 'blocked' &&
+        left.reason === right.reason &&
+        sameReferences(left.at, right.at)
+      );
+    case 'value':
+    case 'incompatible':
+      return (
+        (right.kind === 'value' || right.kind === 'incompatible') &&
+        Object.is(left.value, right.value)
+      );
+    case 'object':
+    case 'array':
+    case 'missing':
+      return true;
   }
-  return (
-    right.kind === 'blocked' &&
-    left.reason === right.reason &&
-    sameReferences(left.at, right.at)
-  );
 }
 
 export function sameReferences(
@@ -1194,23 +924,123 @@ export function sameReferences(
   );
 }
 
-function buildTemplateSnapshots(
-  collection: ArrayNodeDefinition,
-  templates: readonly FormNodeTemplate[],
+// Parent and child rows share projection, but use different identity keys
+// and restore addresses. Group issues once, preserving validator order.
+function isParentRow(
+  address: CollectionItemAddress | ChildItemAddress,
+): address is CollectionItemAddress {
+  return Object.hasOwn(address, 'collectionPath');
+}
+
+function projectRow(
+  collection: ArrayNodeDefinition | ArrayNodeTemplate,
+  address: CollectionItemAddress | ChildItemAddress,
+  rowKey: string,
+  dataPath: DataPath,
   item: object,
   baselineItem: object | undefined,
-  itemId: string,
   index: number,
   issues: readonly ValidationIssue[],
-  fieldsByKey: ReadonlyMap<string, FieldRuntimeSnapshot>,
+  touched: ReadonlySet<string>,
+  focused: string | undefined,
   showAll: boolean,
   forced: ReadonlySet<string>,
-  touched: ReadonlySet<string>,
-  focused?: string,
-  previous?: ItemRuntimeSnapshot,
+  previous: ItemRuntimeSnapshot | ChildItemRuntimeSnapshot | undefined,
   reuse?: ChildReuse,
-): readonly NodeRuntimeSnapshot[] {
-  const copiedTemplates = copyOwnArray(templates);
+) {
+  const parentRow = isParentRow(address);
+  const keyFor = (relativePath: readonly string[]) =>
+    parentRow
+      ? canonicalInstanceNodeKey(
+          address.collectionPath,
+          address.itemId,
+          relativePath,
+        )
+      : canonicalChildNodeKey({
+          kind: 'child-node',
+          item: address,
+          relativePath,
+        });
+  const grouped = new Map<string | undefined, ValidationIssue[]>();
+  for (const issue of issues) {
+    const target = issueTemplate(collection, issue.path, dataPath);
+    if (target === null) continue;
+    const key = target && keyFor(target.relativePath);
+    const group = grouped.get(key);
+    if (group) group.push(issue);
+    else grouped.set(key, [issue]);
+  }
+  const issuesFor = (key?: string) => Object.freeze(grouped.get(key) ?? []);
+  const previousFields = new Map(
+    (previous?.fields ?? []).map((field) => [field.key, field]),
+  );
+  const fields = Object.freeze(
+    copyOwnArray(collection.item.fields).map((field) => {
+      const key = keyFor(field.relativePath);
+      const path = Object.freeze([
+        ...dataPath,
+        ...copyOwnArray(field.relativePath),
+      ]);
+      const presence = resolveTemplateFieldPresence(item, field, dataPath);
+      const baselinePresence =
+        baselineItem === undefined
+          ? undefined
+          : resolveTemplateFieldPresence(baselineItem, field, dataPath);
+      const ownIssues = issuesFor(key);
+      const rule = parentRow ? field.visibleWhen : undefined;
+      const source =
+        rule &&
+        resolveTemplateFieldPresence(
+          item,
+          { relativePath: rule.sourcePath },
+          dataPath,
+        );
+      const visible =
+        !rule ||
+        (source?.kind === 'value' && Object.is(source.value, rule.equals));
+      const isTouched = touched.has(key);
+      const candidate: FieldRuntimeSnapshot = Object.freeze({
+        nodeKind: 'field',
+        key,
+        path,
+        presence,
+        dirty:
+          baselinePresence === undefined
+            ? false
+            : fieldPresenceDirty(presence, baselinePresence),
+        touched: isTouched,
+        focused: focused === key,
+        visible,
+        enabled: true,
+        valid: ownIssues.length === 0,
+        issues: ownIssues,
+        showIssues:
+          ownIssues.length > 0 && (showAll || isTouched || forced.has(key)),
+      });
+      rememberBaseline(
+        candidate,
+        field,
+        baselinePresence,
+        parentRow
+          ? {
+              collectionPath: address.collectionPath,
+              itemId: address.itemId,
+              relativePath: field.relativePath,
+            }
+          : {
+              kind: 'child-node',
+              item: address,
+              relativePath: field.relativePath,
+            },
+      );
+      const prior = previousFields.get(key);
+      return prior !== undefined && sameFieldSnapshot(prior, candidate)
+        ? prior
+        : candidate;
+    }),
+  );
+  const fieldsByKey = new Map(fields.map((field) => [field.key, field]));
+  const copiedTemplates = copyOwnArray(collection.item.children);
   const roots = new Array<NodeRuntimeSnapshot>(copiedTemplates.length);
   const previousByKey = indexTemplateSnapshots(previous?.children ?? []);
   type Frame =
@@ -1227,6 +1057,8 @@ function buildTemplateSnapshots(
         readonly output: NodeRuntimeSnapshot[];
         readonly index: number;
       };
+  // The parent exposes the flattened fields in tree order, including child rows.
+  const orderedFields: FieldRuntimeSnapshot[] = [];
   const stack: Frame[] = [];
   for (
     let rootIndex = copiedTemplates.length - 1;
@@ -1243,25 +1075,23 @@ function buildTemplateSnapshots(
   while (stack.length > 0) {
     const frame = stack.pop();
     if (frame === undefined) break;
-    const key = canonicalInstanceNodeKey(
-      collection.path as readonly string[],
-      itemId,
-      frame.template.relativePath,
-    );
+    const key = keyFor(frame.template.relativePath);
     if (frame.phase === 'enter') {
-      if (frame.template.kind === 'array') {
-        const address: ChildCollectionAddress = Object.freeze({
+      if (frame.template.kind === 'array' && parentRow) {
+        const childAddress: ChildCollectionAddress = Object.freeze({
           kind: 'child-collection',
-          parentCollectionPath: collection.path as readonly string[],
-          parentItemId: itemId,
+          parentCollectionPath: address.collectionPath,
+          parentItemId: address.itemId,
           relativePath: Object.freeze(
             copyOwnArray(frame.template.relativePath),
           ),
         });
-        const prior = previousByKey.get(canonicalChildCollectionKey(address));
-        frame.output[frame.index] = buildChildCollectionSnapshot(
+        const prior = previousByKey.get(
+          canonicalChildCollectionKey(childAddress),
+        );
+        const child = buildChildCollectionSnapshot(
           frame.template,
-          address,
+          childAddress,
           item,
           baselineItem,
           index,
@@ -1273,12 +1103,16 @@ function buildTemplateSnapshots(
           prior?.nodeKind === 'child-array' ? prior : undefined,
           reuse,
         );
+        frame.output[frame.index] = child;
+        for (const row of child.items) {
+          for (const field of row.fields) orderedFields.push(field);
+        }
         continue;
       }
       if (frame.template.kind !== 'object') {
-        frame.output[frame.index] = fieldsByKey.get(
-          key,
-        ) as FieldRuntimeSnapshot;
+        const field = fieldsByKey.get(key) as FieldRuntimeSnapshot;
+        frame.output[frame.index] = field;
+        orderedFields.push(field);
         continue;
       }
       const nestedTemplates = copyOwnArray(frame.template.children);
@@ -1304,11 +1138,11 @@ function buildTemplateSnapshots(
       }
       continue;
     }
-    const prefix = [...copyOwnArray(collection.path), index];
+
     const presence = resolveTemplateObjectPresence(
       item,
       frame.template.relativePath,
-      prefix,
+      dataPath,
     );
     const baselinePresence =
       baselineItem === undefined
@@ -1316,23 +1150,16 @@ function buildTemplateSnapshots(
         : resolveTemplateObjectPresence(
             baselineItem,
             frame.template.relativePath,
-            prefix,
+            dataPath,
           );
-    const ownIssues = Object.freeze(
-      issues.filter(
-        (issue) =>
-          assignedItemTemplateKey(collection, issue.path, index, itemId) ===
-          key,
-      ),
-    );
+    const ownIssues = issuesFor(key);
     const children = Object.freeze(frame.children);
     const objectTouched = children.some((child) => child.touched);
     const candidate: NodeRuntimeSnapshot = Object.freeze({
       nodeKind: 'object',
       key,
       path: Object.freeze([
-        ...copyOwnArray(collection.path),
-        index,
+        ...dataPath,
         ...copyOwnArray(frame.template.relativePath),
       ]),
       presence,
@@ -1354,7 +1181,20 @@ function buildTemplateSnapshots(
         ? prior
         : candidate;
   }
-  return Object.freeze(roots);
+  const children = Object.freeze(roots);
+  const ownIssues = issuesFor();
+  const rowTouched = children.some((node) => node.touched);
+  return {
+    dirty: children.some((node) => node.dirty),
+    touched: rowTouched,
+    focused: children.some((node) => node.focused),
+    valid: ownIssues.length === 0 && children.every((node) => node.valid),
+    issues: ownIssues,
+    showIssues:
+      ownIssues.length > 0 && (showAll || rowTouched || forced.has(rowKey)),
+    children,
+    fields: Object.freeze(orderedFields),
+  };
 }
 
 function indexTemplateSnapshots(
@@ -1384,16 +1224,11 @@ function resolveTemplateObjectPresence(
   relativePath: readonly string[],
   positionalPrefix: DataPath,
 ): ObjectPresence {
-  const segments = copyOwnArray(relativePath);
-  let current = item;
-  for (let index = 0; index < segments.length; index += 1) {
-    const property = segments[index] as string;
-    const entry = readOwnDataMember(current, property);
-    const path = Object.freeze([
-      ...positionalPrefix,
-      ...segments.slice(0, index + 1),
-    ]);
-    if (index === segments.length - 1) {
+  return resolvePresence(
+    item,
+    copyOwnArray(relativePath),
+    positionalPrefix,
+    (entry) => {
       if (entry.kind === 'missing') return Object.freeze({ kind: 'missing' });
       if (entry.kind === 'value' && isOrdinaryObject(entry.value)) {
         return Object.freeze({ kind: 'object' });
@@ -1402,24 +1237,8 @@ function resolveTemplateObjectPresence(
         kind: 'incompatible',
         value: entry.kind === 'value' ? entry.value : undefined,
       });
-    }
-    if (entry.kind === 'missing') {
-      return Object.freeze({
-        kind: 'blocked',
-        reason: 'missing-ancestor',
-        at: path,
-      });
-    }
-    if (entry.kind !== 'value' || !isOrdinaryObject(entry.value)) {
-      return Object.freeze({
-        kind: 'blocked',
-        reason: 'incompatible-ancestor',
-        at: path,
-      });
-    }
-    current = entry.value;
-  }
-  return Object.freeze({ kind: 'missing' });
+    },
+  );
 }
 
 export function objectDirty(
@@ -1428,10 +1247,7 @@ export function objectDirty(
   children: readonly NodeRuntimeSnapshot[],
 ): boolean {
   if (current.kind === 'blocked' || baseline.kind === 'blocked') return false;
-  if (current.kind !== baseline.kind) return true;
-  if (current.kind === 'incompatible' && baseline.kind === 'incompatible') {
-    return !Object.is(current.value, baseline.value);
-  }
+  if (!samePresence(current, baseline)) return true;
   return current.kind === 'object' && children.some((child) => child.dirty);
 }
 
@@ -1482,15 +1298,7 @@ function buildChildCollectionSnapshot(
   const currentValid =
     current.presence.kind === 'array' &&
     current.identity.state.kind === 'valid';
-  const baselineById = new Map<string, object>();
-  if (
-    baseline?.presence.kind === 'array' &&
-    baseline.identity.state.kind === 'valid'
-  ) {
-    baseline.identity.ids.forEach((id, i) =>
-      baselineById.set(id, baseline.identity.items[i] as object),
-    );
-  }
+  const baselineById = indexBaseline(baseline);
   if (reuse) reuse.next ??= new WeakMap();
   const priorById = new Map(
     (previous?.items ?? []).map((item) => [item.address.itemId, item]),
@@ -1540,39 +1348,22 @@ function buildChildCollectionSnapshot(
         })
       : [],
   );
-  const ownIssues = Object.freeze(
-    issues.filter((issue) => {
-      if (sameReferences(issue.path, path)) return true;
-      if (!startsWithPath(issue.path, path)) return false;
-      if (!currentValid) return true;
-      const index = issue.path[path.length];
-      return !isItemIndex(index, items.length);
-    }),
-  );
   const key = canonicalChildCollectionKey(address);
-  const isTouched = items.some((item) => item.touched);
   const candidate: ChildArrayRuntimeSnapshot = Object.freeze({
     nodeKind: 'child-array',
     key,
     address,
     path,
-    presence: current.presence,
-    identityState: current.identity.state,
-    dirty:
-      (baseline === undefined
-        ? false
-        : collectionShellDirty(current, baseline)) ||
-      items.some((item) => item.dirty),
-    touched: isTouched,
-    focused: items.some((item) => item.focused),
-    valid:
-      ownIssues.length === 0 &&
-      current.identity.state.kind === 'valid' &&
-      items.every((item) => item.valid),
-    issues: ownIssues,
-    showIssues:
-      ownIssues.length > 0 && (showAll || isTouched || forced.has(key)),
-    items,
+    ...collectionState(
+      key,
+      path,
+      current,
+      baseline,
+      issues,
+      items,
+      showAll,
+      forced,
+    ),
   });
   return previous !== undefined && sameChildCollection(previous, candidate)
     ? previous
@@ -1597,209 +1388,30 @@ function buildChildItemSnapshot(
     ...copyOwnArray(collectionPath),
     index,
   ]);
-  const keyFor = (relativePath: readonly string[]): string =>
-    canonicalChildNodeKey({ kind: 'child-node', item: address, relativePath });
-  const assignedKey = (issue: ValidationIssue): string | undefined | null => {
-    if (!startsWithPath(issue.path, dataPath)) return null;
-    const relative = issue.path.slice(dataPath.length);
-    if (
-      relative.length === 0 ||
-      (relative.length === 1 && relative[0] === definition.identity.property)
-    )
-      return undefined;
-    let best: FormNodeTemplate | undefined;
-    const stack = copyOwnArray(definition.item.children).reverse();
-    while (stack.length > 0) {
-      const node = stack.pop();
-      if (node === undefined) break;
-      if (
-        startsWithPath(relative, node.relativePath) &&
-        (best === undefined ||
-          (readOwnArrayLength(node.relativePath) ?? 0) >
-            (readOwnArrayLength(best.relativePath) ?? 0))
-      )
-        best = node;
-      if (node.kind === 'object')
-        stack.push(...copyOwnArray(node.children).reverse());
-    }
-    return best === undefined ? undefined : keyFor(best.relativePath);
-  };
-  const previousFields = new Map(
-    (previous?.fields ?? []).map((field) => [field.key, field]),
-  );
-  const fields = Object.freeze(
-    copyOwnArray(definition.item.fields).map((field) => {
-      const key = keyFor(field.relativePath);
-      const presence = resolveTemplateFieldPresence(item, field, dataPath);
-      const baselinePresence =
-        baseline === undefined
-          ? undefined
-          : resolveTemplateFieldPresence(baseline, field, dataPath);
-      const ownIssues = Object.freeze(
-        issues.filter((issue) => assignedKey(issue) === key),
-      );
-      const isTouched = touched.has(key);
-      const candidate: FieldRuntimeSnapshot = Object.freeze({
-        nodeKind: 'field',
-        key,
-        path: Object.freeze([...dataPath, ...copyOwnArray(field.relativePath)]),
-        presence,
-        dirty:
-          baselinePresence === undefined
-            ? false
-            : fieldPresenceDirty(presence, baselinePresence),
-        touched: isTouched,
-        focused: focused === key,
-        visible: true,
-        enabled: true,
-        valid: ownIssues.length === 0,
-        issues: ownIssues,
-        showIssues:
-          ownIssues.length > 0 && (showAll || isTouched || forced.has(key)),
-      });
-      rememberBaseline(candidate, field, baselinePresence, {
-        kind: 'child-node',
-        item: address,
-        relativePath: field.relativePath,
-      });
-      const prior = previousFields.get(key);
-      return prior !== undefined && sameFieldSnapshot(prior, candidate)
-        ? prior
-        : candidate;
-    }),
-  );
-  const fieldMap = new Map(fields.map((field) => [field.key, field]));
-  const previousNodes = indexTemplateSnapshots(previous?.children ?? []);
-  type ChildFrame =
-    | {
-        readonly phase: 'enter';
-        readonly template: FormNodeTemplate;
-        readonly output: NodeRuntimeSnapshot[];
-        readonly index: number;
-      }
-    | {
-        readonly phase: 'exit';
-        readonly template: Extract<FormNodeTemplate, { kind: 'object' }>;
-        readonly output: NodeRuntimeSnapshot[];
-        readonly index: number;
-        readonly children: NodeRuntimeSnapshot[];
-      };
-  const childTemplates = copyOwnArray(definition.item.children);
-  const roots = new Array<NodeRuntimeSnapshot>(childTemplates.length);
-  const stack: ChildFrame[] = [];
-  for (let i = childTemplates.length - 1; i >= 0; i -= 1) {
-    stack.push({
-      phase: 'enter',
-      template: childTemplates[i] as FormNodeTemplate,
-      output: roots,
-      index: i,
-    });
-  }
-  while (stack.length > 0) {
-    const frame = stack.pop();
-    if (frame === undefined) break;
-    const key = keyFor(frame.template.relativePath);
-    if (frame.phase === 'enter') {
-      if (frame.template.kind !== 'object') {
-        frame.output[frame.index] = fieldMap.get(key) as FieldRuntimeSnapshot;
-        continue;
-      }
-      const nestedTemplates = copyOwnArray(frame.template.children);
-      const nested = new Array<NodeRuntimeSnapshot>(nestedTemplates.length);
-      stack.push({
-        phase: 'exit',
-        template: frame.template,
-        output: frame.output,
-        index: frame.index,
-        children: nested,
-      });
-      for (let i = nestedTemplates.length - 1; i >= 0; i -= 1) {
-        stack.push({
-          phase: 'enter',
-          template: nestedTemplates[i] as FormNodeTemplate,
-          output: nested,
-          index: i,
-        });
-      }
-      continue;
-    }
-    const nested = Object.freeze(frame.children);
-    const presence = resolveTemplateObjectPresence(
-      item,
-      frame.template.relativePath,
-      dataPath,
-    );
-    const baselinePresence =
-      baseline === undefined
-        ? undefined
-        : resolveTemplateObjectPresence(
-            baseline,
-            frame.template.relativePath,
-            dataPath,
-          );
-    const nodeIssues = Object.freeze(
-      issues.filter((issue) => assignedKey(issue) === key),
-    );
-    const nodeTouched = nested.some((node) => node.touched);
-    const candidate: NodeRuntimeSnapshot = Object.freeze({
-      nodeKind: 'object',
-      key,
-      path: Object.freeze([
-        ...dataPath,
-        ...copyOwnArray(frame.template.relativePath),
-      ]),
-      presence,
-      dirty:
-        baselinePresence === undefined
-          ? false
-          : objectDirty(presence, baselinePresence, nested),
-      touched: nodeTouched,
-      focused: nested.some((node) => node.focused),
-      valid: nodeIssues.length === 0 && nested.every((node) => node.valid),
-      issues: nodeIssues,
-      showIssues:
-        nodeIssues.length > 0 && (showAll || nodeTouched || forced.has(key)),
-      children: nested,
-    });
-    const prior = previousNodes.get(key);
-    frame.output[frame.index] =
-      prior !== undefined && sameNodeSnapshot(prior, candidate)
-        ? prior
-        : candidate;
-  }
-  const children = Object.freeze(roots);
-  const ownIssues = Object.freeze(
-    issues.filter((issue) => assignedKey(issue) === undefined),
-  );
   const key = canonicalChildItemKey(address);
-  const isTouched = children.some((node) => node.touched);
   const candidate: ChildItemRuntimeSnapshot = Object.freeze({
     nodeKind: 'child-item',
     key,
     address,
     index,
     dataPath,
-    dirty: children.some((node) => node.dirty),
-    touched: isTouched,
-    focused: children.some((node) => node.focused),
-    valid: ownIssues.length === 0 && children.every((node) => node.valid),
-    issues: ownIssues,
-    showIssues:
-      ownIssues.length > 0 && (showAll || isTouched || forced.has(key)),
-    children,
-    fields,
+    ...projectRow(
+      definition,
+      address,
+      key,
+      dataPath,
+      item,
+      baseline,
+      index,
+      issues,
+      touched,
+      focused,
+      showAll,
+      forced,
+      previous,
+    ),
   });
-  return previous !== undefined &&
-    previous.key === candidate.key &&
-    previous.index === index &&
-    sameReferences(previous.dataPath, dataPath) &&
-    previous.dirty === candidate.dirty &&
-    previous.touched === candidate.touched &&
-    previous.focused === candidate.focused &&
-    previous.valid === candidate.valid &&
-    previous.showIssues === candidate.showIssues &&
-    sameReferences(previous.issues, candidate.issues) &&
-    sameTreeLists(previous.children, candidate.children)
+  return previous !== undefined && sameItemSnapshot(previous, candidate)
     ? previous
     : candidate;
 }
@@ -1809,21 +1421,19 @@ function sameChildCollection(
   right: ChildArrayRuntimeSnapshot,
 ): boolean {
   return (
-    left.key === right.key &&
-    sameReferences(left.path, right.path) &&
-    sameArrayPresence(left.presence, right.presence) &&
-    left.identityState.kind === right.identityState.kind &&
-    (left.identityState.kind === 'valid' ||
-      (right.identityState.kind === 'invalid' &&
-        left.identityState.reason === right.identityState.reason &&
-        left.identityState.index === right.identityState.index &&
-        left.identityState.firstIndex === right.identityState.firstIndex)) &&
+    sameReferences(left.path, right.path) && sameCollectionShell(left, right)
+  );
+}
+
+type SnapshotState =
+  NodeRuntimeSnapshot | ItemRuntimeSnapshot | ChildItemRuntimeSnapshot;
+export function sameState(left: SnapshotState, right: SnapshotState): boolean {
+  return (
     left.dirty === right.dirty &&
     left.touched === right.touched &&
     left.focused === right.focused &&
     left.valid === right.valid &&
     left.showIssues === right.showIssues &&
-    sameReferences(left.issues, right.issues) &&
-    sameReferences(left.items, right.items)
+    sameReferences(left.issues, right.issues)
   );
 }

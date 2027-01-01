@@ -67,7 +67,8 @@ import {
   buildCollectionSnapshotShell,
   resolveFieldPresence,
   objectDirty,
-  sameObjectPresence,
+  samePresence,
+  sameState,
   sameFieldSnapshot as sameField,
   sameReferences as sameArray,
   type ItemInputsBySnapshot,
@@ -82,6 +83,8 @@ import {
   isOrdinaryObject,
   readOwnDataMember,
   readOwnArrayLength,
+  readAddressPath,
+  memberProblem,
   copyOwnArray,
 } from './internal/path.js';
 import { actualType, describeActualValue } from './internal/value.js';
@@ -557,17 +560,7 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     return Object.freeze({ success: true, unsubscribe, diagnostics: EMPTY });
   }
 
-  #requestCollectionLeaf(
-    type: 'set-item-value' | 'remove-item-value',
-    target: CollectionNodeAddress,
-    nextValue?: unknown,
-  ): RuntimeActionResult {
-    const action =
-      type === 'set-item-value'
-        ? 'requestSetItemValue'
-        : 'requestRemoveItemValue';
-    const disposed = this.disposedResult(action);
-    if (disposed) return disposed;
+  #resolveLeaf(target: unknown, action: string) {
     const parsedTarget = parseRuntimeNodeAddress(target, action, 'target');
     if (parsedTarget.address === undefined)
       return actionFailure(parsedTarget.diagnostics);
@@ -578,10 +571,9 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         invalidCollectionManaged(action, copied.collectionPath),
       ]);
     }
+    const targetKey = canonicalDataPathKey(copied.relativePath);
     const field = collection.item.fields.find(
-      (candidate) =>
-        canonicalDataPathKey(candidate.relativePath) ===
-        canonicalDataPathKey(copied.relativePath),
+      (candidate) => canonicalDataPathKey(candidate.relativePath) === targetKey,
     );
     if (field === undefined) {
       return actionFailure([
@@ -596,6 +588,23 @@ export abstract class SelectionRuntimeBase<TData extends object> {
         ),
       ]);
     }
+    return { success: true as const, copied, collection, field };
+  }
+
+  #requestCollectionLeaf(
+    type: 'set-item-value' | 'remove-item-value',
+    target: CollectionNodeAddress,
+    nextValue?: unknown,
+  ): RuntimeActionResult {
+    const action =
+      type === 'set-item-value'
+        ? 'requestSetItemValue'
+        : 'requestRemoveItemValue';
+    const disposed = this.disposedResult(action);
+    if (disposed) return disposed;
+    const resolved = this.#resolveLeaf(target, action);
+    if (!resolved.success) return resolved;
+    const { copied, collection, field } = resolved;
     const item = this.getItemSnapshot(copied);
     if (item === undefined)
       return actionFailure([this.unaddressable(action, collection)]);
@@ -723,32 +732,9 @@ export abstract class SelectionRuntimeBase<TData extends object> {
     const disposed = this.disposedResult(action);
     if (disposed) return disposed;
     if (!Array.isArray(target)) {
-      const parsedTarget = parseRuntimeNodeAddress(target, action, 'target');
-      if (parsedTarget.address === undefined)
-        return actionFailure(parsedTarget.diagnostics);
-      const copied = parsedTarget.address;
-      const collection = this.collectionDefinition(copied.collectionPath);
-      if (collection === undefined)
-        return actionFailure([
-          invalidCollectionManaged(action, copied.collectionPath),
-        ]);
-      const field = collection.item.fields.find(
-        (candidate) =>
-          canonicalDataPathKey(candidate.relativePath) ===
-          canonicalDataPathKey(copied.relativePath),
-      );
-      if (field === undefined)
-        return actionFailure([
-          invalidRuntimeTarget(
-            action,
-            'relativePath',
-            'managed primitive leaf',
-            hasTemplateObject(collection, copied.relativePath)
-              ? 'non-leaf-target'
-              : 'node-not-managed',
-            copied.collectionPath,
-          ),
-        ]);
+      const resolved = this.#resolveLeaf(target, action);
+      if (!resolved.success) return resolved;
+      const { copied, collection } = resolved;
       const snapshot = this.getCollectionNodeSnapshot(copied);
       if (snapshot?.nodeKind !== 'field') {
         return actionFailure([this.unaddressable(action, collection)]);
@@ -1775,68 +1761,22 @@ export function parseRuntimeStringPath(
   diagnostics: Diagnostic[],
   dataPath?: readonly string[],
 ): readonly string[] | undefined {
-  const entry = readOwnDataMember(object, member);
-  if (entry.kind !== 'value') {
-    diagnostics.push(
-      invalidRuntimeTarget(
-        action,
-        member,
-        expected,
-        entry.kind === 'accessor' ? 'accessor-member' : 'missing-member',
-        dataPath,
-      ),
-    );
-    return undefined;
-  }
-  const length = Array.isArray(entry.value)
-    ? readOwnArrayLength(entry.value)
-    : undefined;
-  if (!Array.isArray(entry.value) || !length) {
-    diagnostics.push(
-      invalidRuntimeTarget(
-        action,
-        member,
-        expected,
-        'invalid-value',
-        dataPath,
-        entry.value,
-      ),
-    );
-    return undefined;
-  }
-  const result: string[] = [];
-  let valid = true;
-  for (let index = 0; index < length; index += 1) {
-    const segment = readOwnDataMember(entry.value, String(index));
-    const indexedMember = `${member}[${index}]`;
-    if (segment.kind !== 'value') {
+  return readAddressPath(
+    readOwnDataMember(object, member),
+    'all',
+    (entry, index) => {
       diagnostics.push(
         invalidRuntimeTarget(
           action,
-          indexedMember,
-          'string',
-          segment.kind === 'accessor' ? 'accessor-member' : 'missing-member',
+          index === undefined ? member : `${member}[${index}]`,
+          index === undefined ? expected : 'string',
+          memberProblem(entry),
           dataPath,
+          entry.kind === 'value' ? entry.value : undefined,
         ),
       );
-      valid = false;
-    } else if (typeof segment.value !== 'string') {
-      diagnostics.push(
-        invalidRuntimeTarget(
-          action,
-          indexedMember,
-          'string',
-          'invalid-value',
-          dataPath,
-          segment.value,
-        ),
-      );
-      valid = false;
-    } else {
-      result.push(segment.value);
-    }
-  }
-  return valid ? Object.freeze(result) : undefined;
+    },
+  );
 }
 
 export function parseRuntimeItemId(
@@ -1846,32 +1786,23 @@ export function parseRuntimeItemId(
   dataPath?: readonly string[],
 ): string | undefined {
   const entry = readOwnDataMember(object, 'itemId');
-  if (entry.kind !== 'value') {
-    diagnostics.push(
-      invalidRuntimeTarget(
-        action,
-        'itemId',
-        'non-blank string',
-        entry.kind === 'accessor' ? 'accessor-member' : 'missing-member',
-        dataPath,
-      ),
-    );
-    return undefined;
-  }
-  if (typeof entry.value !== 'string' || entry.value.trim().length === 0) {
-    diagnostics.push(
-      invalidRuntimeTarget(
-        action,
-        'itemId',
-        'non-blank string',
-        'invalid-value',
-        dataPath,
-        entry.value,
-      ),
-    );
-    return undefined;
-  }
-  return entry.value;
+  if (
+    entry.kind === 'value' &&
+    typeof entry.value === 'string' &&
+    entry.value.trim()
+  )
+    return entry.value;
+  diagnostics.push(
+    invalidRuntimeTarget(
+      action,
+      'itemId',
+      'non-blank string',
+      memberProblem(entry),
+      dataPath,
+      entry.kind === 'value' ? entry.value : undefined,
+    ),
+  );
+  return undefined;
 }
 
 export function invalidCollectionManaged(
@@ -2550,13 +2481,8 @@ function sameObject(a: ObjectSnapshot, b: ObjectSnapshot): boolean {
     (a.nodeKind !== 'discriminated-object' ||
       (b.nodeKind === 'discriminated-object' &&
         sameObjectAlternativeSelection(a.selection, b.selection))) &&
-    sameObjectPresence(a.presence, b.presence) &&
-    a.dirty === b.dirty &&
-    a.touched === b.touched &&
-    a.focused === b.focused &&
-    a.valid === b.valid &&
-    a.showIssues === b.showIssues &&
-    sameArray(a.issues, b.issues) &&
+    samePresence(a.presence, b.presence) &&
+    sameState(a, b) &&
     sameArray(a.children, b.children)
   );
 }
@@ -2636,7 +2562,7 @@ export function actionSuccess(
 }
 export function actionFailure(
   diagnostics: readonly Diagnostic[],
-): RuntimeActionResult {
+): RuntimeActionResult & { readonly success: false } {
   return Object.freeze({
     success: false,
     effects: Object.freeze({ snapshotChanged: false, operationEmitted: false }),

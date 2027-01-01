@@ -22,13 +22,13 @@ import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   FIELD_INSTANCE_CONTEXT,
-  injectSelectedField,
   describedBy,
   fieldDisabled,
   fieldInteractive,
   fieldUnavailable,
   fieldIds,
 } from './common.js';
+import { injectSelectedField } from './field-decision.js';
 
 @Component({
   selector: 'schema-string-renderer',
@@ -150,12 +150,13 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
       !fieldUnavailable(this.snapshot()) &&
       !this.confirmedNull(),
   );
-  private readonly confirmedText = computed(() => {
-    const presence = this.snapshot().presence;
+  private readonly confirmedText = computed(() => this.textOf(this.snapshot()));
+  private textOf(snapshot: FieldRuntimeSnapshot) {
+    const { presence } = snapshot;
     return presence.kind === 'value' && typeof presence.value === 'string'
       ? presence.value
       : '';
-  });
+  }
 
   constructor() {
     effect(() => this.controlField().reset(this.confirmedText()));
@@ -164,18 +165,19 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
   protected onInput(event: Event): void {
     if (!fieldInteractive(this.snapshot())) return;
     const value = (event.target as HTMLInputElement).value;
-    this.setValue.emit(value);
-    const presence = this.selectedField()?.presence;
-    if (presence && (presence.kind !== 'value' || presence.value !== value))
-      this.controlField().reset(
-        presence.kind === 'value' && typeof presence.value === 'string'
-          ? presence.value
-          : '',
-      );
+    const selected = this.selectedField(() => this.setValue.emit(value));
+    if (
+      selected &&
+      (selected.presence.kind !== 'value' || selected.presence.value !== value)
+    )
+      this.controlField().reset(this.textOf(selected));
   }
 
   protected onBlur(): void {
-    this.controlField().reset(this.confirmedText());
+    // The local row may have accepted the last key before the first paint.
+    this.controlField().reset(
+      this.textOf(this.selectedField() ?? this.snapshot()),
+    );
     if (!fieldInteractive(this.snapshot())) return;
     this.fieldBlur.emit();
   }
