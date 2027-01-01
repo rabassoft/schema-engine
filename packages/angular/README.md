@@ -700,6 +700,14 @@ only numeric proposals. Unanswered or deferred text, custom text and
 private buffers require owner tracking. The selected editor keeps its
 separate row decision protocol.
 
+In a full wizard, a live refusal disables Next on its own step and
+Complete across all steps. Previous keeps its usual navigation rules.
+A blocked forward request reports `UNRESOLVED_REFUSAL` with the field
+path and action, including before repaint. Correct the draft or leave the
+field to restore the accepted value, then request navigation again.
+Applicable parse errors take priority over refusals, followed by pending
+confirmations. The wizard never retries a blocked request automatically.
+
 #### Save example for 0.11.0
 
 Handle Enter and clicks through the same form

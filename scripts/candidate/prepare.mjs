@@ -127,6 +127,7 @@ export function consumerFiles() {
     'matrix.test',
     'owner',
     'owner.test',
+    'refusals',
     'selection',
   ]) {
     const file = 'controlled-editing/' + name + '.mjs';

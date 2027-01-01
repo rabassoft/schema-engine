@@ -99,7 +99,10 @@ function mount(
 ) {
   const schema = {
     type: 'object',
-    properties: { n: { type }, other: { type: 'number' } },
+    properties: {
+      n: { type },
+      other: { type: type === 'string' ? 'string' : 'number' },
+    },
   };
   const result = compileFormDefinition({
     schema,
@@ -2804,4 +2807,173 @@ it('does not report a refused native Clear button as an editable draft', () => {
   expect(decisions).toEqual([true]);
   expect(input.value).toBe('5');
   expect(editor.unresolvedRefusals()).toEqual([]);
+});
+
+for (const control of ['native', 'mapped', 'text']) {
+  for (const action of ['next', 'complete'] as const) {
+    it(
+      'guards wizard ' +
+        action +
+        ' through an explicit ' +
+        control +
+        ' refusal and retry',
+      () => {
+        const text = control === 'text';
+        const step = action === 'next' ? 'n' : 'other';
+        const original = text ? 'casa' : 5;
+        const proposed = text ? 'casax' : '57';
+        const initial = { n: original, other: original };
+        const { host, f, input, editor } = mount(
+          control === 'mapped',
+          'en-US',
+          text ? 'string' : 'number',
+          initial,
+          step,
+        );
+        const button = (
+          f.nativeElement as HTMLElement
+        ).querySelector<HTMLButtonElement>('button[id$="--' + action + '"]')!;
+        const request = () =>
+          action === 'next'
+            ? editor.requestWizardNext()
+            : editor.requestWizardComplete();
+        const diagnostics: unknown[] = [];
+        editor.schemaDiagnostics.subscribe((d) => diagnostics.push(...d));
+        const decisions: boolean[] = [];
+        host.edit = (op) =>
+          decisions.push(editor.rejectOperation(op, { nativeText: true }));
+        input.focus();
+        f.detectChanges();
+        expect(button.disabled).toBe(false);
+        typeNumber(input)(proposed);
+        expect(decisions).toEqual([true]);
+        expect(editor.unresolvedRefusals()).toEqual([[step]]);
+        expect(editor.hasPendingInput()).toBe(false);
+        expect(editor.snapshot()?.valid).toBe(true);
+        for (const paint of [false, true]) {
+          if (paint) {
+            f.detectChanges();
+            expect(button.disabled).toBe(true);
+            button.click();
+          }
+          const before = editor.snapshot();
+          const result = request();
+          expect(result).toMatchObject({
+            success: false,
+            effects: { snapshotChanged: false, intentionEmitted: false },
+            diagnostics: [
+              {
+                code: 'UNRESOLVED_REFUSAL',
+                source: 'runtime',
+                severity: 'error',
+                dataPath: [step],
+                parameters: { action },
+              },
+            ],
+          });
+          expect(diagnostics.splice(0)).toEqual(result.diagnostics);
+          expect(JSON.stringify(result.diagnostics)).not.toContain(proposed);
+          expect(before?.wizard?.controls[action]).toBe(false);
+          expect(editor.snapshot()).toBe(before);
+          expect(host.intentions).toEqual([]);
+          expect(input.value).toBe(proposed);
+          expect(document.activeElement).toBe(input);
+          expect(host.config().value).toBe(initial);
+        }
+        typeNumber(input)(String(original));
+        f.detectChanges();
+        expect(editor.unresolvedRefusals()).toEqual([]);
+        expect(button.disabled).toBe(false);
+        expect(document.activeElement).toBe(input);
+        typeNumber(input)(proposed);
+        expect(editor.unresolvedRefusals()).toEqual([[step]]);
+        input.blur();
+        f.detectChanges();
+        expect(input.value).toBe(String(original));
+        expect(editor.unresolvedRefusals()).toEqual([]);
+        expect(button.disabled).toBe(false);
+        expect(host.intentions).toEqual([]);
+        button.click();
+        expect(host.intentions).toMatchObject([{ kind: action, requestId: 1 }]);
+      },
+    );
+  }
+}
+
+it('keeps Previous available and gates only the applicable step and completion', () => {
+  const { host, input, editor, f } = mount(
+    false,
+    'en-US',
+    'number',
+    { n: 5, other: 5 },
+    'other',
+  );
+  host.edit = (op) => {
+    editor.rejectOperation(op);
+  };
+  input.focus();
+  typeNumber(input)('57');
+  expect(editor.snapshot()?.wizard?.controls.previous).toBe(true);
+  expect(editor.requestWizardPrevious().success).toBe(true);
+  expect(editor.snapshot()?.wizard?.controls.previous).toBe(false);
+  expect(
+    editor.confirmWizardSelection({ requestId: 1, selectedStepId: 'n' })
+      .success,
+  ).toBe(true);
+  // Before the new heading takes focus the refusal is outside the current step.
+  expect(editor.unresolvedRefusals()).toEqual([['other']]);
+  expect(editor.snapshot()?.wizard?.controls.next).toBe(true);
+  expect(editor.requestWizardNext().success).toBe(true);
+  expect(
+    editor.confirmWizardSelection({ requestId: 2, selectedStepId: 'other' })
+      .success,
+  ).toBe(true);
+  expect(editor.requestWizardComplete().diagnostics[0]?.code).toBe(
+    'UNRESOLVED_REFUSAL',
+  );
+  editor.discardPendingInput();
+  f.detectChanges();
+  expect(editor.unresolvedRefusals()).toEqual([]);
+  expect(editor.requestWizardComplete().success).toBe(true);
+});
+
+it('prioritizes parse errors, then refusals, then pending input across wizard steps', () => {
+  const { host, f, input, editor } = mount(
+    false,
+    'en-US',
+    'number',
+    { n: 5, other: 5 },
+    'other',
+  );
+  const first = (f.nativeElement as HTMLElement).querySelector('input')!;
+  const complete = () => editor.requestWizardComplete().diagnostics[0];
+  host.edit = (op) => {
+    host.operations.push(op);
+  };
+  first.focus();
+  typeNumber(first)('6');
+  input.focus();
+  host.edit = (op) => {
+    editor.rejectOperation(op);
+  };
+  const type = typeNumber(input);
+  type('57');
+  expect(complete()).toMatchObject({
+    code: 'UNRESOLVED_REFUSAL',
+    dataPath: ['other'],
+  });
+  type('57.');
+  expect(complete()).toMatchObject({
+    code: 'PENDING_INPUT',
+    dataPath: ['other'],
+  });
+  type('5');
+  expect(complete()).toMatchObject({
+    code: 'PENDING_CONFIRMATION',
+    dataPath: ['n'],
+  });
+  expect(host.intentions).toEqual([]);
+  expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+  f.detectChanges();
+  expect(editor.requestWizardComplete().success).toBe(true);
 });

@@ -35,7 +35,7 @@ const { editor, control, action, delay, step = 'n' } = globalThis.options;
 const selected = editor === 'item';
 const { kind } = globalThis.options;
 const textField = action === 'textEcho' || action === 'saveText';
-const wizard = action === 'wizard';
+const wizard = action === 'wizard' || globalThis.options.wizard === true;
 const initial = selected
   ? {
       rows: [
@@ -45,7 +45,9 @@ const initial = selected
       ],
     }
   : wizard
-    ? { n: 5, other: 5 }
+    ? textField
+      ? { n: 'casa', other: 'casa' }
+      : { n: 5, other: 5 }
     : {
         n: textField
           ? kind === 'empty' || kind === 'emptyClick' || kind === 'instantEmpty'

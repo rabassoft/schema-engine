@@ -122,6 +122,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 83. [ADR 093: Keep bounded document history in the order editor owner](./093-order-history.md) — **Accepted revision 0.**
 84. [ADR 094: Measure and isolate order editor view updates](./094-order-interaction.md) — **Accepted revision 0.**
 85. [ADR 095: Track explicit refusals for the lifetime of the editable draft](./095-unresolved-refusals.md) — **Accepted revision 0.**
+86. [ADR 096: Share the refusal policy across Angular wizard controls and requests](./096-wizard-refusals.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

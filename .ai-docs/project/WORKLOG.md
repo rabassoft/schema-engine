@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M84 commit on develop
+
+Committed the [reviewed M84 changes](../reviews/456-wizard-refusals.md) on develop. Rechecked the private 0.12.0-rc.1 ZIP and both tarball hashes without rebuilding the handoff. No push or publication.
+
+## 2027-01-01 — M84 wizard refusals and private 0.12.0-rc.1
+
+Prepared [SPEC-082](../specs/082-wizard-refusals.md), [ADR-096](../adrs/096-wizard-refusals.md) and [PLAN-087](../plans/087-wizard-refusals.md) before implementation. Applied the active refusal guard to Angular wizard actions and reference form replacement. Independent review uncovered a direct scenario load bypass and incomplete browser case accounting. Fixed both with regressions. The second technical pass and final independent review including the handoff had zero findings and no unresolved requests.
+
+[Review 456](../reviews/456-wizard-refusals.md) records the local ZIP and hashes, 505 consumer cases per Angular version, the browser checks, the unchanged five definitions and both retained pilot runs. The handoff includes M83 plus uncommitted M84. Nothing committed, pushed, sent or published during M84.
+
 ## 2027-01-01 — Local M83 commit on develop
 
 Committed the [reviewed M83 changes](../reviews/455-unresolved-refusals.md) on develop with the regression tests, reference example and documentation. No push or publication.

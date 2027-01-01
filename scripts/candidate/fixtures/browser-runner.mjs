@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { build } from 'esbuild';
+import { runRefusals } from './refusals.mjs';
 import { runSelection } from './selection.mjs';
 import { chromium, firefox, webkit } from '@playwright/test';
 import { VERSION } from '@angular/core';
@@ -30,6 +31,8 @@ for (const engine of selection ? [chromium, firefox, webkit] : [chromium]) {
       result.outputFiles[0].text,
       version,
     );
+    if (selection)
+      await runRefusals(browser, result.outputFiles[0].text, version);
   } finally {
     await browser.close();
   }

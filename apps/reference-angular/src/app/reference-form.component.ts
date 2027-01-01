@@ -1524,6 +1524,7 @@ export class ReferenceFormComponent {
   }
 
   loadScenario(scenario: ReferenceScenario): void {
+    if (this.formDirective?.unresolvedRefusals().length) return;
     this.installAsyncValidator(scenario.serviceValidation);
     const original = prepareConfiguration(scenario.compileInput);
     const configuration = prepareConfiguration(original.input);
@@ -1744,6 +1745,7 @@ export class ReferenceFormComponent {
   confirmTransition(request: Transition): boolean {
     if (request !== this.pendingTransition()) return false;
     this.dismissTransition();
+    if (this.formDirective?.unresolvedRefusals().length) return false;
     if (request.kind === 'switch') {
       this.loadScenario(request.target);
       this.returnTransitionFocus(request);
@@ -2156,6 +2158,8 @@ export class ReferenceFormComponent {
     action: TransitionAction,
     trigger?: EventTarget | null,
   ): boolean {
+    // Opening the prompt would blur the editor and clear the refusal.
+    if (this.formDirective?.unresolvedRefusals().length) return true;
     const losses = [...this.formLosses()];
     if (action.kind !== 'apply') {
       const active = this.activeConfigurationState();

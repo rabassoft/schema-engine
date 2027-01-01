@@ -12,18 +12,18 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0, SPEC-078 v0.1.0, SPEC-079 v0.1.0, SPEC-080 v0.1.0 and SPEC-081 v0.1.0
-- **Last implementation plan:** PLAN-086 revision 0, Completed
-- **Last completed implementation plan:** PLAN-086 revision 0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0, SPEC-078 v0.1.0, SPEC-079 v0.1.0, SPEC-080 v0.1.0, SPEC-081 v0.1.0 and SPEC-082 v0.1.0
+- **Last implementation plan:** PLAN-087 revision 0, Completed
+- **Last completed implementation plan:** PLAN-087 revision 0
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-095 revision 0
-- **Implemented capability:** M1–M83 and G0
+- **Last accepted ADR:** ADR-096 revision 0
+- **Implemented capability:** M1–M84 and G0
 - **Last verified published packages:** core and Angular `0.11.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.11.0. Aria stays on the 0.4.x adapter line.
 - **Published source:** protected `main@1db687967ae28e81b88b750431fe999a4a77e38f`, [run 53155497868, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53155497868/attempts/1).
 
 ## Current objective
 
-Keep M83 local to develop. Preserve the published 0.11.0 pair and the selected editor contract.
+Keep the M83 and M84 changes available for private consumer review on develop. Preserve the published 0.11.0 pair.
 
 ## In progress
 
@@ -31,19 +31,19 @@ None.
 
 ## Latest completed work
 
+- [M84](../reviews/456-wizard-refusals.md) guards wizard progression and reference form replacement while a refused field is still editable. The private 0.12.0-rc.1 ZIP includes M83 and M84.
 - [M83](../reviews/455-unresolved-refusals.md) exposes explicitly refused full-form drafts and guards save and close in the Angular reference owner. Independent review ended with zero findings and no unresolved requests.
 - [PR #60](https://github.com/rabassoft/schema-engine/pull/60) and [PR #61](https://github.com/rabassoft/schema-engine/pull/61) integrated publication documentation. [Post-merge CI](https://github.com/rabassoft/schema-engine/actions/runs/53161675256) passed on main at `67823d3`.
 - [Publication](../releases/0.11.0.md#published-pair) completed. The registry tarballs, signatures, provenance and clean installations passed verification.
 - [Consumer acceptance](../reviews/453-final-011-integration.md) covers the [final pair](../reviews/452-final-011.md) prepared in `3838518`.
-- [M82](../reviews/450-order-interaction.md) improved view updates of the private order example.
 
 ## Exact next action
 
-Await the next development decision before extending the reviewed M83 scope.
+Await Claude’s integration feedback on the private ZIP identified in review 456.
 
 ## Blockers and boundaries
 
-Keep 0.11.0 archives intact. The new signal and native text option are committed locally on develop. No push or publication is authorized.
+M83 and M84 are committed locally on develop. The private 0.12.0-rc.1 ZIP was built before the M84 commit. Identify it by its recorded hash and do not reuse the candidate number. No push, staging or publication is authorized.
 
 ## Open questions
 
@@ -51,10 +51,11 @@ Delayed local adoption during selected row moves, text with deferred owner decis
 
 ## Latest verification
 
-[Review 455](../reviews/455-unresolved-refusals.md) covers refusal handling, consumer tests on Angular 22.0.6 and 22.3.4, five unchanged saved definitions and the local pilot at 82,983 and 84,862 gzip bytes.
+[Review 456](../reviews/456-wizard-refusals.md) records package identities, Angular 22.0.6 and 22.3.4 verification, five unchanged saved definitions and retained pilot measurements of 82,978 and 84,871 gzip bytes. Final independent review closed with zero findings and no unresolved change requests.
 
 ## Task document map
 
+- [SPEC-082](../specs/082-wizard-refusals.md), [ADR-096](../adrs/096-wizard-refusals.md), [PLAN-087](../plans/087-wizard-refusals.md) and [review 456](../reviews/456-wizard-refusals.md).
 - [SPEC-081](../specs/081-unresolved-refusals.md), [ADR-095](../adrs/095-unresolved-refusals.md), [PLAN-086](../plans/086-unresolved-refusals.md) and [review 455](../reviews/455-unresolved-refusals.md).
 - [Angular save guard](../../packages/angular/README.md#explicit-refusal-guard), [browser checks](../../scripts/controlled-editing/README.md#refused-drafts) and [private verification](../../scripts/candidate/README.md).
 - [Published pair](../releases/0.11.0.md), [rehearsal](../reviews/454-m80-release-rehearsal.md), [ADR-070](../adrs/070-release-preparation.md) and [ADR-026](../adrs/026-public-repository-and-secure-releases.md).

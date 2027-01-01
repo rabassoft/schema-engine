@@ -1339,3 +1339,7 @@ Los [paquetes publicados](../releases/0.11.0.md#published-pair) coinciden con la
 ### M83 — Borradores rechazados en el formulario Angular
 
 [PLAN-086](../plans/086-unresolved-refusals.md), [SPEC-081](../specs/081-unresolved-refusals.md) y [ADR-095](../adrs/095-unresolved-refusals.md) permiten identificar los campos cuyo borrador rechazado sigue visible. El ejemplo protege el guardado y el cierre hasta corregir o reconciliar el campo. La [revisión 455](../reviews/455-unresolved-refusals.md) recoge las comprobaciones locales.
+
+### M84 — Rechazos pendientes de resolver en el asistente Angular
+
+[PLAN-087](../plans/087-wizard-refusals.md), [SPEC-082](../specs/082-wizard-refusals.md) y [ADR-096](../adrs/096-wizard-refusals.md) protegen Siguiente y Finalizar mientras se edita un borrador rechazado. La aplicación de referencia conserva el foco antes de cambiar de escenario o configuración. La [revisión 456](../reviews/456-wizard-refusals.md) identifica la candidata privada 0.12.0-rc.1 con M83 y M84.

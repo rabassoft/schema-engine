@@ -1154,20 +1154,38 @@ export abstract class FullFormBinding<
     );
     return path && errors.find((error) => error.path === path);
   }
+  #editBlocker(complete: boolean) {
+    const refused =
+      this.documentSnapshot()?.wizard &&
+      this.#blockingPath(this.unresolvedRefusals(), complete);
+    if (refused)
+      return {
+        path: refused,
+        code: 'UNRESOLVED_REFUSAL',
+        message:
+          'Correct the refused edit or leave the field to restore the accepted value.',
+      };
+    const pending = this.#blockingPath(this.#pendingInputPaths(), complete);
+    return (
+      pending && {
+        path: pending,
+        code: 'PENDING_CONFIRMATION',
+        message: 'Wait for pending input to settle.',
+      }
+    );
+  }
   protected override projectInput(snapshot: FormRuntimeSnapshot<TData>) {
     if (!snapshot.wizard) return super.projectInput(snapshot);
     const invalidInput = this.parseErrors().length > 0;
-    const pending = this.#pendingInputPaths();
-    if (!invalidInput && !pending.length) return snapshot;
+    const blocked = this.#editBlocker(true);
+    if (!invalidInput && !blocked) return snapshot;
+    // The core projection restricts controls only. Keep the two causes distinct
+    // in the adapter's readiness signals and action diagnostics.
     return this.runtime?.getSnapshot({
       invalidInput,
       invalidStepInput: !!this.#blockedByInput(false),
-      ...(pending.length
-        ? {
-            pendingConfirmation: this.#blockingPath(pending, false)
-              ? 'step'
-              : 'other',
-          }
+      ...(blocked
+        ? { pendingConfirmation: this.#editBlocker(false) ? 'step' : 'other' }
         : {}),
     });
   }
@@ -1179,18 +1197,19 @@ export abstract class FullFormBinding<
     const complete = action === 'complete';
     const issue =
       action === 'previous' ? undefined : this.#blockedByInput(complete);
-    const path =
-      issue?.path ??
-      (action !== 'previous' &&
-        this.#blockingPath(this.#pendingInputPaths(), complete));
-    if (path) {
+    const blocker = issue
+      ? { path: issue.path, code: 'PENDING_INPUT', message: issue.message }
+      : action === 'previous'
+        ? undefined
+        : this.#editBlocker(complete);
+    if (blocker) {
       const diagnostics = Object.freeze([
         adapterDiagnostic(
-          issue ? 'PENDING_INPUT' : 'PENDING_CONFIRMATION',
+          blocker.code,
           'error',
           issue ? { action, kind: issue.code } : { action },
-          issue?.message ?? 'Wait for pending input to settle.',
-          path,
+          blocker.message,
+          blocker.path,
         ),
       ]);
       this.reportDiagnostics(diagnostics);

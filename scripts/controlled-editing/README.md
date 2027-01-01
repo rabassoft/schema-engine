@@ -15,7 +15,7 @@ The fast Node checks also run in `pnpm test`. The browser and size commands are 
 
 ## Refused drafts
 
-With the three Playwright browsers installed, run `node scripts/controlled-editing/run.mjs --refusals`. The workspace fixture checks native and transformed numbers (5 to 57) and opted-in native text (casa to casax). On both Angular versions it verifies that Enter and close are blocked while the refused draft is visible, the field retains focus, and blur restores the accepted value. A second submit must use that value without replaying the refusal. These checks are separate from archive verification.
+With the three Playwright browsers installed, run `node scripts/controlled-editing/run.mjs --refusals`. The workspace fixture checks native and transformed numbers (5 to 57) and opted-in native text (casa to casax). On both Angular versions it verifies that Enter and close are blocked while the refused draft is visible, the field retains focus, and blur restores the accepted value. A second submit must use that value without replaying the refusal. The other six checks exercise disabled Next and Complete, refused requests before blur and explicit retry after blur. Private candidate verification runs the same nine checks per browser and version.
 
 ## Selection across renders
 

@@ -525,6 +525,78 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(owner.value()).toMatchObject({ age: 41 });
   });
 
+  it('guards direct scenario loads while the refused draft is visible', () => {
+    const owner = createComponent().componentInstance;
+    const target = owner.scenarios.find((s) => s.id === 'stable-team')!;
+    const epoch = owner.runtimeEpoch();
+    const input = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    owner.setDecisionMode('reject');
+    input.focus();
+    input.value = '40';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    owner.loadScenario(target);
+    TestBed.tick();
+    expect(owner.runtimeEpoch()).toBe(epoch);
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('40');
+    input.blur();
+    TestBed.tick();
+    owner.loadScenario(target);
+    TestBed.tick();
+    expect(owner.selectedScenario()).toBe(target);
+  });
+
+  for (const action of ['apply', 'restore', 'switch']) {
+    it(
+      'protects the active refused field before ' +
+        action +
+        ' without moving focus',
+      () => {
+        const owner = createComponent().componentInstance;
+        owner.updateUiSchemaDraft(owner.uiSchemaDraft() + ' ');
+        expect(owner.applyConfiguration()).toBe(true);
+        TestBed.tick();
+        const epoch = owner.runtimeEpoch();
+        const input = document.getElementById(
+          nodeBase('reference-controlled-primitives', ['age']),
+        ) as HTMLInputElement;
+        owner.setDecisionMode('reject');
+        input.focus();
+        input.value = '40';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        const request = () => {
+          if (action === 'apply') owner.applyConfiguration();
+          else if (action === 'restore') owner.restoreScenarioConfiguration();
+          else owner.selectScenario('stable-team');
+        };
+        request();
+        TestBed.tick();
+        expect(owner.pendingTransition()).toBeUndefined();
+        expect(owner.runtimeEpoch()).toBe(epoch);
+        expect(document.activeElement).toBe(input);
+        expect(input.value).toBe('40');
+        expect(owner.readiness()).toContain('age');
+        input.blur();
+        TestBed.tick();
+        expect(input.value).toBe('37');
+        expect(owner.pendingTransition()).toBeUndefined();
+        request();
+        const stale = owner.pendingTransition()!;
+        expect(stale.kind).toBe(action);
+        input.focus();
+        input.value = '41';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(owner.confirmTransition(stale)).toBe(false);
+        TestBed.tick();
+        expect(owner.runtimeEpoch()).toBe(epoch);
+        expect(document.activeElement).toBe(input);
+        expect(input.value).toBe('41');
+      },
+    );
+  }
+
   it('guards both owner actions before painting a refused edit', () => {
     const owner = createComponent().componentInstance;
     const age = document.getElementById(
