@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M86
+
+[SPEC-084](../specs/084-order-issues.md) y [ADR-098](../adrs/098-order-issues.md) amplían D-044 solo para navegar por errores de distintas columnas en el ejemplo Angular. La aplicación conserva el documento y la selección. El inspector general de propiedades de D-033 sigue aplazado.
+
 ### Alcance promovido en M85
 
 [SPEC-083](../specs/083-wizard-decisions.md) y [ADR-097](../adrs/097-wizard-decisions.md) amplían D-044 solo en el ejemplo Angular. La aplicación resuelve la solicitud de navegación vigente con el protocolo del asistente lineal. Se mantienen los límites de D-012.

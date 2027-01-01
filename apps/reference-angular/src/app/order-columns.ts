@@ -141,11 +141,12 @@ export function configuration(withSeparator = true) {
   if (!built.success || built.diagnostics.length)
     throw Error(JSON.stringify(built.diagnostics));
   const labels = new Map<string, string>();
-  for (const [key, property] of Object.entries({
-    ...properties,
-    ...properties.format.properties,
-  })) {
-    if ('title' in property) labels.set(key, property.title);
+  for (const [key, property] of Object.entries(properties)) {
+    if ('title' in property) labels.set(JSON.stringify([key]), property.title);
+    if ('properties' in property) {
+      for (const [child, nested] of Object.entries(property.properties))
+        labels.set(JSON.stringify([key, child]), nested.title);
+    }
   }
   return { schema, uiSchema, definition: built.definition, labels };
 }

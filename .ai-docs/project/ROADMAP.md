@@ -1347,3 +1347,7 @@ Los [paquetes publicados](../releases/0.11.0.md#published-pair) coinciden con la
 ### M85 — Navegación pendiente en el asistente de referencia
 
 [PLAN-088](../plans/088-wizard-decisions.md), [SPEC-083](../specs/083-wizard-decisions.md) y [ADR-097](../adrs/097-wizard-decisions.md) permiten confirmar o rechazar Siguiente y Anterior en el ejemplo Angular. La aplicación protege el guardado, el cierre y el reemplazo del formulario mientras espera la decisión. La [revisión 457](../reviews/457-wizard-decisions.md) recoge las comprobaciones y la identidad de la candidata privada.
+
+### M86 — Navegación global de errores en el editor de pedidos
+
+[PLAN-089](../plans/089-order-issues.md), [SPEC-084](../specs/084-order-issues.md) y [ADR-098](../adrs/098-order-issues.md) agrupan los errores por columna y permiten volver al campo afectado o al control que lo oculta. La [revisión 458](../reviews/458-order-issues.md) recoge los recorridos y la comparación con M85.

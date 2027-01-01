@@ -326,3 +326,74 @@ order-demo .inspect-toggle {
 .order-panel .property input[type='checkbox'] {
   justify-self: start;
 }
+.order-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+order-demo .back-to-errors {
+  margin: 0.6rem 1rem 0;
+  font-size: 0.82rem;
+}
+.order-errors {
+  margin-bottom: 0.9rem;
+  border: var(--line);
+  border-inline-start: 0.25rem solid var(--color-danger);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+.order-errors :is(.error-tools, .error-steps, li) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.order-errors :is(h3, h4, p, ul) {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+}
+.order-errors .error-tools {
+  padding: 0.5rem 1rem;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-radius: inherit;
+}
+.order-errors .error-list {
+  padding-inline: 1rem;
+  max-height: min(15rem, 32vh);
+  overflow: auto;
+}
+.order-errors .error-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+  padding-block: 0.55rem;
+}
+.order-errors .error-list p {
+  padding-block: 0.5rem;
+}
+.order-errors .error-group + .error-group {
+  border-top: var(--line);
+}
+.order-errors small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.order-errors li + li {
+  margin-top: 0.3rem;
+}
+.order-errors button[aria-current] {
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+}
+@media (max-width: 42rem) {
+  .order-errors .error-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

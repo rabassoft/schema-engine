@@ -124,6 +124,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 85. [ADR 095: Track explicit refusals for the lifetime of the editable draft](./095-unresolved-refusals.md) — **Accepted revision 0.**
 86. [ADR 096: Share the refusal policy across Angular wizard controls and requests](./096-wizard-refusals.md) — **Accepted revision 0.**
 87. [ADR 097: Resolve navigation from the active wizard snapshot](./097-wizard-decisions.md) — **Accepted revision 0.**
+88. [ADR 098: Route document issues through the selected order column](./098-order-issues.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

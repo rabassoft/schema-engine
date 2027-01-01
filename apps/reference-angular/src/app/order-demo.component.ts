@@ -7,6 +7,7 @@ import {
   DestroyRef,
   inject,
   input,
+  linkedSignal,
   Pipe,
   signal,
   viewChild,
@@ -28,6 +29,7 @@ import {
 } from '@rabassoft/schema-engine-angular';
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
 import { History } from './order-history.js';
+import { orderIssues, orderLabel, type OrderIssue } from './order-issues.js';
 import { OrderTyping } from './order-controls.js';
 import {
   columnEdit,
@@ -108,6 +110,7 @@ export class OrderDemoComponent {
   readonly metadata = configuration();
   readonly records = orders;
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
+  readonly summaryPanel = viewChild<ElementRef<HTMLElement>>('summaryPanel');
   private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
   private readonly available = signal(0);
   readonly pinnedWidth = computed(() => {
@@ -148,9 +151,6 @@ export class OrderDemoComponent {
   heading(column: Column) {
     return column.title?.trim() || column.field;
   }
-  private label(name: unknown) {
-    return this.metadata.labels.get(String(name)) ?? 'Column';
-  }
 
   readonly initial = createDocument(
     [50, 200, 1000].find((n) => String(n) === this.params.get('size')),
@@ -169,17 +169,25 @@ export class OrderDemoComponent {
   readonly validation = computed(() =>
     this.validator.validate(this.metadata.schema, this.value()),
   );
-  readonly invalid = computed(() => {
-    const ids = new Set<string>();
-    for (const issue of this.validation().issues) {
-      const i = issue.path[1];
-      if (typeof i === 'number') {
-        const column = this.value().columns[i];
-        if (column) ids.add(column.field);
-      }
-    }
-    return ids;
+  readonly errors = computed(() =>
+    orderIssues(this.value(), this.validation().issues, this.metadata.labels),
+  );
+  readonly invalid = computed(
+    () => new Set(this.errors().groups.map((group) => group.column.field)),
+  );
+  readonly currentError = linkedSignal<
+    readonly OrderIssue[],
+    string | undefined
+  >({
+    source: () => this.errors().entries,
+    computation: (entries, previous) =>
+      entries.find((entry) => entry.key === previous?.value)?.key,
   });
+  readonly errorIndex = computed(() =>
+    this.errors().entries.findIndex(
+      (entry) => entry.key === this.currentError(),
+    ),
+  );
   readonly changes = computed(() =>
     this.compare
       ? getFormChanges({
@@ -278,18 +286,84 @@ export class OrderDemoComponent {
         inspectFieldState(snapshot, issue.field)?.failures[0]?.conditions[0];
       const target = rule ? locateField(snapshot, rule.sourcePath) : undefined;
       return {
-        label: this.label(issue.path.at(-1)),
+        path: issue.path,
+        label: orderLabel(this.metadata.labels, issue.path.slice(2)),
         message: issueText(issue.issue),
         reason: issue.reason,
-        source: rule ? this.label(rule.path.at(-1)) : undefined,
+        source: rule ? orderLabel(this.metadata.labels, rule.path) : undefined,
         expected: rule && 'equals' in rule ? rule.equals : undefined,
         target,
       };
     });
   });
-  async reveal(target: FieldLocation) {
+  stepError(by: 1 | -1) {
+    const entries = this.errors().entries;
+    if (!entries.length) return;
+    const index = this.errorIndex();
+    const start = index < 0 && by === -1 ? 0 : index;
+    const next = entries[(start + by + entries.length) % entries.length];
+    if (next) this.reviewError(next);
+  }
+  private navigation: object | undefined;
+  private cancelNavigation() {
+    if (!this.navigation) return;
+    this.navigation = undefined;
     const editor = this.editor();
-    if (editor && (await revealField(editor, target)).status !== 'focused')
+    // Supersede an active reveal without offering another focus target.
+    if (editor) void revealField(editor, undefined);
+  }
+  reviewError(entry: OrderIssue) {
+    if (this.parsing() || !this.errors().entries.includes(entry)) return;
+    this.select(entry.field);
+    this.currentError.set(entry.key);
+    const request = (this.navigation = {});
+    const doc = this.list().nativeElement.ownerDocument;
+    const focus = doc.activeElement;
+    // select() finishes binding the column after the old control's events.
+    queueMicrotask(() => {
+      if (this.lifetime.destroyed || this.navigation !== request) return;
+      this.navigation = undefined;
+      if (
+        this.active() !== entry.field ||
+        this.parsing() ||
+        !this.errors().entries.includes(entry) ||
+        (doc.activeElement !== focus && doc.activeElement !== doc.body)
+      )
+        return;
+      const row = this.list().nativeElement.children[this.index()];
+      row?.scrollIntoView({ block: 'nearest' });
+      const snapshot = this.editor()?.snapshot();
+      const field = snapshot && locateField(snapshot, entry.path);
+      const warning =
+        field && !field.visible
+          ? this.warnings().find(
+              (w) =>
+                JSON.stringify(w.path) === JSON.stringify(field.stablePath),
+            )
+          : undefined;
+      if (warning?.target) {
+        this.message.set(
+          entry.label + ' is hidden. Check ' + warning.source + '.',
+        );
+        void this.reveal(warning.target);
+      } else if (field?.presented && field.visible && field.enabled) {
+        void this.reveal(field);
+      } else {
+        this.message.set(
+          entry.field + ' · ' + entry.label + ' has no editable control.',
+        );
+      }
+    });
+  }
+  async reveal(target: FieldLocation) {
+    this.cancelNavigation();
+    const editor = this.editor();
+    if (!editor || this.parsing()) return;
+    const request = (this.navigation = {});
+    const result = await revealField(editor, target);
+    if (this.lifetime.destroyed || request !== this.navigation) return;
+    this.navigation = undefined;
+    if (result.status !== 'focused' && result.status !== 'cancelled')
       this.message.set(
         'Could not focus the setting. Check the current column.',
       );
@@ -307,6 +381,7 @@ export class OrderDemoComponent {
     if (column.field !== this.active()) return;
     const change = columnEdit(this.column(), column);
     if (!change) return;
+    this.cancelNavigation();
     const group =
       this.typing.path === JSON.stringify(change.path)
         ? JSON.stringify([column.field, ...change.path])
@@ -345,6 +420,7 @@ export class OrderDemoComponent {
     this.history.update((h) => h.close());
   }
   private rebind(next: History<Orders>) {
+    this.cancelNavigation();
     this.history.set(next);
     // A second control can fire in this same turn. Project the replacement
     // first so its accepted row cannot bring back the previous document.
@@ -370,6 +446,8 @@ export class OrderDemoComponent {
   select(id: string) {
     if (this.parsing() || !this.value().columns.some((c) => c.field === id))
       return;
+    this.cancelNavigation();
+    this.currentError.set(undefined);
     this.endTyping();
     this.message.set('');
     if (id === this.active()) return;
@@ -387,6 +465,7 @@ export class OrderDemoComponent {
     if (this.parsing()) return;
     const doc = move(this.value(), this.active(), by);
     if (doc === this.value()) return;
+    this.cancelNavigation();
     this.history.update((h) => h.record(doc));
     this.message.set('');
     this.log('Move ' + this.active() + ' to position ' + (this.index() + 1));

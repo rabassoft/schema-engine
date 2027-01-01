@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M86 commit on develop
+
+Committed the [reviewed M86 changes](../reviews/458-order-issues.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.
+
+## 2027-01-01 — M86 global error navigation in the order example
+
+Implemented [SPEC-084](../specs/084-order-issues.md) under [ADR-098](../adrs/098-order-issues.md) and [PLAN-089](../plans/089-order-issues.md) on develop over `850d826`. The Angular example groups document errors and navigates to the current column by identity, including the setting that hides an invalid field. Corrected stale cursor reuse, mixed error counts and ambiguous labels with regressions. The third technical pass and final independent review closed with zero findings and no unresolved requests.
+
+[Review 458](../reviews/458-order-issues.md) records the keyboard and browser cases, workspace checks and the comparison with M85. Verified the private 0.12.0-rc.1 ZIP and both package hashes against review 456. Left M86 uncommitted. No push or publication.
+
 ## 2027-01-01 — Local M85 commit on develop
 
 Committed the [reviewed M85 changes](../reviews/457-wizard-decisions.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.

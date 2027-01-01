@@ -4,6 +4,10 @@
 
 The [published pair](./releases/0.11.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [RC.2 results](./reviews/451-rc2-integration.md), [final archive identities](./reviews/452-final-011.md), [consumer acceptance](./reviews/453-final-011-integration.md) and [offline rehearsal](./reviews/454-m80-release-rehearsal.md).
 
+## M86 global error navigation in the Angular order example
+
+[SPEC-084 v0.1.0](./specs/084-order-issues.md), [ADR-098](./adrs/098-order-issues.md) and [PLAN-089](./plans/089-order-issues.md) cover the document summary, column identity and navigation to a setting that hides a field. [Review 458](./reviews/458-order-issues.md) records keyboard checks and production measurements.
+
 ## M85 pending wizard navigation
 
 [SPEC-083 v0.1.0](./specs/083-wizard-decisions.md), [ADR-097](./adrs/097-wizard-decisions.md) and [PLAN-088](./plans/088-wizard-decisions.md) cover deferred Next and Previous decisions in the Angular reference application. [Review 457](./reviews/457-wizard-decisions.md) covers keyboard behavior, stale requests and the unchanged private candidate.

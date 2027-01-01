@@ -74,3 +74,4 @@
 68. [SPEC-081: Unresolved refusals in Angular full forms](./081-unresolved-refusals.md) — **Accepted 0.1.0.**
 69. [SPEC-082: Refusal-aware Angular wizard actions](./082-wizard-refusals.md) — **Accepted 0.1.0.**
 70. [SPEC-083: Pending wizard navigation in the Angular reference application](./083-wizard-decisions.md) — **Accepted 0.1.0.**
+71. [SPEC-084: Global error navigation in the order column example](./084-order-issues.md) — **Accepted 0.1.0.**
