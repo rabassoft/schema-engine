@@ -19,12 +19,21 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
+import {
+  staticFiles,
+  moduleProfile,
+} from './controlled-editing/route-profile.mjs';
+
+const profile = process.argv.includes('--profile');
 const folder = resolve(
   process.argv
     .slice(2)
     .find(
       (arg) =>
-        arg !== '--changes' && arg !== '--inspect' && arg !== '--navigate',
+        arg !== '--profile' &&
+        arg !== '--changes' &&
+        arg !== '--inspect' &&
+        arg !== '--navigate',
     ) ?? 'packages',
 );
 const modules = resolve('node_modules');
@@ -69,6 +78,7 @@ function measure(routes, loader, provider, formsProvider) {
     .find((name) => existsSync(name));
   assert.ok(path, 'Missing Angular build statistics');
   const { outputs } = readJSON(path);
+  const byRoute = {};
   const total = new Set();
   const size = (files) =>
     [...files].reduce(
@@ -91,13 +101,9 @@ function measure(routes, loader, provider, formsProvider) {
       outputs[key].entryPoint?.endsWith('/' + name + '.js'),
     );
     assert.ok(entry, 'Missing route ' + name);
-    const files = new Set([entry]);
-    for (const key of files) {
-      total.add(key);
-      for (const item of outputs[key].imports)
-        if (outputs[item.path] && item.kind !== 'dynamic-import')
-          files.add(item.path);
-    }
+    const files = staticFiles(outputs, entry);
+    byRoute[name] = files;
+    for (const file of files) total.add(file);
     const inputs = [...files]
       .flatMap((f) => Object.keys(outputs[f].inputs))
       .map((file) => file.replaceAll('\\', '/'));
@@ -118,12 +124,13 @@ function measure(routes, loader, provider, formsProvider) {
         for (const file of inputs)
           assert.doesNotMatch(
             file,
-            /\/(runtime|operations|full-form-text|collection-structure|child-collection-operation|full-form-binding|collection-views|wizard)\.js$/,
+            /\/(runtime|operations|full-form-text|collection-structure|child-collection-operation|full-form-binding|field-decision|collection-views|wizard)\.js$/,
           );
       }
     }
     result[name] = size(files);
   }
+  if (profile) result.modules = moduleProfile(outputs, byRoute);
   console.log(JSON.stringify({ ...result, combined: size(total) }));
 }
 try {

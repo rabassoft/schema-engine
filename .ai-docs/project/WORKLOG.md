@@ -6,6 +6,134 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local 0.11.0 phase A commit
+
+Committed the [M80 release tooling, tests and guide](../reviews/454-m80-release-rehearsal.md) on develop over `3838518`. Rechecked the workflow and local evidence digests, the original ZIP and both tarballs. The package tree remains unchanged. No push or live release action.
+
+## 2027-01-01 — Local 0.11.0 release rehearsal
+
+Recorded [Claude’s final acceptance](../reviews/453-final-011-integration.md) and prepared the [M80 release procedure](../releases/0.11.0.md) on develop over `3838518`. Three [offline rehearsals](../reviews/454-m80-release-rehearsal.md) reused the exact review 452 tarballs and produced identical local evidence. M69 remains available for historical verification. The original packages and handoff are unchanged. The full independent review closed with zero findings after the guide link was corrected. No commit, push or live release action.
+
+## 2027-01-01 — Local 0.11.0 preparation commit
+
+Committed the [final pair preparation](../reviews/452-final-011.md) on develop over `6235f1c`. Verified the original ZIP and both tarball receipts. The handoff remains unchanged pending Claude’s template check. No push or publication.
+
+## 2027-01-01 — Local final 0.11.0 pair
+
+Recorded [Claude’s RC.2 verdict](../reviews/451-rc2-integration.md) and prepared the [local handoff](../releases/0.11.0.md) on develop over `6235f1c`. The [final comparison](../reviews/452-final-011.md) matched the reviewed code at `3c43fda`, all 364 distribution files and both independent builds. Corrected the JSON guidance, published documentation links and the M77 inventory check. Verified both Angular versions, all three browser engines, the five definitions, both retained pilot variants and the publication guard. The complete independent review passed with zero outstanding findings after corrections. No commit, push or publication.
+
+## 2027-01-01 — Local M82 commit
+
+Committed the [M82 order editor improvements](../reviews/450-order-interaction.md), regression tests, profiling tools and documentation on develop over `3c43fda`. Both private 0.11.0 archives remain unchanged. No push or publication.
+
+## 2027-01-01 — M82 order editor interaction
+
+[PLAN-085](../plans/085-order-interaction.md) on develop over `3c43fda`. [Review 450](../reviews/450-order-interaction.md) records the private view changes and measurements at 1,000 columns with 5.7 ms median per heading key, 6.65 ms p95 and 6.925 ms median per move. Reproduced and covered checkbox reset, numeric selection and stale control events. Both complete Chromium runs passed 78 scenarios. The final independent review found zero remaining issues. Kept the package outputs and both RC archives unchanged. No commit, push or publication.
+
+## 2027-01-01 — Local 0.11.0-rc.2 preparation commit
+
+Committed the [RC.2 review](../reviews/449-private-011-rc2.md), Angular save guidance, handoff templates and coverage checks on develop over `4853091`. Verified both ZIPs and the RC.2 contents against the recorded evidence. No push or publication.
+
+## 2027-01-01 — Private 0.11.0-rc.2 with M80
+
+Recorded [Claude’s RC.1 results and the new private pair](../reviews/449-private-011-rc2.md). Documented refusal and retry on Enter, repaired the Angular npm onboarding text and checked all 466 previous identities plus four comparator cases. The installed packages passed both Angular lanes and all three browser engines. The retained pilot measured 82,981 and 84,860 gzip bytes. The independent review found zero remaining issues. Consumer verification remains pending. No commit, push or publication.
+
+## 2027-01-01 — Local M81 commit
+
+Committed [M81 order history](../reviews/448-order-history.md), tests, benchmark and documentation on develop over `0bf77fc`. The private 0.11.0-rc.1 ZIP remains unchanged. The existing npm onboarding check remains open. No push or publication.
+
+## 2027-01-01 — M81 private order history
+
+[PLAN-084](../plans/084-order-history.md) completed locally over `0bf77fc`. [Review 448](../reviews/448-order-history.md) records bounded undo and redo, keyboard and validation checks, asynchronous save scenarios and production measurements. Independent review led to corrections for stale requests, grouping, announcements and immediate row rebinding. The final complete pass had zero findings. Core, Angular and the private RC.1 ZIP are unchanged. The separate release tooling check still rejects the existing Angular README on both M80 and M81 (68/69). No commit, push or publication.
+
+## 2027-01-01 — Local M80 commit
+
+Committed the [M80 comparison and preview optimizations](../reviews/447-comparison-performance.md), benchmarks, tests and documentation on develop over `a3a35ba`. The private 0.11.0-rc.1 archive remains unchanged. No push or publication.
+
+## 2027-01-01 — M80 comparison and preview performance
+
+[PLAN-083](../plans/083-comparison-performance.md) completed locally over `a3a35ba`. [Review 447](../reviews/447-comparison-performance.md) records equivalent change reports, faster traversal and reuse in the Angular preview. An independent review caught an incomplete phase breakdown. The complete review after correction found zero issues. The browser input goal remains open at 12.3 ms for 1,000 columns. The private 0.11.0-rc.1 archive is unchanged. M80 requires separate consumer verification. No commit, push or publication.
+
+## 2027-01-01 — Local M79 commit
+
+Committed the [M79 order column editor and browser benchmark](../reviews/446-order-columns.md), tests and documentation on develop over `e7c9135`. The private 0.11.0-rc.1 stays unchanged. No push or publication.
+
+## 2027-01-01 — M79 order column editor
+
+[PLAN-082](../plans/082-order-columns.md) completed locally over `e7c9135`. [Review 446](../reviews/446-order-columns.md) covers the selected Angular property editor, simulated saves, hidden validation, six production browser measurements and an independent review with zero remaining findings. Workspace, package and reference checks passed. The packages and private 0.11.0-rc.1 archive are unchanged. No commit, push or publication.
+
+## 2027-01-01 — Local M78 commit
+
+Committed the [M78 editing context bank](../reviews/445-editing-context.md) and its documentation on develop over `dae0d44`. The private 0.11.0-rc.1 stays unchanged. No push or publication.
+
+## 2027-01-01 — M78 editing across context changes
+
+[PLAN-081](../plans/081-editing-context.md) completed locally over `dae0d44`. [Review 445](../reviews/445-editing-context.md) records the natural keyboard return, five delayed-owner deviations, four corrections to the bank and a complete independent pass with zero findings. The 34 required checks passed. The archive, packages, definitions and release target remain unchanged. No commit, push or publication.
+
+## 2027-01-01 — RC.2 consumer verdict and local M77 commit
+
+[Review 444](../reviews/444-rc2-integration.md) records the consumer results, unresolved intermittent Restore observation and verified patch source at `024cfa1`. The owner requested the local [M77](../reviews/443-local-acceptance.md) commit on develop over `fa2f09e` and a separate private 0.11.0-rc.1 from that clean commit. The review instructions request a failure trace and separate checks for manual and local acceptance. Private artifact receipts and verification reports stay in the ignored local store under [ADR-085](../adrs/085-private-candidates.md). No push or publication.
+
+## 2027-01-01 — M77 local acceptance on develop
+
+Prepared [SPEC-075](../specs/075-local-acceptance.md), [ADR-089](../adrs/089-local-acceptance.md) and [PLAN-080](../plans/080-local-acceptance.md) before implementation over `fa2f09e`. Angular full forms can apply a live operation to the owner's document signal before repaint. Updated the reference owner and installed consumer example. Added strict conflict, validation failure, nested decision, readiness and same-task browser tests. Fixed the two independent findings and isolated native decision handling from the selected route. The third complete independent review reported zero findings.
+
+[Review 443](../reviews/443-local-acceptance.md) records 2,396 workspace tests, 23 tooling checks, 42 reference browser tests, the installed suites on both Angular versions, five unchanged definitions and the retained pilot at 82,781 and 84,703 gzip bytes. Local only. No commit, push, publication or change to the RC.2 archive.
+
+## 2027-01-01 — Local commit of M76 on develop
+
+The owner authorized the local commit of [M76](../reviews/442-route-transfer.md) over `c3225ab`. The RC.2 archive retained its verified digest. No push or publication.
+
+## 2027-01-01 — M76 cold transfer on develop
+
+Prepared [SPEC-074](../specs/074-route-transfer.md), [ADR-088](../adrs/088-route-transfer.md) and [PLAN-079](../plans/079-route-transfer.md) before implementation over `c3225ab`. Added optional route profiling, shared collection projection, definition checks, path operations and Angular rendering logic. The first independent review identified three inherited-property regressions. Reproduced each with a failing test, corrected all three and repeated the full review with zero findings.
+
+[Review 442](../reviews/442-route-transfer.md) records 1,585 and 1,611 bytes saved on selected model routes and 1,625 bytes saved in both retained pilot builds. Verified 2,378 workspace tests, 23 tooling tests, installed consumer checks across two Angular versions and three engines, five byte-identical definitions and both 89-case pilot runs. No change to the RC.2 under review, release target or public packages. No commit, push or publication.
+
+## 2027-01-01 — Local commit of M75 on develop
+
+The owner authorized the local commit of [M75](../reviews/441-json-leaves.md) over `2aec852`. The private RC.2 and the release target remain unchanged. No push or publication.
+
+## 2027-01-01 — M75 atomic JSON controls
+
+The owner approved [PLAN-078](../plans/078-json-leaves.md) on develop. [SPEC-073](../specs/073-json-leaves.md) and [ADR-087](../adrs/087-json-leaves.md) preserve mapped JSON as one value. Collection rendering and absolute object text now stay with the full form. The installed bank adds JSON and readiness coverage.
+
+[Review 441](../reviews/441-json-leaves.md) records the reproductions, correction of field references after independent review, clean repeat review and verification of both Angular versions and transfer budgets. The local rehearsal did not replace the RC.2 handoff. No publication or Git delivery.
+
+## 2027-01-01 — Local commit of M74 on develop
+
+The owner authorized the local commit of [M74](../reviews/440-input-readiness.md) over `024cfa1`. The private RC.2 and the temporary verification artifacts remain outside Git. No push or publication.
+
+## 2027-01-01 — M74 full-form input readiness
+
+The owner authorized [PLAN-077](../plans/077-input-readiness.md) on develop. [SPEC-072](../specs/072-input-readiness.md) and [ADR-086](../adrs/086-input-readiness.md) preceded implementation. A same-turn submission could save casa after typing casaxy. The Angular full form now exposes hasPendingInput for buffered model writes and numeric pending paths. The owner guards save and close and tracks its deferred work. Updated wizard availability, the reference owner and the installed browser bank. Protected numeric decisions, selection, producer formats and the private RC.2.
+
+[Review 440](../reviews/440-input-readiness.md) records four lifecycle corrections, the clean second independent review, package and workspace checks, 624 selection and save cases, 210 rapid browser actions and the retained rbTable pilot. A separate JSON issue reproduced on both RC.2 and M74 with Angular 22.0.6. Kept local without commit, push, handoff or publication.
+
+## 2027-01-01 — Local commit of the 0.10.1-rc.2 corrections on develop
+
+The owner authorized the local commit of the [RC.2 corrections](../reviews/439-text-end-selection.md). The Angular binding and consumer checks match the verified private archives. The ZIP, tarballs and local verification report remain outside Git. No push or publication.
+
+## 2027-01-01 — Full-form text selection and private 0.10.1-rc.2
+
+Reproduced the consumer's RC.1 end-position regression and fixed the Angular full-form binding. Corrected the empty-display expectation and added 21 scenarios per engine and Angular version. The [local review](../reviews/439-text-end-selection.md) records the first RC.2 handoff, the distinction from the disposable M73 rehearsal, two installed environments, five unchanged definitions, the retained pilot checks and the remaining consumer scope. No commit, push or publication.
+
+## 2027-01-01 — M73 local commit on develop
+
+The owner authorized a local commit of the [reviewed M73 tooling](../reviews/438-private-candidates.md). Private archives and rehearsal reports remain outside Git. The consumer is still testing the M72 candidate. No push or publication.
+
+## 2027-01-01 — M73 private candidate tooling
+
+Implemented [PLAN-076](../plans/076-private-candidates.md) locally on develop. Two temporary rehearsals produced identical ZIPs and passed the installed-pair checks on both Angular versions. The [review](../reviews/438-private-candidates.md) records the negative tests, corrections, complete follow-up review, transfer measurements and integration boundary. M72 at `775fdf6` remains the active consumer handoff. No new delivery, commit, push or publication.
+
+## 2026-12-31 — M72 local commit on develop
+
+The owner authorized a local commit of the reviewed M72 changes. The private candidate identified in [review 437](../reviews/437-input-selection.md) stays outside Git. Consumer verification remains pending. No push or publication.
+
+## 2026-12-31 — M72 controlled input selection
+
+Prepared [SPEC-070](../specs/070-input-selection.md), [ADR-084](../adrs/084-input-selection.md) and [PLAN-075](../plans/075-input-selection.md) before implementation. Reproduced the 0.10.0 selection loss and rapid replacement failures, isolated field acknowledgements and protected drafts after discard. The [review and private candidate](../reviews/437-input-selection.md) document the regression cases, independent review cycles, package hashes, pilot weights and verification limits. PR #57 had already integrated the public 0.10.0 record at `0133c74`. No M72 commit, push or publication.
+
 ## 2026-12-31 — Local 0.10.0 publication documentation checkpoint
 
 Reviewed the [publication record](../releases/0.10.0.md#published-pair) and migration guidance for the local documentation commit on develop over `fed3666`. The change covers nine Markdown files. No push or further registry changes.

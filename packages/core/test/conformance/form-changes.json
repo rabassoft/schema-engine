@@ -1,4 +1,22 @@
 [
+  [
+    { "columns": [{ "field": "b" }, { "field": "a" }] },
+    { "columns": [{ "field": "b" }, { "field": "a" }, { "field": "c" }] },
+    "addedItems"
+  ],
+  [
+    {
+      "columns": [
+        { "field": "a", "rules": [{ "id": "__proto__" }, { "id": "x" }] }
+      ]
+    },
+    {
+      "columns": [
+        { "field": "a", "rules": [{ "id": "x" }, { "id": "__proto__" }] }
+      ]
+    },
+    "reorderedCollections"
+  ],
   [{}, { "label": "" }, "changedFields"],
   [{ "label": null }, {}, "changedFields"],
   [{ "label": false }, { "label": 0 }, "changedFields"],

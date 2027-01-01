@@ -28,11 +28,15 @@ import {
 } from './controls/config.js';
 import { DOCUMENT, NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import type {
+  FormNodeDefinition,
+  FormNodeTemplate,
+  NodeRuntimeSnapshot,
   ArrayNodeDefinition,
   ArrayNodeTemplate,
   ArrayRuntimeSnapshot,
   ChildArrayRuntimeSnapshot,
   ChildItemRuntimeSnapshot,
+  ChildNodeAddress,
   ItemRuntimeSnapshot,
 } from '@rabassoft/schema-engine';
 import { FullFormBinding } from './full-form-binding.js';
@@ -1114,9 +1118,86 @@ function owningItemKey(
   return undefined;
 }
 
+// Keep collection creation and its diagnostics in the full-form provider.
+// The selected-item entry never installs this provider.
 export function collectionViews() {
-  return {
-    factory: inject(CollectionHostFactory),
-    child: ChildCollectionHostComponent,
+  const factory = inject(CollectionHostFactory);
+  const owner = inject(FullFormBinding);
+  const create = (
+    container: ViewContainerRef,
+    environmentInjector: EnvironmentInjector,
+    readDefinition: () => FormNodeDefinition | FormNodeTemplate,
+    readSnapshot: () => NodeRuntimeSnapshot,
+    definition: ArrayNodeDefinition | ArrayNodeTemplate,
+    snapshot: NodeRuntimeSnapshot,
+  ): ComponentRef<unknown> | undefined => {
+    try {
+      if ('path' in definition && snapshot.nodeKind === 'array') {
+        return factory.create(
+          container,
+          environmentInjector,
+          () => {
+            const candidate = readDefinition();
+            return candidate.kind === 'array' && 'path' in candidate
+              ? candidate
+              : definition;
+          },
+          () => {
+            const candidate = readSnapshot();
+            return candidate.nodeKind === 'array' ? candidate : snapshot;
+          },
+        );
+      }
+      if (snapshot.nodeKind === 'child-array') {
+        return container.createComponent(ChildCollectionHostComponent, {
+          environmentInjector,
+          bindings: [
+            inputBinding('definition', readDefinition),
+            inputBinding('snapshot', readSnapshot),
+          ],
+        });
+      }
+    } catch {
+      container.clear();
+      owner.reportDiagnostics([
+        adapterDiagnostic(
+          'COLLECTION_HOST_INSTANTIATION_FAILED',
+          'error',
+          { node: definition.name },
+          'Collection host could not be instantiated.',
+          'path' in definition ? definition.path : snapshot.path,
+        ),
+      ]);
+    }
+    return undefined;
   };
+  return { create, childId: childItemNodeIdBase, childOwner };
+}
+
+function childOwner(
+  address: ChildNodeAddress,
+  templatePath: readonly string[],
+): PresentationProjectionOwner {
+  const collection = address.item.collection;
+  return Object.freeze({
+    kind: 'child-template-object',
+    ownerPath: collection.parentCollectionPath,
+    templatePath: templatePath,
+    itemId: address.item.itemId,
+    address: address.item,
+    staticOwner: Object.freeze([
+      'child-template-object',
+      collection.parentCollectionPath,
+      collection.relativePath,
+      templatePath,
+    ]),
+    ownerInstance: Object.freeze([
+      'child-item-object',
+      collection.parentCollectionPath,
+      collection.parentItemId,
+      collection.relativePath,
+      address.item.itemId,
+      templatePath,
+    ]),
+  });
 }

@@ -1,0 +1,76 @@
+import { Component, computed, ViewChild, signal } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+import {
+  compileFormDefinition,
+  type FormOperation,
+  type SchemaValidator,
+} from '@rabassoft/schema-engine';
+import {
+  SchemaFormDirective,
+  provideSchemaEngineAngularNative,
+} from '@rabassoft/schema-engine-angular';
+
+const schema = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  required: ['name'],
+  properties: { name: { type: 'string', minLength: 1 } },
+};
+const built = compileFormDefinition({ schema });
+if (!built.success) throw Error(JSON.stringify(built.diagnostics));
+const definition = built.definition;
+const baselineValue = { name: 'Ada' };
+const validator: SchemaValidator = {
+  validate(_schema, value) {
+    const valid =
+      !!value &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      'name' in value &&
+      typeof value.name === 'string' &&
+      value.name.length > 0;
+    return {
+      valid,
+      issues: valid
+        ? []
+        : [
+            {
+              code: 'name',
+              path: ['name'],
+              parameters: {},
+              fallbackMessage: 'Enter a name.',
+            },
+          ],
+    };
+  },
+};
+
+@Component({
+  selector: 'app-root',
+  imports: [SchemaFormDirective],
+  template: `<form
+      [schemaForm]="config()"
+      (schemaOperation)="apply($event)"
+    ></form>
+    <p>{{ config().value.name }}</p>`,
+})
+export class App {
+  @ViewChild(SchemaFormDirective) form!: SchemaFormDirective<
+    typeof baselineValue
+  >;
+  readonly value = signal<Readonly<typeof baselineValue>>(baselineValue);
+  readonly config = computed(() => ({
+    formId: 'profile',
+    locale: 'en',
+    schema,
+    definition,
+    value: this.value(),
+    baselineValue,
+    validator,
+  }));
+  apply(operation: FormOperation) {
+    const result = this.form.applyOperation(operation, this.value);
+    if (!result.success) console.warn(result.diagnostics);
+  }
+}
+bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });

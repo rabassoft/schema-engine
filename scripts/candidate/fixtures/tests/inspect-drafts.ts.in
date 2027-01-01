@@ -1,0 +1,29 @@
+import {
+  getFormChanges,
+  type FormDefinition,
+} from "@rabassoft/schema-engine/selection";
+
+export function inspectDrafts(
+  definition: FormDefinition,
+  saved: object,
+  draft: object,
+  incoming: object,
+) {
+  const local = getFormChanges({
+    definition,
+    baselineValue: saved,
+    value: draft,
+  });
+  const remote = getFormChanges({
+    definition,
+    baselineValue: saved,
+    value: incoming,
+  });
+  if (!local.complete || !remote.complete) {
+    return {
+      warnOnExit: true,
+      diagnostics: [...local.diagnostics, ...remote.diagnostics],
+    };
+  }
+  return { warnOnExit: local.hasChanges, local, remote };
+}

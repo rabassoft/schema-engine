@@ -1,11 +1,11 @@
 # @rabassoft/schema-engine-angular
 
-**0.10.0** · MIT License · Experimental API.
+**0.11.0** · MIT License · Experimental API.
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.10.0 @rabassoft/schema-engine-angular@0.10.0
+npm install --save-exact @rabassoft/schema-engine@0.11.0 @rabassoft/schema-engine-angular@0.11.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -100,15 +100,21 @@ bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });
 
 This small validator implements the example schema only. Keep the validator stable across edits. Confirm each accepted value synchronously in the operation callback to preserve rapid input. Replace native providers with `provideSchemaControls` for your own design system.
 
+## Upgrading from 0.10.0
+
+Install core and Angular together at 0.11.0 when using the adapter. Existing producer 12 and 13 definitions remain compatible. Keep the original schema, UI metadata and compiler options.
+
+In full forms, [apply operations locally](#local-acceptance-in-full-forms) for immediate acceptance and [check pending input](#pending-edits-in-full-forms) before saving or closing. Selected rows still use synchronous `itemChange`. Mapped free and opaque JSON values are automatically treated as single fields. [Opt in to explicit JSON values](#explicit-json-values) to distinguish removal, JSON null and the empty string and to deliver each write synchronously.
+
 ## Upgrading from 0.8.0
 
-Angular 0.10.0 requires exactly one shared core 0.10.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
+Angular 0.11.0 requires exactly one shared core 0.11.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
 
-For Angular test doubles implementing `SchemaControlState`, provide the new `config` and `path` signals. Keep `visible` when upgrading from earlier releases. Check `snapshot()?.valid` for input errors as well as schema validation. Before saving or closing a full form also check `pendingEdits()` and outstanding application writes. Apply selected rows locally inside `itemChange` before asynchronous persistence.
+For Angular test doubles implementing `SchemaControlState`, provide the new `config` and `path` signals. Keep `visible` when upgrading from earlier releases. Check `snapshot()?.valid` for input errors as well as schema validation. Check [pending input](#pending-edits-in-full-forms) and owner work before saving or closing. Apply selected rows locally inside `itemChange` before asynchronous persistence.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.10.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.11.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -225,7 +231,14 @@ false to suppress the corresponding native legends and buttons.
 
 ## Explicit JSON values
 
-Opt in per mapped control on either editor. Use the same descriptor for a
+Mapped free and opaque JSON values are single fields in both
+editors. Read or replace the whole value through `state.formField().value`.
+Keys such as `hasOwnProperty` remain data, including inside arrays. Dictionaries
+with a null prototype and frozen objects are supported. The adapter keeps
+Angular child tracking outside these values. Treat owner data as immutable.
+
+Set `jsonValues: true` per mapped control to distinguish `undefined`, `null`
+and `''` and deliver writes synchronously. Use the same descriptor for a
 custom name returned by `choose` when needed.
 
 ```ts
@@ -250,9 +263,10 @@ schema in the application, including required properties.
 An outlet initializes a missing property as undefined even for a classic
 value accessor or a required Angular model. Allow undefined in its type.
 Both `set` and `update` propose changes synchronously for opted-in JSON.
-On the full form, call `confirmOperation` with each accepted operation
-before the next edit so that consecutive writes see the latest accepted
-value. On the full form, an ignored proposal is restored from the owner on render.
+On the full form, use `applyOperation` or, for manual acceptance, call
+`confirmOperation` with each accepted operation before the next edit so
+that consecutive writes see the latest accepted value. An ignored proposal
+is restored from the owner on render.
 For a selected item, use the decision callback described below.
 
 With the option omitted or false, existing controls keep their clearing
@@ -316,7 +330,7 @@ enclosing wizard. The root entry supports native field renderers.
 Full forms retain navigation and the protected `runtime` member for
 `SchemaFormDirective` subclasses.
 
-For 0.10.0 use these imports for an editor with prepared definitions.
+For 0.11.0 use these imports for an editor with prepared definitions.
 
 ```ts
 import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
@@ -592,7 +606,49 @@ Apply operations against the current
 document and return accepted values in order. Prefer synchronous
 `confirmOperation` inside the output handler when possible.
 
+### Local acceptance in full forms
+
+For synchronous edits, call `editor.applyOperation(operation, this.value)`
+once inside the emitting form's `schemaOperation` handler. Pass the ordinary
+writable Angular signal used as the document in your binding. Use immutable
+updates and identity equality. Keep validation pure. The editor applies the
+exact operation strictly against the latest owner value, confirms it in the
+runtime and sets that signal before returning. Two native edits in one
+task can therefore build on each other. Mapped text inputs still coalesce
+writes until delivery. The baseline stays unchanged.
+
+Check the returned `RuntimeActionResult`. A strict conflict or a failure
+to run validation leaves the signal unchanged and refuses that numeric
+proposal. Ordinary validation issues still allow an accepted edit and
+can make the form invalid. Diagnostics are also sent to `schemaDiagnostics`.
+A copied, late or already decided operation fails with `STALE_CONFIRMATION`.
+If a nested edit supersedes an undecided handler, attempting local
+acceptance in that outer handler also releases its numeric proposal.
+A read-only signal fails with `INVALID_OPERATION_SIGNAL`. Bind custom
+controls to the accepted state and reconcile any private drafts yourself.
+
+For transformations, cleanup or deferred decisions keep the manual API.
+Choose one decision path per output. Never await inside a local acceptance
+or call `confirmOperation` again for it. Continue to accept selected rows
+directly in the application. This method is exclusive to `schemaForm`.
+
 ### Pending edits in full forms
+
+`SchemaFormDirective.hasPendingInput()` is a readonly boolean
+signal. Read it again on submit (including Enter), before closing a dialog
+and before replacing an editor. A mapped control can already display
+`casaxy` while the accepted document still says `casa`. Its same-turn writes
+are coalesced before dispatch. The signal covers this interval and numeric
+queues. A valid snapshot alone can still describe the earlier document.
+A blocked action is never replayed.
+
+For nonnumeric writes the owner takes responsibility at dispatch. Set an
+owner busy signal inside the callback before deferring a decision. Prefer
+applying the operation locally and confirming it immediately. Confirm before
+writing to the same field again inside the handler. Track pending
+validation, persistence and any draft a control keeps before writing its
+model separately. A parse error alone affects validity, not readiness.
+The selected editor continues to apply each accepted row immediately.
 
 `SchemaFormDirective.pendingEdits()` returns a frozen list of concrete field
 paths, one per live numeric queue. It includes a removal or null proposal
@@ -601,38 +657,66 @@ signal again after a reorder. Paths reflect the current indices. A valid
 number waiting for confirmation leaves `snapshot().valid` unchanged. An
 incomplete number can coexist with a previous unconfirmed edit.
 
-For example, bind the submit button to `[disabled]="!canSave()"` and
-check the same condition in the submit handler. Here the owner uses
-`value` and `baseline` signals, and tracks its own asynchronous work.
+A synchronous refusal can leave a number or native text visible even
+after the queue clears. The document still contains the accepted value.
+In the tested native controls the display reverted on blur. The tested
+custom text control reverted immediately. Other controls can behave differently.
+A stale owner copy written in the same task can also overwrite a native
+text edit. Never infer acceptance from a valid snapshot and an empty
+queue. Report refusals immediately and block saving until the displayed
+draft agrees with the owner's decision. Ignore obsolete responses.
+
+Handle Enter and clicks through the same form
+submit handler. Keep the submit button enabled so a blocked attempt can
+explain what to do. Bind `config()` to the owner's `value` and `baseline`
+signals. Use `signal` and `viewChild` from `@angular/core`.
+
+```html
+<form
+  [schemaForm]="config()"
+  (schemaOperation)="apply($event)"
+  (submit)="save($event)"
+  novalidate
+>
+  <button type="submit">Save</button>
+  <p role="status">{{ notice() }}</p>
+</form>
+```
 
 ```ts
 readonly editor = viewChild(SchemaFormDirective);
 readonly saving = signal(false);
 readonly ownerBusy = signal(false);
-readonly canSave = computed(() => {
-  const editor = this.editor();
-  return editor?.snapshot()?.valid === true &&
-    editor.pendingEdits().length === 0 &&
-    !this.ownerBusy() && !this.saving();
-});
+readonly unresolvedRefusal = signal(false);
+readonly notice = signal('');
 
 apply(operation: FormOperation) {
   const editor = this.editor();
   if (!editor) return;
-  const result = applyFormOperation(this.definition, this.value(), operation);
+  const result = editor.applyOperation(operation, this.value);
   if (!result.success) {
-    editor.rejectOperation(operation);
+    this.unresolvedRefusal.set(true);
+    this.notice.set('Edit refused. Review the accepted value before saving.');
     this.report(result.diagnostics);
-    return;
   }
-  this.value.set(result.value);
-  const confirmed = editor.confirmOperation(operation, result.value);
-  if (!confirmed.success) this.report(confirmed.diagnostics);
 }
 
 async save(event: Event) {
   event.preventDefault();
-  if (!this.canSave()) return;
+  const editor = this.editor();
+  if (this.unresolvedRefusal()) {
+    this.notice.set('Resolve the refused edit before saving.');
+    return;
+  }
+  if (this.saving() || this.ownerBusy() || editor?.hasPendingInput()) {
+    this.notice.set('Please wait, then press Enter or click Save again.');
+    return;
+  }
+  if (editor?.snapshot()?.valid !== true) {
+    this.notice.set('Check the form before saving.');
+    return;
+  }
+  this.notice.set('');
   const accepted = this.value();
   this.saving.set(true);
   try {
@@ -643,6 +727,13 @@ async save(event: Event) {
   }
 }
 ```
+
+Set the same refusal flag when declining an edit manually. Clear it only
+after reconciling **all** refused fields, even if an unrelated edit succeeds.
+For example, let the user reload the accepted document after confirming
+the loss of local drafts. Cancel stale callbacks before replacing the editor.
+Do not reset sibling drafts automatically. A blocked Enter requires another
+submit after the application and editor are ready.
 
 Check the same guard before closing a dialog or destroying the form.
 Destroying it drops unsent edits. For example, after typing `12,5`, the
@@ -682,7 +773,7 @@ a newer document. Track the revision per row and ignore stale replies.
 Order or version-check writes on the server as well.
 
 A wizard disables Next on the affected step and Complete while any parse
-error or numeric confirmation remains. A blocked request reports
+error, buffered write or numeric confirmation remains. A blocked request reports
 `PENDING_INPUT` for an applicable parse error, otherwise
 `PENDING_CONFIRMATION` with the field path and action. Previous retains
 its usual rules. Confirming an edit does not retry navigation.
@@ -710,7 +801,7 @@ apply the operation strictly against the current document and update the
 binding. A host update becomes visible to the editor only when delivered.
 
 A refusal can emit the next proposal **before the method returns**. Retire
-the old request before calling it. Recheck `pendingEdits()` before saving.
+the old request before calling it. Recheck `hasPendingInput()` before saving.
 If 7 was followed by 8, the proposal for 8 uses the last accepted price.
 If there is no newer input, the editor restores the accepted number.
 An unfinished decimal in this field or any other field keeps its text and

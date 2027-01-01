@@ -72,17 +72,20 @@ export function bindParser(
       ? owner.numericDraft(current, read, send, errors, reset)
       : selectedDraft(owner, read, send);
   let key: string | undefined;
+  let previous: unknown;
   const discard = (reused = false) => {
     // A reused control must clear touch and draft state even when both
     // rows have the same valid value.
     const active = reused || field().kind === 'number' || errors().length;
     draft.clear();
+    // Discard starts from the live accepted row, even before its next paint.
+    // The following echo must not clear a newer incomplete edit.
+    if (owner?.selectedItemMode()) previous = read();
     if (active) reset();
   };
   const reader = Object.assign(issues, draft, { discard });
   owner?.registerInput(reader, life);
   life.onDestroy(draft.clear);
-  let previous: unknown;
   effect(() => {
     const state = snapshot();
 
@@ -185,16 +188,6 @@ export function currentFieldSnapshot(
   return node?.nodeKind === 'field' && node.key === rendered.key
     ? node
     : undefined;
-}
-
-// A selected editor decides synchronously. Read its confirmed field after
-// dispatch, even if the leaf inputs still describe the previous render.
-export function injectSelectedField(context: FieldInstanceContext | null) {
-  const form = inject(FormBinding, { optional: true });
-  return () =>
-    context && form?.selectedItemMode()
-      ? currentFieldSnapshot(form, context, context.snapshot())
-      : undefined;
 }
 
 export function nodeIdBase(formId: string, path: DataPath): string {

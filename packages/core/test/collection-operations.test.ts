@@ -432,3 +432,27 @@ describe('M10 collection operations', () => {
     ).toEqual(Object.getOwnPropertyDescriptor(rows, marker));
   });
 });
+
+it('does not consult inherited actual values when creating a missing leaf', () => {
+  const operation = {
+    ...setItem('a', undefined, 'A'),
+    expected: { kind: 'missing' },
+  } as FormOperation;
+  const original = Object.getOwnPropertyDescriptor(Object.prototype, 'actual');
+  let reads = 0;
+  Object.defineProperty(Object.prototype, 'actual', {
+    configurable: true,
+    get() {
+      reads++;
+      return 'unexpected';
+    },
+  });
+  try {
+    const changed = applyOperation({ rows: [{ id: 'a' }] }, operation);
+    expect(changed.success).toBe(true);
+    expect(reads).toBe(0);
+  } finally {
+    if (original) Object.defineProperty(Object.prototype, 'actual', original);
+    else Reflect.deleteProperty(Object.prototype, 'actual');
+  }
+});

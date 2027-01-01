@@ -110,6 +110,17 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 71. [ADR 081: Bind a late refusal to the outstanding numeric operation](./081-pending-rejection.md) — **Accepted revision 0.**
 72. [ADR 082: Resolve numeric decisions in the Angular reference owner](./082-reference-editing.md) — **Accepted revision 0.**
 73. [ADR 083: Decide destructive transitions in the Angular reference owner](./083-draft-transitions.md) — **Accepted revision 0.**
+74. [ADR 084: Keep selection with the live editor](./084-input-selection.md) — **Accepted revision 0.**
+75. [ADR 085: Keep private verification outside the release workflow](./085-private-candidates.md) — **Accepted revision 0.**
+76. [ADR 086: Observe delivery before owner actions](./086-input-readiness.md) — **Accepted revision 0.**
+77. [ADR 087: Keep JSON keys outside the Angular field tree](./087-json-leaves.md) — **Accepted revision 0.**
+78. [ADR 088: Measure shared modules before reducing transfer](./088-route-transfer.md) — **Accepted revision 0.**
+79. [ADR 089: Bind strict local acceptance to the active Angular output](./089-local-acceptance.md) — **Accepted revision 0.**
+80. [ADR 090: Observe the browser selection at the editing boundary](./090-editing-context.md) — **Accepted revision 0.**
+81. [ADR 091: Keep the order preview and save simulation in the application](./091-order-columns.md) — **Accepted revision 0.**
+82. [ADR 092: Bound comparison reuse to the current query](./092-comparison-performance.md) — **Accepted revision 0.**
+83. [ADR 093: Keep bounded document history in the order editor owner](./093-order-history.md) — **Accepted revision 0.**
+84. [ADR 094: Measure and isolate order editor view updates](./094-order-interaction.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

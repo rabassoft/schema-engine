@@ -434,3 +434,39 @@ describe('collection definition validation foundations', () => {
     });
   });
 });
+
+it.each([
+  { kind: 'primitive-array', nullable: false, itemType: 'string' },
+  { kind: 'string-enum-array' },
+  { kind: 'array', identity: { property: 'childId' }, item: null },
+  { kind: 'string', placeholder: 42 },
+])(
+  'rejects invalid $kind templates with the collection and relative location',
+  (change) => {
+    const field = { ...templateLeaf(['rows'], ['name']), ...change };
+    const item = { kind: 'item-template', children: [field], fields: [field] };
+    const collection = {
+      ...collectionNode(
+        ['rows'],
+        'id',
+        withDefaultNodePresentation({
+          kind: 'item-template',
+          children: [],
+          fields: [],
+        }),
+      ),
+      item,
+    };
+    expect(
+      validateCollectionFormDefinition({ nodes: [collection], fields: [] }),
+    ).toMatchObject({
+      success: false,
+      defect: {
+        reason: 'invalid-item-template',
+        templateIndexPath: [0],
+        path: ['rows'],
+        relativePath: ['name'],
+      },
+    });
+  },
+);

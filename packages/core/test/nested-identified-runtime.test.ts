@@ -386,3 +386,129 @@ describe('extended rules and identified rows', () => {
     runtime.dispose();
   });
 });
+
+it('keeps parent and child issues separate for repeated identities and field names', () => {
+  const parent = schema.properties.sections.items.properties;
+  const extended = {
+    ...schema,
+    properties: {
+      sections: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['id'],
+          properties: { ...parent, label: { type: 'string' } },
+        },
+      },
+    },
+  };
+  const compiled = compileFormDefinition({
+    schema: extended,
+    collectionPolicies: policies,
+  });
+  if (!compiled.success) throw new Error('fixture must compile');
+  const value = {
+    sections: ['a', 'b'].map((id) => ({
+      id,
+      label: id,
+      fields: [{ id: 'title', label: 'child' }],
+    })),
+  };
+  const issues: ValidationIssue[] = [
+    ['sections', 1, 'label'],
+    ['sections', 1, 'fields', 0, 'id'],
+    ['sections', 1, 'fields', 0, 'label'],
+    ['sections', 1, 'fields', 0, 'label'],
+    ['sections', 0, 'fields', 0, 'label'],
+  ].map((path, i) => ({ code: String(i), path, parameters: {} }));
+  const result = createControlledFormRuntime({
+    formId: 'row-issues',
+    definition: compiled.definition,
+    schema: extended,
+    value,
+    baselineValue: value,
+    locale: 'en',
+    validator: { validate: () => ({ valid: false, issues }) },
+  });
+  if (!result.success) throw new Error('fixture runtime');
+  const { runtime } = result;
+  expect(
+    runtime.getCollectionNodeSnapshot({
+      collectionPath: ['sections'],
+      itemId: 'b',
+      relativePath: ['label'],
+    })?.issues,
+  ).toEqual([issues[0]]);
+  expect(runtime.getChildItemSnapshot(item)?.issues).toEqual([issues[1]]);
+  expect(runtime.getChildNodeSnapshot(node)?.issues).toEqual(
+    issues.slice(2, 4),
+  );
+  expect(
+    runtime.getChildNodeSnapshot({
+      ...node,
+      item: { ...item, collection: { ...child, parentItemId: 'a' } },
+    })?.issues,
+  ).toEqual([issues[4]]);
+  runtime.dispose();
+});
+
+it.each(['field', 'collectionPath'])(
+  'ignores inherited %s during row resolution',
+  (key) => {
+    const built = compileFormDefinition({
+      schema,
+      collectionPolicies: policies,
+    });
+    if (!built.success) throw new Error('fixture must compile');
+    const value = {
+      sections: ['a', 'b'].map((id) => ({
+        id,
+        fields: [{ id: 'title', label: 'L' }],
+      })),
+    };
+    const original = Object.getOwnPropertyDescriptor(Object.prototype, key);
+    Object.defineProperty(Object.prototype, key, {
+      configurable: true,
+      writable: true,
+      value: ['sections'],
+    });
+    try {
+      const made = createControlledFormRuntime({
+        schema,
+        definition: built.definition,
+        formId: 'collection',
+        value,
+        baselineValue: value,
+        locale: 'en',
+        validator: { validate: () => ({ valid: true, issues: [] }) },
+      });
+      if (!made.success) throw new Error('runtime creation failed');
+      const { runtime } = made;
+      const a = runtime.getChildItemSnapshot({
+        ...item,
+        collection: { ...child, parentItemId: 'a' },
+      });
+      const b = runtime.getChildItemSnapshot(item);
+      expect(a?.fields[0]?.key).toBeDefined();
+      expect(b?.fields[0]?.key).toBeDefined();
+      expect(a?.fields[0]?.key).not.toEqual(b?.fields[0]?.key);
+      const unknown = {
+        collectionPath: ['sections'],
+        itemId: 'b',
+        relativePath: ['unknown'],
+      };
+      for (const result of [
+        runtime.focus(unknown),
+        runtime.requestSetItemValue(unknown, 'v'),
+      ]) {
+        expect(result.diagnostics[0]?.code).toBe(
+          'INVALID_COLLECTION_RUNTIME_TARGET',
+        );
+      }
+      runtime.dispose();
+    } finally {
+      if (original) Object.defineProperty(Object.prototype, key, original);
+      else Reflect.deleteProperty(Object.prototype, key);
+    }
+  },
+);

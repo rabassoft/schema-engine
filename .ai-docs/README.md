@@ -1,5 +1,61 @@
 # Architecture Documentation
 
+## 0.11.0 release preparation
+
+The [operator guide](./releases/0.11.0.md) covers the M80 release target. See the [RC.2 results](./reviews/451-rc2-integration.md), [final archive identities](./reviews/452-final-011.md), [consumer acceptance](./reviews/453-final-011-integration.md) and [offline rehearsal](./reviews/454-m80-release-rehearsal.md). The published pair remains 0.10.0.
+
+## Private 0.11.0 candidates
+
+[Review 449](./reviews/449-private-011-rc2.md) records the consumer verdict for RC.1, the M80 changes in RC.2 and the hashes and checks for the new handoff.
+
+## M82 order editor interaction
+
+[PLAN-085](./plans/085-order-interaction.md), [SPEC-080 v0.1.0](./specs/080-order-interaction.md) and [ADR-094](./adrs/094-order-interaction.md) cover the private example's view updates. [Review 450](./reviews/450-order-interaction.md) explains how to measure keystrokes, moves and the cost of the different parts of a view update.
+
+## M81 order history
+
+[PLAN-084](./plans/084-order-history.md), [SPEC-079 v0.1.0](./specs/079-order-history.md) and [ADR-093](./adrs/093-order-history.md) cover undo and redo in the private Angular order example. [Review 448](./reviews/448-order-history.md) explains how to try history across saves and compare its cost with M80.
+
+## M80 comparison and preview performance
+
+[PLAN-083](./plans/083-comparison-performance.md), [SPEC-078 v0.1.0](./specs/078-comparison-performance.md) and [ADR-092](./adrs/092-comparison-performance.md) cover query-local reuse and Angular preview updates. [Review 447](./reviews/447-comparison-performance.md) records the differential checks, timing comparisons and remaining input target.
+
+## M79 order column editor
+
+[PLAN-082](./plans/082-order-columns.md), [SPEC-077 v0.1.0](./specs/077-order-columns.md) and [ADR-091](./adrs/091-order-columns.md) cover the Angular property editor and simulated saves. [Review 446](./reviews/446-order-columns.md) includes the walkthrough and production browser measurements.
+
+## M78 editing across context changes
+
+[PLAN-081](./plans/081-editing-context.md), [SPEC-076 v0.1.0](./specs/076-editing-context.md) and [ADR-090](./adrs/090-editing-context.md) define the workspace browser checks. See [review 445](./reviews/445-editing-context.md) and [how to inspect a trace](../scripts/controlled-editing/README.md#editing-across-context-changes).
+
+## Consumer review of 0.10.1-rc.2
+
+[Review 444](./reviews/444-rc2-integration.md) identifies the reviewed patch source, the intermittent Restore observation and the separate consumer pass required for M74–M77.
+
+## M77 synchronous local acceptance
+
+[PLAN-080](./plans/080-local-acceptance.md), [SPEC-075 v0.1.0](./specs/075-local-acceptance.md) and [ADR-089](./adrs/089-local-acceptance.md) cover strict acceptance into the application signal in Angular full forms. See [the owner example](../packages/angular/README.md#local-acceptance-in-full-forms) and [review 443](./reviews/443-local-acceptance.md).
+
+## M76 cold transfer of the selected editor
+
+[PLAN-079](./plans/079-route-transfer.md), [SPEC-074 v0.1.0](./specs/074-route-transfer.md) and [ADR-088](./adrs/088-route-transfer.md) cover production route profiling and shared implementation of collection operations and snapshots. [Review 442](./reviews/442-route-transfer.md) compares both navigation variants against M75 and the [retained pilot](./reviews/441-json-leaves.md#transfer).
+
+## M75 atomic JSON controls
+
+[PLAN-078](./plans/078-json-leaves.md), [SPEC-073 v0.1.0](./specs/073-json-leaves.md) and [ADR-087](./adrs/087-json-leaves.md) cover mapped JSON values in both Angular editors. The [control guide](../packages/angular/README.md#explicit-json-values) explains how to replace a value. [Review 441](./reviews/441-json-leaves.md) records the regression cases and bundle measurements.
+
+## M74 full-form input readiness
+
+[PLAN-077](./plans/077-input-readiness.md), [SPEC-072 v0.1.0](./specs/072-input-readiness.md) and [ADR-086](./adrs/086-input-readiness.md) cover the signal for input awaiting delivery or numeric confirmation. The [Angular example](../packages/angular/README.md#pending-edits-in-full-forms) combines it with validation and owner work. [Review 440](./reviews/440-input-readiness.md) records the local checks. The private RC.2 predates this API.
+
+## M73 private candidate verification
+
+[PLAN-076](./plans/076-private-candidates.md), [SPEC-071 v0.1.0](./specs/071-private-candidates.md) and [ADR-085](./adrs/085-private-candidates.md) govern the [local commands](../scripts/candidate/README.md). The [rehearsal](./reviews/438-private-candidates.md) uses disposable directories. The [0.10.1-rc.2 handoff](./reviews/439-text-end-selection.md) corrects the text caret and selection after a delayed reply.
+
+## M72 controlled input selection
+
+[PLAN-075](./plans/075-input-selection.md), [SPEC-070 v0.1.0](./specs/070-input-selection.md) and [ADR-084](./adrs/084-input-selection.md) cover selection during acknowledgement, refusal and rapid replacement. [Review 437](./reviews/437-input-selection.md) records the browser matrix and the private 0.10.1-rc.1 handoff.
+
 ## Published 0.10.0 release — M63–M69
 
 The [published pair](./releases/0.10.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [migration from 0.8.0](./releases/0.10.0.md#migration), [corrected RC.7 integration](./reviews/434-rc7-integration.md), [final archive hashes](./reviews/435-final-010.md) and [local rehearsal](./reviews/436-m69-release-rehearsal.md).

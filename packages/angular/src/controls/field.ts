@@ -72,7 +72,7 @@ import { SchemaNativeInput, SchemaNativeTextarea } from './native.js';
   template: `<ng-template #frameHost />`,
 })
 export class SchemaGenericField
-  implements AngularFieldRenderer, SchemaControlState
+  implements AngularFieldRenderer, SchemaControlState, OnInit
 {
   private static count = 0;
   readonly #formDirective = inject(FormBinding, {
@@ -136,6 +136,7 @@ export class SchemaGenericField
       untracked(() => {
         if (this.#lifetime.destroyed || change !== this.#change()) return;
         this.#parseIssues.clear();
+        this.#markInput?.(false);
         const saved = change?.baselinePresence;
         if (this.enabled() && this.#parseIssues().length)
           this.formField().reset();
@@ -144,8 +145,9 @@ export class SchemaGenericField
         this.#syncBuffer();
         if (saved.kind === 'value') this.setValue.emit(saved.value);
         else this.removeValue.emit();
-        // Let Angular paint the restored value together with the button removal.
-        if (!this.#lifetime.destroyed && this.#current())
+        // Text follows the live owner through the linked signal. A second
+        // write can already have replaced it inside the restore callback.
+        if (this.#numeric() && !this.#lifetime.destroyed && this.#current())
           this.#resetBuffer(this.#acceptedBuffer());
       });
   }
@@ -184,14 +186,13 @@ export class SchemaGenericField
     }));
   });
 
-  readonly jsonValues = computed(() => {
+  #json() {
     const field = this.field();
-    return (
-      field.kind === 'structured-value' &&
-      field.shape.kind === 'json' &&
-      this.definition().jsonValues === true
-    );
-  });
+    return field.kind === 'structured-value' && field.shape.kind === 'json';
+  }
+  readonly jsonValues = computed(
+    () => this.#json() && this.definition().jsonValues === true,
+  );
 
   #numeric() {
     return this.field().kind === 'number';
@@ -219,10 +220,25 @@ export class SchemaGenericField
     const frame = this.#numeric() ? this.frameHost().get(0) : null;
     frame?.detectChanges();
     this.#resetBuffer(value);
+    // Reset transformed parse state before the last paint, including an
+    // unrendered invalid draft whose underlying value never changed.
+    if (discard) this.formField().reset();
     frame?.detectChanges();
   }
   #acknowledge() {
-    if (!this.#editing && !this.#parseIssues().length) this.#syncBuffer();
+    if (this.#editing || this.#parseIssues().length) return;
+    const input = this.#input;
+    const selected =
+      input?.selectionStart === 0 &&
+      input.value &&
+      input.selectionEnd === input.value.length;
+    this.#syncBuffer();
+    if (
+      selected &&
+      input.matches(':focus') &&
+      input.selectionStart === input.value.length
+    )
+      input.select();
   }
   // Numeric owners may acknowledge older inputs. Synchronize those in
   // bindParser after classifying the echo and reading any new parse error.
@@ -233,8 +249,13 @@ export class SchemaGenericField
   readonly #resetBuffer = this.#model.set.bind(this.#model);
   // JSON and selected items must deliver each write before another signal
   // change can coalesce it. Only the owner can advance the strict expectation.
-  readonly #immediate = computed(
-    () => this.jsonValues() || !!this.#formDirective?.selectedItemMode(),
+  #immediate() {
+    return this.jsonValues() || this.#formDirective?.selectedItemMode();
+  }
+  readonly #markInput = this.#formDirective?.bindBuffer?.(
+    this.#current,
+    () => this.#propose(this.#model()),
+    () => this.#syncBuffer(undefined, true),
   );
   #bindModel() {
     const buffer = this.#model;
@@ -245,19 +266,15 @@ export class SchemaGenericField
 
   #write(update: (value: unknown) => unknown) {
     untracked(() => {
-      if (!this.enabled()) return;
-      if (!this.#immediate() && !this.#numeric()) {
-        this.#resetBuffer(update(this.#model()));
-        return;
-      }
+      if (this.#lifetime.destroyed || !this.enabled()) return;
       const field = this.#current();
       if (!field || !fieldInteractive(field)) return;
-      const current = this.value();
-      const next = update(
-        this.#immediate() ? this.#bufferValue(current) : this.#model(),
-      );
+      const immediate = this.#immediate();
+      const next = update(immediate ? this.#acceptedBuffer() : this.#model());
       this.#resetBuffer(next);
-      this.#propose(next, current);
+      if (!immediate && !this.#numeric() && this.#markInput)
+        this.#markInput(true);
+      else this.#propose(next);
     });
   }
   readonly enabled = computed(() => fieldInteractive(this.snapshot()));
@@ -269,13 +286,67 @@ export class SchemaGenericField
     }
     return value;
   }
-  readonly formField = form(this.#bindModel(), (path) => {
-    disabled(path, () => !this.enabled());
-    required(path, { when: () => this.required(), error: () => [] });
-    validate(path, () =>
-      this.#schemaErrors().map((message) => ({ kind: 'schema', message })),
+  formField!: SchemaControlState['formField'];
+
+  ngOnInit() {
+    const value = this.#bindModel();
+    const json = this.#json();
+    // Signal Forms materializes object keys as children and annotates array
+    // entries. JSON editors expose a single leaf, even for frozen documents.
+    const tree = form(
+      json ? signal<unknown>(undefined) : value,
+      (path) => {
+        disabled(path, () => !this.enabled());
+        required(path, { when: () => this.required(), error: () => [] });
+        validate(path, () =>
+          this.#schemaErrors().map((message) => ({
+            kind: 'schema',
+            message,
+          })),
+        );
+      },
+      { injector: this.#injector },
     );
-  });
+    this.formField = tree;
+    if (!json) return;
+    // Delegate interaction and validation to Angular. Expose the existing
+    // guarded buffer to both direct writers and FormField bindings. A control
+    // write marks the field dirty just as Angular's controlValue does.
+    const field = tree();
+    const controlValue = linkedSignal(value);
+    controlValue.set = (next) => {
+      field.markAsDirty();
+      value.set(next);
+    };
+    controlValue.update = (update) => {
+      field.markAsDirty();
+      value.update(update);
+    };
+    const leaf = Object.create(field, {
+      value: { value },
+      controlValue: { value: controlValue },
+      fieldTree: { value: (): typeof field => leaf },
+      reset: {
+        value: (next?: unknown) => {
+          if (next !== undefined) value.set(next);
+          field.reset();
+        },
+      },
+    }) as typeof field;
+    // References carried by validation and disabled reasons must lead back
+    // to the same public leaf, never to the structural placeholder.
+    for (const key of ['errors', 'errorSummary', 'disabledReasons'] as const) {
+      Object.defineProperty(leaf, key, {
+        value: computed(() =>
+          field[key]().map((reason) => ({
+            ...reason,
+            fieldTree: leaf.fieldTree,
+          })),
+        ),
+      });
+    }
+    this.formField = leaf.fieldTree;
+  }
 
   readonly #parseIssues = bindParser(
     this.field,
@@ -286,10 +357,7 @@ export class SchemaGenericField
       this.formField()
         .errors()
         .filter((e) => e.kind !== 'schema'),
-    () => {
-      this.#syncBuffer(undefined, true);
-      this.formField().reset();
-    },
+    () => this.#syncBuffer(undefined, true),
     (value) =>
       value === undefined ? this.removeValue.emit() : this.setValue.emit(value),
     () => this.#acknowledge(),
@@ -322,11 +390,6 @@ export class SchemaGenericField
       });
     });
 
-    effect(() => {
-      if (this.#immediate() || this.#numeric()) return;
-      const next = this.#model();
-      untracked(() => this.#propose(next, this.value()));
-    });
     // A control may report touch without a bubbling focusout. Validation
     // visibility is independent of interaction and must never synthesize blur.
     effect(() => {
@@ -335,7 +398,7 @@ export class SchemaGenericField
   }
 
   readonly #injector = inject(Injector);
-  #propose(next: unknown, current: unknown) {
+  #propose(next: unknown) {
     if (!this.enabled()) return;
     if (this.#numeric()) {
       this.#editing = true;
@@ -343,7 +406,7 @@ export class SchemaGenericField
       // A selected owner decides now. An older echo can arrive before paint.
       if (!this.#immediate() || Object.is(next, this.#acceptedBuffer())) return;
       this.#editing = false;
-    } else if (Object.is(next, this.#bufferValue(current))) return;
+    } else if (Object.is(next, this.#acceptedBuffer())) return;
     else if (
       next === undefined ||
       (!this.jsonValues() &&
@@ -351,6 +414,7 @@ export class SchemaGenericField
     )
       this.removeValue.emit();
     else this.setValue.emit(next);
+    if (this.#lifetime.destroyed) return;
     afterNextRender(
       () => {
         if (Object.is(this.#model(), next)) this.#acknowledge();
@@ -368,7 +432,9 @@ export class SchemaGenericField
     );
   }
 
+  #input?: HTMLInputElement;
   protected enter(event: FocusEvent) {
+    if (this.#numeric()) this.#input = event.target as HTMLInputElement;
     // A transformed control suppresses equal writes. Resume the last intent
     // so returning to the displayed owner value still counts as a new edit.
     if (

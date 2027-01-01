@@ -1,15 +1,23 @@
 // Copyright (C) 2026 Ricardo Rabassó Rodríguez, operating as Rabassoft
 // SPDX-License-Identifier: MIT
 
-import { createControlledFormRuntime } from '@rabassoft/schema-engine/runtime';
+import {
+  applyFormOperation,
+  createControlledFormRuntime,
+} from '@rabassoft/schema-engine/runtime';
 import { fieldInteractive } from './native/common.js';
 import { adapterDiagnostic } from './renderer.js';
 import {
+  afterNextRender,
+  DestroyRef,
+  ElementRef,
   computed,
   effect,
   type EffectRef,
   inject,
   Injector,
+  isWritableSignal,
+  type WritableSignal,
   Directive,
   output,
   signal,
@@ -17,6 +25,7 @@ import {
 } from '@angular/core';
 import type {
   FormRuntime,
+  Diagnostic,
   FormOperation,
   DataPath,
   FieldRuntimeSnapshot,
@@ -50,9 +59,54 @@ import {
   type ProjectedPresentation,
 } from './form-binding.js';
 
+type TextInput = HTMLInputElement | HTMLTextAreaElement;
+type Selection = {
+  start: number;
+  end: number;
+  direction: TextInput['selectionDirection'];
+};
+type DisplayEdit = {
+  value: string | number;
+  interim?: { value: string; range: Selection; original: Selection };
+};
+function readRange(input: TextInput) {
+  const {
+    selectionStart: start,
+    selectionEnd: end,
+    selectionDirection: direction,
+  } = input;
+  if (start !== null && end !== null) return { start, end, direction };
+  return undefined;
+}
+
+function activeInput(host: HTMLElement | undefined) {
+  const el = (host?.getRootNode() as Document | ShadowRoot | undefined)
+    ?.activeElement;
+  return el && host?.contains(el) && el.matches('input,textarea')
+    ? (el as TextInput)
+    : undefined;
+}
+
+// A reset may repaint synchronously. Finish that repair inside the call,
+// before another input (even an invalid draft) can supersede it.
+function replaceDisplay(host: HTMLElement | undefined, reset: () => void) {
+  const input = activeInput(host);
+  const selected =
+    input?.selectionStart === 0 &&
+    input.value &&
+    input.selectionEnd === input.value.length;
+  reset();
+  if (
+    selected &&
+    input === activeInput(host) &&
+    input.selectionStart === input.value.length
+  )
+    input.select();
+}
+
 interface NumericDispatch {
   operation?: FormOperation;
-  rejected?: boolean;
+  rejected?: boolean | 'local';
   live(): boolean;
   observe(): void;
   reject(this: void): boolean;
@@ -67,6 +121,91 @@ const ROOT_PRESENTATION_OWNER = Object.freeze({
 export abstract class FullFormBinding<
   TData extends object,
 > extends FormBinding<TData> {
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef, {
+    optional: true,
+  });
+  readonly #injector = inject(Injector);
+  // The field outlet keeps its dispatch target for the renderer lifetime.
+  // An emission can arrive after blur or while another field has focus.
+  readonly #inputs = new WeakMap<FieldTarget, WeakRef<TextInput>>();
+  readonly #edits = new WeakMap<TextInput, DisplayEdit>();
+
+  constructor() {
+    super();
+    effect(() => {
+      if (this.documentSnapshot())
+        this.#preserveSelection(this.#host?.nativeElement);
+    });
+  }
+
+  override discardPendingInput() {
+    replaceDisplay(this.#host?.nativeElement, () => {
+      untracked(() => {
+        for (const entry of this.#buffered()) entry.discard();
+      });
+      super.discardPendingInput();
+    });
+  }
+
+  #preserveSelection(host?: HTMLElement) {
+    const input = activeInput(host);
+    if (!input) return;
+    const edit = this.#edits.get(input);
+    if (!edit) return;
+    const { value } = input;
+    const range = readRange(input);
+    if (!range) return;
+    const { start, end, direction } = range;
+    const interim = edit.interim;
+    const original =
+      interim?.value === value &&
+      interim.range.start === start &&
+      interim.range.end === end &&
+      interim.range.direction === direction
+        ? interim.original
+        : undefined;
+    const all = value.length > 0 && start === 0 && end === value.length;
+    if (typeof edit.value !== 'string' && !all) return;
+    afterNextRender(
+      () => {
+        if (this.#edits.get(input) !== edit || input.value === value) return;
+        // A mapped control can briefly paint the old owner value on blur
+        // before the delayed echo. Keep the edit for the actual reply.
+        if (typeof edit.value !== 'string' || input.value === edit.value)
+          this.#edits.delete(input);
+        else if (value !== edit.value) return;
+        if (
+          input !== activeInput(host) ||
+          input.selectionStart !== input.value.length ||
+          input.selectionEnd !== input.value.length
+        )
+          return;
+        // A caret or range ending at the displayed boundary follows the
+        // acknowledgement. An intact pre-rollback range already refers to
+        // the confirmed text, even when it looked complete while clipped.
+        const next = original ?? {
+          start: start === value.length ? input.value.length : start,
+          end: end === value.length ? input.value.length : end,
+          direction,
+        };
+        input.setSelectionRange(next.start, next.end, next.direction ?? 'none');
+        // A rollback may turn a prefix into a full selection or even hide
+        // the whole text. Recover the exact range only if the interim
+        // selection is still intact.
+        if (typeof edit.value === 'string' && input.value !== edit.value) {
+          const visible = readRange(input);
+          if (visible)
+            edit.interim = {
+              value: input.value,
+              range: visible,
+              original: range,
+            };
+        }
+      },
+      { injector: this.#injector },
+    );
+  }
+
   readonly #pending = signal<readonly (() => DataPath | undefined)[]>([]);
   /** Concrete paths of live numeric inputs awaiting owner confirmation. */
   readonly pendingEdits = computed(() =>
@@ -77,10 +216,184 @@ export abstract class FullFormBinding<
     ),
   );
 
+  readonly #buffered = signal<
+    readonly { path(): DataPath | undefined; discard(): void }[]
+  >([]);
+
+  /** @internal Keep mapped writes coalesced without exposing an idle render gap. */
+  override bindBuffer(
+    field: () => FieldRuntimeSnapshot | undefined,
+    deliver: () => void,
+    reset: () => void,
+  ) {
+    const revision = signal(0);
+    let source: FieldRuntimeSnapshot | undefined;
+    const finish = () => {
+      if (!source) return;
+      this.#settling.delete(observe);
+      source = undefined;
+      this.#buffered.update((all) => all.filter((entry) => entry !== buffer));
+    };
+    const buffer = {
+      path: () => {
+        const current = field();
+        return current && fieldInteractive(current) ? current.path : undefined;
+      },
+      discard: () => {
+        finish();
+        reset();
+      },
+    };
+    // A row or condition can disappear and return between paints. Observe
+    // every installed snapshot until delivery, even if the last one matches.
+    const observe = () => {
+      const current = field();
+      if (
+        !current ||
+        current.key !== source?.key ||
+        !fieldInteractive(current) ||
+        current.presence.kind !== source.presence.kind ||
+        (current.presence.kind === 'value' &&
+          source.presence.kind === 'value' &&
+          !Object.is(current.presence.value, source.presence.value))
+      )
+        buffer.discard();
+    };
+    inject(DestroyRef).onDestroy(finish);
+    effect(() => {
+      const current = revision();
+      if (!source) return;
+      untracked(() => {
+        this.#settling.delete(observe);
+        try {
+          if (buffer.path()) deliver();
+          else reset();
+        } finally {
+          // A write during the output belongs to the next dispatch.
+          if (current === revision()) finish();
+        }
+      });
+    });
+    return (pending: boolean) => {
+      if (!pending) {
+        if (source) buffer.discard();
+        return;
+      }
+      const current = field();
+      if (!current) return;
+      if (!source) this.#buffered.update((all) => [...all, buffer]);
+      source = current;
+      this.#settling.add(observe);
+      revision.update((n) => n + 1);
+    };
+  }
+
+  readonly #pendingInputPaths = computed(() => [
+    ...this.pendingEdits(),
+    ...this.#buffered()
+      .map((entry) => entry.path())
+      .filter((path) => path !== undefined),
+  ]);
+
+  /** Check again before save or close, together with validity and owner work. */
+  readonly hasPendingInput = computed(
+    () => this.#pendingInputPaths().length > 0,
+  );
+
   #dispatching: NumericDispatch | undefined;
-  #emitting = false;
+  #emitting: { operation: FormOperation; decided: boolean } | undefined;
+
+  protected override consumeOperation(operation: FormOperation): boolean {
+    if (!super.consumeOperation(operation)) return false;
+    if (this.#emitting) this.#emitting.decided = true;
+    return true;
+  }
+
+  #refuseLocal(operation: FormOperation) {
+    const current = this.#dispatching;
+    if (current?.operation === operation) current.rejected = 'local';
+    if (this.#nativeDispatch?.operation === operation)
+      this.#nativeDispatch.refused = true;
+  }
+
+  #nativeDispatch: { operation?: FormOperation; refused: boolean } | undefined;
+
+  /** @internal An unanswered or manually handled edit keeps its normal display policy. */
+  override dispatchRefused(send: () => void) {
+    const outer = this.#nativeDispatch;
+    const dispatch = { refused: false };
+    this.#nativeDispatch = dispatch;
+    try {
+      send();
+      return dispatch.refused;
+    } finally {
+      this.#nativeDispatch = outer;
+    }
+  }
   readonly #settling = new Set<() => void>();
   readonly #outstanding = new Map<FormOperation, NumericDispatch>();
+
+  /** Accept the active schemaOperation into the owner's ordinary document signal. */
+  applyOperation(
+    operation: FormOperation,
+    value: WritableSignal<Readonly<TData>>,
+  ): RuntimeActionResult {
+    return untracked(() => {
+      const runtime = this.runtime;
+      const definition = this.acceptedDefinitionState();
+      if (!runtime || !definition || !this.consumeOperation(operation)) {
+        // A nested edit may have superseded the still-running handler.
+        // Only a local attempt on that exact undecided output settles it.
+        if (
+          this.#emitting &&
+          this.#emitting.operation === operation &&
+          !this.#emitting.decided
+        ) {
+          this.#emitting.decided = true;
+          this.#refuseLocal(operation);
+        }
+        const stale = unavailableResult('applyOperation', 'STALE_CONFIRMATION');
+        this.reportDiagnostics(stale.diagnostics);
+        return stale;
+      }
+
+      // The token is already consumed. A failed decision must release only
+      // its own numeric head, even when the owner has newer sibling data.
+      const fail = (
+        diagnostics: readonly Diagnostic[],
+      ): RuntimeActionResult => {
+        this.#refuseLocal(operation);
+        this.reportDiagnostics(diagnostics);
+        return Object.freeze({
+          success: false,
+          effects: Object.freeze({
+            snapshotChanged: false,
+            operationEmitted: false,
+          }),
+          diagnostics,
+        });
+      };
+      if (!isWritableSignal(value)) {
+        return fail(
+          Object.freeze([
+            adapterDiagnostic(
+              'INVALID_OPERATION_SIGNAL',
+              'error',
+              { action: 'applyOperation' },
+              'Local acceptance requires a writable document signal.',
+            ),
+          ]),
+        );
+      }
+      const applied = applyFormOperation<TData>(definition, value(), operation);
+      if (!applied.success) return fail(applied.diagnostics);
+      const accepted = runtime.updateExternalState({ value: applied.value });
+      if (!accepted.success) return fail(accepted.diagnostics);
+      value.set(applied.value);
+      this.reportDiagnostics(accepted.diagnostics);
+      return accepted;
+    });
+  }
 
   /** Decline an unanswered numeric output after its synchronous callback. */
   rejectPendingOperation(operation: FormOperation): boolean {
@@ -90,6 +403,7 @@ export abstract class FullFormBinding<
   }
 
   protected override emitOperation(operation: FormOperation): void {
+    if (this.#nativeDispatch) this.#nativeDispatch.operation ??= operation;
     // A nested programmatic request cannot take over a numeric dispatch.
     const current = this.#dispatching;
     if (current?.live() && !current.operation) {
@@ -97,7 +411,7 @@ export abstract class FullFormBinding<
       this.#outstanding.set(operation, current);
     }
     const previous = this.#emitting;
-    this.#emitting = true;
+    this.#emitting = { operation, decided: false };
     try {
       super.emitOperation(operation);
     } finally {
@@ -133,6 +447,9 @@ export abstract class FullFormBinding<
     };
     let queue: unknown[] = [];
     const injector = inject(Injector);
+    const renderer = inject<ElementRef<HTMLElement>>(ElementRef, {
+      optional: true,
+    });
     const settling = this.#settling;
     let lastInput: unknown;
     let observed: unknown;
@@ -163,7 +480,9 @@ export abstract class FullFormBinding<
       supersede();
     };
     const reconcile = () => {
-      if (!errors().length) return reset(true);
+      if (!errors().length) {
+        return replaceDisplay(renderer?.nativeElement, () => reset(true));
+      }
       // transformedValue can clear an error without another model write
       // when the user corrects "7," back to 7. A new model write cancels
       // this watch. A synchronous successor may have changed the number.
@@ -208,7 +527,7 @@ export abstract class FullFormBinding<
         finish();
       }
     };
-    const dispatch = () => {
+    const dispatch = (repair = false) => {
       while (queue.length) {
         const value = queue[0];
         const accepted = read();
@@ -217,7 +536,6 @@ export abstract class FullFormBinding<
           queue.shift();
           continue;
         }
-        const sent = queue;
         const previous = this.#dispatching;
         let echoed = false;
         const current: NumericDispatch = {
@@ -240,9 +558,7 @@ export abstract class FullFormBinding<
             if (echoed || !path() || !Object.is(read(), accepted)) return false;
             retire();
             queue.shift();
-            dispatch();
-            if (queue !== sent || queue.length) return true;
-            reconcile();
+            dispatch(true);
             return true;
           },
         };
@@ -259,10 +575,14 @@ export abstract class FullFormBinding<
           return;
         retire();
         queue.shift();
+        if (current.rejected === 'local' && !queue.length) repair = true;
         if (!current.operation || current.rejected) continue;
         confirmed = { value };
       }
       finish();
+      // Reconciliation can start a fresh watch for a newer parse error.
+      // Retire the drained queue first, and install the watch only once.
+      if (repair) reconcile();
     };
     const draft: NumericDraft = {
       clear,
@@ -468,6 +788,37 @@ export abstract class FullFormBinding<
     target: FieldTarget,
     value?: unknown,
   ) {
+    if (action === 'fieldFocus') {
+      const input = activeInput(this.#host?.nativeElement);
+      if (input) {
+        this.#inputs.set(target, new WeakRef(input));
+        const edit = this.#edits.get(input);
+        if (edit) delete edit.interim;
+      } else this.#inputs.delete(target);
+    } else if (action === 'setValue' || action === 'removeValue') {
+      const input = this.#inputs.get(target)?.deref();
+      if (input) {
+        if (typeof value === 'number' || typeof value === 'string')
+          this.#edits.set(input, { value });
+        else this.#edits.delete(input);
+        // The mapped renderer can reconcile its model in an after-render
+        // callback without changing the owner snapshot. Capture the range
+        // just before that callback, including re-entry in the same turn.
+        if (typeof value === 'string')
+          afterNextRender(
+            () => {
+              const host = this.#host?.nativeElement;
+              if (
+                input === activeInput(host) &&
+                input.value === value &&
+                this.#edits.get(input)?.value === value
+              )
+                this.#preserveSelection(host);
+            },
+            { injector: this.#injector },
+          );
+      }
+    }
     if ('collectionPath' in target)
       return super.dispatchField(action, target, value);
     if ('kind' in target) {
@@ -670,7 +1021,7 @@ export abstract class FullFormBinding<
   protected override projectInput(snapshot: FormRuntimeSnapshot<TData>) {
     if (!snapshot.wizard) return super.projectInput(snapshot);
     const invalidInput = this.parseErrors().length > 0;
-    const pending = this.pendingEdits();
+    const pending = this.#pendingInputPaths();
     if (!invalidInput && !pending.length) return snapshot;
     return this.runtime?.getSnapshot({
       invalidInput,
@@ -695,14 +1046,14 @@ export abstract class FullFormBinding<
     const path =
       issue?.path ??
       (action !== 'previous' &&
-        this.#blockingPath(this.pendingEdits(), complete));
+        this.#blockingPath(this.#pendingInputPaths(), complete));
     if (path) {
       const diagnostics = Object.freeze([
         adapterDiagnostic(
           issue ? 'PENDING_INPUT' : 'PENDING_CONFIRMATION',
           'error',
           issue ? { action, kind: issue.code } : { action },
-          issue?.message ?? 'Wait for numeric edits to be confirmed.',
+          issue?.message ?? 'Wait for pending input to settle.',
           path,
         ),
       ]);

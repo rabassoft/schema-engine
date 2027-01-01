@@ -50,6 +50,29 @@ type Node = FormNodeDefinition | FormNodeTemplate;
 type Row = Readonly<Record<string, StructuredJsonValue>>;
 type Side = FormChangeDiagnostic['side'];
 
+function container(node: Node) {
+  return (
+    node.kind === 'object' ||
+    node.kind === 'discriminated-object' ||
+    node.kind === 'array'
+  );
+}
+
+// Inputs here are inspected, null-prototype records. Undefined means absent.
+// For identical records only containers can still produce diagnostics.
+function keys(a: Row, b: Row, containers: string[]) {
+  if (a === b) {
+    if (!containers.length) return containers;
+    if (containers.length === 1)
+      return a[containers[0]!] === undefined ? [] : containers;
+    // Keep document order for the first failing container.
+    return Object.keys(a);
+  }
+  const names = Object.keys(a);
+  for (const name in b) if (a[name] === undefined) names.push(name);
+  return names;
+}
+
 function empty() {
   return {
     changedFields: [] as FormChange[],
@@ -104,16 +127,24 @@ export function getFormChanges({
         side: 'baselineValue',
       },
     ];
+    const layouts = new Map<
+      readonly Node[],
+      { nodesByName: Map<string, Node>; containers: string[] }
+    >();
     for (const { nodes, a, b, parent, side } of queue) {
-      for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      let layout = layouts.get(nodes);
+      if (!layout) {
+        layout = {
+          nodesByName: new Map(nodes.map((n) => [n.name, n])),
+          containers: nodes.filter(container).map((n) => n.name),
+        };
+        layouts.set(nodes, layout);
+      }
+      for (const name of keys(a, b, layout.containers)) {
         const before = a[name],
           after = b[name];
-        const node = nodes.find((n) => n.name === name);
-        if (
-          node?.kind === 'object' ||
-          node?.kind === 'discriminated-object' ||
-          node?.kind === 'array'
-        ) {
+        const node = layout.nodesByName.get(name);
+        if (node && container(node)) {
           const path = [...parent, name];
           const array = node.kind === 'array';
           const compatible = array ? Array.isArray : isOrdinaryObject;
@@ -143,28 +174,34 @@ export function getFormChanges({
               property,
             );
             if (scan.defects.length) fail({ side, path, ...scan.defects[0]! });
-            return new Map(scan.ids.map((id, i) => [id, scan.items[i] as Row]));
+            const rowsById = new Map<string, Row>();
+            for (let i = 0; i < scan.ids.length; i++)
+              rowsById.set(scan.ids[i]!, scan.items[i] as Row);
+            return rowsById;
           }
           const left = index(before, side, node.identity.property);
           const right =
             before === after
               ? left
               : index(after, 'value', node.identity.property);
-          const ids = [...left.keys()],
-            next = [...right.keys()];
-          if (
-            !equalJson(
-              ids.filter((id) => right.has(id)),
-              next.filter((id) => left.has(id)),
-            )
-          ) {
-            changes.reorderedCollections.push({
-              path,
-              before: ids,
-              after: next,
-            });
+          // Compare only common IDs. A pure insertion or removal preserves order.
+          const ids = [...left.keys()];
+          if (left !== right) {
+            const common = ids.filter((id) => right.has(id));
+            let i = 0;
+            let reordered = false;
+            for (const id of right.keys()) {
+              if (!left.has(id)) ids.push(id);
+              else if (common[i++] !== id) reordered = true;
+            }
+            if (reordered)
+              changes.reorderedCollections.push({
+                path,
+                before: [...left.keys()],
+                after: [...right.keys()],
+              });
           }
-          for (const itemId of new Set([...ids, ...next])) {
+          for (const itemId of ids) {
             const old = left.get(itemId),
               current = right.get(itemId);
             const itemPath = [...path, { itemId }];

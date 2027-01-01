@@ -105,3 +105,27 @@ export function extraCases() {
       jobs.push({ editor: 'item', control, action: 'switchDraft', text });
   return jobs;
 }
+
+// Hash the reviewed case identities independently of scheduling order.
+export function requireCases(group, cases) {
+  const ids = cases.map((c) => JSON.stringify(c, Object.keys(c).sort())).sort();
+  const [count, digest] = coverage[group];
+  assert.equal(ids.length, count, group);
+  assert.equal(new Set(ids).size, count, group + ' contains duplicates');
+  assert.equal(
+    createHash('sha256').update(JSON.stringify(ids)).digest('hex'),
+    digest,
+    group + ' case identities changed',
+  );
+}
+import { createHash } from 'node:crypto';
+const coverage = {
+  lifecycle: [
+    63,
+    '432bff26bf7988e49fa93c687ff3299c662e3b91bed84cf984f745fbc350a654',
+  ],
+  selection: [
+    120,
+    '027d504a2bbc68fd92def8e5a2313ef94ad1a6e319a77803f9e677e5084a9e59',
+  ],
+};

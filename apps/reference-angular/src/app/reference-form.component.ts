@@ -1821,21 +1821,24 @@ export class ReferenceFormComponent {
       editor?.rejectOperation(operation);
       return;
     }
+    if (editor) {
+      const result = editor.applyOperation(operation, this.valueState);
+      this.appendHistory(
+        operation,
+        result.success ? 'applied' : 'failed',
+        result.diagnostics,
+      );
+      return;
+    }
     const definition = this.definition();
     if (!definition) return;
     const applied = applyFormOperation(definition, this.value(), operation);
-    if (!applied.success) {
-      this.appendHistory(operation, 'failed', applied.diagnostics);
-      editor?.rejectOperation(operation);
-      return;
-    }
-    const result = editor?.confirmOperation(operation, applied.value);
-    if (result && !result.success) {
-      this.appendHistory(operation, 'failed', result.diagnostics);
-      return;
-    }
-    this.valueState.set(applied.value);
-    this.appendHistory(operation, 'applied', applied.diagnostics);
+    if (applied.success) this.valueState.set(applied.value);
+    this.appendHistory(
+      operation,
+      applied.success ? 'applied' : 'failed',
+      applied.diagnostics,
+    );
   }
 
   handleWizardIntention(intention: WizardIntention, generation: number): void {
@@ -1893,7 +1896,7 @@ export class ReferenceFormComponent {
     if (!snapshot || !this.formConfig()) return 'Editor unavailable.';
     if (this.inputErrors().length)
       return 'Correct the input errors before saving.';
-    if (this.pendingEntries().length || this.pendingPaths().length)
+    if (this.pendingEntries().length || this.formDirective?.hasPendingInput())
       return 'Resolve pending edits before saving.';
     if (
       snapshot.value !== this.value() ||
@@ -2130,6 +2133,8 @@ export class ReferenceFormComponent {
             .map((path) => path.join('.'))
             .join(', '),
       );
+    else if (this.formDirective?.hasPendingInput())
+      losses.push('input awaiting delivery');
     if (this.pendingEntries().length)
       losses.push('pending operation decisions');
     if (

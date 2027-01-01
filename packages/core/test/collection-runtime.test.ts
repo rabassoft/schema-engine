@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   collectionIdentityDiagnostics,
   buildCollectionSnapshotShell,
-  buildItemFieldSnapshots,
   buildItemSnapshot,
   firstManagedCollectionAccessor,
   inspectCollectionIdentity,
@@ -460,7 +459,7 @@ describe('M10 item field snapshots', () => {
       },
     };
     const key = '["item-node",["rows"],"a",["profile","name"]]';
-    const snapshots = buildItemFieldSnapshots(
+    const snapshots = buildItemSnapshot(
       node,
       { profile: { name: 'Grace' } },
       { profile: { name: 'Ada' } },
@@ -476,7 +475,7 @@ describe('M10 item field snapshots', () => {
       new Set([key]),
       key,
     );
-    expect(snapshots[0]).toMatchObject({
+    expect(snapshots.fields[0]).toMatchObject({
       key,
       path: ['rows', 2, 'profile', 'name'],
       presence: { kind: 'value', value: 'Grace' },
@@ -509,7 +508,7 @@ describe('M10 item field snapshots', () => {
       },
     };
     expect(
-      buildItemFieldSnapshots(node, {}, undefined, 'new', 0)[0],
+      buildItemSnapshot(node, {}, undefined, 'new', 0).fields[0],
     ).toMatchObject({
       presence: {
         kind: 'blocked',

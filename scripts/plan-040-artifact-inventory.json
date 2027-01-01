@@ -4,7 +4,7 @@
   "packages": {
     "core": {
       "name": "@rabassoft/schema-engine",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "private": false,
       "bin": {
         "schema-engine": "bin/schema-engine.mjs"
@@ -375,7 +375,7 @@
     },
     "angular": {
       "name": "@rabassoft/schema-engine-angular",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "private": false,
       "sourceFiles": [
         "collection-views.ts",
@@ -399,6 +399,7 @@
         "native/basic-containers.ts",
         "native/boolean-renderer.ts",
         "native/common.ts",
+        "native/field-decision.ts",
         "native/fixed-value-renderer.ts",
         "native/number-codec.ts",
         "native/number-renderer.ts",
