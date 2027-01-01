@@ -112,3 +112,40 @@ test('disables scenario controls while closed and enables them again on reopen',
     page.getByTestId('inspector-value').locator('pre'),
   ).toContainText('new-member');
 });
+
+for (const [label, proposed, path] of [
+  ['Age', '40', 'age'],
+  ['Name', 'Refused', 'name'],
+] as const) {
+  test(
+    'guards an active refused draft until reconciliation in ' + label,
+    async ({ page }) => {
+      const field = page.getByRole('textbox', { name: label, exact: true });
+      const save = page.getByRole('button', { name: 'Commit baseline' });
+      const close = page.getByRole('button', {
+        name: 'Close editor',
+        exact: true,
+      });
+      const status = page.getByTestId('editing-status');
+      const accepted = await field.inputValue();
+      await mode(page, 'reject');
+      await field.fill(proposed);
+      await expect(status).toContainText('Edit refused');
+      await expect(status).toContainText(path);
+      await expect(save).toBeDisabled();
+      await expect(close).toBeDisabled();
+      await field.press('Enter');
+      await field.evaluate((el) =>
+        (el as HTMLInputElement).form!.requestSubmit(),
+      );
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue(proposed);
+      await expect(status).not.toContainText('Ready to close');
+      await field.press('Tab');
+      await expect(field).toHaveValue(accepted);
+      await expect(status).toContainText('Ready to close');
+      await expect(save).toBeEnabled();
+      await expect(close).toBeEnabled();
+    },
+  );
+}

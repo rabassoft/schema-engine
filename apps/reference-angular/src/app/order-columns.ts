@@ -141,11 +141,12 @@ export function configuration(withSeparator = true) {
   if (!built.success || built.diagnostics.length)
     throw Error(JSON.stringify(built.diagnostics));
   const labels = new Map<string, string>();
-  for (const [key, property] of Object.entries({
-    ...properties,
-    ...properties.format.properties,
-  })) {
-    if ('title' in property) labels.set(key, property.title);
+  for (const [key, property] of Object.entries(properties)) {
+    if ('title' in property) labels.set(JSON.stringify([key]), property.title);
+    if ('properties' in property) {
+      for (const [child, nested] of Object.entries(property.properties))
+        labels.set(JSON.stringify([key, child]), nested.title);
+    }
   }
   return { schema, uiSchema, definition: built.definition, labels };
 }
@@ -274,15 +275,15 @@ export function move(doc: Orders, id: string, by: 1 | -1): Orders {
 }
 
 // Each request captures an immutable document. Its completion only advances the baseline.
-export class SaveQueue {
+export class SaveQueue<T = Orders> {
   readonly baseline;
-  readonly pending = signal<readonly { id: number; value: Orders }[]>([]);
+  readonly pending = signal<readonly { id: number; value: T }[]>([]);
   private sent = 0;
   private accepted = 0;
-  constructor(initial: Orders) {
+  constructor(initial: T) {
     this.baseline = signal(initial);
   }
-  canSend(value: Orders, modified: boolean) {
+  canSend(value: T, modified: boolean) {
     // Undo can return the exact object of an older, still pending request.
     // Only a request that could still advance the baseline can supersede it.
     const latest = this.pending().at(-1);
@@ -290,7 +291,7 @@ export class SaveQueue {
       ? latest.value !== value
       : modified;
   }
-  send(value: Orders) {
+  send(value: T) {
     const id = ++this.sent;
     this.pending.update((list) => [...list, { id, value }]);
     return id;

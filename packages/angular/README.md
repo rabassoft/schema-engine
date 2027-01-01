@@ -1,11 +1,11 @@
 # @rabassoft/schema-engine-angular
 
-**0.11.0** · MIT License · Experimental API.
+**0.12.0** · MIT License · Experimental API.
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.11.0 @rabassoft/schema-engine-angular@0.11.0
+npm install --save-exact @rabassoft/schema-engine@0.12.0 @rabassoft/schema-engine-angular@0.12.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -100,21 +100,27 @@ bootstrapApplication(App, { providers: [provideSchemaEngineAngularNative()] });
 
 This small validator implements the example schema only. Keep the validator stable across edits. Confirm each accepted value synchronously in the operation callback to preserve rapid input. Replace native providers with `provideSchemaControls` for your own design system.
 
+## Upgrading from 0.11.0
+
+Install both packages at 0.12.0. Existing producer 12 and 13 definitions still load without regeneration. There are no API removals.
+
+**Wizard behavior changes even for existing numeric rejection handlers.** If you already call `rejectOperation(operation)` on a number, a refused draft that remains editable now blocks Next on that step and Complete on every step. See the [refusal guard](#explicit-refusal-guard) for blur, feedback and native text opt-in. The selected editor keeps its existing row protocol.
+
 ## Upgrading from 0.10.0
 
-Install core and Angular together at 0.11.0 when using the adapter. Existing producer 12 and 13 definitions remain compatible. Keep the original schema, UI metadata and compiler options.
+Install core and Angular together at 0.12.0 when using the adapter. Existing producer 12 and 13 definitions remain compatible. Keep the original schema, UI metadata and compiler options.
 
 In full forms, [apply operations locally](#local-acceptance-in-full-forms) for immediate acceptance and [check pending input](#pending-edits-in-full-forms) before saving or closing. Selected rows still use synchronous `itemChange`. Mapped free and opaque JSON values are automatically treated as single fields. [Opt in to explicit JSON values](#explicit-json-values) to distinguish removal, JSON null and the empty string and to deliver each write synchronously.
 
 ## Upgrading from 0.8.0
 
-Angular 0.11.0 requires exactly one shared core 0.11.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
+Angular 0.12.0 requires exactly one shared core 0.12.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
 
 For Angular test doubles implementing `SchemaControlState`, provide the new `config` and `path` signals. Keep `visible` when upgrading from earlier releases. Check `snapshot()?.valid` for input errors as well as schema validation. Check [pending input](#pending-edits-in-full-forms) and owner work before saving or closing. Apply selected rows locally inside `itemChange` before asynchronous persistence.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.11.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.12.0`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
@@ -330,7 +336,7 @@ enclosing wizard. The root entry supports native field renderers.
 Full forms retain navigation and the protected `runtime` member for
 `SchemaFormDirective` subclasses.
 
-For 0.11.0 use these imports for an editor with prepared definitions.
+For 0.12.0 use these imports for an editor with prepared definitions.
 
 ```ts
 import { loadFormDefinition } from '@rabassoft/schema-engine/selection';
@@ -666,6 +672,67 @@ text edit. Never infer acceptance from a valid snapshot and an empty
 queue. Report refusals immediately and block saving until the displayed
 draft agrees with the owner's decision. Ignore obsolete responses.
 
+#### Explicit refusal guard
+
+`editor.unresolvedRefusals()` returns a frozen list of current field paths
+for explicitly refused drafts in full forms. Read it again on submit and
+close. A refusal alone leaves validity and `hasPendingInput()` unchanged.
+The user can keep typing after a refused first digit. Correction or blur
+normally clears the path. An incomplete number still needs correction.
+A replacement of that field or an explicit discard also ends the draft.
+Sibling updates and reordering preserve the guard.
+
+For native and mapped numbers call `editor.rejectOperation(operation)`.
+To include native plain text, use the following branch inside the current
+`schemaOperation` callback **before** calling `applyOperation`. Supply
+the application's own `decline` policy.
+
+```ts
+if (this.decline(operation)) {
+  if (!editor.rejectOperation(operation, { nativeText: true })) {
+    this.unresolvedRefusal.set(true);
+    this.notice.set('Edit refused. Review the accepted value before saving.');
+    return;
+  }
+  const fields = editor.unresolvedRefusals().map((path) => path.join('.'));
+  this.notice.set(
+    fields.length
+      ? 'Edit refused in ' +
+          fields.join(', ') +
+          '. Correct the entry or leave the field to restore the accepted value.'
+      : 'Edit refused. The accepted value was retained.',
+  );
+  return;
+}
+```
+
+Use the refusal check in the save example below in your close handler too.
+Keep the owner flag for failures and controls outside the signal.
+The one-argument call still declines
+only numeric proposals. The native text option excludes registered text
+controls, even those mapped to `input` or `textarea`. Their drafts do not
+block the wizard automatically. Track them in the application along with
+unanswered or deferred text decisions and private buffers. The selected editor keeps its
+separate row decision protocol.
+
+In a full wizard, a live refusal disables Next on its own step and
+Complete across all steps. Previous keeps its usual navigation rules.
+A blocked forward request reports `UNRESOLVED_REFUSAL` with the field
+path and action, including before repaint. Correct the draft or leave the
+field to restore the accepted value, then request navigation again.
+Applicable parse errors take priority over refusals, followed by pending
+confirmations. The wizard never retries a blocked request automatically.
+
+**Announce the refusal when it happens.** The wizard disables the affected
+buttons without displaying or announcing the reason. Use an accessible
+status message that identifies the field and explains how to correct it.
+A single click on Next can first move focus out of the refused field.
+If blur restores the accepted value before the click is handled, the
+guard clears and the same click can advance with that value. The user
+may otherwise miss that the edit was discarded.
+
+#### Save example for 0.12.0
+
 Handle Enter and clicks through the same form
 submit handler. Keep the submit button enabled so a blocked attempt can
 explain what to do. Bind `config()` to the owner's `value` and `baseline`
@@ -704,7 +771,7 @@ apply(operation: FormOperation) {
 async save(event: Event) {
   event.preventDefault();
   const editor = this.editor();
-  if (this.unresolvedRefusal()) {
+  if (this.unresolvedRefusal() || editor?.unresolvedRefusals().length) {
     this.notice.set('Resolve the refused edit before saving.');
     return;
   }
@@ -728,8 +795,10 @@ async save(event: Event) {
 }
 ```
 
-Set the same refusal flag when declining an edit manually. Clear it only
-after reconciling **all** refused fields, even if an unrelated edit succeeds.
+The editor clears the paths it tracks when each draft is reconciled.
+Use the separate owner flag for application failures and any refusals
+the editor cannot track. Clear it only after reconciling **all** such
+fields, even if an unrelated edit succeeds.
 For example, let the user reload the accepted document after confirming
 the loss of local drafts. Cancel stale callbacks before replacing the editor.
 Do not reset sibling drafts automatically. A blocked Enter requires another
@@ -772,10 +841,11 @@ sequence of keystrokes in a transformed control. A stale reply can replace
 a newer document. Track the revision per row and ignore stale replies.
 Order or version-check writes on the server as well.
 
-A wizard disables Next on the affected step and Complete while any parse
-error, buffered write or numeric confirmation remains. A blocked request reports
-`PENDING_INPUT` for an applicable parse error, otherwise
-`PENDING_CONFIRMATION` with the field path and action. Previous retains
+A wizard disables Next on the affected step and Complete across steps
+while a parse error, unresolved refusal, buffered write or numeric
+confirmation remains. For these blockers a direct request reports the
+first applicable cause in priority order, `PENDING_INPUT`,
+`UNRESOLVED_REFUSAL`, then `PENDING_CONFIRMATION`. Previous retains
 its usual rules. Confirming an edit does not retry navigation.
 
 ### Late refusal

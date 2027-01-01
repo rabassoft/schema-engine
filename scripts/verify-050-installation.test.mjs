@@ -83,7 +83,7 @@ for (const missing of [
   });
 }
 
-const versions = ['0.6.0', '0.7.0', '0.8.0', '0.10.0', '0.11.0'];
+const versions = ['0.6.0', '0.7.0', '0.8.0', '0.10.0', '0.11.0', '0.12.0'];
 for (const target of versions) {
   test('requires explicit selection of the shared ' + target + ' pair', (t) => {
     const { run, install, adapter } = fixture(t, target);

@@ -1335,3 +1335,27 @@ Los [paquetes publicados](../releases/0.11.0.md#published-pair) coinciden con la
 ### M82 — Tiempo de respuesta del editor de pedidos
 
 [PLAN-085](../plans/085-order-interaction.md), [SPEC-080](../specs/080-order-interaction.md) y [ADR-094](../adrs/094-order-interaction.md) actualizan la vista del ejemplo privado al terminar de procesar cada edición o movimiento. La [revisión 450](../reviews/450-order-interaction.md) compara los tiempos con M81 y explica cómo repetir las mediciones sin cambiar los paquetes.
+
+### M83 — Borradores rechazados en el formulario Angular
+
+[PLAN-086](../plans/086-unresolved-refusals.md), [SPEC-081](../specs/081-unresolved-refusals.md) y [ADR-095](../adrs/095-unresolved-refusals.md) permiten identificar los campos cuyo borrador rechazado sigue visible. El ejemplo protege el guardado y el cierre hasta corregir o reconciliar el campo. La [revisión 455](../reviews/455-unresolved-refusals.md) recoge las comprobaciones locales.
+
+### M84 — Rechazos pendientes de resolver en el asistente Angular
+
+[PLAN-087](../plans/087-wizard-refusals.md), [SPEC-082](../specs/082-wizard-refusals.md) y [ADR-096](../adrs/096-wizard-refusals.md) protegen Siguiente y Finalizar mientras se edita un borrador rechazado. La aplicación de referencia conserva el foco antes de cambiar de escenario o configuración. La [revisión 456](../reviews/456-wizard-refusals.md) identifica la candidata privada 0.12.0-rc.1 con M83 y M84.
+
+### M85 — Navegación pendiente en el asistente de referencia
+
+[PLAN-088](../plans/088-wizard-decisions.md), [SPEC-083](../specs/083-wizard-decisions.md) y [ADR-097](../adrs/097-wizard-decisions.md) permiten confirmar o rechazar Siguiente y Anterior en el ejemplo Angular. La aplicación protege el guardado, el cierre y el reemplazo del formulario mientras espera la decisión. La [revisión 457](../reviews/457-wizard-decisions.md) recoge las comprobaciones y la identidad de la candidata privada.
+
+### M86 — Navegación global de errores en el editor de pedidos
+
+[PLAN-089](../plans/089-order-issues.md), [SPEC-084](../specs/084-order-issues.md) y [ADR-098](../adrs/098-order-issues.md) agrupan los errores por columna y permiten volver al campo afectado o al control que lo oculta. La [revisión 458](../reviews/458-order-issues.md) recoge los recorridos y la comparación con M85.
+
+### M87 — Búsqueda y filtrado de propiedades de una columna
+
+[PLAN-090](../plans/090-order-filter.md), [SPEC-085](../specs/085-order-filter.md) y [ADR-099](../adrs/099-order-filter.md) permiten buscar por etiqueta o ruta y consultar las propiedades modificadas o con errores en el ejemplo Angular. La [revisión 459](../reviews/459-order-filter.md) recoge las pruebas y la comparación con M86.
+
+### M88 — Procedencia y personalización de propiedades por rol
+
+[PLAN-091](../plans/091-order-sources.md), [SPEC-086](../specs/086-order-sources.md) y [ADR-100](../adrs/100-order-sources.md) muestran qué aporta cada nivel y permiten fijar una propiedad del rol aunque tenga el mismo valor que en el grupo. La [revisión 460](../reviews/460-order-sources.md) recoge las pruebas y la comparación con M87.

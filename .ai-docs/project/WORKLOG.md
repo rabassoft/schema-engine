@@ -6,6 +6,84 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local commit of phase A for 0.12.0
+
+Committed the [reviewed M84 release preparation](../reviews/463-m84-release-rehearsal.md) on develop. Rechecked the workflow, original ZIP, both archives and offline evidence against review 463. The package tree remains identical to `21f01dd`. No push, live staging or publication.
+
+## 2027-01-01 — Offline 0.12.0 rehearsal on develop
+
+Selected M84 in the local protected workflow and pinned the exact [review 462 archives](../reviews/462-final-012.md). Retained M80 for historical verification. Rehearsed the [operator guide](../releases/0.12.0.md) in a separate clone and compared its outputs with the first rehearsal. Both clean consumers passed 505 unit tests each. [Review 463](../reviews/463-m84-release-rehearsal.md) records the local evidence and independent review. The packages and original ZIP remain unchanged. Claude’s final verdict is pending. No commit, push, live staging or publication.
+
+## 2027-01-01 — Local commit of the 0.12.0 preparation
+
+Committed the [reviewed preparation](../reviews/462-final-012.md) on develop. Rechecked both package archives and the ZIP against the recorded sizes and SHA-256 digests. The original handoff remains unchanged for Claude. No push, staging or publication.
+
+## 2027-01-01 — Local 0.12.0 final preparation on develop
+
+Recorded [Claude’s RC.1 acceptance](../reviews/461-rc1-integration.md) and prepared the [final pair and ZIP](../reviews/462-final-012.md) over `7aa5183`. Rebuilding from `7022193` with the final manifests and README files produced the same archives. Compared all 473 files against the verified RC.1. Only those four files changed. Documented existing numeric rejection handlers blocking wizard actions, native text opt-in, blur and application feedback. Updated local installation, artifact and documentation checks while keeping the protected workflow at 0.11.0.
+
+Both Angular installations passed 505 unit tests each. The retained pilot passed 89/89 with and without links at 84,871 and 82,978 gzip bytes respectively. The independent review closed with zero findings and no unresolved requests after correcting the Angular guidance and archive counts. See [local verification](../releases/0.12.0.md) for the consumer handoff. No commit, push, staging or publication.
+
+## 2027-01-01 — Local M88 commit on develop
+
+Committed the [reviewed M88 changes](../reviews/460-order-sources.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.
+
+## 2027-01-01 — M88 order property sources
+
+Prepared [SPEC-086](../specs/086-order-sources.md), [ADR-100](../adrs/100-order-sources.md) and [PLAN-091](../plans/091-order-sources.md) before implementation. The Angular order example now distinguishes inherited and role-owned values even when the preview stays unchanged. Role history, restoration and save acknowledgements keep upstream changes intact. The Own filter includes saved contributions.
+
+[Review 460](../reviews/460-order-sources.md) records regression corrections, independent review, 2,472 unit tests, 103 Chromium scenarios, three-engine production checks, alternating measurements and the unchanged private candidate. M88 remains uncommitted on develop. No push or publication.
+
+## 2027-01-01 — Local M87 commit on develop
+
+Committed the [reviewed M87 changes](../reviews/459-order-filter.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.
+
+## 2027-01-01 — M87 order property filtering
+
+Implemented [SPEC-085](../specs/085-order-filter.md) under [ADR-099](../adrs/099-order-filter.md) and [PLAN-090](../plans/090-order-filter.md) on local develop over `43a800e`. The Angular example filters live properties while retaining focused edits and malformed drafts. Error navigation lifts only blocking filters. Corrected pointer activation on blur and strengthened the save and Escape checks. The repeated independent technical review closed with zero findings and no unresolved requests.
+
+[Review 459](../reviews/459-order-filter.md) records the generated sheet, browser coverage, production comparison against M86 and unchanged private RC.1. No commit, push or publication.
+
+## 2027-01-01 — Local M86 commit on develop
+
+Committed the [reviewed M86 changes](../reviews/458-order-issues.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.
+
+## 2027-01-01 — M86 global error navigation in the order example
+
+Implemented [SPEC-084](../specs/084-order-issues.md) under [ADR-098](../adrs/098-order-issues.md) and [PLAN-089](../plans/089-order-issues.md) on develop over `850d826`. The Angular example groups document errors and navigates to the current column by identity, including the setting that hides an invalid field. Corrected stale cursor reuse, mixed error counts and ambiguous labels with regressions. The third technical pass and final independent review closed with zero findings and no unresolved requests.
+
+[Review 458](../reviews/458-order-issues.md) records the keyboard and browser cases, workspace checks and the comparison with M85. Verified the private 0.12.0-rc.1 ZIP and both package hashes against review 456. Left M86 uncommitted. No push or publication.
+
+## 2027-01-01 — Local M85 commit on develop
+
+Committed the [reviewed M85 changes](../reviews/457-wizard-decisions.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.
+
+## 2027-01-01 — M85 pending wizard navigation
+
+Implemented [SPEC-083](../specs/083-wizard-decisions.md) under [ADR-097](../adrs/097-wizard-decisions.md) and [PLAN-088](../plans/088-wizard-decisions.md) on develop over `7022193`. The Angular example resolves the active Next or Previous request independently of data operations and protects save, close and replacement. Independent review identified scoped saving, late activation after reset and step labels. Added regressions and corrected all three. The second technical pass and final independent review closed with zero findings and no unresolved requests.
+
+[Review 457](../reviews/457-wizard-decisions.md) records 2,462 unit tests, 81 reference browser tests and the keyboard journey in three engines. Verified the private 0.12.0-rc.1 ZIP and both package hashes against review 456. Left M85 uncommitted. No push or publication.
+
+## 2027-01-01 — Local M84 commit on develop
+
+Committed the [reviewed M84 changes](../reviews/456-wizard-refusals.md) on develop. Rechecked the private 0.12.0-rc.1 ZIP and both tarball hashes without rebuilding the handoff. No push or publication.
+
+## 2027-01-01 — M84 wizard refusals and private 0.12.0-rc.1
+
+Prepared [SPEC-082](../specs/082-wizard-refusals.md), [ADR-096](../adrs/096-wizard-refusals.md) and [PLAN-087](../plans/087-wizard-refusals.md) before implementation. Applied the active refusal guard to Angular wizard actions and reference form replacement. Independent review uncovered a direct scenario load bypass and incomplete browser case accounting. Fixed both with regressions. The second technical pass and final independent review including the handoff had zero findings and no unresolved requests.
+
+[Review 456](../reviews/456-wizard-refusals.md) records the local ZIP and hashes, 505 consumer cases per Angular version, the browser checks, the unchanged five definitions and both retained pilot runs. The handoff includes M83 plus uncommitted M84. Nothing committed, pushed, sent or published during M84.
+
+## 2027-01-01 — Local M83 commit on develop
+
+Committed the [reviewed M83 changes](../reviews/455-unresolved-refusals.md) on develop with the regression tests, reference example and documentation. No push or publication.
+
+## 2027-01-01 — M83 refusal feedback on develop
+
+[PR #60](https://github.com/rabassoft/schema-engine/pull/60) and [PR #61](https://github.com/rabassoft/schema-engine/pull/61) integrated the 0.11.0 publication notes. [CI](https://github.com/rabassoft/schema-engine/actions/runs/53161675256) passed on main at `67823d3`.
+
+Prepared [SPEC-081](../specs/081-unresolved-refusals.md), [ADR-095](../adrs/095-unresolved-refusals.md) and [PLAN-086](../plans/086-unresolved-refusals.md) before implementation. Added `unresolvedRefusals()` for full Angular forms, explicit native text decisions, accessible guidance and guarded actions in the reference owner. [Review 455](../reviews/455-unresolved-refusals.md) records regression tests, fixes through the review cycles, the final independent pass with zero findings and no open requests, and local checks on both Angular versions. Core, selected ownership and the 0.11.0 archives remain unchanged. No commit, push or publication.
+
 ## 2027-01-01 — Local 0.11.0 publication documentation commit
 
 Recorded the [verified publication](../releases/0.11.0.md#published-pair), installation examples and migration guidance on develop. The commit covers documentation only. No push.

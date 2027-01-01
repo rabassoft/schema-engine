@@ -20,11 +20,11 @@ export function verifyUnits(result) {
       completed.push(basename(suite.name) + '/' + test.fullName);
     }
   }
-  assert.equal(completed.length, 470, 'Incomplete unit suite');
-  assert.equal(new Set(completed).size, 470, 'Duplicate unit case');
+  assert.equal(completed.length, 505, 'Incomplete unit suite');
+  assert.equal(new Set(completed).size, 505, 'Duplicate unit case');
   assert.equal(
     createHash('sha256').update(JSON.stringify(completed.sort())).digest('hex'),
-    '1f9651754fa5fbba045cd497d77a9e75db9799c36f6fc28a978f57a9fefe7227',
+    'a778afcdaa80c30d5e18a4bd78bb90be726e6050ef52b81320482cfd03366d3b',
     'Consumer test identities changed',
   );
   return completed.length;
@@ -177,7 +177,11 @@ export function consumerChecks(cwd, angular) {
         () => {
           const out = node('controlled-editing/run.mjs', '--selection', engine);
           assert(out.includes(engine + ' ' + angular + ' 120 passed []'), out);
-          return 120;
+          assert(
+            out.includes(angular + ' ' + engine + ' 9 refusal checks passed'),
+            out,
+          );
+          return { selection: 120, refusals: 9 };
         },
       ]),
     ),

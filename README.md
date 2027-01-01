@@ -69,6 +69,10 @@ Start with the published [Angular example](https://github.com/rabassoft/schema-e
 
 Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#explicit-json-values) on the control descriptor.
 
+## Local verification of 0.12.0
+
+The [local **0.12.0** pair](.ai-docs/releases/0.12.0.md) is awaiting final consumer verification. Use the supplied local archives together for that check. The npm instructions above still refer to the published pair. Angular adds [refusal tracking](packages/angular/README.md#explicit-refusal-guard) for full forms. Existing numeric refusal handlers now affect wizard navigation. The application must announce refusals as they occur.
+
 ## Upgrading to 0.11.0 from 0.10.0
 
 - [Upgrade core and Angular together](.ai-docs/releases/0.11.0.md#migration-from-0100). Definitions from **0.10.0** using producer 12 or 13 remain compatible.
@@ -165,6 +169,37 @@ as edited by Undo and differs from the newly saved snapshot. **Reset to saved**
 clears history and cancels outstanding simulated saves. See the
 [history example and measurements](.ai-docs/reviews/448-order-history.md).
 
+To try [role overrides](.ai-docs/specs/086-order-sources.md), open **Group**
+beside **Width (px)** on Amount. The group sets 158 over a base of 140.
+Choose **Customize for this role**. Width still reads 158 but now counts
+as one change. Choose **Save snapshot**, **Alternate defaults** and then
+**Reply #1**. The width stays at 158 while the inherited currency and
+decimals change. **Own** includes saved role values. **Modified** shows
+unsaved differences from the role's last acknowledged settings. Undo the
+customization to see the new group width of 190. **Restore** recovers the
+saved role contribution, including inheritance if none was saved. The
+inspector shows the effective configurations. All layers are simulated
+in the example and stay in memory.
+
+Use **Find properties** to search the selected column by label or path.
+Try `format.decimalSeparator`, change the separator, then select **Modified**.
+Restore it and press Tab. The field stays available until you leave it.
+**Clear filters** resets the search and mode. Filtering also keeps malformed
+numbers available for correction. The result count lists retained fields
+separately. The [filter](.ai-docs/specs/085-order-filter.md) belongs to this
+example and leaves the document and its validation unchanged.
+
+To try [global error navigation](.ai-docs/specs/084-order-issues.md) on develop,
+open `http://127.0.0.1:4200/?orders&size=1000`. Set **Decimals** to `1.5`
+on Amount, change **Display as** to **Text**, then edit the last column's
+heading. Search for `heading` and choose **Errors**. Even with no matches,
+the summary still offers **Review** beside the Decimals error. It returns to
+Amount, removes filters blocking **Display as** and focuses that control.
+Choose **Number** and restore Decimals.
+The other heading is still edited. Use **Back to errors**, **Previous error**
+and **Next error** to navigate by keyboard. Correct any unparseable number
+before switching columns.
+
 Run `pnpm reference:bench:orders` for
 a production Chromium baseline at 50, 200 and 1,000 columns. See the
 [walkthrough](.ai-docs/reviews/446-order-columns.md). Run
@@ -187,6 +222,10 @@ installed by a package lifecycle script. Each E2E command runs only its named
 target and neither substitutes for the other.
 
 To try [controlled editing](.ai-docs/specs/068-reference-editing.md) in the Angular app on develop, select **Controlled primitive fields** and **Pending**. Replace Age 37 with 40, then 41. Reject the first pending operation and confirm the second. The accepted value becomes 41. The same edit can appear in the application decisions and the numeric queue. Check both separately, along with input errors and validation, before saving.
+
+To try [refusal feedback](.ai-docs/specs/081-unresolved-refusals.md) on develop, select **Reject** and change Age from 37 to 40. Press Enter. The status identifies the refused field. The accepted value stays at 37. Press Tab to restore 37 and release the guard. While a refused draft is active, the reference owner also guards configuration changes and scenario switches. A [full wizard](.ai-docs/specs/082-wizard-refusals.md) blocks Next on that step and Complete on every step until reconciliation.
+
+To try [deferred navigation](.ai-docs/specs/083-wizard-decisions.md) on develop, select **Controlled linear wizard** and **Resolve wizard validation as available**. Choose **Pending** and press **Next**. The panel names the current and requested steps. Choose **Reject navigation** to stay on the current step, or **Confirm navigation** to move. Try **Previous** the same way. Changing the decision mode affects future requests only. Resolve navigation separately from edits before saving or closing.
 
 **Commit baseline** saves the document in memory. **Close editor** unmounts the preview only after the document is saved and valid. Reopen to keep editing. Reset deliberately clears pending decisions and input errors. The operation decisions excerpt shows where to call `confirmOperation`, `rejectOperation` and `rejectPendingOperation`.
 
@@ -230,7 +269,7 @@ v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
 v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
 v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
 v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0, SPEC-078 v0.1.0, SPEC-079 v0.1.0 and SPEC-080 v0.1.0.
+SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0, SPEC-078 v0.1.0, SPEC-079 v0.1.0, SPEC-080 v0.1.0, SPEC-081 v0.1.0, SPEC-082 v0.1.0, SPEC-083 v0.1.0, SPEC-084 v0.1.0, SPEC-085 v0.1.0 and SPEC-086 v0.1.0.
 
 ## Private review builds
 

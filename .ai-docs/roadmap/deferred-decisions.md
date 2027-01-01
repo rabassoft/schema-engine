@@ -10,6 +10,30 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M88
+
+[SPEC-086](../specs/086-order-sources.md) y [ADR-100](../adrs/100-order-sources.md) amplían D-044 y el historial local de D-019 solo en el ejemplo Angular. El ejemplo simula base, grupo y rol. Las personalizaciones y el orden pertenecen al rol. Siguen aplazados D-020, D-032, D-033, D-039 y D-048. El motor y el adaptador mantienen sus contratos.
+
+### Alcance promovido en M87
+
+[SPEC-085](../specs/085-order-filter.md) y [ADR-099](../adrs/099-order-filter.md) amplían D-044 solo para filtrar las propiedades de la columna seleccionada en el ejemplo Angular. La aplicación conserva el filtro y gestiona el foco. D-033 sigue aplazado.
+
+### Alcance promovido en M86
+
+[SPEC-084](../specs/084-order-issues.md) y [ADR-098](../adrs/098-order-issues.md) amplían D-044 solo para navegar por errores de distintas columnas en el ejemplo Angular. La aplicación conserva el documento y la selección. El inspector general de propiedades de D-033 sigue aplazado.
+
+### Alcance promovido en M85
+
+[SPEC-083](../specs/083-wizard-decisions.md) y [ADR-097](../adrs/097-wizard-decisions.md) amplían D-044 solo en el ejemplo Angular. La aplicación resuelve la solicitud de navegación vigente con el protocolo del asistente lineal. Se mantienen los límites de D-012.
+
+### Alcance promovido en M84
+
+[SPEC-082](../specs/082-wizard-refusals.md) y [ADR-096](../adrs/096-wizard-refusals.md) amplían D-011, D-012, D-024 y D-044 para impedir el avance del asistente Angular por un paso con un rechazo activo, la finalización con cualquier rechazo activo y la sustitución del formulario en el ejemplo. Se conservan el protocolo de navegación y las reglas de Anterior. Las decisiones diferidas sobre texto, la persistencia y el orden de las respuestas externas siguen a cargo de la aplicación.
+
+### Alcance promovido en M83
+
+[SPEC-081](../specs/081-unresolved-refusals.md) y [ADR-095](../adrs/095-unresolved-refusals.md) amplían D-011, D-024 y D-044 para observar en el formulario Angular completo los borradores numéricos rechazados expresamente y, con opción explícita, los de texto nativo. La aplicación decide si guarda o cierra. D-002, D-020 y D-032 siguen aplazados.
+
 ### Alcance promovido en M81
 
 [SPEC-079](../specs/079-order-history.md) y [ADR-093](../adrs/093-order-history.md) permiten deshacer y rehacer hasta 50 acciones en el ejemplo privado de columnas de pedidos. El propietario conserva las versiones del documento. D-019 sigue aplazada para los paquetes y sus operaciones públicas.

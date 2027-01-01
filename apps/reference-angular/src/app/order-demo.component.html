@@ -2,23 +2,20 @@
 @let hasDraftError = parsing();
 @let invalidColumns = invalid();
 @let changedColumns = dirty();
+<!-- Observe the empty list too, so a resolved error cannot regain the cursor. -->
+@let cursor = currentError();
 <header class="order-tools">
   <div>
     <h2>Order columns</h2>
-    <p>
-      Choose a column to edit its properties. Changes appear in the preview
-      immediately.
-    </p>
+    <p>Edit this role’s columns or select a source to inspect it.</p>
   </div>
   <div class="order-actions">
     @if (changes(); as report) {
       <span class="change-summary"
         >{{
           report.complete
-            ? report.changedFields.length +
-              (report.changedFields.length === 1
-                ? ' field changed'
-                : ' fields changed')
+            ? roleChanges().count +
+              (roleChanges().count === 1 ? ' field changed' : ' fields changed')
             : 'Comparison incomplete'
         }}{{ reordered() ? ' · order changed' : '' }}</span
       >
@@ -72,13 +69,90 @@
     >
   }
   @if (!validation().valid) {
-    <span class="problem"
-      >Saving blocked. Check {{ invalidColumns.size }} marked
-      {{ invalidColumns.size === 1 ? 'column' : 'columns' }}.</span
+    <span
+      class="problem"
+      [class.order-announcement]="validation().issues.length > 0"
+      >Saving blocked. {{ errors().summary }}</span
     >
   }
   {{ message() }}
 </div>
+@if (validation().issues.length) {
+  @let report = errors();
+  <section
+    #summaryPanel
+    tabindex="-1"
+    class="order-errors"
+    aria-label="Validation errors"
+  >
+    <div class="error-tools">
+      <h3>Saving blocked · {{ report.summary }}</h3>
+      @if (report.entries.length) {
+        <div class="error-steps">
+          <button
+            type="button"
+            [disabled]="hasDraftError"
+            (click)="stepError(-1)"
+          >
+            Previous error
+          </button>
+          @if (errorIndex() >= 0) {
+            <span>{{ errorIndex() + 1 }} of {{ report.entries.length }}</span>
+          }
+          <button
+            type="button"
+            [disabled]="hasDraftError"
+            (click)="stepError(1)"
+          >
+            Next error
+          </button>
+        </div>
+      }
+    </div>
+    <div class="error-list">
+      @for (message of report.general; track $index) {
+        <p>{{ message }}</p>
+      }
+      @for (group of report.groups; track group.column.field) {
+        <div class="error-group">
+          <h4>
+            {{ heading(group.column) }}
+            @if (heading(group.column) !== group.column.field) {
+              <small> · {{ group.column.field }}</small>
+            }
+          </h4>
+          <ul>
+            @for (entry of group.errors; track entry.key) {
+              <li>
+                <span
+                  ><strong>{{ entry.label }}</strong> {{ entry.message }}</span
+                >
+                <button
+                  type="button"
+                  [disabled]="hasDraftError"
+                  [attr.aria-current]="cursor === entry.key ? 'true' : null"
+                  [attr.aria-label]="
+                    'Review ' +
+                    heading(group.column) +
+                    ' (' +
+                    entry.field +
+                    ') ' +
+                    entry.label +
+                    ' ' +
+                    entry.message
+                  "
+                  (click)="reviewError(entry)"
+                >
+                  Review →
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </section>
+}
 @if (saves.pending().length) {
   <div class="order-queue">
     <strong>Pending saves</strong> Choose a reply to simulate the server. Try
@@ -205,12 +279,72 @@
   </div>
   <section class="order-panel properties" aria-label="Properties">
     <h3>{{ heading(column()) }} <span>Properties</span></h3>
+    <div class="order-filters">
+      <input
+        #search
+        type="search"
+        aria-label="Find properties"
+        placeholder="Find properties"
+        [value]="filter.query()"
+        (input)="filter.query.set(search.value)"
+        (keydown.escape)="filter.query.set('')"
+      />
+      <button
+        class="defaults"
+        type="button"
+        [attr.aria-pressed]="alternate()"
+        [disabled]="hasDraftError"
+        (click)="changeParents()"
+      >
+        Alternate defaults
+      </button>
+      <div class="property-modes" role="group" aria-label="Filter properties">
+        @for (mode of filter.modes; track mode) {
+          <button
+            type="button"
+            [attr.aria-pressed]="filter.mode() === mode"
+            (click)="filter.mode.set(mode)"
+          >
+            {{ mode }}
+          </button>
+        }
+      </div>
+      <div class="filter-results">
+        @let counts = filter.counts();
+        <span role="status"
+          >{{
+            counts.matches
+              ? counts.matches +
+                (counts.matches === 1 ? ' property' : ' properties')
+              : 'No matching properties'
+          }}{{
+            counts.kept ? ' · ' + counts.kept + ' kept for editing' : ''
+          }}</span
+        >
+        <button type="button" (click)="filter.clear(); search.focus()">
+          Clear filters
+        </button>
+      </div>
+    </div>
+    @if (validation().issues.length) {
+      <button
+        class="back-to-errors"
+        type="button"
+        (click)="summaryPanel()?.nativeElement?.focus()"
+      >
+        Back to errors
+      </button>
+    }
     @for (w of warnings(); track $index) {
       <div class="order-warning" role="alert">
         <strong>{{ w.label }}</strong> {{ w.message }}
         @if (w.source && w.target; as target) {
           <div>Set {{ w.source }} to {{ w.expected }} to edit it.</div>
-          <button type="button" (click)="reveal(target)">
+          <button
+            type="button"
+            [disabled]="hasDraftError"
+            (click)="reveal(target)"
+          >
             Go to {{ w.source }}
           </button>
         } @else {
@@ -220,6 +354,7 @@
     }
     <form
       [schemaItem]="config()"
+      (pointerdown)="filter.hold($event)"
       (input)="refreshControl($event)"
       (change)="refreshControl($event)"
       (focusout)="endTyping()"
@@ -253,7 +388,7 @@
     </section>
     <section>
       <h3>Saved configuration</h3>
-      <pre tabindex="0">{{ saves.baseline() | json }}</pre>
+      <pre tabindex="0">{{ baseline() | json }}</pre>
     </section>
   </div>
 }

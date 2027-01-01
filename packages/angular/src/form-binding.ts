@@ -115,7 +115,12 @@ export abstract class FormBinding<TData extends object> {
   /** @internal */
   readonly selectedItemMode = computed(() => !!this.#selectedNode());
   /** @internal Restore native inputs only after an explicit local failure. */
-  dispatchRefused?(send: () => void): boolean;
+  dispatchRefused?(send: () => void, refuseText?: () => boolean): boolean;
+  /** @internal Register a live native text draft in a full form. */
+  bindRefusal?(
+    field: () => FieldRuntimeSnapshot | undefined,
+    reset: () => void,
+  ): { retain(): boolean; clear(): void; active(): boolean };
   /** @internal Observe a coalesced mapped control until its output is delivered. */
   bindBuffer?(
     field: () => FieldRuntimeSnapshot | undefined,
@@ -520,7 +525,7 @@ function isFullRuntime<TData extends object>(
 
 /** @internal */
 export interface NumericDraft {
-  propose(value: unknown): boolean;
+  propose(value: unknown, editable?: boolean): boolean;
   advance(value: unknown, changed: boolean): boolean;
   resume?(
     target: EventTarget | null,
