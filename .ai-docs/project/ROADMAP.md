@@ -1322,8 +1322,12 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 
 ### M80 — Rendimiento de la comparación y la vista previa
 
-[PLAN-083](../plans/083-comparison-performance.md), [SPEC-078](../specs/078-comparison-performance.md) y [ADR-092](../adrs/092-comparison-performance.md) reducen el trabajo repetido al comparar documentos y editar columnas. La [revisión 447](../reviews/447-comparison-performance.md) separa las mediciones del núcleo y de Chromium. Sigue abierto el objetivo de 10 ms por tecla con 1.000 columnas.
+[PLAN-083](../plans/083-comparison-performance.md), [SPEC-078](../specs/078-comparison-performance.md) y [ADR-092](../adrs/092-comparison-performance.md) reducen el trabajo repetido al comparar documentos y editar columnas. La [revisión 447](../reviews/447-comparison-performance.md) separa las mediciones del núcleo y de Chromium. El objetivo de 10 ms por tecla con 1.000 columnas se retoma en M82.
 
 ### M81 — Deshacer y rehacer en el ejemplo de pedidos
 
 [PLAN-084](../plans/084-order-history.md), [SPEC-079](../specs/079-order-history.md) y [ADR-093](../adrs/093-order-history.md) incorporan hasta 50 acciones al editor privado. La [revisión 448](../reviews/448-order-history.md) documenta la integración con los guardados pendientes y el coste medido en Chromium. La API de los paquetes se mantiene.
+
+### M82 — Tiempo de respuesta del editor de pedidos
+
+[PLAN-085](../plans/085-order-interaction.md), [SPEC-080](../specs/080-order-interaction.md) y [ADR-094](../adrs/094-order-interaction.md) actualizan la vista del ejemplo privado al terminar de procesar cada edición o movimiento. La [revisión 450](../reviews/450-order-interaction.md) compara los tiempos con M81 y explica cómo repetir las mediciones sin cambiar los paquetes.

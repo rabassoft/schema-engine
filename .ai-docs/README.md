@@ -4,6 +4,10 @@
 
 [Review 449](./reviews/449-private-011-rc2.md) records the consumer verdict for RC.1, the M80 changes in RC.2 and the hashes and checks for the new handoff.
 
+## M82 order editor interaction
+
+[PLAN-085](./plans/085-order-interaction.md), [SPEC-080 v0.1.0](./specs/080-order-interaction.md) and [ADR-094](./adrs/094-order-interaction.md) cover the private example's view updates. [Review 450](./reviews/450-order-interaction.md) explains how to measure keystrokes, moves and the cost of the different parts of a view update.
+
 ## M81 order history
 
 [PLAN-084](./plans/084-order-history.md), [SPEC-079 v0.1.0](./specs/079-order-history.md) and [ADR-093](./adrs/093-order-history.md) cover undo and redo in the private Angular order example. [Review 448](./reviews/448-order-history.md) explains how to try history across saves and compare its cost with M80.

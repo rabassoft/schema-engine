@@ -220,6 +220,8 @@
     }
     <form
       [schemaItem]="config()"
+      (input)="refreshControl($event)"
+      (change)="refreshControl($event)"
       (focusout)="endTyping()"
       (itemChange)="edit($event)"
       (schemaDiagnostics)="report($event)"

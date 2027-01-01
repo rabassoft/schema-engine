@@ -5,11 +5,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { arch, platform } from 'node:os';
+import { exposeOwner, observeOwner } from './order-interaction-profile.mjs';
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.playwright-browsers');
 const { chromium } = await import('@playwright/test');
 const root = resolve(process.argv[2] ?? 'dist/apps/reference-angular/browser');
-const historyMode = process.argv[3];
+const profile = process.argv[3] === '--profile';
+const historyMode = profile ? undefined : process.argv[3];
 assert.ok([undefined, '--baseline', '--history'].includes(historyMode));
 const index = readFileSync(resolve(root, 'index.html'), 'utf8');
 assert.match(
@@ -71,8 +73,12 @@ function install() {
           ?.children[position]?.textContent.trim() !== title)
     )
       return;
+    const probe = kind === 'input' && globalThis.orderProfile;
+    const layout = probe && performance.now();
     document.querySelector('table').getBoundingClientRect();
-    result = performance.now() - start;
+    const end = performance.now();
+    result = end - start;
+    if (probe) probe.finish(layout, end);
     expected = null;
     observe.disconnect();
   });
@@ -97,8 +103,10 @@ function install() {
           start === undefined &&
           e.isTrusted &&
           type === (expected.kind === 'input' ? 'input' : 'click')
-        )
+        ) {
           start = performance.now();
+          if (expected.kind === 'input') globalThis.orderProfile?.begin(start);
+        }
       },
       true,
     );
@@ -130,6 +138,10 @@ async function trial(browser, size, changes) {
       !/^[-\w]+\.(?:html|css|js)$/.test(file)
     )
       return route.abort();
+    if (profile && file.endsWith('.js')) {
+      const body = exposeOwner(readFileSync(resolve(root, file), 'utf8'));
+      return route.fulfill({ body, contentType: 'application/javascript' });
+    }
     await route.fulfill({ path: resolve(root, file) });
   });
   const cdp = await page.context().newCDPSession(page);
@@ -180,6 +192,7 @@ async function trial(browser, size, changes) {
     result.clean = summary(await switches(10));
     await heading.focus();
     await page.keyboard.press('End');
+    if (profile) await page.evaluate(observeOwner);
     const keys = [];
     for (let i = 0; i < 23; i++) {
       title += 'x';
@@ -190,6 +203,21 @@ async function trial(browser, size, changes) {
     result.input = summary(keys.slice(3));
     assert.equal(await heading.inputValue(), title);
     assert.equal(await page.locator('.change-dot').count(), 1);
+    if (profile) {
+      const samples = await page.evaluate(
+        () => globalThis.orderProfile.samples,
+      );
+      assert.equal(samples.length, keys.length);
+      result.profile = Object.fromEntries(
+        Object.keys(samples[0]).map((key) => [
+          key,
+          summary(samples.slice(3).map((sample) => sample[key])),
+        ]),
+      );
+      assert.equal(await page.locator('tbody td').count(), size * 5);
+      assert.deepEqual(errors, []);
+      return result;
+    }
     result.dirty = summary(await switches(10));
     const moves = [];
     for (let i = 0; i < 10; i++) {
@@ -279,7 +307,7 @@ try {
       node: process.version,
     }),
   );
-  for (const size of [50, 200, 1000]) {
+  for (const size of profile ? [1000] : [50, 200, 1000]) {
     for (const changes of historyMode
       ? ['on']
       : size === 200

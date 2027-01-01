@@ -20,6 +20,7 @@ import {
 @Injectable()
 export class OrderTyping {
   path: string | undefined;
+  switching = false;
 
   focus(target: EventTarget | null, path: readonly (string | number)[]) {
     this.path =
@@ -48,11 +49,17 @@ export class OrderTyping {
     [value]="text()"
     [attr.aria-invalid]="state.invalid()"
     [attr.aria-describedby]="state.describedBy()"
-    (input)="text.set($any($event.target).value)"
+    (input)="edit($event.target)"
   />`,
 })
 class NumericInput {
   readonly state = inject(SCHEMA_CONTROL);
+  private readonly typing = inject(OrderTyping);
+  edit(input: EventTarget | null) {
+    if (!(input instanceof HTMLInputElement)) return;
+    if (this.typing.switching) input.value = this.text();
+    else this.text.set(input.value);
+  }
   readonly value = model<number | null>(null);
   readonly text = transformedValue(this.value, {
     format: (value) => (value == null ? '' : String(value)),
@@ -73,7 +80,7 @@ class NumericInput {
       [value]="value()"
       [attr.aria-describedby]="state.describedBy()"
       [attr.aria-invalid]="state.invalid()"
-      (change)="value.set($any($event.target).value)"
+      (change)="choose($event.target)"
     >
       @for (choice of choices(); track choice.value) {
         <option [value]="choice.value" [selected]="value() === choice.value">
@@ -84,6 +91,12 @@ class NumericInput {
 })
 class Swatch {
   readonly state = inject(SCHEMA_CONTROL);
+  private readonly typing = inject(OrderTyping);
+  choose(control: EventTarget | null) {
+    if (!(control instanceof HTMLSelectElement)) return;
+    if (this.typing.switching) control.value = this.value();
+    else this.value.set(control.value);
+  }
   readonly value = model('');
   readonly choices = computed(() => {
     const config = this.state.config();
@@ -113,7 +126,7 @@ class Swatch {
           [id]="state.id"
           type="checkbox"
           [checked]="state.value() === true"
-          (change)="state.formField().value.set($any($event.target).checked)"
+          (change)="choose($event.target)"
         />
       }
       @case ('select') {
@@ -122,7 +135,7 @@ class Swatch {
           [value]="state.value()"
           [attr.aria-describedby]="state.describedBy()"
           [attr.aria-invalid]="state.invalid()"
-          (change)="state.formField().value.set($any($event.target).value)"
+          (change)="choose($event.target)"
         >
           @for (option of state.options(); track option.value) {
             <option
@@ -160,6 +173,17 @@ class PropertyFrame {
   readonly state = inject(SCHEMA_CONTROL);
   private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  choose(control: EventTarget | null) {
+    // A stale event may be refused while the next column has the same
+    // value. Angular then has no binding change to undo the native edit.
+    if (control instanceof HTMLInputElement) {
+      if (this.typing.switching) control.checked = this.state.value() === true;
+      else this.state.formField().value.set(control.checked);
+    } else if (control instanceof HTMLSelectElement) {
+      if (this.typing.switching) control.value = String(this.state.value());
+      else this.state.formField().value.set(control.value);
+    }
+  }
   restore() {
     this.typing.restore(() => this.state.restore());
     afterNextRender(

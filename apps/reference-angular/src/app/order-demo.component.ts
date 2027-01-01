@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   Pipe,
@@ -98,6 +99,7 @@ export class OrderRows {
 })
 export class OrderDemoComponent {
   private readonly view = inject(ChangeDetectorRef);
+  private readonly lifetime = inject(DestroyRef);
   private readonly typing = inject(OrderTyping);
   private readonly params = new URLSearchParams(
     inject(DOCUMENT).location.search,
@@ -250,7 +252,7 @@ export class OrderDemoComponent {
       }),
   });
   private readonly decide: NonNullable<Config['acceptItemChange']> = (op) =>
-    op.target.itemId === this.active();
+    !this.typing.switching && op.target.itemId === this.active();
   readonly config = computed<Config>(() => ({
     schema: this.metadata.schema,
     definition: this.metadata.definition,
@@ -328,6 +330,17 @@ export class OrderDemoComponent {
     );
     this.message.set('');
   }
+  refreshControl(event: Event) {
+    // Wait for the control to finish handling the event. In particular,
+    // transformedValue updates its raw text *after* emitting the numeric edit.
+    // Flush once per edit before another action can reset the same control.
+    const text =
+      event.target instanceof HTMLInputElement && event.target.type === 'text';
+    if (event.type === (text ? 'input' : 'change')) this.refreshBoundView();
+  }
+  private refreshBoundView() {
+    if (!this.typing.switching) this.view.detectChanges();
+  }
   endTyping() {
     this.history.update((h) => h.close());
   }
@@ -335,7 +348,7 @@ export class OrderDemoComponent {
     this.history.set(next);
     // A second control can fire in this same turn. Project the replacement
     // first so its accepted row cannot bring back the previous document.
-    this.view.detectChanges();
+    this.refreshBoundView();
   }
   navigate(direction: 'undo' | 'redo') {
     if (this.parsing()) return;
@@ -358,8 +371,17 @@ export class OrderDemoComponent {
     if (this.parsing() || !this.value().columns.some((c) => c.field === id))
       return;
     this.endTyping();
-    this.active.set(id);
     this.message.set('');
+    if (id === this.active()) return;
+    this.active.set(id);
+    // Let synchronous events from the previous binding finish before
+    // reusing its inputs. The identity guard rejects those stale edits.
+    if (this.typing.switching) return;
+    this.typing.switching = true;
+    queueMicrotask(() => {
+      this.typing.switching = false;
+      if (!this.lifetime.destroyed) this.view.detectChanges();
+    });
   }
   shift(by: 1 | -1) {
     if (this.parsing()) return;
@@ -368,6 +390,7 @@ export class OrderDemoComponent {
     this.history.update((h) => h.record(doc));
     this.message.set('');
     this.log('Move ' + this.active() + ' to position ' + (this.index() + 1));
+    this.refreshBoundView();
   }
   send() {
     if (!this.canSend()) return;

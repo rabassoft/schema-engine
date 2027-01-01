@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M82 commit
+
+Committed the [M82 order editor improvements](../reviews/450-order-interaction.md), regression tests, profiling tools and documentation on develop over `3c43fda`. Both private 0.11.0 archives remain unchanged. No push or publication.
+
+## 2027-01-01 — M82 order editor interaction
+
+[PLAN-085](../plans/085-order-interaction.md) on develop over `3c43fda`. [Review 450](../reviews/450-order-interaction.md) records the private view changes and measurements at 1,000 columns with 5.7 ms median per heading key, 6.65 ms p95 and 6.925 ms median per move. Reproduced and covered checkbox reset, numeric selection and stale control events. Both complete Chromium runs passed 78 scenarios. The final independent review found zero remaining issues. Kept the package outputs and both RC archives unchanged. No commit, push or publication.
+
 ## 2027-01-01 — Local 0.11.0-rc.2 preparation commit
 
 Committed the [RC.2 review](../reviews/449-private-011-rc2.md), Angular save guidance, handoff templates and coverage checks on develop over `4853091`. Verified both ZIPs and the RC.2 contents against the recorded evidence. No push or publication.

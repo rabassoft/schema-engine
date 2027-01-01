@@ -12,12 +12,12 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0, SPEC-078 v0.1.0 and SPEC-079 v0.1.0
-- **Last implementation plan:** PLAN-084 revision 0, Completed
-- **Last completed implementation plan:** PLAN-084 revision 0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0, SPEC-078 v0.1.0, SPEC-079 v0.1.0 and SPEC-080 v0.1.0
+- **Last implementation plan:** PLAN-085 revision 0, Completed
+- **Last completed implementation plan:** PLAN-085 revision 0
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-093 revision 0
-- **Implemented capability:** M1–M81 and G0
+- **Last accepted ADR:** ADR-094 revision 0
+- **Implemented capability:** M1–M82 and G0
 - **Last verified published packages:** core and Angular `0.10.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.10.0. Aria stays on the 0.4.x adapter line.
 - **Published source:** protected `main@e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e`, [run 53018664602, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53018664602/attempts/1).
 
@@ -31,15 +31,15 @@ None.
 
 ## Latest completed work
 
+- [M82](../reviews/450-order-interaction.md) updates the private Angular order view after control handlers. At 1,000 columns, production Chromium measured 5.7 ms median per heading key, 6.65 ms p95 and 6.925 ms median per move. Committed locally on develop over `3c43fda`. Both private archives and the package outputs remain unchanged.
 - [RC.2](../reviews/449-private-011-rc2.md) includes the optimized core comparator and the revised Angular save example. The documentation and verification changes are committed locally over `4853091`. The original ZIP retains its pre-commit manifest. The npm onboarding check passes.
 - [RC.1 verdict](../reviews/449-private-011-rc2.md#rc1-results-reported-by-claude) records 82,781 and 84,694 consumer bytes, five unchanged definitions and no confirmed regression. Keep the original ZIP unchanged.
 - [M81](../reviews/448-order-history.md) adds up to 50 undo and redo actions to the private order editor. Saving and field restoration keep their separate semantics. Committed locally on develop as `4853091`.
 - [M80](../reviews/447-comparison-performance.md) reduces query and preview work. At 1,000 columns a shared edit took 2.19 ms in Node. Browser moves reached 15 ms. Input measured 12.3 ms against a 10 ms goal. Committed locally as `0bf77fc`.
-- [M79](../reviews/446-order-columns.md) adds an order column editor with simulated saves to the Angular reference app and measures production Chromium interactions at 50, 200 and 1,000 columns. Committed locally as `a3a35ba`.
 
 ## Exact next action
 
-Give Claude the [verified RC.2](../reviews/449-private-011-rc2.md#rc2-identity-and-scope), its SHA-256 and the included review message. Await comparison with RC.1, the current template results and both pilot weights for this ZIP before deciding on final preparation.
+Await Claude’s comparison of the [verified RC.2](../reviews/449-private-011-rc2.md#rc2-identity-and-scope) with RC.1, the current template results and both pilot weights for that ZIP before deciding on final preparation.
 
 ## Blockers and boundaries
 
@@ -47,14 +47,15 @@ External acceptance of RC.2 is pending. The retained pilot has 2,019 and 2,140 g
 
 ## Open questions
 
-Investigate the 1,000-column input target separately from the query. Capture a trace if the customer Restore timeout returns. Check the original zero-pause workload and per-key cost in the current template. See the [limits of local verification](../reviews/437-input-selection.md#browser-coverage).
+Capture a trace if the customer Restore timeout returns. Check the original zero-pause workload and per-key cost in the current template. See the [limits of local verification](../reviews/437-input-selection.md#browser-coverage).
 
 ## Latest verification
 
-[Review 449](../reviews/449-private-011-rc2.md) records 36 handoff checks, 470 installed tests per Angular version, 9,241 matching reports, two 89/89 pilot runs and ten additional Restore runs. Both private tarballs reproduced byte for byte. All 69 release tooling checks passed. The full independent review found zero remaining issues.
+[Review 450](../reviews/450-order-interaction.md) records the alternating production measurements, diagnostic profiles, regression cases and workspace checks. All 364 distribution files match the baseline. Both 78-scenario Chromium runs passed. The final independent review found zero remaining issues. [Review 449](../reviews/449-private-011-rc2.md) covers the separate candidate checks.
 
 ## Task document map
 
+- [SPEC-080](../specs/080-order-interaction.md), [ADR-094](../adrs/094-order-interaction.md), [PLAN-085](../plans/085-order-interaction.md) and [review 450](../reviews/450-order-interaction.md).
 - [0.11.0 candidates](../reviews/449-private-011-rc2.md), [private commands](../../scripts/candidate/README.md) and [save guard](../../packages/angular/README.md#pending-edits-in-full-forms).
 - [SPEC-079](../specs/079-order-history.md), [ADR-093](../adrs/093-order-history.md), [PLAN-084](../plans/084-order-history.md) and [review 448](../reviews/448-order-history.md).
 - [SPEC-078](../specs/078-comparison-performance.md), [ADR-092](../adrs/092-comparison-performance.md), [PLAN-083](../plans/083-comparison-performance.md) and [review 447](../reviews/447-comparison-performance.md).

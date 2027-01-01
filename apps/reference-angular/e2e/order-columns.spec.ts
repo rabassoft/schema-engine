@@ -260,3 +260,191 @@ test('header edits, formatting and reorders keep all five preview rows aligned',
     '22/12/2026',
   );
 });
+
+test('large preview keeps the current heading, row markers and history in sync', async ({
+  page,
+}) => {
+  await page.goto('/?orders&size=1000');
+  const title = page.getByLabel('Heading', { exact: true });
+  await expect(title).toHaveValue('Amount');
+  const selected = page.locator('thead th.selected');
+  const picker = page.locator('[data-column=amount]');
+  const summary = page.locator('.change-summary');
+  await title.focus();
+  await title.press('End');
+  await title.pressSequentially(' total');
+  await expect(selected).toHaveText('Amount total');
+  await expect(picker).toContainText('Amount total');
+  await expect(picker.locator('.change-dot')).toHaveCount(1);
+  await expect(summary).toContainText('1 field changed');
+  await expect(title).toBeFocused();
+  await expect(page.locator('.order-list button')).toHaveCount(1000);
+  await expect(page.locator('tbody td')).toHaveCount(5000);
+  await title.fill('x'.repeat(41));
+  await expect(picker.locator('.issue-dot')).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'Save snapshot' }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(selected).toHaveText('Amount');
+  await expect(summary).toContainText('0 fields changed');
+  await expect(picker.locator('.issue-dot, .change-dot')).toHaveCount(0);
+});
+
+test('same-turn reset restores the checkbox and the document together', async ({
+  page,
+}) => {
+  const pin = page.getByLabel('Pin to left', { exact: true });
+  await expect(pin).not.toBeChecked();
+  await page.getByLabel('Heading', { exact: true }).fill('Subtotal');
+  await expect(
+    page.getByRole('button', { name: 'Reset to saved' }),
+  ).toBeEnabled();
+  await pin.evaluate((el) => {
+    (el as HTMLInputElement).click();
+    const reset = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.order-actions button'),
+    ).find((b) => b.textContent?.trim() === 'Reset to saved')!;
+    reset.click();
+  });
+  await expect(pin).not.toBeChecked();
+  await expect(page.locator('thead th').nth(3)).toHaveText('Amount');
+  await expect(page.locator('.change-summary')).toContainText(
+    '0 fields changed',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Undo', exact: true }),
+  ).toBeDisabled();
+});
+
+test('editing inside a numeric draft preserves its spelling and selection', async ({
+  page,
+}) => {
+  const width = page.getByLabel('Width (px)', { exact: true });
+  await width.fill('0158');
+  await width.press('Home');
+  await width.press('ArrowRight');
+  await width.press('ArrowRight');
+  await width.press('Shift+ArrowRight');
+  await width.press('4');
+  await expect(width).toHaveValue('0148');
+  await expect(width).toHaveJSProperty('selectionStart', 3);
+  await width.press('Shift+ArrowRight');
+  await width.press('1');
+  await expect(width).toHaveValue('0141');
+  await expect(page.locator('.activity')).toContainText('amount.width → 141');
+});
+
+test('old events cannot cross a selection but the next edit reaches the new column', async ({
+  page,
+}) => {
+  const heading = page.getByLabel('Heading', { exact: true });
+  await heading.evaluate(async (el) => {
+    const field = el as HTMLInputElement;
+    document
+      .querySelector<HTMLButtonElement>('[data-column=customer]')!
+      .click();
+    for (const text of ['Old', 'Old heading']) {
+      field.value = text;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await Promise.resolve();
+    if (field.value !== 'Customer')
+      throw new Error('Expected the new selection');
+    field.value = 'Buyer';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('thead th.selected')).toHaveText('Buyer');
+  await expect(page.locator('.activity')).toContainText(
+    'customer.title → Buyer',
+  );
+  await page.locator('[data-column=amount]').click();
+  await expect(heading).toHaveValue('Amount');
+});
+
+test('discarded choices cannot change matching controls on another column', async ({
+  page,
+}) => {
+  await page.locator('[data-column=order]').click();
+  await expect(page.getByLabel('Heading', { exact: true })).toHaveValue(
+    'Order',
+  );
+  const pin = page.getByLabel('Pin to left', { exact: true });
+  const display = page.getByLabel('Display as', { exact: true });
+  await display.evaluate((el) => {
+    const choice = el as HTMLSelectElement;
+    const toggle = Array.from(
+      document.querySelectorAll<HTMLLabelElement>('form label'),
+    ).find((label) => label.textContent?.trim() === 'Pin to left')!;
+    document
+      .querySelector<HTMLButtonElement>('[data-column=customer]')!
+      .click();
+    toggle.click();
+    const color = document.querySelector<HTMLSelectElement>(
+      'order-swatch select',
+    )!;
+    color.value = 'Teal';
+    color.dispatchEvent(new Event('change', { bubbles: true }));
+    const width =
+      document.querySelector<HTMLInputElement>('order-number input')!;
+    width.value = 'abc';
+    width.dispatchEvent(new Event('input', { bubbles: true }));
+    choice.value = 'Number';
+    choice.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.getByLabel('Heading', { exact: true })).toHaveValue(
+    'Customer',
+  );
+  await expect(display).toHaveValue('Text');
+  await expect(pin).not.toBeChecked();
+  await expect(page.getByLabel('Width (px)', { exact: true })).toHaveValue(
+    '170',
+  );
+  await expect(page.locator('order-swatch select')).toHaveValue('Default');
+  await expect(page.locator('order-swatch span')).toHaveAttribute(
+    'data-tone',
+    'Default',
+  );
+  await expect(page.locator('.change-summary')).toContainText(
+    '0 fields changed',
+  );
+});
+
+for (const action of ['move', 'undo', 'reset']) {
+  test(
+    action + ' during selection cannot rebind the departing input early',
+    async ({ page }) => {
+      const heading = page.getByLabel('Heading', { exact: true });
+      await heading.fill('Subtotal');
+      await expect(page.locator('thead th.selected')).toHaveText('Subtotal');
+      await heading.evaluate((el, action) => {
+        const field = el as HTMLInputElement;
+        document
+          .querySelector<HTMLButtonElement>('[data-column=customer]')!
+          .click();
+        const button =
+          action === 'move'
+            ? document.querySelector<HTMLButtonElement>('.moves button')
+            : Array.from(
+                document.querySelectorAll<HTMLButtonElement>(
+                  '.order-actions button',
+                ),
+              ).find(
+                (b) =>
+                  b.textContent?.trim() ===
+                  (action === 'undo' ? 'Undo' : 'Reset to saved'),
+              );
+        button!.click();
+        field.value = 'Wrong column';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      }, action);
+      await expect(heading).toHaveValue('Customer');
+      await expect(page.locator('thead th.selected')).toHaveText('Customer');
+      await expect(page.locator('[data-column=amount]')).toContainText(
+        action === 'move' ? 'Subtotal' : 'Amount',
+      );
+      if (action === 'move')
+        await expect(page.locator('thead th').first()).toHaveText('Customer');
+    },
+  );
+}
