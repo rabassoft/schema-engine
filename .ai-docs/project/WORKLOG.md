@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-02 — Local commit of the 0.12.0 release documentation
+
+Recorded the [verified publication](../releases/0.12.0.md#published-pair), installation instructions and migration notes on develop. The commit covers documentation only. No push.
+
+## 2027-01-02 — Core and Angular 0.12.0 published and promoted
+
+[PR #62](https://github.com/rabassoft/schema-engine/pull/62) integrated develop and [PR #63](https://github.com/rabassoft/schema-engine/pull/63) reached protected main at `18a003ee29cba626f0aefddd446347ffcc539f0c`. Claude accepted the [final ZIP](../reviews/462-final-012.md). The clean main build matched the delivery and [rehearsal](../reviews/463-m84-release-rehearsal.md). Its candidates.json SHA-256 was `7789846e70580bccf6e618da271e09aa3d2f0bb1ba93a5627706f6d08bd53db9`.
+
+[Run 53215660407, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53215660407/attempts/1) staged the verified pair. Approved core then Angular under `next`. Verified exact and tagged installs, promoted Angular then core to `latest` and repeated the checks without version specifiers in a fresh project with an empty cache. Both npm signatures and SLSA attestations verified against the reviewed bytes, workflow, branch, commit and attempt. All three installations shared one core and passed the producer 12 and 13 probes.
+
+Updated the [release record](../releases/0.12.0.md#published-pair), root README and documentation links on develop. No package changes or documentation commit.
+
 ## 2027-01-01 — Local commit of phase A for 0.12.0
 
 Committed the [reviewed M84 release preparation](../reviews/463-m84-release-rehearsal.md) on develop. Rechecked the workflow, original ZIP, both archives and offline evidence against review 463. The package tree remains identical to `21f01dd`. No push, live staging or publication.

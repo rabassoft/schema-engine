@@ -1344,6 +1344,10 @@ Los [paquetes publicados](../releases/0.11.0.md#published-pair) coinciden con la
 
 [PLAN-087](../plans/087-wizard-refusals.md), [SPEC-082](../specs/082-wizard-refusals.md) y [ADR-096](../adrs/096-wizard-refusals.md) protegen Siguiente y Finalizar mientras se edita un borrador rechazado. La aplicación de referencia conserva el foco antes de cambiar de escenario o configuración. La [revisión 456](../reviews/456-wizard-refusals.md) identifica la candidata privada 0.12.0-rc.1 con M83 y M84.
 
+### Publicación de la 0.12.0 — M83 y M84
+
+Los [paquetes publicados](../releases/0.12.0.md#published-pair) coinciden con los archivos de la [revisión 462](../reviews/462-final-012.md). Se verificaron ambas firmas, la procedencia y la instalación conjunta por versión exacta, con `next` y sin indicar versión. M85–M88 corresponden al ejemplo privado.
+
 ### M85 — Navegación pendiente en el asistente de referencia
 
 [PLAN-088](../plans/088-wizard-decisions.md), [SPEC-083](../specs/083-wizard-decisions.md) y [ADR-097](../adrs/097-wizard-decisions.md) permiten confirmar o rechazar Siguiente y Anterior en el ejemplo Angular. La aplicación protege el guardado, el cierre y el reemplazo del formulario mientras espera la decisión. La [revisión 457](../reviews/457-wizard-decisions.md) recoge las comprobaciones y la identidad de la candidata privada.
