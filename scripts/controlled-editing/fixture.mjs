@@ -35,7 +35,7 @@ const { editor, control, action, delay, step = 'n' } = globalThis.options;
 const selected = editor === 'item';
 const { kind } = globalThis.options;
 const textField = action === 'textEcho' || action === 'saveText';
-const wizard = action === 'wizard';
+const wizard = action === 'wizard' || globalThis.options.wizard === true;
 const initial = selected
   ? {
       rows: [
@@ -45,7 +45,9 @@ const initial = selected
       ],
     }
   : wizard
-    ? { n: 5, other: 5 }
+    ? textField
+      ? { n: 'casa', other: 'casa' }
+      : { n: 5, other: 5 }
     : {
         n: textField
           ? kind === 'empty' || kind === 'emptyClick' || kind === 'instantEmpty'
@@ -251,6 +253,11 @@ class Host {
 
   operation(op) {
     this.edits.push(op.type === 'remove-value' ? 'absent' : op.value);
+    if (kind === 'refuseDraft') {
+      if (!this.editor.rejectOperation(op, { nativeText: true }))
+        throw Error('Expected an explicit refusal');
+      return;
+    }
     if (globalThis.options.local) {
       const result = this.editor.applyOperation(op, this.localValue);
       if (!result.success) throw Error(JSON.stringify(result.diagnostics));
@@ -317,7 +324,11 @@ class Host {
     return this.outstanding === 0 && !this.editor.hasPendingInput?.();
   }
   canLeave() {
-    return this.editor.snapshot()?.valid === true && this.idle();
+    return (
+      this.editor.snapshot()?.valid === true &&
+      this.idle() &&
+      !this.editor.unresolvedRefusals?.().length
+    );
   }
   unmount() {
     this.owner?.destroy();

@@ -7,7 +7,7 @@ on:
         description: Approved release descriptor
         required: true
         type: choice
-        options: [m80]
+        options: [m84]
       source_commit:
         description: Exact protected main commit (40 lowercase hex characters)
         required: true
@@ -38,7 +38,7 @@ jobs:
           RELEASE_DESCRIPTOR: ${{ inputs.release }}
           REQUESTED_SOURCE: ${{ inputs.source_commit }}
         run: |
-          test "$RELEASE_DESCRIPTOR" = "m80"
+          test "$RELEASE_DESCRIPTOR" = "m84"
           test "$GITHUB_REF" = "refs/heads/main"
           test "$GITHUB_SHA" = "$REQUESTED_SOURCE"
           test "$(printf '%s' "$REQUESTED_SOURCE" | wc -c | tr -d ' ')" = "40"
@@ -69,7 +69,7 @@ jobs:
           pnpm reference:standard:test:unit
           pnpm verify:workflows
           pnpm test:artifacts:plan040
-          node scripts/verify-release-security.mjs --release=m80
+          node scripts/verify-release-security.mjs --release=m84
 
   stage:
     name: stage
@@ -107,9 +107,9 @@ jobs:
           pnpm test:package
           pnpm test:source
       - name: Prepare verified MIT pair
-        run: node scripts/prepare-public-candidates.mjs --release=m80
+        run: node scripts/prepare-public-candidates.mjs --release=m84
       - name: Stage the reviewed dependency-first tarball sequence
         run: |
-          (cd .release/0.11.0 && sha256sum --check SHA256SUMS)
-          npm stage publish .release/0.11.0/rabassoft-schema-engine-0.11.0.tgz --access public --tag next
-          npm stage publish .release/0.11.0/rabassoft-schema-engine-angular-0.11.0.tgz --access public --tag next
+          (cd .release/0.12.0 && sha256sum --check SHA256SUMS)
+          npm stage publish .release/0.12.0/rabassoft-schema-engine-0.12.0.tgz --access public --tag next
+          npm stage publish .release/0.12.0/rabassoft-schema-engine-angular-0.12.0.tgz --access public --tag next

@@ -71,3 +71,9 @@
 65. [SPEC-078: Whole-document comparison and preview performance](./078-comparison-performance.md) — **Accepted 0.1.0.**
 66. [SPEC-079: Undo and redo in the order column example](./079-order-history.md) — **Accepted 0.1.0.**
 67. [SPEC-080: Interactive performance in the order column example](./080-order-interaction.md) — **Accepted 0.1.0.**
+68. [SPEC-081: Unresolved refusals in Angular full forms](./081-unresolved-refusals.md) — **Accepted 0.1.0.**
+69. [SPEC-082: Refusal-aware Angular wizard actions](./082-wizard-refusals.md) — **Accepted 0.1.0.**
+70. [SPEC-083: Pending wizard navigation in the Angular reference application](./083-wizard-decisions.md) — **Accepted 0.1.0.**
+71. [SPEC-084: Global error navigation in the order column example](./084-order-issues.md) — **Accepted 0.1.0.**
+72. [SPEC-085: Filter the selected order column properties](./085-order-filter.md) — **Accepted 0.1.0.**
+73. [SPEC-086: Property sources and role overrides in the order example](./086-order-sources.md) — **Accepted 0.1.0.**

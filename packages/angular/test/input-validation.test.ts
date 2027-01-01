@@ -3,6 +3,7 @@
 
 import {
   Component,
+  computed,
   inject,
   Input,
   Output,
@@ -98,7 +99,10 @@ function mount(
 ) {
   const schema = {
     type: 'object',
-    properties: { n: { type }, other: { type: 'number' } },
+    properties: {
+      n: { type },
+      other: { type: type === 'string' ? 'string' : 'number' },
+    },
   };
   const result = compileFormDefinition({
     schema,
@@ -553,6 +557,18 @@ for (const custom of [true, false]) {
       expect(editor.pendingEdits()).toEqual([['rows', 0, 'n']]);
       show([]);
       expect(editor.pendingEdits()).toEqual([]);
+      document.body.append(f.nativeElement as HTMLElement);
+      show([a, b]);
+      f.componentInstance.edit = (op) => {
+        editor.rejectOperation(op);
+      };
+      (f.nativeElement as HTMLElement).querySelectorAll('input')[1]!.focus();
+      write('7');
+      expect(editor.unresolvedRefusals()).toEqual([['rows', 1, 'n']]);
+      show([b, a]);
+      expect(editor.unresolvedRefusals()).toEqual([['rows', 0, 'n']]);
+      show([a]);
+      expect(editor.unresolvedRefusals()).toEqual([]);
     },
   );
   it(
@@ -647,6 +663,254 @@ for (const mapped of [false, true]) {
     };
     return { ...m, queue, write, confirm };
   }
+  it(
+    'keeps an incomplete draft safe after refusing and blurring, mapped=' +
+      mapped,
+    () => {
+      const { host, editor, input, write, f } = delayedNumber();
+      host.edit = (op) => {
+        editor.rejectOperation(op);
+      };
+      write('7');
+      write('7,');
+      input.blur();
+      f.detectChanges();
+      expect(input.value).toBe('7,');
+      expect(editor.snapshot()?.valid).toBe(false);
+      input.focus();
+      f.detectChanges();
+      write('7');
+      expect(editor.snapshot()?.valid).toBe(true);
+      expect(editor.unresolvedRefusals()).toEqual([['n']]);
+      input.blur();
+      f.detectChanges();
+      expect(input.value).toBe('5');
+      expect(editor.unresolvedRefusals()).toEqual([]);
+    },
+  );
+  it(
+    'retains the guard after an earlier same-turn acceptance, mapped=' + mapped,
+    () => {
+      const { host, editor, input, f } = delayedNumber();
+      const seen: number[] = [];
+      host.edit = (op) => {
+        if (!seen.length)
+          expect(editor.applyOperation(op, owner).success).toBe(true);
+        else expect(editor.rejectOperation(op)).toBe(true);
+        seen.push(1);
+      };
+      const owner = signal<Readonly<object>>(host.config().value);
+      for (const text of ['6', '67']) {
+        input.value = text;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      host.config.update((c) => ({ ...c, value: owner() }));
+      f.detectChanges();
+      expect(input.value).toBe('67');
+      expect(editor.unresolvedRefusals()).toEqual([['n']]);
+      input.blur();
+      f.detectChanges();
+      expect(input.value).toBe('6');
+      expect(editor.unresolvedRefusals()).toEqual([]);
+    },
+  );
+  for (const lateRefusal of [false, true])
+    it(
+      'keeps a refused successor editable after settling an older proposal, lateRefusal=' +
+        lateRefusal +
+        ', mapped=' +
+        mapped,
+      () => {
+        const { host, editor, input, write, confirm, queue, f } =
+          delayedNumber();
+        write('6');
+        write('67');
+        host.edit = (op) => {
+          editor.rejectOperation(op);
+        };
+        if (lateRefusal)
+          expect(editor.rejectPendingOperation(queue[0]!)).toBe(true);
+        else confirm();
+        f.detectChanges();
+        expect(editor.unresolvedRefusals()).toEqual([['n']]);
+        expect(editor.hasPendingInput()).toBe(false);
+        expect(input.value).toBe('67');
+        input.blur();
+        f.detectChanges();
+        expect(input.value).toBe(lateRefusal ? '5' : '6');
+        expect(editor.unresolvedRefusals()).toEqual([]);
+      },
+    );
+  if (mapped)
+    for (const refocus of [false, true])
+      it(
+        'checks focus when a correction settles after a refusal, refocus=' +
+          refocus,
+        () => {
+          const { host, editor, input, write, queue, f } = delayedNumber();
+          write('6');
+          write('67');
+          write('67,');
+          host.edit = (op) => {
+            editor.rejectOperation(op);
+          };
+          expect(editor.rejectPendingOperation(queue[0]!)).toBe(true);
+          f.detectChanges();
+          if (refocus) {
+            input.blur();
+            f.detectChanges();
+            input.focus();
+          }
+          input.value = '67';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          if (!refocus) input.blur();
+          f.detectChanges();
+          expect(editor.unresolvedRefusals()).toEqual(refocus ? [['n']] : []);
+          expect(input.value).toBe(refocus ? '67' : '5');
+        },
+      );
+  if (mapped)
+    it('reconciles an explicit refusal from a mapped control after blur', () => {
+      const { host, editor, input, write, f } = delayedNumber();
+      host.edit = (op) => {
+        editor.rejectOperation(op);
+      };
+      input.blur();
+      f.detectChanges();
+      write('67');
+      expect(editor.unresolvedRefusals()).toEqual([]);
+      expect(input.value).toBe('5');
+    });
+  if (mapped)
+    it('keeps a correction observable after a late model write and a parse error', () => {
+      const { host, editor, input, f } = delayedNumber();
+      host.edit = (op) => {
+        editor.rejectOperation(op);
+      };
+      input.blur();
+      f.detectChanges();
+      const type = typeNumber(input);
+      type('67');
+      type('67,');
+      f.detectChanges();
+      expect(input.value).toBe('67,');
+      expect(editor.snapshot()?.valid).toBe(false);
+      input.focus();
+      f.detectChanges();
+      type('67');
+      expect(editor.hasPendingInput()).toBe(true);
+      f.detectChanges();
+      expect(editor.unresolvedRefusals()).toEqual([['n']]);
+      expect(editor.hasPendingInput()).toBe(false);
+      input.blur();
+      f.detectChanges();
+      expect(input.value).toBe('5');
+    });
+  it('repairs a refused queued successor after blur, mapped=' + mapped, () => {
+    const { host, editor, input, write, confirm, f } = delayedNumber();
+    write('6');
+    write('67');
+    input.blur();
+    f.detectChanges();
+    host.edit = (op) => {
+      editor.rejectOperation(op);
+    };
+    confirm();
+    f.detectChanges();
+    expect(editor.unresolvedRefusals()).toEqual([]);
+    expect(input.value).toBe('6');
+  });
+  if (mapped)
+    it('restores a refused draft even if the baseline already matches', () => {
+      const { host, editor, input, write, f } = delayedNumber();
+      host.edit = (op) => {
+        editor.rejectOperation(op);
+      };
+      write('67');
+      const control = (
+        f.debugElement.query(By.directive(Frame)).componentInstance as Frame
+      ).state;
+      expect(control.canRestore()).toBe(false);
+      control.restore();
+      f.detectChanges();
+      expect(editor.unresolvedRefusals()).toEqual([]);
+      expect(input.value).toBe('5');
+    });
+  it('guards a refused draft through retry and blur, mapped=' + mapped, () => {
+    const { host, editor, input, f, write } = delayedNumber();
+    const seen: boolean[] = [];
+    const submitBlocked = computed(
+      () => editor.unresolvedRefusals().length > 0,
+    );
+    expect(submitBlocked()).toBe(false);
+    host.edit = (op) => {
+      seen.push(editor.rejectOperation(op), submitBlocked());
+    };
+    write('57');
+    expect(seen).toEqual([true, true]);
+    expect(input.value).toBe('57');
+    expect(editor.hasPendingInput()).toBe(false);
+    expect(editor.pendingEdits()).toEqual([]);
+    expect(editor.snapshot()).toMatchObject({
+      valid: true,
+      dirty: false,
+      value: { n: 5 },
+    });
+    const refused = editor.unresolvedRefusals();
+    expect(refused).toEqual([['n']]);
+    expect(Object.isFrozen(refused) && Object.isFrozen(refused[0])).toBe(true);
+    host.config.update((c) => ({ ...c, value: { n: 5, other: 7 } }));
+    f.detectChanges();
+    expect(submitBlocked()).toBe(true);
+    write('5');
+    expect(submitBlocked()).toBe(false);
+    write('7');
+    write('78');
+    expect(editor.unresolvedRefusals()).toEqual([['n']]);
+    input.blur();
+    f.detectChanges();
+    expect(input.value).toBe('5');
+    expect(submitBlocked()).toBe(false);
+    expect(refused).toEqual([['n']]);
+  });
+  it(
+    'distinguishes rejection, silence and later acceptance, mapped=' + mapped,
+    () => {
+      const { host, editor, input, write, confirm, f } = delayedNumber();
+      const hold = host.edit.bind(host);
+      host.edit = (op) => {
+        editor.rejectOperation(op);
+      };
+      write('1');
+      expect(editor.unresolvedRefusals()).toHaveLength(1);
+      host.edit = hold;
+      write('12');
+      expect(editor.unresolvedRefusals()).toEqual([]);
+      expect(editor.hasPendingInput()).toBe(true);
+      confirm();
+      write('123');
+      confirm();
+      expect(input.value).toBe('123');
+      host.edit = (op) => {
+        editor.rejectOperation(op);
+      };
+      write('');
+      expect(editor.unresolvedRefusals()).toHaveLength(1);
+      editor.discardPendingInput();
+      f.detectChanges();
+      expect(editor.unresolvedRefusals()).toEqual([]);
+      expect(input.value).toBe('123');
+      write('9');
+      host.config.update((c) => ({ ...c, value: { n: 3 } }));
+      f.detectChanges();
+      expect(input.value).toBe('3');
+      expect(editor.unresolvedRefusals()).toEqual([]);
+      write('4');
+      expect(editor.unresolvedRefusals()).toHaveLength(1);
+      f.destroy();
+      expect(editor.unresolvedRefusals()).toEqual([]);
+    },
+  );
   for (const late of [false, true])
     it(
       'guards a correction after a failed local successor, late refusal=' +
@@ -2529,3 +2793,187 @@ for (const mapped of [false, true]) {
     },
   );
 }
+
+it('does not report a refused native Clear button as an editable draft', () => {
+  const { host, f, input, editor } = mount(false, 'es-ES', 'number', { n: 5 });
+  const button = (f.nativeElement as HTMLElement).querySelector('button')!;
+  const decisions: boolean[] = [];
+  host.edit = (op) => {
+    decisions.push(editor.rejectOperation(op));
+  };
+  button.focus();
+  button.click();
+  f.detectChanges();
+  expect(decisions).toEqual([true]);
+  expect(input.value).toBe('5');
+  expect(editor.unresolvedRefusals()).toEqual([]);
+});
+
+for (const control of ['native', 'mapped', 'text']) {
+  for (const action of ['next', 'complete'] as const) {
+    it(
+      'guards wizard ' +
+        action +
+        ' through an explicit ' +
+        control +
+        ' refusal and retry',
+      () => {
+        const text = control === 'text';
+        const step = action === 'next' ? 'n' : 'other';
+        const original = text ? 'casa' : 5;
+        const proposed = text ? 'casax' : '57';
+        const initial = { n: original, other: original };
+        const { host, f, input, editor } = mount(
+          control === 'mapped',
+          'en-US',
+          text ? 'string' : 'number',
+          initial,
+          step,
+        );
+        const button = (
+          f.nativeElement as HTMLElement
+        ).querySelector<HTMLButtonElement>('button[id$="--' + action + '"]')!;
+        const request = () =>
+          action === 'next'
+            ? editor.requestWizardNext()
+            : editor.requestWizardComplete();
+        const diagnostics: unknown[] = [];
+        editor.schemaDiagnostics.subscribe((d) => diagnostics.push(...d));
+        const decisions: boolean[] = [];
+        host.edit = (op) =>
+          decisions.push(editor.rejectOperation(op, { nativeText: true }));
+        input.focus();
+        f.detectChanges();
+        expect(button.disabled).toBe(false);
+        typeNumber(input)(proposed);
+        expect(decisions).toEqual([true]);
+        expect(editor.unresolvedRefusals()).toEqual([[step]]);
+        expect(editor.hasPendingInput()).toBe(false);
+        expect(editor.snapshot()?.valid).toBe(true);
+        for (const paint of [false, true]) {
+          if (paint) {
+            f.detectChanges();
+            expect(button.disabled).toBe(true);
+            button.click();
+          }
+          const before = editor.snapshot();
+          const result = request();
+          expect(result).toMatchObject({
+            success: false,
+            effects: { snapshotChanged: false, intentionEmitted: false },
+            diagnostics: [
+              {
+                code: 'UNRESOLVED_REFUSAL',
+                source: 'runtime',
+                severity: 'error',
+                dataPath: [step],
+                parameters: { action },
+              },
+            ],
+          });
+          expect(diagnostics.splice(0)).toEqual(result.diagnostics);
+          expect(JSON.stringify(result.diagnostics)).not.toContain(proposed);
+          expect(before?.wizard?.controls[action]).toBe(false);
+          expect(editor.snapshot()).toBe(before);
+          expect(host.intentions).toEqual([]);
+          expect(input.value).toBe(proposed);
+          expect(document.activeElement).toBe(input);
+          expect(host.config().value).toBe(initial);
+        }
+        typeNumber(input)(String(original));
+        f.detectChanges();
+        expect(editor.unresolvedRefusals()).toEqual([]);
+        expect(button.disabled).toBe(false);
+        expect(document.activeElement).toBe(input);
+        typeNumber(input)(proposed);
+        expect(editor.unresolvedRefusals()).toEqual([[step]]);
+        input.blur();
+        f.detectChanges();
+        expect(input.value).toBe(String(original));
+        expect(editor.unresolvedRefusals()).toEqual([]);
+        expect(button.disabled).toBe(false);
+        expect(host.intentions).toEqual([]);
+        button.click();
+        expect(host.intentions).toMatchObject([{ kind: action, requestId: 1 }]);
+      },
+    );
+  }
+}
+
+it('keeps Previous available and gates only the applicable step and completion', () => {
+  const { host, input, editor, f } = mount(
+    false,
+    'en-US',
+    'number',
+    { n: 5, other: 5 },
+    'other',
+  );
+  host.edit = (op) => {
+    editor.rejectOperation(op);
+  };
+  input.focus();
+  typeNumber(input)('57');
+  expect(editor.snapshot()?.wizard?.controls.previous).toBe(true);
+  expect(editor.requestWizardPrevious().success).toBe(true);
+  expect(editor.snapshot()?.wizard?.controls.previous).toBe(false);
+  expect(
+    editor.confirmWizardSelection({ requestId: 1, selectedStepId: 'n' })
+      .success,
+  ).toBe(true);
+  // Before the new heading takes focus the refusal is outside the current step.
+  expect(editor.unresolvedRefusals()).toEqual([['other']]);
+  expect(editor.snapshot()?.wizard?.controls.next).toBe(true);
+  expect(editor.requestWizardNext().success).toBe(true);
+  expect(
+    editor.confirmWizardSelection({ requestId: 2, selectedStepId: 'other' })
+      .success,
+  ).toBe(true);
+  expect(editor.requestWizardComplete().diagnostics[0]?.code).toBe(
+    'UNRESOLVED_REFUSAL',
+  );
+  editor.discardPendingInput();
+  f.detectChanges();
+  expect(editor.unresolvedRefusals()).toEqual([]);
+  expect(editor.requestWizardComplete().success).toBe(true);
+});
+
+it('prioritizes parse errors, then refusals, then pending input across wizard steps', () => {
+  const { host, f, input, editor } = mount(
+    false,
+    'en-US',
+    'number',
+    { n: 5, other: 5 },
+    'other',
+  );
+  const first = (f.nativeElement as HTMLElement).querySelector('input')!;
+  const complete = () => editor.requestWizardComplete().diagnostics[0];
+  host.edit = (op) => {
+    host.operations.push(op);
+  };
+  first.focus();
+  typeNumber(first)('6');
+  input.focus();
+  host.edit = (op) => {
+    editor.rejectOperation(op);
+  };
+  const type = typeNumber(input);
+  type('57');
+  expect(complete()).toMatchObject({
+    code: 'UNRESOLVED_REFUSAL',
+    dataPath: ['other'],
+  });
+  type('57.');
+  expect(complete()).toMatchObject({
+    code: 'PENDING_INPUT',
+    dataPath: ['other'],
+  });
+  type('5');
+  expect(complete()).toMatchObject({
+    code: 'PENDING_CONFIRMATION',
+    dataPath: ['n'],
+  });
+  expect(host.intentions).toEqual([]);
+  expect(editor.rejectPendingOperation(host.operations[0]!)).toBe(true);
+  f.detectChanges();
+  expect(editor.requestWizardComplete().success).toBe(true);
+});

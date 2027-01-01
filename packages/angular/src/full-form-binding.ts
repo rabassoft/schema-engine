@@ -79,12 +79,15 @@ function readRange(input: TextInput) {
   return undefined;
 }
 
-function activeInput(host: HTMLElement | undefined) {
+function focusedElement(host: HTMLElement | undefined) {
   const el = (host?.getRootNode() as Document | ShadowRoot | undefined)
     ?.activeElement;
-  return el && host?.contains(el) && el.matches('input,textarea')
-    ? (el as TextInput)
-    : undefined;
+  return el && host?.contains(el) ? el : undefined;
+}
+
+function activeInput(host: HTMLElement | undefined) {
+  const el = focusedElement(host);
+  return el?.matches('input,textarea') ? (el as TextInput) : undefined;
 }
 
 // A reset may repaint synchronously. Finish that repair inside the call,
@@ -104,9 +107,25 @@ function replaceDisplay(host: HTMLElement | undefined, reset: () => void) {
     input.select();
 }
 
+function supersededDraft(
+  source: FieldRuntimeSnapshot | undefined,
+  current: FieldRuntimeSnapshot | undefined,
+) {
+  return (
+    !current ||
+    current.key !== source?.key ||
+    !fieldInteractive(current) ||
+    current.presence.kind !== source.presence.kind ||
+    (current.presence.kind === 'value' &&
+      source.presence.kind === 'value' &&
+      !Object.is(current.presence.value, source.presence.value))
+  );
+}
+
 interface NumericDispatch {
   operation?: FormOperation;
-  rejected?: boolean | 'local';
+  rejected?: boolean | 'local' | 'unfocused';
+  refuse(): void;
   live(): boolean;
   observe(): void;
   reject(this: void): boolean;
@@ -139,9 +158,17 @@ export abstract class FullFormBinding<
   }
 
   override discardPendingInput() {
+    const text = this.#nativeDispatch;
+    if (
+      text?.refuseText &&
+      text.operation &&
+      this.consumeOperation(text.operation)
+    )
+      text.refused = true;
     replaceDisplay(this.#host?.nativeElement, () => {
       untracked(() => {
         for (const entry of this.#buffered()) entry.discard();
+        for (const entry of this.#refused()) entry.discard();
       });
       super.discardPendingInput();
     });
@@ -216,6 +243,63 @@ export abstract class FullFormBinding<
     ),
   );
 
+  readonly #refused = signal<
+    readonly { path(): DataPath | undefined; discard(): void }[]
+  >([]);
+  /** Active refused drafts that still need reconciliation before save or close. */
+  readonly unresolvedRefusals = computed(() =>
+    Object.freeze(
+      this.#refused()
+        .map((entry) => entry.path())
+        .filter((path) => path !== undefined),
+    ),
+  );
+
+  /** @internal Retain only the field identity and its accepted presence. */
+  override bindRefusal(
+    field: () => FieldRuntimeSnapshot | undefined,
+    reset: () => void,
+  ) {
+    const life = inject(DestroyRef);
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let source: FieldRuntimeSnapshot | undefined;
+    const clear = () => {
+      if (!source) return;
+      source = undefined;
+      this.#settling.delete(observe);
+      this.#refused.update((all) => all.filter((item) => item !== entry));
+    };
+    const entry = {
+      path: () => field()?.path,
+      discard: () => {
+        clear();
+        reset();
+      },
+    };
+    const observe = () => {
+      if (supersededDraft(source, field())) entry.discard();
+    };
+    life.onDestroy(clear);
+    return {
+      clear,
+      active: () => !!source,
+      retain: () => {
+        const current = field();
+        if (
+          life.destroyed ||
+          !current?.focused ||
+          !fieldInteractive(current) ||
+          !focusedElement(host)
+        )
+          return false;
+        if (!source) this.#refused.update((all) => [...all, entry]);
+        source = current;
+        this.#settling.add(observe);
+        return true;
+      },
+    };
+  }
+
   readonly #buffered = signal<
     readonly { path(): DataPath | undefined; discard(): void }[]
   >([]);
@@ -247,17 +331,7 @@ export abstract class FullFormBinding<
     // A row or condition can disappear and return between paints. Observe
     // every installed snapshot until delivery, even if the last one matches.
     const observe = () => {
-      const current = field();
-      if (
-        !current ||
-        current.key !== source?.key ||
-        !fieldInteractive(current) ||
-        current.presence.kind !== source.presence.kind ||
-        (current.presence.kind === 'value' &&
-          source.presence.kind === 'value' &&
-          !Object.is(current.presence.value, source.presence.value))
-      )
-        buffer.discard();
+      if (supersededDraft(source, field())) buffer.discard();
     };
     inject(DestroyRef).onDestroy(finish);
     effect(() => {
@@ -316,12 +390,18 @@ export abstract class FullFormBinding<
       this.#nativeDispatch.refused = true;
   }
 
-  #nativeDispatch: { operation?: FormOperation; refused: boolean } | undefined;
+  #nativeDispatch:
+    | {
+        operation?: FormOperation;
+        refused: boolean;
+        refuseText: (() => boolean) | undefined;
+      }
+    | undefined;
 
   /** @internal An unanswered or manually handled edit keeps its normal display policy. */
-  override dispatchRefused(send: () => void) {
+  override dispatchRefused(send: () => void, refuseText?: () => boolean) {
     const outer = this.#nativeDispatch;
-    const dispatch = { refused: false };
+    const dispatch = { refused: false, refuseText };
     this.#nativeDispatch = dispatch;
     try {
       send();
@@ -419,8 +499,21 @@ export abstract class FullFormBinding<
     }
   }
 
-  /** Refuse the exact numeric proposal during its synchronous schemaOperation callback. */
-  rejectOperation(operation: FormOperation): boolean {
+  /** Refuse the active numeric proposal or opt in to native text input. */
+  rejectOperation(
+    operation: FormOperation,
+    options?: { readonly nativeText?: boolean },
+  ): boolean {
+    const text = this.#nativeDispatch;
+    if (
+      options?.nativeText &&
+      text?.operation === operation &&
+      text.refuseText
+    ) {
+      if (!this.consumeOperation(operation)) return false;
+      if (!text.refuseText()) text.refused = true;
+      return true;
+    }
     const current = this.#dispatching;
     if (
       !current ||
@@ -429,7 +522,7 @@ export abstract class FullFormBinding<
       !this.consumeOperation(operation)
     )
       return false;
-    current.rejected = true;
+    current.refuse();
     return true;
   }
 
@@ -445,6 +538,10 @@ export abstract class FullFormBinding<
       const state = field();
       return state && fieldInteractive(state) ? state.path : undefined;
     };
+    const refusal = this.bindRefusal(field, () => supersede());
+    // Focus in the snapshot can outlive a mapped control's actual blur.
+    // Native action buttons also emit proposals without editing a buffer.
+    let editable = false;
     let queue: unknown[] = [];
     const injector = inject(Injector);
     const renderer = inject<ElementRef<HTMLElement>>(ElementRef, {
@@ -455,6 +552,7 @@ export abstract class FullFormBinding<
     let observed: unknown;
     let superseded = false;
     let correction: EffectRef | undefined;
+    let rollback: EffectRef | undefined;
     const stopCorrection = () => {
       if (!correction) return;
       correction.destroy();
@@ -462,6 +560,8 @@ export abstract class FullFormBinding<
       finish();
     };
     const stopWatching = () => {
+      rollback?.destroy();
+      rollback = undefined;
       settling.delete(observeOwner);
       stopCorrection();
       superseded = false;
@@ -519,6 +619,9 @@ export abstract class FullFormBinding<
       active = undefined;
     };
     const clear = () => {
+      const restore = refusal.active();
+      refusal.clear();
+      if (restore) reset();
       retire();
       stopWatching();
       confirmed = undefined;
@@ -540,6 +643,16 @@ export abstract class FullFormBinding<
         let echoed = false;
         const current: NumericDispatch = {
           live: () => active === current,
+          refuse: () => {
+            // A newer intent supersedes this draft. An unfocused field
+            // has no future blur to restore its accepted value.
+            current.rejected =
+              queue.length > 1 || (editable && refusal.retain())
+                ? true
+                : editable
+                  ? 'unfocused'
+                  : 'local';
+          },
           observe: () => {
             // Several owner updates can reach the runtime before one render.
             // A later return to the same value must not revive an old head.
@@ -576,17 +689,34 @@ export abstract class FullFormBinding<
         retire();
         queue.shift();
         if (current.rejected === 'local' && !queue.length) repair = true;
+        if (current.rejected === 'unfocused' && !queue.length) {
+          // A transformed control finishes writing its raw string after
+          // emitting the model. Reconcile after that write, unless a newer
+          // edit or draft reset cancels the repair first.
+          repair = false;
+          rollback = effect(
+            () =>
+              untracked(() => {
+                rollback?.destroy();
+                rollback = undefined;
+                if (path()) reconcile();
+              }),
+            { injector },
+          );
+        }
         if (!current.operation || current.rejected) continue;
         confirmed = { value };
       }
       finish();
       // Reconciliation can start a fresh watch for a newer parse error.
       // Retire the drained queue first, and install the watch only once.
-      if (repair) reconcile();
+      if (repair && (!refusal.active() || errors().length)) reconcile();
     };
     const draft: NumericDraft = {
       clear,
-      propose(value) {
+      propose(value, editing = true) {
+        editable = editing;
+        refusal.clear();
         lastInput = value;
         if (superseded) confirmed = { value: read() };
         stopWatching();
@@ -618,6 +748,7 @@ export abstract class FullFormBinding<
         return true;
       },
       resume(target, sync) {
+        editable = true;
         // Keyboard entry can already have selected all the text. Replacing
         // the accepted display with the pending edit collapses that range.
         const input =
@@ -634,6 +765,10 @@ export abstract class FullFormBinding<
           input.select();
       },
       blur: () => {
+        editable = false;
+        // An incomplete draft survives blur. Correcting it back to the
+        // refused number can leave a transformed model unchanged.
+        if (!errors().length) refusal.clear();
         if (queue.length > 2)
           queue.splice(
             1,
@@ -776,9 +911,10 @@ export abstract class FullFormBinding<
     action: string,
     outcome: RuntimeActionResult | undefined,
   ): RuntimeActionResult {
-    // A failed numeric request emits no operation. Its diagnostic listener
+    // A failed control request emits no operation. Its diagnostic listener
     // may immediately submit a programmatic correction, even on this field.
     if (!this.#dispatching?.operation) this.#dispatching = undefined;
+    if (!this.#nativeDispatch?.operation) this.#nativeDispatch = undefined;
     return super.finishAction(action, outcome);
   }
 
@@ -1018,20 +1154,38 @@ export abstract class FullFormBinding<
     );
     return path && errors.find((error) => error.path === path);
   }
+  #editBlocker(complete: boolean) {
+    const refused =
+      this.documentSnapshot()?.wizard &&
+      this.#blockingPath(this.unresolvedRefusals(), complete);
+    if (refused)
+      return {
+        path: refused,
+        code: 'UNRESOLVED_REFUSAL',
+        message:
+          'Correct the refused edit or leave the field to restore the accepted value.',
+      };
+    const pending = this.#blockingPath(this.#pendingInputPaths(), complete);
+    return (
+      pending && {
+        path: pending,
+        code: 'PENDING_CONFIRMATION',
+        message: 'Wait for pending input to settle.',
+      }
+    );
+  }
   protected override projectInput(snapshot: FormRuntimeSnapshot<TData>) {
     if (!snapshot.wizard) return super.projectInput(snapshot);
     const invalidInput = this.parseErrors().length > 0;
-    const pending = this.#pendingInputPaths();
-    if (!invalidInput && !pending.length) return snapshot;
+    const blocked = this.#editBlocker(true);
+    if (!invalidInput && !blocked) return snapshot;
+    // The core projection restricts controls only. Keep the two causes distinct
+    // in the adapter's readiness signals and action diagnostics.
     return this.runtime?.getSnapshot({
       invalidInput,
       invalidStepInput: !!this.#blockedByInput(false),
-      ...(pending.length
-        ? {
-            pendingConfirmation: this.#blockingPath(pending, false)
-              ? 'step'
-              : 'other',
-          }
+      ...(blocked
+        ? { pendingConfirmation: this.#editBlocker(false) ? 'step' : 'other' }
         : {}),
     });
   }
@@ -1043,18 +1197,19 @@ export abstract class FullFormBinding<
     const complete = action === 'complete';
     const issue =
       action === 'previous' ? undefined : this.#blockedByInput(complete);
-    const path =
-      issue?.path ??
-      (action !== 'previous' &&
-        this.#blockingPath(this.#pendingInputPaths(), complete));
-    if (path) {
+    const blocker = issue
+      ? { path: issue.path, code: 'PENDING_INPUT', message: issue.message }
+      : action === 'previous'
+        ? undefined
+        : this.#editBlocker(complete);
+    if (blocker) {
       const diagnostics = Object.freeze([
         adapterDiagnostic(
-          issue ? 'PENDING_INPUT' : 'PENDING_CONFIRMATION',
+          blocker.code,
           'error',
           issue ? { action, kind: issue.code } : { action },
-          issue?.message ?? 'Wait for pending input to settle.',
-          path,
+          blocker.message,
+          blocker.path,
         ),
       ]);
       this.reportDiagnostics(diagnostics);

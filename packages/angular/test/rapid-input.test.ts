@@ -745,3 +745,146 @@ it.each(['5', 'casa'])(
     expect(editor.hasPendingInput()).toBe(false);
   },
 );
+
+it('tracks only an opted-in native text refusal through blur and correction', () => {
+  const { host, editor, fixture, input, write } = localOwner();
+  document.body.append(fixture.nativeElement as HTMLElement);
+  const el = input('casa');
+  el.focus();
+  fixture.detectChanges();
+  const opts = { nativeText: true };
+  const decisions: boolean[] = [];
+  const accept = host.decide.bind(host);
+  host.decide = (op) => {
+    decisions.push(
+      editor.rejectOperation(op),
+      editor.rejectOperation({ ...op }, opts),
+      editor.rejectOperation(op, opts),
+      editor.rejectOperation(op, opts),
+    );
+  };
+  write(el, 'casax');
+  expect(decisions).toEqual([false, false, true, false]);
+  expect(editor.unresolvedRefusals()).toEqual([['name']]);
+  expect(editor.hasPendingInput()).toBe(false);
+  expect(host.value()).toBe(initial);
+  write(el, 'casa');
+  expect(editor.unresolvedRefusals()).toEqual([]);
+  write(el, 'casay');
+  fixture.detectChanges();
+  expect(el.value).toBe('casay');
+  el.blur();
+  fixture.detectChanges();
+  expect(el.value).toBe('casa');
+  expect(editor.unresolvedRefusals()).toEqual([]);
+  el.focus();
+  write(el, 'next');
+  editor.discardPendingInput();
+  fixture.detectChanges();
+  expect(el.value).toBe('casa');
+  expect(editor.unresolvedRefusals()).toEqual([]);
+  write(el, 'rejected');
+  host.decide = accept;
+  write(el, 'accepted');
+  expect(editor.unresolvedRefusals()).toEqual([]);
+  expect(host.value().name).toBe('accepted');
+});
+
+it('keeps refusals on the row identity until removal and excludes programmatic requests', () => {
+  const { host, editor, fixture, input, write } = localOwner();
+  document.body.append(fixture.nativeElement as HTMLElement);
+  const decisions: boolean[] = [];
+  host.decide = (op) => {
+    decisions.push(editor.rejectOperation(op, { nativeText: true }));
+  };
+  const el = input('old');
+  el.focus();
+  fixture.detectChanges();
+  editor.requestSetValue(['name'], 'programmatic');
+  write(el, 'other name');
+  expect(decisions).toEqual([false, true]);
+  host.value.update((v) => ({ ...v, rows: [...v.rows].reverse() }));
+  fixture.detectChanges();
+  expect(editor.unresolvedRefusals()).toEqual([['rows', 1, 'label']]);
+  host.value.update((v) => ({ ...v, rows: v.rows.slice(0, 1) }));
+  fixture.detectChanges();
+  expect(editor.unresolvedRefusals()).toEqual([]);
+});
+
+it('retains the latest refused text after a same-turn acceptance', () => {
+  const { host, editor, fixture, input, write } = localOwner();
+  document.body.append(fixture.nativeElement as HTMLElement);
+  const el = input('casa');
+  el.focus();
+  fixture.detectChanges();
+  write(el, 'casax');
+  host.decide = (op) => {
+    editor.rejectOperation(op, { nativeText: true });
+  };
+  write(el, 'casaxy');
+  fixture.detectChanges();
+  expect(el.value).toBe('casaxy');
+  expect(editor.unresolvedRefusals()).toEqual([['name']]);
+  el.blur();
+  fixture.detectChanges();
+  expect(el.value).toBe('casax');
+  expect(editor.unresolvedRefusals()).toEqual([]);
+});
+
+it('preserves a nested refused text draft through a stale outer attempt', () => {
+  const { host, editor, fixture, input, write } = localOwner();
+  document.body.append(fixture.nativeElement as HTMLElement);
+  const el = input('casa');
+  el.focus();
+  fixture.detectChanges();
+  const decisions: boolean[] = [];
+  host.decide = (op) => {
+    if (op.type === 'set-value' && op.value === 'casax') {
+      write(el, 'casaxy');
+      decisions.push(editor.applyOperation(op, host.value).success);
+    } else decisions.push(editor.rejectOperation(op, { nativeText: true }));
+  };
+  write(el, 'casax');
+  fixture.detectChanges();
+  expect(decisions).toEqual([true, false]);
+  expect(el.value).toBe('casaxy');
+  expect(editor.unresolvedRefusals()).toEqual([['name']]);
+});
+
+it('invalidates an in-flight text refusal on explicit discard', () => {
+  const { host, editor, fixture, input, write } = localOwner();
+  document.body.append(fixture.nativeElement as HTMLElement);
+  const el = input('casa');
+  el.focus();
+  fixture.detectChanges();
+  const decisions: boolean[] = [];
+  host.decide = (op) => {
+    editor.discardPendingInput();
+    decisions.push(editor.rejectOperation(op, { nativeText: true }));
+  };
+  write(el, 'casax');
+  fixture.detectChanges();
+  expect(decisions).toEqual([false]);
+  expect(editor.unresolvedRefusals()).toEqual([]);
+  expect(el.value).toBe('casa');
+});
+
+for (const reconcile of ['blur', 'return'])
+  it('retires the outer native draft after nested ' + reconcile, () => {
+    const { host, editor, fixture, input, write } = localOwner();
+    document.body.append(fixture.nativeElement as HTMLElement);
+    const el = input('casa');
+    el.focus();
+    fixture.detectChanges();
+    host.decide = (op) => {
+      if (reconcile === 'blur') {
+        el.blur();
+        el.focus();
+      } else write(el, 'casa');
+      editor.rejectOperation(op, { nativeText: true });
+    };
+    write(el, 'casax');
+    fixture.detectChanges();
+    expect(editor.unresolvedRefusals()).toEqual([]);
+    expect(el.value).toBe('casa');
+  });

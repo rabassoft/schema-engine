@@ -7,6 +7,7 @@ import {
   DestroyRef,
   inject,
   input,
+  linkedSignal,
   Pipe,
   signal,
   viewChild,
@@ -28,7 +29,20 @@ import {
 } from '@rabassoft/schema-engine-angular';
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
 import { History } from './order-history.js';
-import { OrderTyping } from './order-controls.js';
+import { orderIssues, orderLabel, type OrderIssue } from './order-issues.js';
+import { OrderFilter } from './order-filter.js';
+import {
+  differences,
+  initialRole,
+  inspectSource,
+  parents,
+  project,
+  roleWriter,
+  same,
+  type Role,
+  type Source,
+} from './order-sources.js';
+import { ORDER_ROLE, OrderTyping } from './order-controls.js';
 import {
   columnEdit,
   configuration,
@@ -37,10 +51,8 @@ import {
   display,
   move,
   orders,
-  replace,
   SaveQueue,
   sourceIndex,
-  sameColumn,
   sameFormat,
   type Orders,
   type Column,
@@ -90,7 +102,14 @@ export class OrderRows {
 
 @Component({
   selector: 'order-demo',
-  providers: [OrderTyping],
+  providers: [
+    OrderTyping,
+    { provide: ORDER_ROLE, useFactory: () => inject(OrderDemoComponent) },
+    {
+      provide: OrderFilter,
+      useFactory: () => inject(OrderDemoComponent).filter,
+    },
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   imports: [SchemaItemDirective, JsonPipe, OrderRows],
@@ -106,8 +125,10 @@ export class OrderDemoComponent {
   );
   private readonly validator = inject(REFERENCE_SCHEMA_VALIDATOR);
   readonly metadata = configuration();
+  private readonly put = roleWriter(this.metadata.labels);
   readonly records = orders;
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
+  readonly summaryPanel = viewChild<ElementRef<HTMLElement>>('summaryPanel');
   private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
   private readonly available = signal(0);
   readonly pinnedWidth = computed(() => {
@@ -148,69 +169,72 @@ export class OrderDemoComponent {
   heading(column: Column) {
     return column.title?.trim() || column.field;
   }
-  private label(name: unknown) {
-    return this.metadata.labels.get(String(name)) ?? 'Column';
-  }
 
   readonly initial = createDocument(
     [50, 200, 1000].find((n) => String(n) === this.params.get('size')),
   );
   readonly compare = this.params.get('changes') !== 'off';
-  readonly history = signal(new History(this.initial));
-  readonly value = computed(() => this.history().current);
-  readonly saves = new SaveQueue(this.initial);
+  readonly alternate = signal(false);
+  private readonly layers = computed(() =>
+    parents(this.initial, this.alternate()),
+  );
+  private readonly original = initialRole(this.initial);
+  readonly history = signal(new History(this.original));
+  readonly role = computed(() => this.history().current);
+  readonly value = computed(() => project(this.layers(), this.role()));
+  readonly saves = new SaveQueue(this.original);
+  readonly baseline = computed(() =>
+    project(this.layers(), this.saves.baseline()),
+  );
   readonly active = signal('amount');
   readonly index = computed(() =>
     this.value().columns.findIndex((c) => c.field === this.active()),
   );
   readonly column = computed(() => this.value().columns[this.index()]!);
   readonly editor = viewChild(SchemaItemDirective);
+  readonly filter = new OrderFilter(() => this.editor()?.parseErrors() ?? []);
   readonly parsing = computed(() => !!this.editor()?.parseErrors().length);
   readonly validation = computed(() =>
     this.validator.validate(this.metadata.schema, this.value()),
   );
-  readonly invalid = computed(() => {
-    const ids = new Set<string>();
-    for (const issue of this.validation().issues) {
-      const i = issue.path[1];
-      if (typeof i === 'number') {
-        const column = this.value().columns[i];
-        if (column) ids.add(column.field);
-      }
-    }
-    return ids;
+  readonly errors = computed(() =>
+    orderIssues(this.value(), this.validation().issues, this.metadata.labels),
+  );
+  readonly invalid = computed(
+    () => new Set(this.errors().groups.map((group) => group.column.field)),
+  );
+  readonly currentError = linkedSignal<
+    readonly OrderIssue[],
+    string | undefined
+  >({
+    source: () => this.errors().entries,
+    computation: (entries, previous) =>
+      entries.find((entry) => entry.key === previous?.value)?.key,
   });
+  readonly errorIndex = computed(() =>
+    this.errors().entries.findIndex(
+      (entry) => entry.key === this.currentError(),
+    ),
+  );
   readonly changes = computed(() =>
     this.compare
       ? getFormChanges({
           definition: this.metadata.definition,
           value: this.value(),
-          baselineValue: this.saves.baseline(),
+          baselineValue: this.baseline(),
         })
       : undefined,
   );
-  private readonly savedColumns = computed(
-    () => new Map(this.saves.baseline().columns.map((c) => [c.field, c])),
+  private readonly savedColumns = computed(() => this.saves.baseline().rows);
+  readonly roleChanges = computed(() =>
+    differences(this.role().rows, this.savedColumns()),
   );
-  readonly dirty = computed(() => {
-    const base = this.savedColumns();
-    return new Set(
-      this.value()
-        .columns.filter((c) => {
-          const other = base.get(c.field);
-          return !other || !sameColumn(c, other);
-        })
-        .map((c) => c.field),
-    );
-  });
+  readonly dirty = computed(() => this.roleChanges().fields);
   readonly reordered = computed(() => {
-    const saved = this.saves.baseline().columns;
-    return this.value().columns.some((c, i) => c.field !== saved[i]?.field);
+    const saved = this.saves.baseline().order;
+    return this.role().order.some((field, i) => field !== saved[i]);
   });
-  readonly modified = computed(
-    () =>
-      this.changes()?.hasChanges ?? (this.dirty().size > 0 || this.reordered()),
-  );
+  readonly modified = computed(() => this.dirty().size > 0 || this.reordered());
   readonly valid = computed(
     () =>
       this.validation().valid &&
@@ -219,7 +243,7 @@ export class OrderDemoComponent {
       this.changes()?.complete !== false,
   );
   readonly canSend = computed(
-    () => this.valid() && this.saves.canSend(this.value(), this.modified()),
+    () => this.valid() && this.saves.canSend(this.role(), this.modified()),
   );
   readonly activity = signal<readonly string[]>([]);
   readonly message = signal('');
@@ -257,7 +281,7 @@ export class OrderDemoComponent {
     schema: this.metadata.schema,
     definition: this.metadata.definition,
     value: this.value(),
-    baselineValue: this.saves.baseline(),
+    baselineValue: this.baseline(),
     collection: ['columns'],
     itemId: this.active(),
     issues: this.validation().issues.map((issue) => ({
@@ -278,18 +302,86 @@ export class OrderDemoComponent {
         inspectFieldState(snapshot, issue.field)?.failures[0]?.conditions[0];
       const target = rule ? locateField(snapshot, rule.sourcePath) : undefined;
       return {
-        label: this.label(issue.path.at(-1)),
+        path: issue.path,
+        label: orderLabel(this.metadata.labels, issue.path.slice(2)),
         message: issueText(issue.issue),
         reason: issue.reason,
-        source: rule ? this.label(rule.path.at(-1)) : undefined,
+        source: rule ? orderLabel(this.metadata.labels, rule.path) : undefined,
         expected: rule && 'equals' in rule ? rule.equals : undefined,
         target,
       };
     });
   });
-  async reveal(target: FieldLocation) {
+  stepError(by: 1 | -1) {
+    const entries = this.errors().entries;
+    if (!entries.length) return;
+    const index = this.errorIndex();
+    const start = index < 0 && by === -1 ? 0 : index;
+    const next = entries[(start + by + entries.length) % entries.length];
+    if (next) this.reviewError(next);
+  }
+  private navigation: object | undefined;
+  private cancelNavigation() {
+    if (!this.navigation) return;
+    this.navigation = undefined;
     const editor = this.editor();
-    if (editor && (await revealField(editor, target)).status !== 'focused')
+    // Supersede an active reveal without offering another focus target.
+    if (editor) void revealField(editor, undefined);
+  }
+  reviewError(entry: OrderIssue) {
+    if (this.parsing() || !this.errors().entries.includes(entry)) return;
+    this.select(entry.field);
+    this.currentError.set(entry.key);
+    const request = (this.navigation = {});
+    const doc = this.list().nativeElement.ownerDocument;
+    const focus = doc.activeElement;
+    // select() finishes binding the column after the old control's events.
+    queueMicrotask(() => {
+      if (this.lifetime.destroyed || this.navigation !== request) return;
+      this.navigation = undefined;
+      if (
+        this.active() !== entry.field ||
+        this.parsing() ||
+        !this.errors().entries.includes(entry) ||
+        (doc.activeElement !== focus && doc.activeElement !== doc.body)
+      )
+        return;
+      const row = this.list().nativeElement.children[this.index()];
+      row?.scrollIntoView({ block: 'nearest' });
+      const snapshot = this.editor()?.snapshot();
+      const field = snapshot && locateField(snapshot, entry.path);
+      const warning =
+        field && !field.visible
+          ? this.warnings().find(
+              (w) =>
+                JSON.stringify(w.path) === JSON.stringify(field.stablePath),
+            )
+          : undefined;
+      if (warning?.target) {
+        this.message.set(
+          entry.label + ' is hidden. Check ' + warning.source + '.',
+        );
+        void this.reveal(warning.target);
+      } else if (field?.presented && field.visible && field.enabled) {
+        void this.reveal(field);
+      } else {
+        this.message.set(
+          entry.field + ' · ' + entry.label + ' has no editable control.',
+        );
+      }
+    });
+  }
+  async reveal(target: FieldLocation) {
+    this.cancelNavigation();
+    const editor = this.editor();
+    if (!editor || this.parsing()) return;
+    const request = (this.navigation = {});
+    const result = await revealField(editor, target, {
+      prepare: (location) => this.filter.expose(location.path),
+    });
+    if (this.lifetime.destroyed || request !== this.navigation) return;
+    this.navigation = undefined;
+    if (result.status !== 'focused' && result.status !== 'cancelled')
       this.message.set(
         'Could not focus the setting. Check the current column.',
       );
@@ -303,22 +395,85 @@ export class OrderDemoComponent {
       this.log(d.code);
     }
   }
+  inspect(path: readonly string[]) {
+    return inspectSource(
+      this.layers(),
+      this.role(),
+      this.saves.baseline(),
+      this.active(),
+      path,
+    );
+  }
+  changeParents() {
+    if (this.parsing() || this.typing.switching) return;
+    this.cancelNavigation();
+    this.endTyping();
+    this.alternate.update((v) => !v);
+    this.message.set('Updated inherited values. Role settings are unchanged.');
+    this.refreshBoundView();
+  }
+  changeSource(info: Source, restore: boolean) {
+    if (
+      this.typing.switching ||
+      info.field !== this.active() ||
+      (!restore && this.parsing())
+    )
+      return;
+    const source = this.inspect(info.path);
+    if (restore ? !source.modified : source.own) return;
+    const next = this.put(
+      this.role(),
+      source.field,
+      source.path,
+      restore ? source.saved : { value: source.effective },
+    );
+    if (next === this.role()) return;
+    this.cancelNavigation();
+    this.history.update((h) => h.record(next));
+    const text =
+      (restore ? 'Restored saved source' : 'Customized for role') +
+      ' · ' +
+      source.field +
+      '.' +
+      source.path.join('.');
+    this.log(text);
+    this.message.set(text);
+  }
   edit(column: Column) {
     if (column.field !== this.active()) return;
     const change = columnEdit(this.column(), column);
     if (!change) return;
+    this.cancelNavigation();
     const group =
       this.typing.path === JSON.stringify(change.path)
         ? JSON.stringify([column.field, ...change.path])
         : undefined;
-    const index = this.index();
-    const next = replace(this.value(), column);
-    // Consecutive edits in one group only affect this column. A move
-    // always starts its own step, so the index is stable within a group.
+    const info = this.inspect(change.path);
+    const key = JSON.stringify(change.path);
+    const at = (role: Role) => role.rows.get(column.field)?.get(key);
+    // Typing back to the inherited value cancels an unsaved edit. Preserve
+    // an explicit equal-value pin that was there when typing started.
+    const start = at(this.history().startOf(group));
+    const original = start ? start.value : info.inherited;
+    const entry = change.present
+      ? { value: change.value }
+      : { value: undefined };
+    const returning = Object.is(entry.value, original);
+    const cancel = !info.saved && Object.is(entry.value, info.inherited);
+    const next = this.put(
+      this.role(),
+      column.field,
+      change.path,
+      this.typing.restoring
+        ? info.saved
+        : returning
+          ? start
+          : cancel
+            ? undefined
+            : entry,
+    );
     this.history.update((h) =>
-      h.record(next, group, (a, b) =>
-        sameColumn(a.columns[index]!, b.columns[index]!),
-      ),
+      h.record(next, group, (a, b) => same(at(a), at(b))),
     );
     this.log(
       (change.present ? 'set-item-value' : 'remove-item-value') +
@@ -344,7 +499,8 @@ export class OrderDemoComponent {
   endTyping() {
     this.history.update((h) => h.close());
   }
-  private rebind(next: History<Orders>) {
+  private rebind(next: History<Role>) {
+    this.cancelNavigation();
     this.history.set(next);
     // A second control can fire in this same turn. Project the replacement
     // first so its accepted row cannot bring back the previous document.
@@ -370,6 +526,8 @@ export class OrderDemoComponent {
   select(id: string) {
     if (this.parsing() || !this.value().columns.some((c) => c.field === id))
       return;
+    this.cancelNavigation();
+    this.currentError.set(undefined);
     this.endTyping();
     this.message.set('');
     if (id === this.active()) return;
@@ -387,7 +545,10 @@ export class OrderDemoComponent {
     if (this.parsing()) return;
     const doc = move(this.value(), this.active(), by);
     if (doc === this.value()) return;
-    this.history.update((h) => h.record(doc));
+    this.cancelNavigation();
+    this.history.update((h) =>
+      h.record({ ...this.role(), order: doc.columns.map((c) => c.field) }),
+    );
     this.message.set('');
     this.log('Move ' + this.active() + ' to position ' + (this.index() + 1));
     this.refreshBoundView();
@@ -395,12 +556,14 @@ export class OrderDemoComponent {
   send() {
     if (!this.canSend()) return;
     this.endTyping();
-    const id = this.saves.send(this.value());
+    const id = this.saves.send(this.role());
     this.message.set('Save #' + id + ' waiting for a simulated reply.');
     this.log('Send #' + id);
   }
   reply(id: number) {
     const accepted = this.saves.finish(id);
+    // A restore in the same turn must read the newly accepted baseline.
+    if (accepted) this.refreshBoundView();
     const text = (accepted ? 'Saved #' : 'Ignored older save #') + id;
     this.message.set(text);
     this.log(text);

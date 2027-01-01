@@ -120,6 +120,10 @@ export function requireCases(group, cases) {
 }
 import { createHash } from 'node:crypto';
 const coverage = {
+  refusals: [
+    9,
+    '31fc4982a5917d4d9219df8c8082bc23c54d2e4b2fa2031ea644548d5a98cd9f',
+  ],
   lifecycle: [
     63,
     '432bff26bf7988e49fa93c687ff3299c662e3b91bed84cf984f745fbc350a654',

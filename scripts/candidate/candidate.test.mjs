@@ -18,6 +18,7 @@ import { parseVersion, seal, check, reserve, paths } from './archive.mjs';
 import { verify } from './verify.mjs';
 import { verifyUnits } from './fixtures/verify.mjs';
 import { pilot, runChecks, model } from './evidence.mjs';
+import { refusalCases } from '../controlled-editing/refusals.mjs';
 import { selectionCases } from '../controlled-editing/selection.mjs';
 import { extraCases, requireCases } from '../controlled-editing/matrix.mjs';
 
@@ -73,8 +74,9 @@ test('repeated assembly is deterministic and covers every delivered byte', (t) =
   writeFileSync(q.zip, 'changed');
   assert.throws(() => check(q));
 });
-test('selection and lifecycle cases must have all the expected identities', () => {
+test('refusal, selection and lifecycle cases must have all the expected identities', () => {
   for (const [key, cases] of [
+    ['refusals', refusalCases()],
     ['selection', selectionCases()],
     ['lifecycle', extraCases()],
   ]) {
@@ -167,7 +169,7 @@ test('reject skipped and duplicate unit tests even at the expected total', () =>
     testResults: Array.from({ length: 13 }, (_, i) => ({
       name: i + '.ts',
       status: 'passed',
-      assertionResults: Array.from({ length: i < 12 ? 37 : 26 }, (_, j) => ({
+      assertionResults: Array.from({ length: i < 12 ? 38 : 49 }, (_, j) => ({
         fullName: 'case ' + j,
         status: 'passed',
       })),

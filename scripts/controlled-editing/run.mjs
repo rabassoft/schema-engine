@@ -6,6 +6,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { runRefusals } from './refusals.mjs';
 import { runSelection } from './selection.mjs';
 import { runContext } from './context.mjs';
 import { runCases } from './browser.mjs';
@@ -61,7 +62,9 @@ async function bundle(dir, version) {
 
 const context = process.argv.includes('--context');
 const selection = process.argv.includes('--selection');
-const engines = selection ? [chromium, firefox, webkit] : [chromium];
+const refusals = process.argv.includes('--refusals');
+const engines =
+  selection || refusals ? [chromium, firefox, webkit] : [chromium];
 for (const version of ['22.0.6', '22.3.4']) {
   const dir = mkdtempSync(join(tmpdir(), 'controlled-editing-'));
   try {
@@ -69,7 +72,8 @@ for (const version of ['22.0.6', '22.3.4']) {
     for (const engine of engines) {
       const browser = await engine.launch();
       try {
-        if (context) await runContext(browser, js, version);
+        if (refusals) await runRefusals(browser, js, version);
+        else if (context) await runContext(browser, js, version);
         else if (selection) await runSelection(browser, js, version);
         else await runCases(browser, js, version);
       } finally {

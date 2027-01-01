@@ -36,6 +36,7 @@ import {
   type ReferenceServiceValidation,
 } from '@schema-engine-internal/reference-scenarios';
 
+import { wizardText } from './reference-wizard-text.js';
 import { InspectorPanelComponent } from './inspector-panel.component.js';
 import { ReferenceCodeExampleComponent } from './reference-code-example.component.js';
 import { referenceSnippets } from './generated/reference-snippets.js';
@@ -121,6 +122,8 @@ export interface ConfigurationDraftResult {
   readonly diagnostics: readonly Diagnostic[];
 }
 
+type Navigation = Exclude<WizardIntention, { readonly kind: 'complete' }>;
+
 type TransitionAction =
   | { readonly kind: 'apply' | 'restore' }
   | { readonly kind: 'switch'; readonly target: ReferenceScenario };
@@ -172,9 +175,9 @@ const snippetEntries = Object.freeze([
     label: 'Operation decisions excerpt',
     language: 'typescript' as const,
     purpose:
-      'Receives operation requests from the form and makes confirmation, rejection and pending decisions explicit.',
+      'Handles immediate and deferred decisions for edits and wizard navigation.',
     responsibility:
-      'The application chooses when to apply an operation, owns pending history and publishes the resulting complete value after confirmation.',
+      'The application owns pending edits. It reads the active navigation request from the wizard and confirms or rejects that exact request.',
     source: referenceSnippets['operation-decisions'],
   }),
   Object.freeze({
@@ -293,7 +296,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
               <span>{{ dirty() ? 'Modified' : 'Matches baseline' }}</span>
               <span>locale {{ locale() }}</span>
               <span>{{ validationVisibility() }} validation</span>
-              <span>{{ pendingEntries().length }} pending</span>
+              <span>{{ pendingDecisionCount() }} pending</span>
             </p>
           </div>
         </details>
@@ -392,11 +395,14 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                   >
                     <p>{{ readiness() }}</p>
                     <p>
-                      Pending decisions: {{ pendingEntries().length }} · Numeric
+                      Pending decisions: {{ pendingDecisionCount() }} · Numeric
                       fields awaiting confirmation:
                       {{ pendingPaths().length }} · Input errors:
                       {{ inputErrors().length }}
                     </p>
+                    @if (pendingNavigation()) {
+                      <p>Navigation pending. {{ navigationLabel() }}</p>
+                    }
                     @for (path of pendingPaths(); track $index) {
                       <p>Waiting for {{ path.join('.') }}</p>
                     }
@@ -411,7 +417,11 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                     <h4 id="form-preview-heading">Form preview</h4>
                   </div>
                   <fieldset class="decision-control" [disabled]="closed()">
-                    <legend>Operation decision</legend>
+                    <legend>
+                      Operation decision{{
+                        runtimeSnapshot()?.wizard ? ' and navigation' : ''
+                      }}
+                    </legend>
                     <button
                       type="button"
                       data-testid="decision-confirm"
@@ -655,7 +665,10 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                       <button
                         type="button"
                         data-testid="accept-scope-candidate"
-                        [disabled]="scopeCandidate()?.status !== 'available'"
+                        [disabled]="
+                          scopeCandidate()?.status !== 'available' ||
+                          !!pendingNavigation()
+                        "
                         (click)="
                           shown === editGeneration() && acceptScopeCandidate()
                         "
@@ -735,6 +748,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                 }
 
                 <div
+                  #preview
                   class="form-surface"
                   (input)="shown === editGeneration() && dismissTransition()"
                 >
@@ -749,7 +763,7 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                         handleOperation($event, editor, mount.generation)
                       "
                       (schemaWizardIntention)="
-                        handleWizardIntention($event, mount.generation)
+                        handleWizardIntention($event, editor, mount.generation)
                       "
                       (schemaDiagnostics)="
                         recordRuntimeDiagnostics($event, mount.generation)
@@ -767,6 +781,39 @@ const integrationTabs = Object.freeze<readonly ReferenceTab[]>(
                   }
                 </div>
 
+                @for (request of navigationRequests(); track request) {
+                  <section
+                    class="pending-card"
+                    aria-labelledby="navigation-heading"
+                    data-testid="pending-navigation"
+                  >
+                    <h4 id="navigation-heading">Pending navigation</h4>
+                    <p id="navigation-route">{{ navigationLabel() }}</p>
+                    <div class="button-row">
+                      <button
+                        #navigationConfirm
+                        type="button"
+                        aria-describedby="navigation-route"
+                        (click)="resolveNavigation(request, 'confirm')"
+                      >
+                        Confirm navigation
+                      </button>
+                      <button
+                        type="button"
+                        aria-describedby="navigation-route"
+                        (click)="
+                          resolveNavigation(
+                            request,
+                            'reject',
+                            $event.currentTarget
+                          )
+                        "
+                      >
+                        Reject navigation
+                      </button>
+                    </div>
+                  </section>
+                }
                 @if (pendingEntries().length > 0) {
                   <section
                     class="pending-card"
@@ -1509,6 +1556,12 @@ export class ReferenceFormComponent {
   @ViewChild('uiSchemaEditor')
   private uiSchemaEditor?: ReferenceJsonEditorComponent;
 
+  @ViewChild('preview')
+  private preview?: ElementRef<HTMLElement>;
+
+  @ViewChild('navigationConfirm')
+  private navigationConfirm?: ElementRef<HTMLButtonElement>;
+
   @ViewChild('transitionPrompt')
   private transitionPrompt?: ElementRef<HTMLElement>;
 
@@ -1524,6 +1577,7 @@ export class ReferenceFormComponent {
   }
 
   loadScenario(scenario: ReferenceScenario): void {
+    if (this.formDirective?.unresolvedRefusals().length) return;
     this.installAsyncValidator(scenario.serviceValidation);
     const original = prepareConfiguration(scenario.compileInput);
     const configuration = prepareConfiguration(original.input);
@@ -1540,6 +1594,9 @@ export class ReferenceFormComponent {
   }
 
   resetScenario(): void {
+    const navigation = this.pendingNavigation();
+    if (navigation)
+      this.formDirective?.rejectWizardIntention(navigation.requestId);
     this.formDirective?.discardPendingInput();
     this.installAsyncValidator(this.selectedScenario().serviceValidation);
     this.resetApplicationState(this.selectedScenario());
@@ -1579,7 +1636,7 @@ export class ReferenceFormComponent {
   }
 
   acceptScopeCandidate(): void {
-    if (this.closed()) return;
+    if (this.closed() || this.pendingNavigation()) return;
     const candidate = this.scopeCandidate();
     if (candidate?.status !== 'available') return;
     this.baselineValueState.set(candidate.value);
@@ -1744,6 +1801,7 @@ export class ReferenceFormComponent {
   confirmTransition(request: Transition): boolean {
     if (request !== this.pendingTransition()) return false;
     this.dismissTransition();
+    if (this.formDirective?.unresolvedRefusals().length) return false;
     if (request.kind === 'switch') {
       this.loadScenario(request.target);
       this.returnTransitionFocus(request);
@@ -1808,7 +1866,7 @@ export class ReferenceFormComponent {
     generation = this.editGeneration(),
   ): void {
     if (this.closed() || generation !== this.editGeneration()) {
-      editor?.rejectOperation(operation);
+      editor?.rejectOperation(operation, { nativeText: true });
       return;
     }
     const mode = this.decisionMode();
@@ -1818,7 +1876,7 @@ export class ReferenceFormComponent {
     }
     if (mode === 'reject') {
       this.appendHistory(operation, 'rejected', []);
-      editor?.rejectOperation(operation);
+      editor?.rejectOperation(operation, { nativeText: true });
       return;
     }
     if (editor) {
@@ -1841,18 +1899,132 @@ export class ReferenceFormComponent {
     );
   }
 
-  handleWizardIntention(intention: WizardIntention, generation: number): void {
-    if (this.closed() || generation !== this.editGeneration()) return;
+  readonly pendingNavigation = computed(
+    () => this.runtimeSnapshot()?.wizard?.pendingIntention,
+  );
+  readonly navigationRequests = computed(() => {
+    const current = this.pendingNavigation();
+    return current ? [current] : [];
+  });
+  readonly pendingDecisionCount = computed(
+    () => this.pendingEntries().length + this.navigationRequests().length,
+  );
+
+  protected readonly navigationLabel = computed(() => {
+    const request = this.pendingNavigation();
+    const root = this.definition()?.presentation[0];
+    if (!request || root?.kind !== 'wizard') return '';
+    const locale = this.locale();
+    const labels = root.steps.map((step) => wizardText(step.label, locale));
+    const label = (id: string) => {
+      const index = root.steps.findIndex((step) => step.id === id);
+      const text = labels[index] ?? id;
+      return labels.indexOf(text) === labels.lastIndexOf(text)
+        ? text
+        : text + ' (' + (index + 1) + ')';
+    };
+    return (
+      label(request.fromStepId) +
+      (locale === 'es' ? ' a ' : ' to ') +
+      label(request.toStepId)
+    );
+  });
+
+  handleWizardIntention(
+    intention: WizardIntention,
+    editor: SchemaFormDirective<object>,
+    generation: number,
+  ): void {
     if (intention.kind === 'complete') return;
-    if (this.decisionMode() === 'reject') {
-      this.formDirective?.rejectWizardIntention(intention.requestId);
+    if (
+      this.closed() ||
+      generation !== this.editGeneration() ||
+      editor !== this.formDirective
+    ) {
+      // Reset can reuse this runtime before Angular refreshes the old view.
+      if (editor.snapshot()?.wizard?.pendingIntention === intention)
+        editor.rejectWizardIntention(intention.requestId);
       return;
     }
-    if (this.decisionMode() === 'pending') return;
-    this.formDirective?.confirmWizardSelection({
-      requestId: intention.requestId,
-      selectedStepId: intention.toStepId,
-    });
+    const mode = this.decisionMode();
+    if (mode !== 'pending') {
+      this.resolveNavigation(intention, mode);
+      return;
+    }
+    const preview = this.preview?.nativeElement;
+    const trigger = preview?.ownerDocument.activeElement;
+    if (
+      trigger?.matches('.schema-wizard-controls button') &&
+      preview?.contains(trigger)
+    ) {
+      afterNextRender(
+        () => {
+          if (
+            this.pendingNavigation() === intention &&
+            !this.pendingTransition()
+          )
+            this.focusAfterDecision(
+              trigger,
+              this.navigationConfirm?.nativeElement,
+            );
+        },
+        { injector: this.injector },
+      );
+    }
+  }
+
+  resolveNavigation(
+    request: Navigation,
+    decision: 'confirm' | 'reject',
+    trigger?: EventTarget | null,
+  ): boolean {
+    const editor = this.formDirective;
+    // IDs restart on remount. A decision belongs to one live request only.
+    if (!editor || this.closed() || request !== this.pendingNavigation())
+      return false;
+    if (decision === 'confirm') {
+      // A new document invalidates Next when the binding catches up.
+      if (request.kind === 'next' && editor.snapshot()?.value !== this.value())
+        return false;
+      return editor.confirmWizardSelection({
+        requestId: request.requestId,
+        selectedStepId: request.toStepId,
+      }).success;
+    }
+    const result = editor.rejectWizardIntention(request.requestId);
+    if (result.success && trigger instanceof HTMLElement) {
+      const generation = this.editGeneration();
+      afterNextRender(
+        () => {
+          if (
+            generation !== this.editGeneration() ||
+            editor !== this.formDirective ||
+            this.pendingNavigation() ||
+            this.pendingTransition() ||
+            this.runtimeSnapshot()?.wizard?.selectedStepId !==
+              request.fromStepId
+          )
+            return;
+          this.focusAfterDecision(
+            trigger,
+            this.preview?.nativeElement.querySelector<HTMLElement>(
+              '.schema-wizard-step:not([hidden]) h3',
+            ),
+          );
+        },
+        { injector: this.injector },
+      );
+    }
+    return result.success;
+  }
+
+  private focusAfterDecision(
+    trigger: Element,
+    target?: HTMLElement | null,
+  ): void {
+    const doc = trigger.ownerDocument;
+    if (doc.activeElement === trigger || doc.activeElement === doc.body)
+      target?.focus();
   }
 
   resolvePending(
@@ -1896,6 +2068,15 @@ export class ReferenceFormComponent {
     if (!snapshot || !this.formConfig()) return 'Editor unavailable.';
     if (this.inputErrors().length)
       return 'Correct the input errors before saving.';
+    const refused = this.formDirective?.unresolvedRefusals();
+    if (refused?.length)
+      return (
+        'Edit refused in ' +
+        refused.map((path) => path.join('.')).join(', ') +
+        '. Correct the value or leave the field to restore the accepted value.'
+      );
+    if (this.pendingNavigation())
+      return 'Resolve pending navigation before saving.';
     if (this.pendingEntries().length || this.formDirective?.hasPendingInput())
       return 'Resolve pending edits before saving.';
     if (
@@ -1933,6 +2114,7 @@ export class ReferenceFormComponent {
 
   readonly editingState = computed(() => ({
     pendingDecisions: this.pendingEntries().map((entry) => entry.id),
+    pendingNavigation: this.pendingNavigation(),
     pendingEdits: this.pendingPaths(),
     parseErrors: this.inputErrors(),
     canSave: this.canSave(),
@@ -2089,6 +2271,7 @@ export class ReferenceFormComponent {
   private readonly transitionState = linkedSignal<Transition | undefined>(
     () => {
       this.editGeneration();
+      this.pendingNavigation();
       this.history();
       this.value();
       this.baselineValue();
@@ -2137,6 +2320,7 @@ export class ReferenceFormComponent {
       losses.push('input awaiting delivery');
     if (this.pendingEntries().length)
       losses.push('pending operation decisions');
+    if (this.pendingNavigation()) losses.push('pending wizard navigation');
     if (
       this.collectionDraftId() !== 'new-member' ||
       this.collectionDraftName() !== 'New member'
@@ -2149,6 +2333,8 @@ export class ReferenceFormComponent {
     action: TransitionAction,
     trigger?: EventTarget | null,
   ): boolean {
+    // Opening the prompt would blur the editor and clear the refusal.
+    if (this.formDirective?.unresolvedRefusals().length) return true;
     const losses = [...this.formLosses()];
     if (action.kind !== 'apply') {
       const active = this.activeConfigurationState();

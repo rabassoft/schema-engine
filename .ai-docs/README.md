@@ -1,12 +1,40 @@
 # Architecture Documentation
 
+## Local verification of 0.12.0
+
+The [local pair](./releases/0.12.0.md) includes the Angular refusal guard for full forms and wizards. See the [RC.1 verdict](./reviews/461-rc1-integration.md), [final archive identities](./reviews/462-final-012.md) and [offline rehearsal](./reviews/463-m84-release-rehearsal.md). Final consumer verification is pending.
+
 ## Published 0.11.0 release — M72–M80
 
 The [published pair](./releases/0.11.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [RC.2 results](./reviews/451-rc2-integration.md), [final archive identities](./reviews/452-final-011.md), [consumer acceptance](./reviews/453-final-011-integration.md) and [offline rehearsal](./reviews/454-m80-release-rehearsal.md).
 
+## M88 order property sources
+
+[SPEC-086 v0.1.0](./specs/086-order-sources.md), [ADR-100](./adrs/100-order-sources.md) and [PLAN-091](./plans/091-order-sources.md) describe how the private Angular example stores role settings, including an override equal to its inherited value. [Review 460](./reviews/460-order-sources.md) covers verification and production measurements.
+
+## M87 order property filtering
+
+[SPEC-085 v0.1.0](./specs/085-order-filter.md), [ADR-099](./adrs/099-order-filter.md) and [PLAN-090](./plans/090-order-filter.md) cover search, modified and invalid properties, editing focus and integration with error navigation. [Review 459](./reviews/459-order-filter.md) records verification and measurements.
+
+## M86 global error navigation in the Angular order example
+
+[SPEC-084 v0.1.0](./specs/084-order-issues.md), [ADR-098](./adrs/098-order-issues.md) and [PLAN-089](./plans/089-order-issues.md) cover the document summary, column identity and navigation to a setting that hides a field. [Review 458](./reviews/458-order-issues.md) records keyboard checks and production measurements.
+
+## M85 pending wizard navigation
+
+[SPEC-083 v0.1.0](./specs/083-wizard-decisions.md), [ADR-097](./adrs/097-wizard-decisions.md) and [PLAN-088](./plans/088-wizard-decisions.md) cover deferred Next and Previous decisions in the Angular reference application. [Review 457](./reviews/457-wizard-decisions.md) covers keyboard behavior, stale requests and the unchanged private candidate.
+
+## M84 wizard refusals and private 0.12.0-rc.1
+
+[SPEC-082 v0.1.0](./specs/082-wizard-refusals.md), [ADR-096](./adrs/096-wizard-refusals.md) and [PLAN-087](./plans/087-wizard-refusals.md) cover Next, Complete and replacement of a form in the reference application. [Review 456](./reviews/456-wizard-refusals.md) identifies the private pair covering M83 and M84.
+
 ## Private 0.11.0 candidates
 
 [Review 449](./reviews/449-private-011-rc2.md) records the consumer verdict for RC.1, the M80 changes in RC.2 and the hashes and checks for the new handoff.
+
+## M83 unresolved refusals on develop
+
+[SPEC-081 v0.1.0](./specs/081-unresolved-refusals.md), [ADR-095](./adrs/095-unresolved-refusals.md) and [PLAN-086](./plans/086-unresolved-refusals.md) cover refusal feedback in Angular full forms and the reference owner's action guards. See [review 455](./reviews/455-unresolved-refusals.md) for coverage and limits.
 
 ## M82 order editor interaction
 

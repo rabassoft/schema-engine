@@ -9,10 +9,11 @@ import { currentFieldSnapshot, type FieldInstanceContext } from './common.js';
 // and failed local full-form writes need the live field before repaint.
 export function injectSelectedField(context: FieldInstanceContext | null) {
   const form = inject(FormBinding, { optional: true });
-  return (send?: () => void) => {
+  return (send?: () => void, refuseText?: () => boolean) => {
     let refused = false;
     if (send) {
-      if (form?.dispatchRefused) refused = form.dispatchRefused(send);
+      if (form?.dispatchRefused)
+        refused = form.dispatchRefused(send, refuseText);
       else send();
     }
     return context && form && (refused || form.selectedItemMode())
