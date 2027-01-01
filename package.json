@@ -26,6 +26,7 @@
     "prepare:release": "pnpm verify:workflows && pnpm test:release:tooling && pnpm test:public-repository && pnpm check:public-repository && pnpm test:artifacts:plan040 && pnpm audit:release && node scripts/prepare-public-candidates.mjs --release=m69",
     "prepare:release:m23": "pnpm build && pnpm test:artifacts && pnpm test:artifacts:m18 && pnpm test:source:m18 && pnpm audit:m18 && node scripts/prepare-public-candidates.mjs --release=m23",
     "reference:build": "pnpm --filter '@schema-engine-internal/reference-angular...' build",
+    "reference:bench:changes": "pnpm --filter @rabassoft/schema-engine build && node --experimental-strip-types scripts/benchmark-form-changes.mjs",
     "reference:bench:orders": "pnpm reference:build && node scripts/benchmark-order-columns.mjs",
     "reference:dev": "pnpm reference:snippets && pnpm reference:build && pnpm --parallel --filter @schema-engine-internal/reference-scenarios --filter @schema-engine-internal/reference-angular run dev",
     "reference:react:build": "pnpm --filter '@schema-engine-internal/reference-react...' build",

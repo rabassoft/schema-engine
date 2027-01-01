@@ -227,3 +227,33 @@ test('row and document indicators distinguish negative zero', async ({
   );
   await expect(page.locator('[data-column=amount] .change-dot')).toHaveCount(1);
 });
+
+test('header edits, formatting and reorders keep all five preview rows aligned', async ({
+  page,
+}) => {
+  const cells = page.locator('[data-cell=amount]');
+  const heading = page.getByLabel('Heading', { exact: true });
+  await heading.fill('Total');
+  await expect(page.locator('thead th.selected')).toHaveText('Total');
+  await expect(cells).toHaveText([
+    'EUR 1240.50',
+    'EUR 348.75',
+    'EUR 579.00',
+    'EUR 92.40',
+    'EUR 815.25',
+  ]);
+  await page.getByLabel('Currency', { exact: true }).selectOption('USD');
+  await page.getByLabel('Decimals', { exact: true }).fill('3');
+  await expect(cells.last()).toHaveText('USD 815.250');
+  await page.getByRole('button', { name: 'Move up' }).click();
+  await expect(page.locator('tbody tr').last().locator('td').nth(2)).toHaveText(
+    'USD 815.250',
+  );
+  await page.getByLabel('Display as', { exact: true }).selectOption('Text');
+  await expect(cells.first()).toHaveText('1240.5');
+  await page.getByRole('button', { name: 'Reset to saved' }).click();
+  await expect(cells.first()).toHaveText('EUR 1240.50');
+  await expect(page.locator('tbody tr').last().locator('td').nth(2)).toHaveText(
+    '22/12/2026',
+  );
+});

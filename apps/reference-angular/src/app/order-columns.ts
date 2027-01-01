@@ -183,7 +183,8 @@ export const orders = [
   ['SO-1052', 'Ivo Bosch', '2026-12-22', 815.25, 'Paid'],
 ] as const;
 export function sourceIndex(column: Column) {
-  return seed.findIndex(([key]) => key === column.field.split('-')[0]);
+  const name = column.field.split('-')[0];
+  return seed.findIndex(([key]) => key === name);
 }
 export function display(column: Column, raw: string | number) {
   if (column.displayType === 'Number') {
@@ -216,6 +217,12 @@ function sameScalars<T extends object>(a: T, b: T) {
   return (
     keys.length === Object.keys(b).length &&
     keys.every((k) => Object.hasOwn(b, k) && Object.is(a[k], b[k]))
+  );
+}
+export function sameFormat(a: Column, b: Column) {
+  return (
+    a.displayType === b.displayType &&
+    (a.format === b.format || sameScalars(a.format, b.format))
   );
 }
 export function sameColumn(a: Column, b: Column) {

@@ -12,12 +12,12 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0 and SPEC-077 v0.1.0
-- **Last implementation plan:** PLAN-082 revision 0, Completed
-- **Last completed implementation plan:** PLAN-082 revision 0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0 and SPEC-078 v0.1.0
+- **Last implementation plan:** PLAN-083 revision 0, Completed
+- **Last completed implementation plan:** PLAN-083 revision 0
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-091 revision 0
-- **Implemented capability:** M1–M79 and G0
+- **Last accepted ADR:** ADR-092 revision 0
+- **Implemented capability:** M1–M80 and G0
 - **Last verified published packages:** core and Angular `0.10.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.10.0. Aria stays on the 0.4.x adapter line.
 - **Published source:** protected `main@e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e`, [run 53018664602, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53018664602/attempts/1).
 
@@ -31,30 +31,31 @@ None.
 
 ## Latest completed work
 
-- [M79](../reviews/446-order-columns.md) adds an order column editor with simulated saves to the Angular reference app and measures production Chromium interactions at 50, 200 and 1,000 columns. Committed locally on develop over `e7c9135`.
+- [M80](../reviews/447-comparison-performance.md) reduces query and preview work. At 1,000 columns a shared edit took 2.19 ms in Node. Browser moves reached 15 ms. Input measured 12.3 ms against a 10 ms goal. Committed locally on develop over `a3a35ba`.
+- [M79](../reviews/446-order-columns.md) adds an order column editor with simulated saves to the Angular reference app and measures production Chromium interactions at 50, 200 and 1,000 columns. Committed locally as `a3a35ba`.
 - [M78](../reviews/445-editing-context.md) verifies keyboard return across reordering with the actual browser range. Only delayed local adoption reproduced 58 and 578. The final independent review found no issues. Committed locally as `e7c9135`.
-- Private 0.11.0-rc.1 from clean `dae0d44` passed 36 handoff checks. M78 and M79 keep the archive unchanged.
+- Private 0.11.0-rc.1 from clean `dae0d44` passed 36 handoff checks. M78–M80 keep the archive unchanged.
 - [M77](../reviews/443-local-acceptance.md) adds synchronous `applyOperation` on Angular full forms. Committed locally as `dae0d44`.
-- [Claude accepted 0.10.1-rc.2](../reviews/444-rc2-integration.md) at `024cfa1`. The verdict excludes M74–M77.
 
 ## Exact next action
 
-Await Claude’s verdict on the existing [private candidate](../../scripts/candidate/README.md) 0.11.0-rc.1 built from clean develop at `dae0d44`. Keep that ZIP unchanged and develop local.
+Await Claude’s verdict on the existing [private candidate](../../scripts/candidate/README.md) 0.11.0-rc.1 built from clean develop at `dae0d44`. Keep that ZIP unchanged and develop local. M80 changes the core after the candidate and requires separate consumer verification before release.
 
 ## Blockers and boundaries
 
-No open implementation blocker. The selected model has 1,631 and 1,653 gzip bytes of remaining headroom. Selected rows require immediate local application by identity and ordered persistence replies. Full forms expose `hasPendingInput()` for numeric queues and mapped writes awaiting delivery. Applications guard their own actions and outstanding work. The release target remains 0.10.0.
+No open implementation blocker. The retained M80 pilot has 2,019 and 2,140 gzip bytes of remaining headroom. Selected rows require immediate local application by identity and ordered persistence replies. Full forms expose `hasPendingInput()` for numeric queues and mapped writes awaiting delivery. Applications guard their own actions and outstanding work. The release target remains 0.10.0.
 
 ## Open questions
 
-Capture a trace if the customer Restore timeout returns. Check the current template, original zero-pause workload and per-key cost with the combined candidate. See the [limits of local verification](../reviews/437-input-selection.md#browser-coverage).
+Investigate the 1,000-column input target separately from the query. Capture a trace if the customer Restore timeout returns. Check the current template, original zero-pause workload and per-key cost with the combined candidate. See the [limits of local verification](../reviews/437-input-selection.md#browser-coverage).
 
 ## Latest verification
 
-[Review 446](../reviews/446-order-columns.md) records the six browser measurements and the final independent review with zero findings. The nine workspace projects passed 2,399 tests, plus 29 tooling and 53 reference browser tests. Package smoke checks passed and the compiled core and Angular files match the existing 0.11.0-rc.1. The previous pilot measurements remain 82,781 and 84,703 gzip bytes.
+[Review 447](../reviews/447-comparison-performance.md) records 9,241 matching reports, alternating Node and Chromium comparisons, package checks and a final independent pass with zero findings. The nine workspace projects passed 2,403 tests, plus 29 tooling and 54 reference browser tests. M80 measured 82,981 and 84,860 gzip bytes in the retained pilot. The private candidate still measures 82,781 and 84,703.
 
 ## Task document map
 
+- [SPEC-078](../specs/078-comparison-performance.md), [ADR-092](../adrs/092-comparison-performance.md), [PLAN-083](../plans/083-comparison-performance.md) and [review 447](../reviews/447-comparison-performance.md).
 - [SPEC-077](../specs/077-order-columns.md), [ADR-091](../adrs/091-order-columns.md), [PLAN-082](../plans/082-order-columns.md) and [review 446](../reviews/446-order-columns.md).
 - [SPEC-076](../specs/076-editing-context.md), [ADR-090](../adrs/090-editing-context.md), [PLAN-081](../plans/081-editing-context.md), [review 445](../reviews/445-editing-context.md) and [trace instructions](../../scripts/controlled-editing/README.md#editing-across-context-changes).
 - [SPEC-075](../specs/075-local-acceptance.md), [ADR-089](../adrs/089-local-acceptance.md), [PLAN-080](../plans/080-local-acceptance.md), [review 443](../reviews/443-local-acceptance.md) and [owner example](../../packages/angular/README.md#local-acceptance-in-full-forms-develop).

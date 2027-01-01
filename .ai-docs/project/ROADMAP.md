@@ -1319,3 +1319,7 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 ### M79 — Editor de columnas de pedidos
 
 [PLAN-082](../plans/082-order-columns.md), [SPEC-077](../specs/077-order-columns.md) y [ADR-091](../adrs/091-order-columns.md) incorporan al ejemplo Angular un editor de propiedades con vista previa y guardados simulados. La [revisión 446](../reviews/446-order-columns.md) recoge las pruebas y las mediciones de Chromium con 50, 200 y 1.000 columnas.
+
+### M80 — Rendimiento de la comparación y la vista previa
+
+[PLAN-083](../plans/083-comparison-performance.md), [SPEC-078](../specs/078-comparison-performance.md) y [ADR-092](../adrs/092-comparison-performance.md) reducen el trabajo repetido al comparar documentos y editar columnas. La [revisión 447](../reviews/447-comparison-performance.md) separa las mediciones del núcleo y de Chromium. Sigue abierto el objetivo de 10 ms por tecla con 1.000 columnas.

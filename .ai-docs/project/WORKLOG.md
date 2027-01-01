@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M80 commit
+
+Committed the [M80 comparison and preview optimizations](../reviews/447-comparison-performance.md), benchmarks, tests and documentation on develop over `a3a35ba`. The private 0.11.0-rc.1 archive remains unchanged. No push or publication.
+
+## 2027-01-01 — M80 comparison and preview performance
+
+[PLAN-083](../plans/083-comparison-performance.md) completed locally over `a3a35ba`. [Review 447](../reviews/447-comparison-performance.md) records equivalent change reports, faster traversal and reuse in the Angular preview. An independent review caught an incomplete phase breakdown. The complete review after correction found zero issues. The browser input goal remains open at 12.3 ms for 1,000 columns. The private 0.11.0-rc.1 archive is unchanged. M80 requires separate consumer verification. No commit, push or publication.
+
 ## 2027-01-01 — Local M79 commit
 
 Committed the [M79 order column editor and browser benchmark](../reviews/446-order-columns.md), tests and documentation on develop over `e7c9135`. The private 0.11.0-rc.1 stays unchanged. No push or publication.

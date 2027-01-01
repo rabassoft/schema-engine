@@ -8,7 +8,7 @@ import { arch, platform } from 'node:os';
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve('.playwright-browsers');
 const { chromium } = await import('@playwright/test');
-const root = resolve('dist/apps/reference-angular/browser');
+const root = resolve(process.argv[2] ?? 'dist/apps/reference-angular/browser');
 const index = readFileSync(resolve(root, 'index.html'), 'utf8');
 assert.match(
   index,
@@ -196,8 +196,22 @@ async function trial(browser, size, changes) {
         .getByRole('button', { name: i % 2 ? 'Move down' : 'Move up' })
         .click();
       moves.push(await completed());
+      assert.equal(
+        await page
+          .locator('tbody tr')
+          .first()
+          .locator('td')
+          .nth(i % 2 ? 3 : 2)
+          .getAttribute('data-cell'),
+        'amount',
+      );
     }
     result.move = summary(moves);
+    assert.equal(await page.locator('tbody td').count(), size * 5);
+    assert.equal(
+      await page.locator('tbody tr').last().locator('td').nth(3).innerText(),
+      'EUR 815.25',
+    );
     result.beforeBytes = await heap();
     await switches(40);
     result.afterBytes = await heap();

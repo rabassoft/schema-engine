@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M80 comparison and preview performance
+
+[PLAN-083](./plans/083-comparison-performance.md), [SPEC-078 v0.1.0](./specs/078-comparison-performance.md) and [ADR-092](./adrs/092-comparison-performance.md) cover query-local reuse and Angular preview updates. [Review 447](./reviews/447-comparison-performance.md) records the differential checks, timing comparisons and remaining input target.
+
 ## M79 order column editor
 
 [PLAN-082](./plans/082-order-columns.md), [SPEC-077 v0.1.0](./specs/077-order-columns.md) and [ADR-091](./adrs/091-order-columns.md) cover the Angular property editor and simulated saves. [Review 446](./reviews/446-order-columns.md) includes the walkthrough and production browser measurements.

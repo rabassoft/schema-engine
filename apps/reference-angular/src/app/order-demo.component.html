@@ -1,3 +1,7 @@
+@let selectedField = active();
+@let hasDraftError = parsing();
+@let invalidColumns = invalid();
+@let changedColumns = dirty();
 <header class="order-tools">
   <div>
     <h2>Order columns</h2>
@@ -26,7 +30,7 @@
     <button
       type="button"
       (click)="reset()"
-      [disabled]="!modified() && !parsing() && !saves.pending().length"
+      [disabled]="!modified() && !hasDraftError && !saves.pending().length"
     >
       Reset to saved
     </button>
@@ -41,15 +45,15 @@
   </div>
 </header>
 <div class="order-feedback" role="status">
-  @if (parsing()) {
+  @if (hasDraftError) {
     <span class="problem"
       >Correct the number or reset before switching columns.</span
     >
   }
   @if (!validation().valid) {
     <span class="problem"
-      >Saving blocked. Check {{ invalid().size }} marked
-      {{ invalid().size === 1 ? 'column' : 'columns' }}.</span
+      >Saving blocked. Check {{ invalidColumns.size }} marked
+      {{ invalidColumns.size === 1 ? 'column' : 'columns' }}.</span
     >
   }
   {{ message() }}
@@ -75,8 +79,8 @@
         <button
           type="button"
           [attr.data-column]="c.field"
-          [attr.aria-pressed]="active() === c.field"
-          [disabled]="parsing()"
+          [attr.aria-pressed]="selectedField === c.field"
+          [disabled]="hasDraftError"
           (click)="select(c.field)"
         >
           <span class="row-index">{{ $index + 1 }}</span>
@@ -87,9 +91,9 @@
               }}{{ c.pinned ? ' · pinned' : '' }}</small
             ></span
           >
-          @if (invalid().has(c.field)) {
+          @if (invalidColumns.has(c.field)) {
             <span class="issue-dot" aria-label="Error">!</span>
-          } @else if (dirty().has(c.field)) {
+          } @else if (changedColumns.has(c.field)) {
             <span class="change-dot" aria-label="Modified">●</span>
           }
         </button>
@@ -99,14 +103,14 @@
       <button
         type="button"
         (click)="shift(-1)"
-        [disabled]="index() === 0 || parsing()"
+        [disabled]="index() === 0 || hasDraftError"
       >
         ↑ Move up
       </button>
       <button
         type="button"
         (click)="shift(1)"
-        [disabled]="index() === value().columns.length - 1 || parsing()"
+        [disabled]="index() === value().columns.length - 1 || hasDraftError"
       >
         ↓ Move down
       </button>
@@ -135,12 +139,12 @@
                     [style.minWidth.px]="part.width"
                     [style.left.px]="part.left"
                     [class.frozen]="part.c.pinned && pinnedWidth() > 0"
-                    [class.selected]="active() === part.c.field"
+                    [class.selected]="selectedField === part.c.field"
                   >
                     <button
                       type="button"
-                      [disabled]="parsing()"
-                      [attr.aria-pressed]="active() === part.c.field"
+                      [disabled]="hasDraftError"
+                      [attr.aria-pressed]="selectedField === part.c.field"
                       (click)="select(part.c.field)"
                     >
                       {{ heading(part.c) }}
@@ -149,23 +153,12 @@
                 }
               </tr>
             </thead>
-            <tbody>
-              @for (record of records; track record[0]) {
-                <tr>
-                  @for (part of preview(); track part.c.field) {
-                    <td
-                      [style.left.px]="part.left"
-                      [class.frozen]="part.c.pinned && pinnedWidth() > 0"
-                      [class.selected]="active() === part.c.field"
-                      [attr.data-cell]="part.c.field"
-                      [attr.data-tone]="part.c.tone"
-                    >
-                      {{ display(part.c, record[part.source]!) }}
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
+            <tbody
+              orderRows
+              [parts]="body()"
+              [active]="selectedField"
+              [sticky]="pinnedWidth() > 0"
+            ></tbody>
           </table>
         </div>
       } @else {

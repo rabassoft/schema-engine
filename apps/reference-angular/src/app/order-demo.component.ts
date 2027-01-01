@@ -4,6 +4,8 @@ import {
   Component,
   computed,
   inject,
+  input,
+  Pipe,
   signal,
   viewChild,
   ViewEncapsulation,
@@ -34,17 +36,58 @@ import {
   SaveQueue,
   sourceIndex,
   sameColumn,
+  sameFormat,
   type Orders,
   type Column,
 } from './order-columns.js';
 
 type Config = SchemaItemConfig<Orders, readonly ['columns']>;
 
+type PreviewPart = { c: Column; left: number | null; source: number };
+
+@Pipe({ name: 'orderValue' })
+export class OrderValue {
+  transform(column: Column, value: string | number) {
+    return display(column, value);
+  }
+}
+
+// Column headings and widths are rendered by the table header. Keep the
+// body stable on those edits, and reuse each tracked cell's formatted value.
+@Component({
+  selector: 'tbody[orderRows]',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [OrderValue],
+  template: `
+    @for (record of records; track record[0]) {
+      <tr>
+        @for (part of parts(); track part.c.field) {
+          <td
+            [style.left.px]="part.left"
+            [class.frozen]="part.c.pinned && sticky()"
+            [class.selected]="active() === part.c.field"
+            [attr.data-cell]="part.c.field"
+            [attr.data-tone]="part.c.tone"
+          >
+            {{ part.c | orderValue: record[part.source]! }}
+          </td>
+        }
+      </tr>
+    }
+  `,
+})
+export class OrderRows {
+  readonly parts = input.required<readonly PreviewPart[]>();
+  readonly active = input.required<string>();
+  readonly sticky = input.required<boolean>();
+  readonly records = orders;
+}
+
 @Component({
   selector: 'order-demo',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [SchemaItemDirective, JsonPipe],
+  imports: [SchemaItemDirective, JsonPipe, OrderRows],
   templateUrl: './order-demo.component.html',
   styleUrl: './order-demo.component.css',
 })
@@ -136,10 +179,11 @@ export class OrderDemoComponent {
         })
       : undefined,
   );
+  private readonly savedColumns = computed(
+    () => new Map(this.saves.baseline().columns.map((c) => [c.field, c])),
+  );
   readonly dirty = computed(() => {
-    const base = new Map(
-      this.saves.baseline().columns.map((c) => [c.field, c]),
-    );
+    const base = this.savedColumns();
     return new Set(
       this.value()
         .columns.filter((c) => {
@@ -149,11 +193,10 @@ export class OrderDemoComponent {
         .map((c) => c.field),
     );
   });
-  readonly reordered = computed(() =>
-    this.value().columns.some(
-      (c, i) => c.field !== this.saves.baseline().columns[i]?.field,
-    ),
-  );
+  readonly reordered = computed(() => {
+    const saved = this.saves.baseline().columns;
+    return this.value().columns.some((c, i) => c.field !== saved[i]?.field);
+  });
   readonly modified = computed(
     () =>
       this.changes()?.hasChanges ?? (this.dirty().size > 0 || this.reordered()),
@@ -187,7 +230,20 @@ export class OrderDemoComponent {
       return { c, width, left, source: sourceIndex(c) };
     });
   });
-  readonly display = display;
+  readonly body = computed(() => this.preview(), {
+    equal: (a, b) =>
+      a.length === b.length &&
+      a.every(({ c, left }, i) => {
+        const next = b[i]!;
+        return (
+          left === next.left &&
+          (c === next.c ||
+            (c.field === next.c.field &&
+              c.tone === next.c.tone &&
+              sameFormat(c, next.c)))
+        );
+      }),
+  });
   private readonly decide: NonNullable<Config['acceptItemChange']> = (op) => {
     if (op.target.itemId !== this.active()) return false;
     this.log(

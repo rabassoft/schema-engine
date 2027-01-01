@@ -68,3 +68,4 @@
 62. [SPEC-075: Synchronous local acceptance in Angular full forms](./075-local-acceptance.md) — **Accepted 0.1.0.**
 63. [SPEC-076: Editing across context changes](./076-editing-context.md) — **Accepted 0.1.0.**
 64. [SPEC-077: Order column editor in the Angular reference app](./077-order-columns.md) — **Accepted 0.1.0.**
+65. [SPEC-078: Whole-document comparison and preview performance](./078-comparison-performance.md) — **Accepted 0.1.0.**
