@@ -60,6 +60,22 @@ Keep rows immutable and handle failures in the caller. A late reply for an older
 
 This example protects the client from out-of-order acknowledgements. The server still needs ordered or version-checked writes. Local revisions alone do not order different sessions or clients. There is no transport, retry policy or automatic merge in the library.
 
+## Editing across context changes
+
+Run `pnpm test:editing:context` from the workspace with Chromium installed as above. It uses synthetic data on Angular 22.0.6 and 22.3.4. The workspace command is independent of the private ZIP.
+
+In the selected editor, apply A by identity in the same `itemChange` handler as in the [owner example](#selected-rows-and-late-saves). Defer the save request if necessary. Even `setTimeout(..., 0)` around the local update can let the editor render an older value when rows move.
+
+The reproduction starts with A at 5 and B at 9. Press End, 7 and Tab. Reverse the rows. Press Shift+Tab and 8 without selecting again. Chromium should replace the selected 57 with 8. Complete the newer save first and discard the older reply. Compare the event named `focus` with `beforeinput` for 8. A full selection at focus can become a caret after 5 if an old document renders between those events.
+
+The runner reports three groups per Angular version.
+
+- 17 required cases cover the natural return, renders before and after return, switch with an unfinished decimal, external replacement, refusal, restoration and rapid full-form text changes. A mapped control may combine consecutive writes before the next render. The accepted text must contain both characters before replacement.
+- 10 delayed local owner cases use timers of 0, 100 or 400 ms or hold the writes until after 8. A compatible result and a deviation are counted separately. Timer interleavings vary. A wrong row, missing input evidence or browser error still fails the run.
+- 24 observations exercise simulated paste, replacement, dead-key accent and composition events, keyboard undo and redo, and application uppercasing. They record what happened on four text controls. They do not certify system clipboard behavior, an IME, a screen reader or platform undo.
+
+Each printed temporary directory holds one JSON record per scenario, with the control, owner mode, browser version, event order, focus, selection, rows, pending work and final outcome. A failed check or delayed deviation also retains a Playwright trace. Open the corresponding file locally with `pnpm exec playwright show-trace <file.zip>`. Preserve the directory before temporary storage is cleaned. Traces can include the fixture and page contents. Use this runner only with the synthetic application.
+
 ## Transfer
 
 The production model compares selected gzip 9 bytes against [RC.6](../../.ai-docs/reviews/428-refocus-candidate.md) on Angular 22.0.6. Both five-route builds use the selection loader, item controls, changes and inspection. The second includes navigation. Missing, duplicate, malformed or larger results fail. Angular Forms is included. The model excludes consumer code and definitions. Measure the actual rbTable builds separately against 85,000 bytes with Restore and 87,000 with links and the issue list.

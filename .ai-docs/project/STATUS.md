@@ -12,12 +12,12 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0 and SPEC-075 v0.1.0
-- **Last implementation plan:** PLAN-080 revision 0, Completed
-- **Last completed implementation plan:** PLAN-080 revision 0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0 and SPEC-076 v0.1.0
+- **Last implementation plan:** PLAN-081 revision 0, Completed
+- **Last completed implementation plan:** PLAN-081 revision 0
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-089 revision 0
-- **Implemented capability:** M1–M77 and G0
+- **Last accepted ADR:** ADR-090 revision 0
+- **Implemented capability:** M1–M78 and G0
 - **Last verified published packages:** core and Angular `0.10.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.10.0. Aria stays on the 0.4.x adapter line.
 - **Published source:** protected `main@e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e`, [run 53018664602, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53018664602/attempts/1).
 
@@ -31,15 +31,15 @@ None.
 
 ## Latest completed work
 
-- [M77](../reviews/443-local-acceptance.md) adds synchronous `applyOperation` on Angular full forms. The final independent review found no remaining issues. Committed locally on develop over `fa2f09e`.
-- [M76](../reviews/442-route-transfer.md) profiles cold production routes and shares collection and renderer logic. The retained pilot saves 1,625 gzip bytes per variant. Committed locally on develop over `c3225ab`, without a new handoff.
-- [M75](../reviews/441-json-leaves.md) isolates free and opaque JSON values in Angular editors. The installed bank includes 438 tests. Committed locally on develop over `2aec852`, without a new handoff.
-- [M74](../reviews/440-input-readiness.md) adds full-form delivery readiness, guards reference actions and extends the browser bank.
-- [Claude accepted 0.10.1-rc.2](../reviews/444-rc2-integration.md) at `024cfa1`. The verdict excludes M74–M77. The original archive remains unchanged.
+- [M78](../reviews/445-editing-context.md) verifies keyboard return across reordering with the actual browser range. Only delayed local adoption reproduced 58 and 578. The final independent review found no issues. Committed locally on develop over `dae0d44`.
+- Private 0.11.0-rc.1 from clean `dae0d44` passed 36 handoff checks. M78 keeps the archive unchanged.
+- [M77](../reviews/443-local-acceptance.md) adds synchronous `applyOperation` on Angular full forms. Committed locally as `dae0d44`.
+- [M76](../reviews/442-route-transfer.md) profiles cold production routes and saves 1,625 gzip bytes per variant in the retained pilot.
+- [Claude accepted 0.10.1-rc.2](../reviews/444-rc2-integration.md) at `024cfa1`. The verdict excludes M74–M77.
 
 ## Exact next action
 
-Use the [private candidate procedure](../../scripts/candidate/README.md) for 0.11.0-rc.1 from the clean M77 commit. Check the existing local receipt and verification report before any new preparation. Obtain Claude’s verdict on this exact ZIP before deciding on a final release. Keep develop local.
+Await Claude’s verdict on the existing [private candidate](../../scripts/candidate/README.md) 0.11.0-rc.1 built from clean develop at `dae0d44`. Keep that ZIP unchanged and develop local.
 
 ## Blockers and boundaries
 
@@ -51,10 +51,11 @@ Capture a trace if the customer Restore timeout returns. Check the current templ
 
 ## Latest verification
 
-[Review 443](../reviews/443-local-acceptance.md) records the fixes for nested decisions and numeric correction readiness. All nine projects passed (2,396 tests), plus 23 tooling and 42 reference browser tests. Both Angular versions passed 466 installed tests each and 720 selection and save cases across three engines in total. The selected model measured 74,719 and 76,464 gzip bytes. The retained pilot passed 89 tests per build at 82,781 and 84,703 bytes. Five definitions regenerated identically. The [RC.2 archive](../reviews/439-text-end-selection.md) is unchanged.
+[Review 445](../reviews/445-editing-context.md) records 34 required passes, five deviations in 20 delayed-owner probes and 48 text observations. The nine workspace projects passed 2,396 tests, plus 29 tooling and 42 reference browser tests. The existing banks passed 606 keyboard and lifecycle cases and 720 selection cases. The selected model measured 74,719 and 76,464 gzip bytes. The unchanged candidate retains pilot measurements of 82,781 and 84,703 bytes. Five definitions regenerated identically.
 
 ## Task document map
 
+- [SPEC-076](../specs/076-editing-context.md), [ADR-090](../adrs/090-editing-context.md), [PLAN-081](../plans/081-editing-context.md), [review 445](../reviews/445-editing-context.md) and [trace instructions](../../scripts/controlled-editing/README.md#editing-across-context-changes).
 - [SPEC-075](../specs/075-local-acceptance.md), [ADR-089](../adrs/089-local-acceptance.md), [PLAN-080](../plans/080-local-acceptance.md), [review 443](../reviews/443-local-acceptance.md) and [owner example](../../packages/angular/README.md#local-acceptance-in-full-forms-develop).
 - [SPEC-074](../specs/074-route-transfer.md), [ADR-088](../adrs/088-route-transfer.md), [PLAN-079](../plans/079-route-transfer.md), [review 442](../reviews/442-route-transfer.md) and [profiling](../../scripts/controlled-editing/README.md#production-route-profile).
 - [SPEC-073](../specs/073-json-leaves.md), [ADR-087](../adrs/087-json-leaves.md), [PLAN-078](../plans/078-json-leaves.md), [review 441](../reviews/441-json-leaves.md) and [JSON controls](../../packages/angular/README.md#explicit-json-values).

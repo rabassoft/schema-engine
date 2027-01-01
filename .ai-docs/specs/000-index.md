@@ -66,3 +66,4 @@
 60. [SPEC-073: Atomic JSON values in Angular editors](./073-json-leaves.md) — **Accepted 0.1.0.**
 61. [SPEC-074: Cold transfer of the selected editor](./074-route-transfer.md) — **Accepted 0.1.0.**
 62. [SPEC-075: Synchronous local acceptance in Angular full forms](./075-local-acceptance.md) — **Accepted 0.1.0.**
+63. [SPEC-076: Editing across context changes](./076-editing-context.md) — **Accepted 0.1.0.**

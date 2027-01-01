@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M78 editing across context changes
+
+[PLAN-081](./plans/081-editing-context.md), [SPEC-076 v0.1.0](./specs/076-editing-context.md) and [ADR-090](./adrs/090-editing-context.md) define the workspace browser checks. See [review 445](./reviews/445-editing-context.md) and [how to inspect a trace](../scripts/controlled-editing/README.md#editing-across-context-changes).
+
 ## Consumer review of 0.10.1-rc.2
 
 [Review 444](./reviews/444-rc2-integration.md) identifies the reviewed patch source, the intermittent Restore observation and the separate consumer pass required for M74–M77.

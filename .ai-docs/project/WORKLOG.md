@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M78 commit
+
+Committed the [M78 editing context bank](../reviews/445-editing-context.md) and its documentation on develop over `dae0d44`. The private 0.11.0-rc.1 stays unchanged. No push or publication.
+
+## 2027-01-01 — M78 editing across context changes
+
+[PLAN-081](../plans/081-editing-context.md) completed locally over `dae0d44`. [Review 445](../reviews/445-editing-context.md) records the natural keyboard return, five delayed-owner deviations, four corrections to the bank and a complete independent pass with zero findings. The 34 required checks passed. The archive, packages, definitions and release target remain unchanged. No commit, push or publication.
+
 ## 2027-01-01 — RC.2 consumer verdict and local M77 commit
 
 [Review 444](../reviews/444-rc2-integration.md) records the consumer results, unresolved intermittent Restore observation and verified patch source at `024cfa1`. The owner requested the local [M77](../reviews/443-local-acceptance.md) commit on develop over `fa2f09e` and a separate private 0.11.0-rc.1 from that clean commit. The review instructions request a failure trace and separate checks for manual and local acceptance. Private artifact receipts and verification reports stay in the ignored local store under [ADR-085](../adrs/085-private-candidates.md). No push or publication.

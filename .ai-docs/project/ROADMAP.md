@@ -1311,3 +1311,7 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 ### M77 — Aceptación local en formularios Angular
 
 [PLAN-080](../plans/080-local-acceptance.md), [SPEC-075](../specs/075-local-acceptance.md) y [ADR-089](../adrs/089-local-acceptance.md) permiten aplicar y confirmar cada operación de un formulario completo sobre la señal de la aplicación antes del siguiente repintado. La [revisión 443](../reviews/443-local-acceptance.md) cubre los cambios consecutivos, las decisiones anidadas y la recuperación tras un rechazo.
+
+### M78 — Edición al cambiar de contexto
+
+[PLAN-081](../plans/081-editing-context.md), [SPEC-076](../specs/076-editing-context.md) y [ADR-090](../adrs/090-editing-context.md) separan la aplicación inmediata de una fila del guardado diferido. La [revisión 445](../reviews/445-editing-context.md) recoge qué se selecciona al volver con el teclado y cómo reproducir un cambio de valor entre el foco y la siguiente tecla.

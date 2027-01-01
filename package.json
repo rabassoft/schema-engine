@@ -43,6 +43,7 @@
     "test": "pnpm test:candidate && pnpm test:editing && pnpm build && pnpm -r --if-present test",
     "test:editing": "node --test scripts/controlled-editing/*.test.mjs",
     "test:editing:browser": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-angular build && node scripts/controlled-editing/run.mjs",
+    "test:editing:context": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-angular build && node scripts/controlled-editing/run.mjs --context",
     "test:artifacts": "node scripts/verify-published-0-2-baseline.mjs",
     "test:artifacts:plan040": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-angular build && pnpm --filter @rabassoft/schema-engine-react build && node --test scripts/plan-040-artifact-checks.test.mjs scripts/compile-definition.test.mjs && node scripts/verify-plan-040-artifacts.mjs && pnpm size:item",
     "test:artifacts:react": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-react build && node scripts/verify-react-artifact.mjs",
