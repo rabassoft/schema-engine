@@ -41,6 +41,6 @@ pnpm candidate:verify --version 0.10.1-rc.2 --pilot=measurements.json
 
 ## Maintenance
 
-Run `pnpm test:candidate` and `pnpm test:editing` for the fast checks. They run in the ordinary test suite. Browser tests and transfer measurements remain a separate local step. The fixture templates with an `.in` suffix are for isolated consumers. The thirteen test files are generated from the repository suites with package entry points. The 470 tests include the JSON leaf, input readiness and rapid input suites. Two conformance suites read files in Node. The remaining suites use happy-dom.
+Run `pnpm test:candidate` and `pnpm test:editing` for the fast checks. They run in the ordinary test suite. Browser tests and transfer measurements remain a separate local step. The fixture templates with an `.in` suffix are for isolated consumers. The thirteen test files are generated from the repository suites with package entry points. The 497 tests include the JSON leaf, input readiness and rapid input suites. Two conformance suites read files in Node. The remaining suites use happy-dom.
 
 A deliberate change to case identities needs a coverage review. Inspect the tests before updating the expected counts and SHA-256 of sorted names in [the consumer runner](./fixtures/verify.mjs) or sorted scenario identities in [the matrix](../controlled-editing/matrix.mjs). Verify both Angular versions and all three browser engines. Never remove a case just to match a count.

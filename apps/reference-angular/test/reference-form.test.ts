@@ -525,6 +525,26 @@ describe('ReferenceFormComponent application ownership', () => {
     expect(owner.value()).toMatchObject({ age: 41 });
   });
 
+  it('guards both owner actions before painting a refused edit', () => {
+    const owner = createComponent().componentInstance;
+    const age = document.getElementById(
+      nodeBase('reference-controlled-primitives', ['age']),
+    ) as HTMLInputElement;
+    owner.setDecisionMode('reject');
+    const saved = owner.baselineValue();
+    age.focus();
+    age.value = '40';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(owner.canSave()).toBe(false);
+    owner.commitBaseline();
+    owner.closeEditor();
+    expect(owner.baselineValue()).toBe(saved);
+    expect(owner.closed()).toBe(false);
+    age.blur();
+    TestBed.tick();
+    expect(owner.canClose()).toBe(true);
+  });
+
   it('ignores the old editor between a deliberate reset and its next render', () => {
     const owner = createComponent().componentInstance;
     const age = document.getElementById(

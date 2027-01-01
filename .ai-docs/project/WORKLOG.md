@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M83 commit on develop
+
+Committed the [reviewed M83 changes](../reviews/455-unresolved-refusals.md) on develop with the regression tests, reference example and documentation. No push or publication.
+
+## 2027-01-01 — M83 refusal feedback on develop
+
+[PR #60](https://github.com/rabassoft/schema-engine/pull/60) and [PR #61](https://github.com/rabassoft/schema-engine/pull/61) integrated the 0.11.0 publication notes. [CI](https://github.com/rabassoft/schema-engine/actions/runs/53161675256) passed on main at `67823d3`.
+
+Prepared [SPEC-081](../specs/081-unresolved-refusals.md), [ADR-095](../adrs/095-unresolved-refusals.md) and [PLAN-086](../plans/086-unresolved-refusals.md) before implementation. Added `unresolvedRefusals()` for full Angular forms, explicit native text decisions, accessible guidance and guarded actions in the reference owner. [Review 455](../reviews/455-unresolved-refusals.md) records regression tests, fixes through the review cycles, the final independent pass with zero findings and no open requests, and local checks on both Angular versions. Core, selected ownership and the 0.11.0 archives remain unchanged. No commit, push or publication.
+
 ## 2027-01-01 — Local 0.11.0 publication documentation commit
 
 Recorded the [verified publication](../releases/0.11.0.md#published-pair), installation examples and migration guidance on develop. The commit covers documentation only. No push.

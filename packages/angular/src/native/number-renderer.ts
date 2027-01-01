@@ -323,7 +323,7 @@ export class SchemaNumberRendererComponent implements AngularFieldRenderer {
   }
 
   private propose(value: number | null | undefined): void {
-    if (!this.parseIssues.propose(value)) return;
+    if (!this.parseIssues.propose(value, this.#editing)) return;
     const latest = this.selectedField();
     if (!latest) return;
     const presence = latest.presence;

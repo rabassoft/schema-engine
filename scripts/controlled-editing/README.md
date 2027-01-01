@@ -13,6 +13,10 @@ pnpm size:editing
 
 The fast Node checks also run in `pnpm test`. The browser and size commands are separate. The browser runner builds both workspace packages, installs Angular 22.0.6 and 22.3.4 in separate temporary directories with npm (registry or a populated cache), bundles the synthetic application and checks the running Angular version. It removes its temporary installations on exit.
 
+## Refused drafts
+
+With the three Playwright browsers installed, run `node scripts/controlled-editing/run.mjs --refusals`. The workspace fixture checks native and transformed numbers (5 to 57) and opted-in native text (casa to casax). On both Angular versions it verifies that Enter and close are blocked while the refused draft is visible, the field retains focus, and blur restores the accepted value. A second submit must use that value without replaying the refusal. These checks are separate from archive verification.
+
 ## Selection across renders
 
 After building core and Angular as above, install the two additional engines and run the focused bank.

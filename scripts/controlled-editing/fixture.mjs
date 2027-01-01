@@ -251,6 +251,11 @@ class Host {
 
   operation(op) {
     this.edits.push(op.type === 'remove-value' ? 'absent' : op.value);
+    if (kind === 'refuseDraft') {
+      if (!this.editor.rejectOperation(op, { nativeText: true }))
+        throw Error('Expected an explicit refusal');
+      return;
+    }
     if (globalThis.options.local) {
       const result = this.editor.applyOperation(op, this.localValue);
       if (!result.success) throw Error(JSON.stringify(result.diagnostics));
@@ -317,7 +322,11 @@ class Host {
     return this.outstanding === 0 && !this.editor.hasPendingInput?.();
   }
   canLeave() {
-    return this.editor.snapshot()?.valid === true && this.idle();
+    return (
+      this.editor.snapshot()?.valid === true &&
+      this.idle() &&
+      !this.editor.unresolvedRefusals?.().length
+    );
   }
   unmount() {
     this.owner?.destroy();

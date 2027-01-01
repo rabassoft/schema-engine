@@ -20,11 +20,11 @@ export function verifyUnits(result) {
       completed.push(basename(suite.name) + '/' + test.fullName);
     }
   }
-  assert.equal(completed.length, 470, 'Incomplete unit suite');
-  assert.equal(new Set(completed).size, 470, 'Duplicate unit case');
+  assert.equal(completed.length, 497, 'Incomplete unit suite');
+  assert.equal(new Set(completed).size, 497, 'Duplicate unit case');
   assert.equal(
     createHash('sha256').update(JSON.stringify(completed.sort())).digest('hex'),
-    '1f9651754fa5fbba045cd497d77a9e75db9799c36f6fc28a978f57a9fefe7227',
+    '06442db07f51857b89555cf518f392f51d6d6e19e56f1387bbb84980a0cc0c7a',
     'Consumer test identities changed',
   );
   return completed.length;

@@ -1808,7 +1808,7 @@ export class ReferenceFormComponent {
     generation = this.editGeneration(),
   ): void {
     if (this.closed() || generation !== this.editGeneration()) {
-      editor?.rejectOperation(operation);
+      editor?.rejectOperation(operation, { nativeText: true });
       return;
     }
     const mode = this.decisionMode();
@@ -1818,7 +1818,7 @@ export class ReferenceFormComponent {
     }
     if (mode === 'reject') {
       this.appendHistory(operation, 'rejected', []);
-      editor?.rejectOperation(operation);
+      editor?.rejectOperation(operation, { nativeText: true });
       return;
     }
     if (editor) {
@@ -1896,6 +1896,13 @@ export class ReferenceFormComponent {
     if (!snapshot || !this.formConfig()) return 'Editor unavailable.';
     if (this.inputErrors().length)
       return 'Correct the input errors before saving.';
+    const refused = this.formDirective?.unresolvedRefusals();
+    if (refused?.length)
+      return (
+        'Edit refused in ' +
+        refused.map((path) => path.join('.')).join(', ') +
+        '. Correct the value or leave the field to restore the accepted value.'
+      );
     if (this.pendingEntries().length || this.formDirective?.hasPendingInput())
       return 'Resolve pending edits before saving.';
     if (

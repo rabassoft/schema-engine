@@ -666,6 +666,42 @@ text edit. Never infer acceptance from a valid snapshot and an empty
 queue. Report refusals immediately and block saving until the displayed
 draft agrees with the owner's decision. Ignore obsolete responses.
 
+#### Explicit refusal guard
+
+This experimental API is unavailable in the published 0.11.0 pair.
+`editor.unresolvedRefusals()` returns a frozen list of current field paths
+for explicitly refused drafts in full forms. Read it again on submit and
+close. A refusal alone leaves validity and `hasPendingInput()` unchanged.
+The user can keep typing after a refused first digit. Correction or blur
+normally clears the path. An incomplete number still needs correction.
+A replacement of that field or an explicit discard also ends the draft.
+Sibling updates and reordering preserve the guard.
+
+For native and mapped numbers call `editor.rejectOperation(operation)`.
+To include native plain text, use the following branch inside the current
+`schemaOperation` callback **before** calling `applyOperation`. Supply
+the application's own `decline` policy.
+
+```ts
+if (this.decline(operation)) {
+  if (!editor.rejectOperation(operation, { nativeText: true })) {
+    this.unresolvedRefusal.set(true);
+  }
+  this.notice.set('Edit refused. Check the field before saving.');
+  return;
+}
+```
+
+In builds with this API, replace the refusal condition in the example with
+`this.unresolvedRefusal() || editor?.unresolvedRefusals().length`.
+Use the same check in the close handler. Keep the owner flag for failures
+and controls outside the signal. The one-argument call still declines
+only numeric proposals. Unanswered or deferred text, custom text and
+private buffers require owner tracking. The selected editor keeps its
+separate row decision protocol.
+
+#### Save example for 0.11.0
+
 Handle Enter and clicks through the same form
 submit handler. Keep the submit button enabled so a blocked attempt can
 explain what to do. Bind `config()` to the owner's `value` and `baseline`

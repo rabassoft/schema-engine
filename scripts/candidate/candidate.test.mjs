@@ -167,7 +167,7 @@ test('reject skipped and duplicate unit tests even at the expected total', () =>
     testResults: Array.from({ length: 13 }, (_, i) => ({
       name: i + '.ts',
       status: 'passed',
-      assertionResults: Array.from({ length: i < 12 ? 37 : 26 }, (_, j) => ({
+      assertionResults: Array.from({ length: i < 12 ? 38 : 41 }, (_, j) => ({
         fullName: 'case ' + j,
         status: 'passed',
       })),

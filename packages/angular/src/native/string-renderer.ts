@@ -22,12 +22,14 @@ import type { AngularFieldRenderer } from '../renderer.js';
 import type { AngularFieldTextSnapshot } from '../text.js';
 import {
   FIELD_INSTANCE_CONTEXT,
+  currentFieldSnapshot,
   describedBy,
   fieldDisabled,
   fieldInteractive,
   fieldUnavailable,
   fieldIds,
 } from './common.js';
+import { FormBinding } from '../form-binding.js';
 import { injectSelectedField } from './field-decision.js';
 
 @Component({
@@ -116,6 +118,12 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
     optional: true,
   });
   private readonly selectedField = injectSelectedField(this.instanceContext);
+  readonly #owner = inject(FormBinding, { optional: true });
+  readonly #live = () =>
+    currentFieldSnapshot(this.#owner, this.instanceContext, this.snapshot());
+  readonly #refusal = this.#owner?.bindRefusal?.(this.#live, () =>
+    this.controlField().reset(this.textOf(this.#live() ?? this.snapshot())),
+  );
   protected readonly controlField = form(this.controlModel, (path) =>
     disabled(path, { when: () => fieldDisabled(this.snapshot()) }),
   );
@@ -159,25 +167,38 @@ export class SchemaStringRendererComponent implements AngularFieldRenderer {
   }
 
   constructor() {
-    effect(() => this.controlField().reset(this.confirmedText()));
+    effect(() => {
+      // A previous acceptance can render after the owner refused the next key.
+      const text = this.confirmedText();
+      if (!this.#refusal?.active()) this.controlField().reset(text);
+    });
   }
 
+  #revision = 0;
   protected onInput(event: Event): void {
     if (!fieldInteractive(this.snapshot())) return;
     const value = (event.target as HTMLInputElement).value;
-    const selected = this.selectedField(() => this.setValue.emit(value));
+    // Blur or a return to the accepted value may emit no new operation.
+    const revision = ++this.#revision;
+    this.#refusal?.clear();
+    const selected = this.selectedField(
+      () => this.setValue.emit(value),
+      () => revision === this.#revision && !!this.#refusal?.retain(),
+    );
     if (
       selected &&
+      revision === this.#revision &&
+      !this.#refusal?.active() &&
       (selected.presence.kind !== 'value' || selected.presence.value !== value)
     )
       this.controlField().reset(this.textOf(selected));
   }
 
   protected onBlur(): void {
+    this.#revision++;
+    this.#refusal?.clear();
     // The local row may have accepted the last key before the first paint.
-    this.controlField().reset(
-      this.textOf(this.selectedField() ?? this.snapshot()),
-    );
+    this.controlField().reset(this.textOf(this.#live() ?? this.snapshot()));
     if (!fieldInteractive(this.snapshot())) return;
     this.fieldBlur.emit();
   }

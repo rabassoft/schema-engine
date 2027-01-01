@@ -1335,3 +1335,7 @@ Los [paquetes publicados](../releases/0.11.0.md#published-pair) coinciden con la
 ### M82 — Tiempo de respuesta del editor de pedidos
 
 [PLAN-085](../plans/085-order-interaction.md), [SPEC-080](../specs/080-order-interaction.md) y [ADR-094](../adrs/094-order-interaction.md) actualizan la vista del ejemplo privado al terminar de procesar cada edición o movimiento. La [revisión 450](../reviews/450-order-interaction.md) compara los tiempos con M81 y explica cómo repetir las mediciones sin cambiar los paquetes.
+
+### M83 — Borradores rechazados en el formulario Angular
+
+[PLAN-086](../plans/086-unresolved-refusals.md), [SPEC-081](../specs/081-unresolved-refusals.md) y [ADR-095](../adrs/095-unresolved-refusals.md) permiten identificar los campos cuyo borrador rechazado sigue visible. El ejemplo protege el guardado y el cierre hasta corregir o reconciliar el campo. La [revisión 455](../reviews/455-unresolved-refusals.md) recoge las comprobaciones locales.

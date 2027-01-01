@@ -8,6 +8,10 @@ The [published pair](./releases/0.11.0.md#published-pair) passed installation by
 
 [Review 449](./reviews/449-private-011-rc2.md) records the consumer verdict for RC.1, the M80 changes in RC.2 and the hashes and checks for the new handoff.
 
+## M83 unresolved refusals on develop
+
+[SPEC-081 v0.1.0](./specs/081-unresolved-refusals.md), [ADR-095](./adrs/095-unresolved-refusals.md) and [PLAN-086](./plans/086-unresolved-refusals.md) cover refusal feedback in Angular full forms and the reference owner's action guards. See [review 455](./reviews/455-unresolved-refusals.md) for coverage and limits.
+
 ## M82 order editor interaction
 
 [PLAN-085](./plans/085-order-interaction.md), [SPEC-080 v0.1.0](./specs/080-order-interaction.md) and [ADR-094](./adrs/094-order-interaction.md) cover the private example's view updates. [Review 450](./reviews/450-order-interaction.md) explains how to measure keystrokes, moves and the cost of the different parts of a view update.

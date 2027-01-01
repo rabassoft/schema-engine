@@ -71,3 +71,4 @@
 65. [SPEC-078: Whole-document comparison and preview performance](./078-comparison-performance.md) — **Accepted 0.1.0.**
 66. [SPEC-079: Undo and redo in the order column example](./079-order-history.md) — **Accepted 0.1.0.**
 67. [SPEC-080: Interactive performance in the order column example](./080-order-interaction.md) — **Accepted 0.1.0.**
+68. [SPEC-081: Unresolved refusals in Angular full forms](./081-unresolved-refusals.md) — **Accepted 0.1.0.**

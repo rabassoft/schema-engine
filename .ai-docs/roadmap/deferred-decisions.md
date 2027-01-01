@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M83
+
+[SPEC-081](../specs/081-unresolved-refusals.md) y [ADR-095](../adrs/095-unresolved-refusals.md) amplían D-011, D-024 y D-044 para observar en el formulario Angular completo los borradores numéricos rechazados expresamente y, con opción explícita, los de texto nativo. La aplicación decide si guarda o cierra. D-002, D-020 y D-032 siguen aplazados.
+
 ### Alcance promovido en M81
 
 [SPEC-079](../specs/079-order-history.md) y [ADR-093](../adrs/093-order-history.md) permiten deshacer y rehacer hasta 50 acciones en el ejemplo privado de columnas de pedidos. El propietario conserva las versiones del documento. D-019 sigue aplazada para los paquetes y sus operaciones públicas.
