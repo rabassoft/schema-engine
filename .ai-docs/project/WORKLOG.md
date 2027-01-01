@@ -6,6 +6,18 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local 0.11.0 publication documentation commit
+
+Recorded the [verified publication](../releases/0.11.0.md#published-pair), installation examples and migration guidance on develop. The commit covers documentation only. No push.
+
+## 2027-01-01 — Core and Angular 0.11.0 published
+
+Integrated [PR #58](https://github.com/rabassoft/schema-engine/pull/58) into develop and [PR #59](https://github.com/rabassoft/schema-engine/pull/59) into main. After [CI](https://github.com/rabassoft/schema-engine/actions/runs/53154313360) passed, the clean build at `1db687967ae28e81b88b750431fe999a4a77e38f` reproduced both [review 452](../reviews/452-final-011.md) tarballs. Its `candidates.json` SHA-256 was `1f405bd9ed050dcbd424ff027fce78f74a877e663ace66ba873fcf5d30b9ddc2`.
+
+Verified both stage-only publishers and approved the protected environment for [run 53155497868, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53155497868/attempts/1). Compared both staging downloads before approving core and then Angular separately. Both registry signatures and SLSA attestations verified against the workflow, commit and archive digests.
+
+After exact and `next` installs passed, promoted Angular and then core to `latest`. A third installation with no versions and an empty cache resolved the same shared core. All three passed the probes and matched all 473 files. Updated the [release record](../releases/0.11.0.md#published-pair) and onboarding guides locally. No package changes.
+
 ## 2027-01-01 — Local 0.11.0 phase A commit
 
 Committed the [M80 release tooling, tests and guide](../reviews/454-m80-release-rehearsal.md) on develop over `3838518`. Rechecked the workflow and local evidence digests, the original ZIP and both tarballs. The package tree remains unchanged. No push or live release action.
