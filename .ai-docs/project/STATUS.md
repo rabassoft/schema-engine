@@ -5,19 +5,19 @@
 
 ## Checkpoint
 
-- **Updated:** 2026-12-31 by Codex
+- **Updated:** 2027-01-01 by Codex
 - **Branch:** `develop`
 - **Accepted specifications:** SPEC-001 v0.1.15, SPEC-002 v0.1.2, SPEC-003
   v0.1.2, SPEC-004 v0.1.1, SPEC-005 v0.1.1, SPEC-006 v0.1.1, SPEC-007
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0 and SPEC-070 v0.1.0
-- **Last implementation plan:** PLAN-075 revision 1, Completed
-- **Last completed implementation plan:** PLAN-075 revision 1
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0 and SPEC-071 v0.1.0
+- **Last implementation plan:** PLAN-076 revision 1, Completed
+- **Last completed implementation plan:** PLAN-076 revision 1
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-084 revision 0
-- **Implemented capability:** M1–M72 and G0
+- **Last accepted ADR:** ADR-085 revision 0
+- **Implemented capability:** M1–M73 and G0
 - **Last verified published packages:** core and Angular `0.10.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.10.0. Aria stays on the 0.4.x adapter line.
 - **Published source:** protected `main@e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e`, [run 53018664602, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53018664602/attempts/1).
 
@@ -31,14 +31,15 @@ None.
 
 ## Latest completed work
 
-- M72 preserves text selection across an ordered acknowledgement and protects replacement and newer numeric drafts during rapid editing. The [private handoff and review](../reviews/437-input-selection.md) record the exact artifacts and browser coverage.
+- M73 adds [local candidate commands](../../scripts/candidate/README.md) with reproducible private ZIPs and isolated checks of installed tarballs. No new consumer handoff.
+- M72 at `775fdf6` preserves text selection across an ordered acknowledgement and protects replacement and newer numeric drafts during rapid editing. The [private handoff and review](../reviews/437-input-selection.md) record the exact artifacts and browser coverage.
 - PR #57 integrated the [0.10.0 publication record](../releases/0.10.0.md#published-pair) into main at `0133c74`.
 - Both public packages matched the protected build, with registry signatures, SLSA provenance and clean installations by version, next and latest.
 - M70 and M71 cover controlled editing and draft protection in the Angular reference application.
 
 ## Exact next action
 
-Give the private ZIP identified in review 437 to Claude for comparison against 0.10.0. Keep M72 local on develop until the owner authorizes a push or release work.
+Review Claude’s results for 0.10.1-rc.1 against 0.10.0 when available. Keep develop local. The M73 rehearsal does not replace the handoff in review 437.
 
 ## Blockers and boundaries
 
@@ -50,10 +51,11 @@ Await the latest consumer checkout, its original zero-pause workload and indepen
 
 ## Latest verification
 
-See [review 437](../reviews/437-input-selection.md) for private package parity, Angular 22.0.6 and 22.3.4, three browser engines, the retained pilot, size limits and workspace checks.
+See [review 438](../reviews/438-private-candidates.md) for two matching rehearsals, failure paths and the unchanged five-route model. See [review 437](../reviews/437-input-selection.md) for private package parity, Angular 22.0.6 and 22.3.4, three browser engines, the retained pilot, size limits and workspace checks.
 
 ## Task document map
 
+- [SPEC-071](../specs/071-private-candidates.md), [ADR-085](../adrs/085-private-candidates.md), [PLAN-076](../plans/076-private-candidates.md), [review 438](../reviews/438-private-candidates.md) and [local commands](../../scripts/candidate/README.md).
 - [SPEC-070](../specs/070-input-selection.md), [ADR-084](../adrs/084-input-selection.md), [PLAN-075](../plans/075-input-selection.md) and [review 437](../reviews/437-input-selection.md).
 - [0.10.0 guide](../releases/0.10.0.md), [M69 rehearsal](../reviews/436-m69-release-rehearsal.md), [consumer acceptance](../reviews/434-rc7-integration.md) and [final package verification](../reviews/435-final-010.md).
 - [SPEC-069](../specs/069-draft-transitions.md), [ADR-083](../adrs/083-draft-transitions.md), [PLAN-074](../plans/074-draft-transitions.md) and [review 433](../reviews/433-draft-transitions.md).

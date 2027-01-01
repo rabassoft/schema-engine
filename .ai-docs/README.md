@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M73 private candidate verification
+
+[PLAN-076](./plans/076-private-candidates.md), [SPEC-071 v0.1.0](./specs/071-private-candidates.md) and [ADR-085](./adrs/085-private-candidates.md) govern the [local commands](../scripts/candidate/README.md). The [rehearsal](./reviews/438-private-candidates.md) uses disposable directories. The M72 handoff remains the active candidate.
+
 ## M72 controlled input selection
 
 [PLAN-075](./plans/075-input-selection.md), [SPEC-070 v0.1.0](./specs/070-input-selection.md) and [ADR-084](./adrs/084-input-selection.md) cover selection during acknowledgement, refusal and rapid replacement. [Review 437](./reviews/437-input-selection.md) records the browser matrix and the private 0.10.1-rc.1 handoff.

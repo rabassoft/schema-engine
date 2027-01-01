@@ -5,6 +5,9 @@
   "type": "module",
   "packageManager": "pnpm@10.28.2",
   "scripts": {
+    "candidate:prepare": "node scripts/candidate/prepare.mjs",
+    "candidate:verify": "node scripts/candidate/verify.mjs",
+    "test:candidate": "node --test scripts/candidate/*.test.mjs",
     "size:item": "node scripts/measure-selected-editor.mjs",
     "size:editing": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-angular build && node scripts/controlled-editing/transfer.mjs",
     "size:routes": "node scripts/measure-selection-routes.mjs",
@@ -37,7 +40,7 @@
     "reference:test:boundaries": "node scripts/verify-reference-boundaries.mjs",
     "reference:test:e2e": "pnpm reference:build && node scripts/run-reference-playwright.mjs --config=apps/reference-angular/playwright.config.ts",
     "reference:test:unit": "pnpm reference:build && pnpm --filter @schema-engine-internal/reference-scenarios --filter @schema-engine-internal/reference-angular run test",
-    "test": "pnpm test:editing && pnpm build && pnpm -r --if-present test",
+    "test": "pnpm test:candidate && pnpm test:editing && pnpm build && pnpm -r --if-present test",
     "test:editing": "node --test scripts/controlled-editing/*.test.mjs",
     "test:editing:browser": "pnpm --filter @rabassoft/schema-engine build && pnpm --filter @rabassoft/schema-engine-angular build && node scripts/controlled-editing/run.mjs",
     "test:artifacts": "node scripts/verify-published-0-2-baseline.mjs",

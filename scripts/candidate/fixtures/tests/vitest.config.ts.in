@@ -1,0 +1,15 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    environment: "happy-dom",
+    include: [
+      "generic.spec.ts",
+      "form-changes.test.ts",
+      "item-acceptance.test.ts",
+      "selection-feedback.test.ts",
+      "wizard-runtime.test.ts", "input-validation.test.ts", "control-config.test.ts", "field-navigation.test.ts", "field-location.test.ts", "field-inspection.test.ts",
+    ],
+    setupFiles: ["./setup.ts"],
+  },
+});

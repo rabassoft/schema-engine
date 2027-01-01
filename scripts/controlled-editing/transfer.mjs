@@ -46,15 +46,13 @@ export function compareTransfer(measurements) {
   });
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  const measurements = baselines.flatMap(({ navigate }) => {
+export function measureRoutes(folder, version) {
+  return baselines.flatMap(({ navigate }) => {
     const output = execFileSync(
       process.execPath,
       [
         'scripts/measure-selection-routes.mjs',
+        ...(folder ? [folder] : []),
         '--changes',
         '--inspect',
         ...(navigate ? ['--navigate'] : []),
@@ -62,7 +60,9 @@ if (
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
     );
     assert.ok(
-      output.startsWith('Angular 22.0.6 '),
+      output.startsWith(
+        'Angular 22.0.6 ' + (version ? 'core ' + version + ' ' : ''),
+      ),
       'Unexpected route measurement environment',
     );
     return output
@@ -70,6 +70,12 @@ if (
       .filter((line) => line.startsWith('{'))
       .map((line) => JSON.parse(line));
   });
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   console.log('Selected route, gzip 9 bytes relative to RC.6');
-  console.table(compareTransfer(measurements));
+  console.table(compareTransfer(measureRoutes()));
 }

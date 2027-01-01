@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "inspect-drafts.ts",
+    "../property-frame.ts",
+    "item-acceptance.test.ts",
+    "selection-feedback.test.ts",
+    "wizard-runtime.test.ts",
+    "input-validation.test.ts",
+    "control-config.test.ts",
+    "field-navigation.test.ts",
+    "field-location.test.ts",
+    "field-inspection.test.ts",
+    "../ejemplo.ts"
+  ]
+}

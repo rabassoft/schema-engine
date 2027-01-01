@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import assert from 'node:assert/strict';
+import { requireCases } from './matrix.mjs';
 
 const range = (field) =>
   field.evaluate((el) => [
@@ -244,10 +245,8 @@ async function reorder(page, field, kind) {
   return 8;
 }
 
-export async function runSelection(browser, js, version) {
-  const engine = browser.browserType().name();
-  let passed = 0;
-  const failed = [];
+export function selectionCases() {
+  const cases = [];
   for (const control of ['native', 'mapped'])
     for (const editor of ['form', 'item'])
       for (const kind of [
@@ -314,66 +313,74 @@ export async function runSelection(browser, js, version) {
                 : 'discard',
           kind,
         };
-        const page = await browser.newPage();
-        const errors = [];
-        page.on('pageerror', (e) => errors.push(e.message));
-        page.setDefaultTimeout(4000);
-        try {
-          await page.setContent('<editing-app></editing-app>');
-          await page.evaluate((options) => {
-            globalThis.options = options;
-          }, job);
-          await page.addScriptTag({ content: js });
-          const field = page.locator('input').first();
-          await field.focus();
-          assert.equal(
-            await page.evaluate(() => globalThis.host.version),
-            version,
-          );
-          const want = await (
-            kind.startsWith('instant')
-              ? instant
-              : text
-                ? textEcho
-                : rows
-                  ? reorder
-                  : ['supersede', 'move', 'newDraft'].includes(kind)
-                    ? supersede
-                    : discard
-          )(page, field, kind);
-          await page.waitForFunction(
-            () => globalThis.host.stable && globalThis.host.idle(),
-          );
-          const state = await page.evaluate(() => globalThis.host.state());
-          assert.equal(
-            await field.inputValue(),
-            String(want).replace('.', ','),
-          );
-          assert.deepEqual(
-            state.rows,
-            rows ? (kind === 'switch' ? [8, 12.5] : [9, 8]) : [want],
-          );
-          assert.deepEqual(state.pending, []);
-          assert.equal(state.errors, 0);
-          assert.equal(state.valid, true);
-          if (kind === 'cross') {
-            assert.ok(state.feedback.length > 0);
-            for (const warning of state.feedback)
-              assert.deepEqual(warning, [
-                'PENDING_CONFIRMATION',
-                'warning',
-                ['other'],
-                'blur',
-              ]);
-          } else assert.deepEqual(state.feedback, []);
-          assert.deepEqual(errors, []);
-          passed++;
-        } catch (e) {
-          failed.push([control, editor, kind, e.message.slice(0, 180), errors]);
-        } finally {
-          await page.close();
-        }
+        cases.push(job);
       }
-  console.log(engine, version, passed, 'passed', failed);
+  return cases;
+}
+
+export async function runSelection(browser, js, version) {
+  const engine = browser.browserType().name();
+  const passed = [],
+    failed = [];
+  for (const job of selectionCases()) {
+    const { control, editor, kind } = job;
+    const text = job.action === 'textEcho';
+    const rows = job.action === 'revisions';
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.setDefaultTimeout(4000);
+    try {
+      await page.setContent('<editing-app></editing-app>');
+      await page.evaluate((options) => {
+        globalThis.options = options;
+      }, job);
+      await page.addScriptTag({ content: js });
+      const field = page.locator('input').first();
+      await field.focus();
+      assert.equal(await page.evaluate(() => globalThis.host.version), version);
+      const want = await (
+        kind.startsWith('instant')
+          ? instant
+          : text
+            ? textEcho
+            : rows
+              ? reorder
+              : ['supersede', 'move', 'newDraft'].includes(kind)
+                ? supersede
+                : discard
+      )(page, field, kind);
+      await page.waitForFunction(
+        () => globalThis.host.stable && globalThis.host.idle(),
+      );
+      const state = await page.evaluate(() => globalThis.host.state());
+      assert.equal(await field.inputValue(), String(want).replace('.', ','));
+      assert.deepEqual(
+        state.rows,
+        rows ? (kind === 'switch' ? [8, 12.5] : [9, 8]) : [want],
+      );
+      assert.deepEqual(state.pending, []);
+      assert.equal(state.errors, 0);
+      assert.equal(state.valid, true);
+      if (kind === 'cross') {
+        assert.ok(state.feedback.length > 0);
+        for (const warning of state.feedback)
+          assert.deepEqual(warning, [
+            'PENDING_CONFIRMATION',
+            'warning',
+            ['other'],
+            'blur',
+          ]);
+      } else assert.deepEqual(state.feedback, []);
+      assert.deepEqual(errors, []);
+      passed.push(job);
+    } catch (e) {
+      failed.push([control, editor, kind, e.message.slice(0, 180), errors]);
+    } finally {
+      await page.close();
+    }
+  }
+  console.log(engine, version, passed.length, 'passed', failed);
   assert.equal(failed.length, 0);
+  requireCases('selection', passed);
 }

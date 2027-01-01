@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — M73 local commit on develop
+
+The owner authorized a local commit of the [reviewed M73 tooling](../reviews/438-private-candidates.md). Private archives and rehearsal reports remain outside Git. The consumer is still testing the M72 candidate. No push or publication.
+
+## 2027-01-01 — M73 private candidate tooling
+
+Implemented [PLAN-076](../plans/076-private-candidates.md) locally on develop. Two temporary rehearsals produced identical ZIPs and passed the installed-pair checks on both Angular versions. The [review](../reviews/438-private-candidates.md) records the negative tests, corrections, complete follow-up review, transfer measurements and integration boundary. M72 at `775fdf6` remains the active consumer handoff. No new delivery, commit, push or publication.
+
 ## 2026-12-31 — M72 local commit on develop
 
 The owner authorized a local commit of the reviewed M72 changes. The private candidate identified in [review 437](../reviews/437-input-selection.md) stays outside Git. Consumer verification remains pending. No push or publication.

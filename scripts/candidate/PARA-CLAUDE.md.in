@@ -1,0 +1,7 @@
+# Revisión de {{version}}
+
+Compara la pareja privada con la versión publicada en copias limpias. Confirma la huella del ZIP, las dos de SHA256SUMS y la fuente {{commit}} (árbol {{state}}). Sigue README.md con las dos versiones de Angular. Conserva los archivos anteriores. Sin publicar ni hacer commit.
+
+Repite los casos del template, las cinco definiciones de productor 12 y la configuración con productor 13. Revisa foco, selección completa y parcial, confirmación tardía, rechazo, descarte, cambio de fila y las 1.800 ráfagas sin pausa. Mide tiempo por tecla y peso de producción gzip 9 de rbTable incluyendo la definición, con Restaurar (85.000 bytes) y con enlaces y avisos (87.000). Devuelve las dos medidas en bytes junto con el SHA-256 del ZIP en un JSON con las claves zip, restore y links.
+
+Indica regresiones, pasos mínimos, versiones, resultados y pruebas omitidas. Distingue los resultados reales de rbTable de las cifras del modelo de cinco rutas.

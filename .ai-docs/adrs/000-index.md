@@ -111,6 +111,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 72. [ADR 082: Resolve numeric decisions in the Angular reference owner](./082-reference-editing.md) — **Accepted revision 0.**
 73. [ADR 083: Decide destructive transitions in the Angular reference owner](./083-draft-transitions.md) — **Accepted revision 0.**
 74. [ADR 084: Keep selection with the live editor](./084-input-selection.md) — **Accepted revision 0.**
+75. [ADR 085: Keep private verification outside the release workflow](./085-private-candidates.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

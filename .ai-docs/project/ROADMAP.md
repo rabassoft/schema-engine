@@ -1291,3 +1291,7 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 ### M72 — Selección durante la edición controlada
 
 [PLAN-075](../plans/075-input-selection.md), [SPEC-070](../specs/070-input-selection.md) y [ADR-084](../adrs/084-input-selection.md) cubren la selección al volver al campo, confirmar texto, rechazar números y descartar borradores antes del repintado. La [revisión 437](../reviews/437-input-selection.md) separa las pruebas de los tres motores de navegador de las medidas del piloto. La aplicación conserva la responsabilidad de aplicar cada fila localmente por identidad y ordenar las respuestas de persistencia.
+
+### M73 — Preparación y verificación local de candidatas privadas
+
+[PLAN-076](../plans/076-private-candidates.md), [SPEC-071](../specs/071-private-candidates.md) y [ADR-085](../adrs/085-private-candidates.md) cubren la generación del ZIP y la comprobación de los dos paquetes instalados. La [revisión 438](../reviews/438-private-candidates.md) distingue las pruebas del repositorio de las medidas de integración. La publicación y el flujo protegido quedan fuera del hito.

@@ -1,0 +1,21 @@
+import { Component, inject } from '@angular/core';
+import {
+  SCHEMA_CONTROL,
+  SchemaControlOutlet,
+} from '@rabassoft/schema-engine-angular/item';
+
+@Component({
+  imports: [SchemaControlOutlet],
+  template: `
+    <label [attr.data-visible]="state.visible()" [for]="state.id">{{ state.label() }}</label>
+    <ng-container schemaControl />
+    @if (state.canRestore()) {
+      <button type="button" (click)="state.restore()">
+        Restore saved {{ state.label() }}
+      </button>
+    }
+  `,
+})
+export class PropertyFrame {
+  readonly state = inject(SCHEMA_CONTROL);
+}
