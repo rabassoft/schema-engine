@@ -18,12 +18,12 @@
 - **Active implementation task:** None
 - **Last accepted ADR:** ADR-094 revision 0
 - **Implemented capability:** M1–M82 and G0
-- **Last verified published packages:** core and Angular `0.10.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.10.0. Aria stays on the 0.4.x adapter line.
-- **Published source:** protected `main@e577fbfff5fe03f10539372dd77f5e3e9eeb9e1e`, [run 53018664602, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53018664602/attempts/1).
+- **Last verified published packages:** core and Angular `0.11.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.11.0. Aria stays on the 0.4.x adapter line.
+- **Published source:** protected `main@1db687967ae28e81b88b750431fe999a4a77e38f`, [run 53155497868, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53155497868/attempts/1).
 
 ## Current objective
 
-Prepare the reviewed 0.11.0 pair for protected integration. The final template verdict is positive. The published pair remains 0.10.0.
+Keep the installation guides and release records aligned with the verified 0.11.0 pair.
 
 ## In progress
 
@@ -31,19 +31,18 @@ None.
 
 ## Latest completed work
 
-- [Phase A](../reviews/454-m80-release-rehearsal.md) selects M80 for the manual workflow. Three offline rehearsals with the unchanged review 452 tarballs yielded identical evidence. Committed locally on develop over `3838518`.
-- [Consumer acceptance](../reviews/453-final-011-integration.md) covers the exact 0.11.0 delivery. Claude measured 82,976 and 84,872 gzip bytes and reported six 89/89 pilot runs.
-- [Final pair](../reviews/452-final-011.md) prepared in `3838518`. Only the two manifests and README files differ from RC.2. The ZIP retains the pre-commit manifest.
+- [Publication](../releases/0.11.0.md#published-pair) completed. Angular and then core moved to `latest` after exact and `next` installations passed.
+- [PR #58](https://github.com/rabassoft/schema-engine/pull/58) and [PR #59](https://github.com/rabassoft/schema-engine/pull/59) integrated the release. [Main CI](https://github.com/rabassoft/schema-engine/actions/runs/53154313360) passed. The clean build matched the [phase A rehearsal](../reviews/454-m80-release-rehearsal.md).
+- [Consumer acceptance](../reviews/453-final-011-integration.md) covers the [final pair](../reviews/452-final-011.md) prepared in `3838518`. Claude measured 82,976 and 84,872 gzip bytes and reported six 89/89 pilot runs.
 - [M82](../reviews/450-order-interaction.md) improved private order view updates. Production Chromium measured 5.7 ms median per heading key at 1,000 columns. The package tree stayed unchanged.
-- [RC.2 integration](../reviews/451-rc2-integration.md) cleared the comparator and save example. The original delivery remains intact.
 
 ## Exact next action
 
-Await authorization to push the local commits through an auxiliary PR into protected develop. Follow the [0.11.0 guide](../releases/0.11.0.md#before-staging) for the subsequent PR to main, post-merge CI, clean main evidence and preflight.
+Await authorization to push the 0.11.0 documentation through an auxiliary PR into protected develop and open the PR to main.
 
 ## Blockers and boundaries
 
-The retained rehearsal has a null source commit. Rebuild from approved protected main and compare both archives before dispatch. Renew the npm CLI session and recheck both stage-only publishers. No push, live staging, npm approval or tag change is authorized. Keep the approved `packages/` tree and delivery intact.
+No release blocker remains. Keep the approved packages and archives intact. The documentation commit is local to develop. No push is authorized.
 
 ## Open questions
 
@@ -51,7 +50,7 @@ Capture traces if customer or agent time out again. Immediate refusal display, t
 
 ## Latest verification
 
-[Review 454](../reviews/454-m80-release-rehearsal.md) records the workflow checks, historical evidence, security audit, four offline dry runs per rehearsal and installs on Angular 22.0.6 and 22.3.4. All 473 installed files matched in each project. Both passed 470 bundled and ten editing tests. The 72 release tooling tests and 25 public repository tests passed. The complete independent review closed with zero findings.
+Both public tarballs matched the clean main evidence byte for byte. Registry signatures and SLSA provenance matched the published pair and the authorized run. Three clean installations resolved one shared core with Angular 22.3.4 and passed strict peer resolution, functional and configuration probes and file comparisons for all 473 files. The unqualified installation used an empty cache.
 
 ## Task document map
 
