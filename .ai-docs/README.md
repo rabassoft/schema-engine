@@ -4,6 +4,10 @@
 
 The [published pair](./releases/0.11.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [RC.2 results](./reviews/451-rc2-integration.md), [final archive identities](./reviews/452-final-011.md), [consumer acceptance](./reviews/453-final-011-integration.md) and [offline rehearsal](./reviews/454-m80-release-rehearsal.md).
 
+## M85 pending wizard navigation
+
+[SPEC-083 v0.1.0](./specs/083-wizard-decisions.md), [ADR-097](./adrs/097-wizard-decisions.md) and [PLAN-088](./plans/088-wizard-decisions.md) cover deferred Next and Previous decisions in the Angular reference application. [Review 457](./reviews/457-wizard-decisions.md) covers keyboard behavior, stale requests and the unchanged private candidate.
+
 ## M84 wizard refusals and private 0.12.0-rc.1
 
 [SPEC-082 v0.1.0](./specs/082-wizard-refusals.md), [ADR-096](./adrs/096-wizard-refusals.md) and [PLAN-087](./plans/087-wizard-refusals.md) cover Next, Complete and replacement of a form in the reference application. [Review 456](./reviews/456-wizard-refusals.md) identifies the private pair covering M83 and M84.

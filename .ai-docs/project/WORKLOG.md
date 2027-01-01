@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M85 commit on develop
+
+Committed the [reviewed M85 changes](../reviews/457-wizard-decisions.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.
+
+## 2027-01-01 — M85 pending wizard navigation
+
+Implemented [SPEC-083](../specs/083-wizard-decisions.md) under [ADR-097](../adrs/097-wizard-decisions.md) and [PLAN-088](../plans/088-wizard-decisions.md) on develop over `7022193`. The Angular example resolves the active Next or Previous request independently of data operations and protects save, close and replacement. Independent review identified scoped saving, late activation after reset and step labels. Added regressions and corrected all three. The second technical pass and final independent review closed with zero findings and no unresolved requests.
+
+[Review 457](../reviews/457-wizard-decisions.md) records 2,462 unit tests, 81 reference browser tests and the keyboard journey in three engines. Verified the private 0.12.0-rc.1 ZIP and both package hashes against review 456. Left M85 uncommitted. No push or publication.
+
 ## 2027-01-01 — Local M84 commit on develop
 
 Committed the [reviewed M84 changes](../reviews/456-wizard-refusals.md) on develop. Rechecked the private 0.12.0-rc.1 ZIP and both tarball hashes without rebuilding the handoff. No push or publication.

@@ -10,6 +10,10 @@ Este documento conserva decisiones, hipótesis y líneas de evolución que se ha
 
 Una entrada en este registro **no implica compromiso de implementación**. Su objetivo es evitar que una idea valiosa se pierda y dejar claro por qué todavía no se incorpora.
 
+### Alcance promovido en M85
+
+[SPEC-083](../specs/083-wizard-decisions.md) y [ADR-097](../adrs/097-wizard-decisions.md) amplían D-044 solo en el ejemplo Angular. La aplicación resuelve la solicitud de navegación vigente con el protocolo del asistente lineal. Se mantienen los límites de D-012.
+
 ### Alcance promovido en M84
 
 [SPEC-082](../specs/082-wizard-refusals.md) y [ADR-096](../adrs/096-wizard-refusals.md) amplían D-011, D-012, D-024 y D-044 para impedir el avance del asistente Angular por un paso con un rechazo activo, la finalización con cualquier rechazo activo y la sustitución del formulario en el ejemplo. Se conservan el protocolo de navegación y las reglas de Anterior. Las decisiones diferidas sobre texto, la persistencia y el orden de las respuestas externas siguen a cargo de la aplicación.

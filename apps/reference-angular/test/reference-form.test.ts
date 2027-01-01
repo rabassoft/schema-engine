@@ -83,6 +83,299 @@ async function flushAsyncValidation(): Promise<void> {
 describe('ReferenceFormComponent application ownership', () => {
   beforeEach(() => TestBed.resetTestingModule());
 
+  async function pendingWizard(direction: 'next' | 'previous' = 'next') {
+    const fixture = createComponent();
+    const owner = fixture.componentInstance;
+    const root = fixture.nativeElement as HTMLElement;
+    const scenario = owner.scenarios.find((s) => s.id === 'linear-wizard')!;
+    const value = { ...scenario.initialState.value, reviewCode: 'approved' };
+    owner.loadScenario({
+      ...scenario,
+      initialState: { ...scenario.initialState, value, baselineValue: value },
+    });
+    TestBed.tick();
+    const validate = async () => {
+      owner.resolveServiceValidation(true);
+      await flushAsyncValidation();
+    };
+    const request = (kind: 'next' | 'previous') => {
+      const button = root.querySelector<HTMLButtonElement>(
+        '.schema-wizard button[id$="--' + kind + '"]',
+      )!;
+      expect(button.disabled).toBe(false);
+      button.click();
+      TestBed.tick();
+    };
+    await validate();
+    if (direction === 'previous') {
+      request('next');
+      await validate();
+    }
+    expect(owner.canClose()).toBe(true);
+    owner.setDecisionMode('pending');
+    request(direction);
+    const pending = owner.runtimeSnapshot()!.wizard!.pendingIntention!;
+    expect(pending.kind).toBe(direction);
+    return { owner, root, pending, request, validate };
+  }
+
+  for (const direction of ['next', 'previous'] as const) {
+    for (const choice of ['confirm', 'reject'] as const) {
+      it(
+        'resolves pending wizard ' + direction + ' only once by ' + choice,
+        async () => {
+          const { owner, root, pending } = await pendingWizard(direction);
+          const value = owner.value(),
+            baseline = owner.baselineValue();
+          const panel = root.querySelector(
+            '[data-testid="pending-navigation"]',
+          );
+          expect(panel?.textContent).toContain(
+            direction === 'next' ? 'Identity to Team' : 'Team to Identity',
+          );
+          expect(owner.pendingEntries()).toEqual([]);
+          expect(owner.readiness()).toContain('navigation');
+          expect(owner.canSave()).toBe(false);
+          expect(owner.canClose()).toBe(false);
+          owner.closeEditor();
+          expect(owner.closed()).toBe(false);
+          owner.setDecisionMode(choice === 'confirm' ? 'reject' : 'confirm');
+          TestBed.tick();
+          expect(owner.pendingNavigation()).toBe(pending);
+          expect(owner.resolveNavigation({ ...pending }, choice)).toBe(false);
+          expect(owner.resolveNavigation(pending, choice)).toBe(true);
+          TestBed.tick();
+          expect(owner.resolveNavigation(pending, choice)).toBe(false);
+          expect(owner.runtimeSnapshot()?.wizard?.selectedStepId).toBe(
+            choice === 'confirm' ? pending.toStepId : pending.fromStepId,
+          );
+          expect(owner.pendingNavigation()).toBeUndefined();
+          expect(owner.value()).toBe(value);
+          expect(owner.baselineValue()).toBe(baseline);
+          expect(owner.history()).toEqual([]);
+        },
+      );
+    }
+  }
+
+  for (const direction of ['next', 'previous'] as const) {
+    it(
+      'keeps data decisions distinct from pending wizard ' + direction,
+      async () => {
+        const { owner, root, pending } = await pendingWizard(direction);
+        const input = root.querySelector<HTMLInputElement>(
+          '.schema-wizard-step:not([hidden]) input',
+        )!;
+        input.value = 'Grace';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        TestBed.tick();
+        expect(owner.pendingEntries()).toHaveLength(1);
+        expect(
+          root.querySelector('[data-testid="editing-status"]')?.textContent,
+        ).toContain('Pending decisions: 2');
+        owner.resolvePending(owner.pendingEntries()[0]!, 'confirm');
+        if (direction === 'next')
+          expect(owner.resolveNavigation(pending, 'confirm')).toBe(false);
+        TestBed.tick();
+        expect(owner.pendingEntries()).toEqual([]);
+        if (direction === 'next') {
+          expect(owner.pendingNavigation()).toBeUndefined();
+          expect(owner.runtimeSnapshot()?.wizard?.selectedStepId).toBe(
+            'identity',
+          );
+        } else {
+          expect(owner.pendingNavigation()).toBe(pending);
+          expect(owner.resolveNavigation(pending, 'confirm')).toBe(true);
+        }
+      },
+    );
+  }
+
+  it('discards stale wizard decisions on reset, replacement and validation retry', async () => {
+    const { owner, pending, request, validate } = await pendingWizard();
+    owner.resetScenario();
+    expect(owner.resolveNavigation(pending, 'confirm')).toBe(false);
+    TestBed.tick();
+    await validate();
+    owner.setDecisionMode('pending');
+    request('next');
+    const current = owner.pendingNavigation()!;
+    expect(current.requestId).toBe(pending.requestId);
+    expect(owner.resolveNavigation(pending, 'reject')).toBe(false);
+    expect(owner.pendingNavigation()).toBe(current);
+    owner.selectScenario('stable-team');
+    const transition = owner.pendingTransition()!;
+    expect(transition.losses).toContain('navigation');
+    owner.cancelTransition(transition);
+    expect(owner.pendingNavigation()).toBe(current);
+    owner.selectScenario('stable-team');
+    const stale = owner.pendingTransition()!;
+    owner.retryAsyncValidation();
+    TestBed.tick();
+    expect(owner.pendingNavigation()).toBeUndefined();
+    expect(owner.confirmTransition(stale)).toBe(false);
+    await validate();
+    request('next');
+    const last = owner.pendingNavigation()!;
+    owner.selectScenario('stable-team');
+    expect(owner.confirmTransition(owner.pendingTransition()!)).toBe(true);
+    expect(owner.resolveNavigation(last, 'confirm')).toBe(false);
+    TestBed.tick();
+    expect(owner.selectedScenario().id).toBe('stable-team');
+  });
+
+  it('guards application and restoration while navigation awaits a decision', async () => {
+    const { owner, pending, request, validate } = await pendingWizard();
+    owner.updateUiSchemaDraft(owner.uiSchemaDraft() + ' ');
+    expect(owner.applyConfiguration()).toBe(false);
+    const apply = owner.pendingTransition()!;
+    expect(apply.losses).toContain('navigation');
+    expect(owner.confirmTransition(apply)).toBe(true);
+    TestBed.tick();
+    expect(owner.resolveNavigation(pending, 'confirm')).toBe(false);
+    await validate();
+    owner.setDecisionMode('pending');
+    request('next');
+    const current = owner.pendingNavigation()!;
+    owner.restoreScenarioConfiguration();
+    const restore = owner.pendingTransition()!;
+    expect(restore.losses).toContain('navigation');
+    expect(owner.resolveNavigation(current, 'reject')).toBe(true);
+    expect(owner.confirmTransition(restore)).toBe(false);
+    expect(owner.pendingTransition()).toBeUndefined();
+  });
+
+  function configuredWizard() {
+    const fixture = createComponent();
+    const owner = fixture.componentInstance;
+    owner.selectScenario('scope-baseline-confirmation');
+    TestBed.tick();
+    const { fields } = JSON.parse(owner.uiSchemaDraft()) as { fields: unknown };
+    owner.updateUiSchemaDraft(
+      JSON.stringify({
+        fields,
+        presentation: [
+          {
+            kind: 'wizard',
+            id: 'example',
+            label: 'Example',
+            steps: [
+              {
+                kind: 'wizard-step',
+                id: 'profile',
+                label: 'Details',
+                children: ['profile'],
+              },
+              {
+                kind: 'wizard-step',
+                id: 'team',
+                label: 'Details',
+                children: ['team', 'reviewNote'],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    owner.applyConfiguration();
+    expect(owner.confirmTransition(owner.pendingTransition()!)).toBe(true);
+    TestBed.tick();
+    const root = fixture.nativeElement as HTMLElement;
+    const next = root.querySelector<HTMLButtonElement>(
+      '.schema-wizard button[id$="--next"]',
+    )!;
+    return { owner, root, next };
+  }
+
+  it('ignores a stale navigation click before a configured wizard repaints after reset', () => {
+    const { owner, next } = configuredWizard();
+    expect(next.disabled).toBe(false);
+    owner.resetScenario();
+    next.click();
+    TestBed.tick();
+    expect(owner.pendingNavigation()).toBeUndefined();
+    expect(owner.runtimeSnapshot()?.wizard?.selectedStepId).toBe('profile');
+    next.click();
+    TestBed.tick();
+    expect(owner.runtimeSnapshot()?.wizard?.selectedStepId).toBe('team');
+  });
+
+  it('distinguishes steps with the same label in a pending decision', () => {
+    const { owner, root, next } = configuredWizard();
+    owner.setDecisionMode('pending');
+    next.click();
+    TestBed.tick();
+    expect(root.querySelector('#navigation-route')?.textContent).toContain(
+      'Details (1) to Details (2)',
+    );
+  });
+
+  it('guards whole and scoped baseline changes in a configured wizard', () => {
+    const { owner, root, next } = configuredWizard();
+    const baseline = owner.baselineValue();
+    owner.setDecisionMode('pending');
+    next.click();
+    const navigation = owner.pendingNavigation()!;
+    const profile = owner
+      .selectedScenario()
+      .scopeConfirmation!.targets.find(
+        (target) => target.id === 'profile-name',
+      )!;
+    owner.prepareScopeCandidate(profile);
+    owner.commitBaseline();
+    owner.acceptScopeCandidate();
+    expect(owner.baselineValue()).toBe(baseline);
+    TestBed.tick();
+    const accept = root.querySelector<HTMLButtonElement>(
+      '[data-testid="accept-scope-candidate"]',
+    )!;
+    expect(accept.disabled).toBe(true);
+    expect(owner.scopeCandidate()?.status).toBe('available');
+    expect(owner.resolveNavigation(navigation, 'reject')).toBe(true);
+    TestBed.tick();
+    expect(accept.disabled).toBe(false);
+    accept.click();
+    expect(owner.baselineValue()).toMatchObject({
+      profile: { displayName: 'Ada Byron' },
+    });
+  });
+
+  it('leaves focus with the user if they move it before rejection renders', async () => {
+    const { root, owner } = await pendingWizard();
+    const reject = root.querySelectorAll<HTMLButtonElement>(
+      '[data-testid="pending-navigation"] button',
+    )[1]!;
+    reject.focus();
+    reject.click();
+    const selector =
+      root.querySelector<HTMLSelectElement>('#scenario-selector')!;
+    selector.focus();
+    TestBed.tick();
+    expect(owner.pendingNavigation()).toBeUndefined();
+    expect(document.activeElement).toBe(selector);
+  });
+
+  it('keeps Complete stateless in Pending mode', async () => {
+    const { owner, root, pending, request, validate } = await pendingWizard();
+    owner.resolveNavigation(pending, 'confirm');
+    TestBed.tick();
+    await validate();
+    request('next');
+    owner.resolveNavigation(owner.pendingNavigation()!, 'confirm');
+    TestBed.tick();
+    await validate();
+    const complete = root.querySelector<HTMLButtonElement>(
+      '.schema-wizard button[id$="--complete"]',
+    )!;
+    expect(complete.disabled).toBe(false);
+    complete.click();
+    TestBed.tick();
+    expect(owner.runtimeSnapshot()?.wizard?.completionAttempted).toBe(true);
+    expect(owner.pendingNavigation()).toBeUndefined();
+    expect(owner.pendingDecisionCount()).toBe(0);
+    expect(complete.disabled).toBe(false);
+  });
+
   it('projects a once-mounted native wizard and confirms adjacent intentions in the application', async () => {
     const fixture = createComponent();
     const component = fixture.componentInstance;

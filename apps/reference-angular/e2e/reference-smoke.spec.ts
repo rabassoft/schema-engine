@@ -1297,3 +1297,57 @@ test('projects the controlled wizard lifecycle and retained step state', async (
   await expect(page.locator('.schema-wizard-step').nth(0)).toBeVisible();
   await expect(page.locator('.schema-wizard-step').nth(1)).toBeHidden();
 });
+
+test('resolves pending wizard navigation by keyboard in both directions', async ({
+  page,
+}) => {
+  await selectScenario(page, 'linear-wizard', 'Controlled linear wizard');
+  const wizard = page.locator('.schema-wizard');
+  const resolve = page.getByRole('button', {
+    name: 'Resolve wizard validation as available',
+  });
+  const next = wizard.getByRole('button', { name: 'Next', exact: true });
+  const previous = wizard.getByRole('button', {
+    name: 'Previous',
+    exact: true,
+  });
+  const panel = page.getByTestId('pending-navigation');
+  const confirm = panel.getByRole('button', { name: 'Confirm navigation' });
+  const reject = panel.getByRole('button', { name: 'Reject navigation' });
+  await resolve.click();
+  await page.getByTestId('decision-pending').click();
+  await next.press('Enter');
+  await expect(panel).toContainText('Identity to Team');
+  await expect(page.getByTestId('editing-status')).toContainText(
+    'Pending decisions: 1',
+  );
+  await expect(next).toBeDisabled();
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(reject).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    wizard.getByRole('heading', { name: 'Identity', exact: true }),
+  ).toBeFocused();
+  await expect(next).toBeEnabled();
+  await next.press('Space');
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    wizard.getByRole('heading', { name: 'Team', exact: true }),
+  ).toBeFocused();
+  await previous.press('Enter');
+  await expect(panel).toContainText('Team to Identity');
+  await page.getByRole('button', { name: 'Locale es' }).click();
+  await expect(confirm).toHaveAccessibleDescription('Equipo a Identidad');
+  await page.getByRole('button', { name: 'Locale en' }).click();
+  await expect(confirm).toHaveAccessibleDescription('Team to Identity');
+  await expect(previous).toBeDisabled();
+  await page.getByTestId('decision-reject').click();
+  await expect(panel).toBeVisible();
+  await confirm.click();
+  await expect(
+    wizard.getByRole('heading', { name: 'Identity', exact: true }),
+  ).toBeFocused();
+  await expect(panel).toHaveCount(0);
+});

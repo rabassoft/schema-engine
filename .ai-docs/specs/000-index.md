@@ -73,3 +73,4 @@
 67. [SPEC-080: Interactive performance in the order column example](./080-order-interaction.md) — **Accepted 0.1.0.**
 68. [SPEC-081: Unresolved refusals in Angular full forms](./081-unresolved-refusals.md) — **Accepted 0.1.0.**
 69. [SPEC-082: Refusal-aware Angular wizard actions](./082-wizard-refusals.md) — **Accepted 0.1.0.**
+70. [SPEC-083: Pending wizard navigation in the Angular reference application](./083-wizard-decisions.md) — **Accepted 0.1.0.**
