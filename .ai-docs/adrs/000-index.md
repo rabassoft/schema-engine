@@ -117,6 +117,7 @@ Estos ADRs son anteriores a `SPEC-001`. Conservan contexto histórico, pero los 
 78. [ADR 088: Measure shared modules before reducing transfer](./088-route-transfer.md) — **Accepted revision 0.**
 79. [ADR 089: Bind strict local acceptance to the active Angular output](./089-local-acceptance.md) — **Accepted revision 0.**
 80. [ADR 090: Observe the browser selection at the editing boundary](./090-editing-context.md) — **Accepted revision 0.**
+81. [ADR 091: Keep the order preview and save simulation in the application](./091-order-columns.md) — **Accepted revision 0.**
 
 ## 4. ADRs específicos de Angular
 

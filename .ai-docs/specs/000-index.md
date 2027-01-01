@@ -67,3 +67,4 @@
 61. [SPEC-074: Cold transfer of the selected editor](./074-route-transfer.md) — **Accepted 0.1.0.**
 62. [SPEC-075: Synchronous local acceptance in Angular full forms](./075-local-acceptance.md) — **Accepted 0.1.0.**
 63. [SPEC-076: Editing across context changes](./076-editing-context.md) — **Accepted 0.1.0.**
+64. [SPEC-077: Order column editor in the Angular reference app](./077-order-columns.md) — **Accepted 0.1.0.**

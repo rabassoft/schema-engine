@@ -7,7 +7,7 @@ import {
   provideSchemaEngineAngularNative,
   provideSchemaTextResolver,
 } from '@rabassoft/schema-engine-angular';
-import { AppComponent } from './app/app.component.js';
+import { AppComponent, ORDER_DEMO } from './app/app.component.js';
 import { REFERENCE_SCHEMA_VALIDATOR } from './app/reference-validator.js';
 
 const { createAjvSchemaValidator } =
@@ -16,7 +16,16 @@ const { createAjvSchemaValidator } =
 const config: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
-    provideSchemaEngineAngularNative(),
+    new URLSearchParams(document.location.search).has('orders')
+      ? [
+          (await import('./app/order-controls.js')).orderControls(),
+          {
+            provide: ORDER_DEMO,
+            useValue: (await import('./app/order-demo.component.js'))
+              .OrderDemoComponent,
+          },
+        ]
+      : provideSchemaEngineAngularNative(),
     provideSchemaTextResolver({
       resolve(text, context) {
         if (context.locale !== 'es') return text;

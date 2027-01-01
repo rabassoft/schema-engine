@@ -1,9 +1,11 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   effect,
   inject,
+  InjectionToken,
+  type Type,
   HostListener,
   signal,
 } from '@angular/core';
@@ -11,10 +13,16 @@ import {
 import { NestedInspectorComponent } from './nested-inspector.component.js';
 import { ReferenceFormComponent } from './reference-form.component.js';
 
+export const ORDER_DEMO = new InjectionToken<Type<unknown>>('Order demo');
+
 @Component({
   selector: 'reference-root',
   standalone: true,
-  imports: [ReferenceFormComponent, NestedInspectorComponent],
+  imports: [
+    ReferenceFormComponent,
+    NestedInspectorComponent,
+    NgComponentOutlet,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -37,20 +45,29 @@ import { ReferenceFormComponent } from './reference-form.component.js';
           </select>
         </label>
       </header>
-      <nav aria-label="Reference demos">
-        <a href="#">Reference catalog</a> ·
-        <a href="#nested-inspector">Nested inspector trial</a>
-      </nav>
-      @if (nestedTrial()) {
-        <nested-inspector />
+      @if (orders) {
+        <nav aria-label="Reference demos">
+          <a href="./" target="_blank" rel="noopener">Reference catalog ↗</a>
+        </nav>
+        <ng-container *ngComponentOutlet="orders" />
       } @else {
-        <reference-form />
+        <nav aria-label="Reference demos">
+          <a href="#">Reference catalog</a> ·
+          <a href="#nested-inspector">Nested inspector trial</a> ·
+          <a href="?orders" target="_blank" rel="noopener">Order columns ↗</a>
+        </nav>
+        @if (nestedTrial()) {
+          <nested-inspector />
+        } @else {
+          <reference-form />
+        }
       }
     </main>
   `,
 })
 export class AppComponent {
   private readonly document = inject(DOCUMENT);
+  readonly orders = inject(ORDER_DEMO, { optional: true });
   readonly nestedTrial = signal(
     this.document.location.hash === '#nested-inspector',
   );

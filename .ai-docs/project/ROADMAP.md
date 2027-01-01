@@ -1315,3 +1315,7 @@ El [dictamen sobre la RC.7 corregida](../reviews/434-rc7-integration.md) permite
 ### M78 — Edición al cambiar de contexto
 
 [PLAN-081](../plans/081-editing-context.md), [SPEC-076](../specs/076-editing-context.md) y [ADR-090](../adrs/090-editing-context.md) separan la aplicación inmediata de una fila del guardado diferido. La [revisión 445](../reviews/445-editing-context.md) recoge qué se selecciona al volver con el teclado y cómo reproducir un cambio de valor entre el foco y la siguiente tecla.
+
+### M79 — Editor de columnas de pedidos
+
+[PLAN-082](../plans/082-order-columns.md), [SPEC-077](../specs/077-order-columns.md) y [ADR-091](../adrs/091-order-columns.md) incorporan al ejemplo Angular un editor de propiedades con vista previa y guardados simulados. La [revisión 446](../reviews/446-order-columns.md) recoge las pruebas y las mediciones de Chromium con 50, 200 y 1.000 columnas.

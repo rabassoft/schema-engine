@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## M79 order column editor
+
+[PLAN-082](./plans/082-order-columns.md), [SPEC-077 v0.1.0](./specs/077-order-columns.md) and [ADR-091](./adrs/091-order-columns.md) cover the Angular property editor and simulated saves. [Review 446](./reviews/446-order-columns.md) includes the walkthrough and production browser measurements.
+
 ## M78 editing across context changes
 
 [PLAN-081](./plans/081-editing-context.md), [SPEC-076 v0.1.0](./specs/076-editing-context.md) and [ADR-090](./adrs/090-editing-context.md) define the workspace browser checks. See [review 445](./reviews/445-editing-context.md) and [how to inspect a trace](../scripts/controlled-editing/README.md#editing-across-context-changes).

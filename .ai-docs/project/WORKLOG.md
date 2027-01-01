@@ -6,6 +6,14 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M79 commit
+
+Committed the [M79 order column editor and browser benchmark](../reviews/446-order-columns.md), tests and documentation on develop over `e7c9135`. The private 0.11.0-rc.1 stays unchanged. No push or publication.
+
+## 2027-01-01 — M79 order column editor
+
+[PLAN-082](../plans/082-order-columns.md) completed locally over `e7c9135`. [Review 446](../reviews/446-order-columns.md) covers the selected Angular property editor, simulated saves, hidden validation, six production browser measurements and an independent review with zero remaining findings. Workspace, package and reference checks passed. The packages and private 0.11.0-rc.1 archive are unchanged. No commit, push or publication.
+
 ## 2027-01-01 — Local M78 commit
 
 Committed the [M78 editing context bank](../reviews/445-editing-context.md) and its documentation on develop over `dae0d44`. The private 0.11.0-rc.1 stays unchanged. No push or publication.
