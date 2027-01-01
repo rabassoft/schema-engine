@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-01 — Local M87 commit on develop
+
+Committed the [reviewed M87 changes](../reviews/459-order-filter.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.
+
+## 2027-01-01 — M87 order property filtering
+
+Implemented [SPEC-085](../specs/085-order-filter.md) under [ADR-099](../adrs/099-order-filter.md) and [PLAN-090](../plans/090-order-filter.md) on local develop over `43a800e`. The Angular example filters live properties while retaining focused edits and malformed drafts. Error navigation lifts only blocking filters. Corrected pointer activation on blur and strengthened the save and Escape checks. The repeated independent technical review closed with zero findings and no unresolved requests.
+
+[Review 459](../reviews/459-order-filter.md) records the generated sheet, browser coverage, production comparison against M86 and unchanged private RC.1. No commit, push or publication.
+
 ## 2027-01-01 — Local M86 commit on develop
 
 Committed the [reviewed M86 changes](../reviews/458-order-issues.md) on develop. The private 0.12.0-rc.1 candidate remains unchanged. No push or publication.

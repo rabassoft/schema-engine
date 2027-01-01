@@ -1351,3 +1351,7 @@ Los [paquetes publicados](../releases/0.11.0.md#published-pair) coinciden con la
 ### M86 — Navegación global de errores en el editor de pedidos
 
 [PLAN-089](../plans/089-order-issues.md), [SPEC-084](../specs/084-order-issues.md) y [ADR-098](../adrs/098-order-issues.md) agrupan los errores por columna y permiten volver al campo afectado o al control que lo oculta. La [revisión 458](../reviews/458-order-issues.md) recoge los recorridos y la comparación con M85.
+
+### M87 — Búsqueda y filtrado de propiedades de una columna
+
+[PLAN-090](../plans/090-order-filter.md), [SPEC-085](../specs/085-order-filter.md) y [ADR-099](../adrs/099-order-filter.md) permiten buscar por etiqueta o ruta y consultar las propiedades modificadas o con errores en el ejemplo Angular. La [revisión 459](../reviews/459-order-filter.md) recoge las pruebas y la comparación con M86.

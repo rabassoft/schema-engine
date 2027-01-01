@@ -12,18 +12,18 @@
   v0.1.0, SPEC-008 v0.1.0, SPEC-009 v0.1.0, SPEC-010 v0.1.0, SPEC-011
   v0.1.0, SPEC-012 v0.1.0, SPEC-013 v0.1.1, SPEC-014 v0.1.0, SPEC-015
   v0.1.0, SPEC-016 v0.1.1, SPEC-017 v0.1.0, SPEC-018 v0.1.0,
-  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0, SPEC-078 v0.1.0, SPEC-079 v0.1.0, SPEC-080 v0.1.0, SPEC-081 v0.1.0, SPEC-082 v0.1.0, SPEC-083 v0.1.0 and SPEC-084 v0.1.0
-- **Last implementation plan:** PLAN-089 revision 0, Completed
-- **Last completed implementation plan:** PLAN-089 revision 0
+  SPEC-019 v0.1.2, SPEC-020 v0.1.0, SPEC-021 v0.1.0, SPEC-022 v0.1.0, SPEC-023 v0.1.0, SPEC-037 v0.1.0, SPEC-038 v0.1.0, SPEC-039 v0.1.0, SPEC-040 v0.1.0, SPEC-041 v0.1.0, SPEC-042 v0.1.0, SPEC-043 v0.1.0, SPEC-044 v0.1.0, SPEC-045 v0.1.1, SPEC-046 v0.1.0, SPEC-047 v0.1.0, SPEC-048 v0.1.1, SPEC-049 v0.1.1, SPEC-050 v0.1.1, SPEC-051 v0.1.1, SPEC-052 v0.1.1, SPEC-053 v0.1.0, SPEC-054 v0.1.0, SPEC-055 v0.1.0, SPEC-056 v0.1.1, SPEC-057 v0.1.1, SPEC-058 v0.1.0, SPEC-059 v0.1.0, SPEC-060 v0.1.1, SPEC-061 v0.1.1, SPEC-062 v0.1.1, SPEC-063 v0.1.0, SPEC-064 v0.1.0, SPEC-065 v0.1.1, SPEC-066 v0.1.0, SPEC-067 v0.1.0, SPEC-068 v0.1.0, SPEC-069 v0.1.0, SPEC-070 v0.1.0, SPEC-071 v0.1.0, SPEC-072 v0.1.0, SPEC-073 v0.1.0, SPEC-074 v0.1.0, SPEC-075 v0.1.0, SPEC-076 v0.1.0, SPEC-077 v0.1.0, SPEC-078 v0.1.0, SPEC-079 v0.1.0, SPEC-080 v0.1.0, SPEC-081 v0.1.0, SPEC-082 v0.1.0, SPEC-083 v0.1.0, SPEC-084 v0.1.0 and SPEC-085 v0.1.0
+- **Last implementation plan:** PLAN-090 revision 0, Completed
+- **Last completed implementation plan:** PLAN-090 revision 0
 - **Active implementation task:** None
-- **Last accepted ADR:** ADR-098 revision 0
-- **Implemented capability:** M1–M86 and G0
+- **Last accepted ADR:** ADR-099 revision 0
+- **Implemented capability:** M1–M87 and G0
 - **Last verified published packages:** core and Angular `0.11.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.11.0. Aria stays on the 0.4.x adapter line.
 - **Published source:** protected `main@1db687967ae28e81b88b750431fe999a4a77e38f`, [run 53155497868, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53155497868/attempts/1).
 
 ## Current objective
 
-Keep M86 on local develop while Claude evaluates the private M83–M84 candidate. Preserve the published 0.11.0 pair.
+Keep M87 on local develop while Claude evaluates the private M83–M84 candidate. Preserve the published 0.11.0 pair.
 
 ## In progress
 
@@ -31,11 +31,11 @@ None.
 
 ## Latest completed work
 
+- [M87](../reviews/459-order-filter.md) filters the selected column properties by label, path, changes and errors while preserving editable drafts and navigation.
 - [M86](../reviews/458-order-issues.md) groups validation errors and takes users to the affected order column, its property or the setting that hides it.
 - [M85](../reviews/457-wizard-decisions.md) lets the Angular reference owner confirm or reject a pending wizard move, protects save and close and ignores stale decisions.
 - [M84](../reviews/456-wizard-refusals.md) guards wizard progression and reference form replacement while a refused field is still editable. The private 0.12.0-rc.1 ZIP includes M83 and M84.
 - [M83](../reviews/455-unresolved-refusals.md) exposes explicitly refused full-form drafts and guards save and close in the Angular reference owner. Independent review ended with zero findings and no unresolved requests.
-- [Publication](../releases/0.11.0.md#published-pair) completed. The registry tarballs, signatures, provenance and clean installations passed verification.
 
 ## Exact next action
 
@@ -43,7 +43,7 @@ Await Claude’s integration feedback on the unchanged ZIP identified in review 
 
 ## Blockers and boundaries
 
-M83 through M86 are committed locally on develop. M85 and M86 affect only the Angular example, tests and documentation. The private 0.12.0-rc.1 ZIP was built before the M84 commit. Identify it by its recorded hash and do not reuse the candidate number. No push, staging or publication is authorized.
+M83 through M87 are committed locally on develop. M85–M87 affect only the Angular example, tests, workspace tooling and documentation. The private 0.12.0-rc.1 ZIP was built before the M84 commit. Identify it by its recorded hash and do not reuse the candidate number. No push, staging or publication is authorized.
 
 ## Open questions
 
@@ -51,10 +51,11 @@ Delayed local adoption during selected row moves, text with deferred owner decis
 
 ## Latest verification
 
-[Review 458](../reviews/458-order-issues.md) covers 2,466 unit tests, 87 Chromium scenarios, hidden error recovery on three engines, production measurements at 50, 200 and 1,000 columns and the unchanged candidate. Final independent review closed with zero findings and no unresolved change requests.
+[Review 459](../reviews/459-order-filter.md) covers 2,467 unit tests, 93 Chromium scenarios, three-engine checks, production measurements at 50, 200 and 1,000 columns and the unchanged candidate. Final independent review closed with zero findings and no unresolved requests.
 
 ## Task document map
 
+- [SPEC-085](../specs/085-order-filter.md), [ADR-099](../adrs/099-order-filter.md), [PLAN-090](../plans/090-order-filter.md) and [review 459](../reviews/459-order-filter.md).
 - [SPEC-084](../specs/084-order-issues.md), [ADR-098](../adrs/098-order-issues.md), [PLAN-089](../plans/089-order-issues.md) and [review 458](../reviews/458-order-issues.md).
 - [SPEC-083](../specs/083-wizard-decisions.md), [ADR-097](../adrs/097-wizard-decisions.md), [PLAN-088](../plans/088-wizard-decisions.md) and [review 457](../reviews/457-wizard-decisions.md).
 - [SPEC-082](../specs/082-wizard-refusals.md), [ADR-096](../adrs/096-wizard-refusals.md), [PLAN-087](../plans/087-wizard-refusals.md) and [review 456](../reviews/456-wizard-refusals.md).

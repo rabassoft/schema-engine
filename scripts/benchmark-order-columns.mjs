@@ -45,7 +45,7 @@ function install() {
   const observe = new MutationObserver(() => {
     if (!expected || start === undefined) return;
     const { kind, title, position, size } = expected;
-    const input = document.querySelector('.properties input');
+    const input = document.querySelector('.properties form input');
     if (input?.value !== title) return;
     if (
       kind === 'opening' &&

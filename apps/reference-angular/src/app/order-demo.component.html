@@ -284,6 +284,44 @@
   </div>
   <section class="order-panel properties" aria-label="Properties">
     <h3>{{ heading(column()) }} <span>Properties</span></h3>
+    <div class="order-filters">
+      <input
+        #search
+        type="search"
+        aria-label="Find properties"
+        placeholder="Find properties"
+        [value]="filter.query()"
+        (input)="filter.query.set(search.value)"
+        (keydown.escape)="filter.query.set('')"
+      />
+      <div class="property-modes" role="group" aria-label="Filter properties">
+        @for (mode of filter.modes; track mode) {
+          <button
+            type="button"
+            [attr.aria-pressed]="filter.mode() === mode"
+            (click)="filter.mode.set(mode)"
+          >
+            {{ mode }}
+          </button>
+        }
+      </div>
+      <div class="filter-results">
+        @let counts = filter.counts();
+        <span role="status"
+          >{{
+            counts.matches
+              ? counts.matches +
+                (counts.matches === 1 ? ' property' : ' properties')
+              : 'No matching properties'
+          }}{{
+            counts.kept ? ' · ' + counts.kept + ' kept for editing' : ''
+          }}</span
+        >
+        <button type="button" (click)="filter.clear(); search.focus()">
+          Clear filters
+        </button>
+      </div>
+    </div>
     @if (validation().issues.length) {
       <button
         class="back-to-errors"
@@ -312,6 +350,7 @@
     }
     <form
       [schemaItem]="config()"
+      (pointerdown)="filter.hold($event)"
       (input)="refreshControl($event)"
       (change)="refreshControl($event)"
       (focusout)="endTyping()"

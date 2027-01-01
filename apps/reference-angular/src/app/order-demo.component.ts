@@ -30,6 +30,7 @@ import {
 import { REFERENCE_SCHEMA_VALIDATOR } from './reference-validator.js';
 import { History } from './order-history.js';
 import { orderIssues, orderLabel, type OrderIssue } from './order-issues.js';
+import { OrderFilter } from './order-filter.js';
 import { OrderTyping } from './order-controls.js';
 import {
   columnEdit,
@@ -92,7 +93,13 @@ export class OrderRows {
 
 @Component({
   selector: 'order-demo',
-  providers: [OrderTyping],
+  providers: [
+    OrderTyping,
+    {
+      provide: OrderFilter,
+      useFactory: () => inject(OrderDemoComponent).filter,
+    },
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   imports: [SchemaItemDirective, JsonPipe, OrderRows],
@@ -165,6 +172,7 @@ export class OrderDemoComponent {
   );
   readonly column = computed(() => this.value().columns[this.index()]!);
   readonly editor = viewChild(SchemaItemDirective);
+  readonly filter = new OrderFilter(() => this.editor()?.parseErrors() ?? []);
   readonly parsing = computed(() => !!this.editor()?.parseErrors().length);
   readonly validation = computed(() =>
     this.validator.validate(this.metadata.schema, this.value()),
@@ -360,7 +368,9 @@ export class OrderDemoComponent {
     const editor = this.editor();
     if (!editor || this.parsing()) return;
     const request = (this.navigation = {});
-    const result = await revealField(editor, target);
+    const result = await revealField(editor, target, {
+      prepare: (location) => this.filter.expose(location.path),
+    });
     if (this.lifetime.destroyed || request !== this.navigation) return;
     this.navigation = undefined;
     if (result.status !== 'focused' && result.status !== 'cancelled')

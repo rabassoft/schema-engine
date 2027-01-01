@@ -194,6 +194,52 @@ order-demo [data-tone='Indigo'],
   color: var(--color-primary-strong);
   font-weight: bold;
 }
+.order-filters {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem 1rem 0.55rem;
+  border-bottom: var(--line);
+  font-size: 0.82rem;
+}
+.order-filters input {
+  min-width: 0;
+  width: 100%;
+}
+.property-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+}
+.property-modes button {
+  font-size: inherit;
+  padding-inline: 0.25rem;
+}
+.property-modes button[aria-pressed='true'] {
+  color: var(--color-primary-strong);
+  border-color: currentColor;
+  background: var(--color-secondary-soft);
+}
+.filter-results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  gap: 0.5rem;
+}
+.filter-results button {
+  flex-shrink: 0;
+  padding: 0;
+  min-height: 1.6rem;
+  color: var(--color-primary-strong);
+  font-size: inherit;
+  text-decoration: underline;
+  border: none;
+  background: transparent;
+}
+.properties .property[hidden],
+.properties fieldset:not(:has(.property:not([hidden]))) {
+  display: none;
+}
 .properties form {
   padding: 0 1rem 1rem;
 }

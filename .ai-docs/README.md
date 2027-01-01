@@ -4,6 +4,10 @@
 
 The [published pair](./releases/0.11.0.md#published-pair) passed installation by exact version, via `next` and without version specifiers. See the [RC.2 results](./reviews/451-rc2-integration.md), [final archive identities](./reviews/452-final-011.md), [consumer acceptance](./reviews/453-final-011-integration.md) and [offline rehearsal](./reviews/454-m80-release-rehearsal.md).
 
+## M87 order property filtering
+
+[SPEC-085 v0.1.0](./specs/085-order-filter.md), [ADR-099](./adrs/099-order-filter.md) and [PLAN-090](./plans/090-order-filter.md) cover search, modified and invalid properties, editing focus and integration with error navigation. [Review 459](./reviews/459-order-filter.md) records verification and measurements.
+
 ## M86 global error navigation in the Angular order example
 
 [SPEC-084 v0.1.0](./specs/084-order-issues.md), [ADR-098](./adrs/098-order-issues.md) and [PLAN-089](./plans/089-order-issues.md) cover the document summary, column identity and navigation to a setting that hides a field. [Review 458](./reviews/458-order-issues.md) records keyboard checks and production measurements.

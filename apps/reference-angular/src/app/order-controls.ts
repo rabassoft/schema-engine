@@ -5,9 +5,12 @@ import {
   model,
   afterNextRender,
   ElementRef,
+  DestroyRef,
+  signal,
   Injectable,
   Injector,
 } from '@angular/core';
+import { OrderFilter } from './order-filter.js';
 import { transformedValue } from '@angular/forms/signals';
 import {
   provideSchemaControls,
@@ -115,9 +118,10 @@ class Swatch {
   imports: [SchemaControlOutlet],
   template: ` <div
     class="property"
+    [hidden]="!shown()"
     [class.changed]="state.dirty()"
-    (focusin)="typing.focus($event.target, state.path())"
-    (focusout)="typing.path = undefined"
+    (focusin)="focused.set(true); typing.focus($event.target, state.path())"
+    (focusout)="focused.set(false); typing.path = undefined"
   >
     <label [for]="state.id">{{ state.label() }}</label>
     @switch (state.control()) {
@@ -171,6 +175,13 @@ class Swatch {
 class PropertyFrame {
   readonly typing = inject(OrderTyping);
   readonly state = inject(SCHEMA_CONTROL);
+  readonly focused = signal(false);
+  private readonly restoring = signal(false);
+  readonly shown = inject(OrderFilter).attach(
+    this.state,
+    computed(() => this.focused() || this.restoring()),
+    inject(DestroyRef),
+  );
   private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   choose(control: EventTarget | null) {
@@ -185,12 +196,16 @@ class PropertyFrame {
     }
   }
   restore() {
+    // The disappearing restore button can blur before focus returns to the input.
+    this.restoring.set(true);
     this.typing.restore(() => this.state.restore());
     afterNextRender(
       () => {
         const doc = this.root.nativeElement.ownerDocument;
         if (doc.activeElement === doc.body)
           doc.getElementById(this.state.id)?.focus();
+        this.restoring.set(false);
+        this.focused.set(this.root.nativeElement.contains(doc.activeElement));
       },
       { injector: this.injector },
     );
