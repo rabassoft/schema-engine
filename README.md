@@ -45,33 +45,35 @@ exact implemented boundary.
 
 ## Start here
 
-**0.11.0** · Published on npm · MIT License · Experimental API.
+**0.12.0** · Published on npm · MIT License · Experimental API.
 
-The [0.11.0 release](.ai-docs/releases/0.11.0.md) improves text selection and numeric drafts during controlled edits. Angular full forms can apply a change to the owner's signal immediately and check for pending input before saving. The selected editor downloads less code, and [whole-document comparisons](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/core/README.md#whole-document-changes) preserve report order while doing less work.
+The [0.12.0 release](.ai-docs/releases/0.12.0.md#published-pair) helps Angular applications avoid saving a different value from the one a person sees. In a full form, [`unresolvedRefusals()`](https://github.com/rabassoft/schema-engine/blob/18a003ee29cba626f0aefddd446347ffcc539f0c/packages/angular/README.md#explicit-refusal-guard) identifies fields still showing a rejected edit.
 
-Both `latest` and `next` resolve to **0.11.0**. The commands below pin that version. See the [reviewed package hashes](.ai-docs/reviews/452-final-011.md) and [release commit](https://github.com/rabassoft/schema-engine/commit/1db687967ae28e81b88b750431fe999a4a77e38f) on protected main.
+Both `latest` and `next` resolve to **0.12.0**. The commands below pin that version. See the [reviewed package hashes](.ai-docs/reviews/462-final-012.md) and [release commit](https://github.com/rabassoft/schema-engine/commit/18a003ee29cba626f0aefddd446347ffcc539f0c) on protected main.
 
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.11.0
+npm install --save-exact @rabassoft/schema-engine@0.12.0
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.11.0 @rabassoft/schema-engine-angular@0.11.0
+npm install --save-exact @rabassoft/schema-engine@0.12.0 @rabassoft/schema-engine-angular@0.12.0
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
 
-Start with the published [Angular example](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md) or [framework-neutral core](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/core/README.md). [Release notes](.ai-docs/releases/0.11.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `1db6879`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
+Start with the published [Angular example](https://github.com/rabassoft/schema-engine/blob/18a003ee29cba626f0aefddd446347ffcc539f0c/packages/angular/README.md) or [framework-neutral core](https://github.com/rabassoft/schema-engine/blob/18a003ee29cba626f0aefddd446347ffcc539f0c/packages/core/README.md). [Release notes](.ai-docs/releases/0.12.0.md) cover the upgrade. To reproduce the published pair from a frozen install at the release commit `18a003e`, use `pnpm pack:rc /path/to/empty-directory`. Use a separate directory for each run.
 
-Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](https://github.com/rabassoft/schema-engine/blob/1db687967ae28e81b88b750431fe999a4a77e38f/packages/angular/README.md#explicit-json-values) on the control descriptor.
+Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](https://github.com/rabassoft/schema-engine/blob/18a003ee29cba626f0aefddd446347ffcc539f0c/packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](https://github.com/rabassoft/schema-engine/blob/18a003ee29cba626f0aefddd446347ffcc539f0c/packages/angular/README.md#explicit-json-values) on the control descriptor.
 
-## Local verification of 0.12.0
+## Upgrading to 0.12.0 from 0.11.0
 
-The [local **0.12.0** pair](.ai-docs/releases/0.12.0.md) is awaiting final consumer verification. Use the supplied local archives together for that check. The npm instructions above still refer to the published pair. Angular adds [refusal tracking](packages/angular/README.md#explicit-refusal-guard) for full forms. Existing numeric refusal handlers now affect wizard navigation. The application must announce refusals as they occur.
+- [Upgrade core and Angular together](.ai-docs/releases/0.12.0.md#migration-from-0110). Definitions from **0.11.0** using producer 12 or 13 remain compatible.
+- In a full form, check `unresolvedRefusals()` alongside validity, pending input and application state before saving or closing. Numeric refusals are tracked automatically when you call `rejectOperation(operation)`. For native text use `rejectOperation(operation, { nativeText: true })`. Track refusals in registered text controls yourself.
+- An unresolved rejection now blocks Next on the affected wizard step and Complete on every step. Announce the reason immediately. The disabled button gives no explanation, and clicking Next can blur the field, restore the accepted value and advance.
 
 ## Upgrading to 0.11.0 from 0.10.0
 
@@ -100,9 +102,9 @@ Upgrade core and Angular together. Check existing definitions with the installed
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.11.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.12.0`.
 From the consuming project, run the [installation check](scripts/verify-050-installation.mjs)
-with Node and `--version=0.11.0` to verify the two versions and the shared core instance.
+with Node and `--version=0.12.0` to verify the two versions and the shared core instance.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,
