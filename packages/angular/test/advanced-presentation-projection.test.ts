@@ -1,5 +1,13 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  Input,
+  input,
+  signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import {
   compileFormDefinition,
   type Diagnostic,
@@ -21,7 +29,10 @@ import {
   type AngularPresentationContainerRenderModel,
   type AngularPresentationContainerRenderer,
 } from '../dist/index.js';
-import { PRESENTATION_PANEL_CLAIM_CONTEXT } from '../dist/presentation-context.js';
+import {
+  PRESENTATION_PANEL_CLAIM_CONTEXT,
+  PRESENTATION_ENTRY_CLAIM_CONTEXT,
+} from '../dist/presentation-context.js';
 import { SCHEMA_PRESENTATION_CONTAINER_REGISTRATIONS } from '../dist/presentation-container.js';
 import { panelHostDiagnostic } from '../dist/presentation-host.js';
 
@@ -228,6 +239,21 @@ class AuthoritySeekingSectionRenderer implements AngularPresentationContainerRen
   constructor() {
     inject(SchemaFormDirective);
   }
+}
+
+// Vitest's JIT compilation needs the signal input metadata to reach the
+// renderer's actual claims instead of failing at the initial binding.
+for (const renderer of [
+  MissingSectionRenderer,
+  DuplicateSectionRenderer,
+  ForeignSectionRenderer,
+  ConditionalSectionRenderer,
+]) {
+  (
+    Input({ isSignal: true, alias: 'presentation' } as Parameters<
+      typeof Input
+    >[0]) as PropertyDecorator
+  )(renderer.prototype, 'presentation');
 }
 
 describe('Angular advanced presentation projection', () => {
@@ -492,7 +518,7 @@ describe('Angular advanced presentation projection', () => {
     ).toHaveLength(1);
   });
 
-  it('invalidates a renderer that conditionally removes an audited outlet', () => {
+  it('invalidates a renderer that conditionally removes an audited outlet', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideSchemaEngineAngularNative(),
@@ -507,12 +533,15 @@ describe('Angular advanced presentation projection', () => {
     fixture.detectChanges();
     TestBed.tick();
     const root = fixture.nativeElement as HTMLElement;
-    const button = Array.from(
-      root.querySelectorAll<HTMLButtonElement>('button'),
-    ).find(({ textContent }) => textContent?.trim() === 'Hide');
-    expect(button).not.toBeNull();
-    button?.click();
+    const button = root.querySelector<HTMLButtonElement>(
+      'conditional-section button',
+    );
+    expect(fixture.componentInstance.diagnostics.flat()).toEqual([]);
+    expect(root.querySelector('conditional-section input')).not.toBeNull();
+    if (!button) throw Error('Conditional renderer was not mounted');
+    button.click();
     fixture.detectChanges();
+    await Promise.resolve();
     TestBed.tick();
     expect(root.querySelector('conditional-section')).toBeNull();
     expect(
@@ -644,6 +673,38 @@ describe('Angular advanced presentation projection', () => {
         fallbackMessage: 'Presentation container registration is invalid.',
       },
     ]);
+  });
+
+  it('reports a lost entry once while its panel remains mounted', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideSchemaEngineAngularNative()],
+    });
+    const fixture = TestBed.createComponent(AdvancedHost);
+    fixture.detectChanges();
+    TestBed.tick();
+    const host = fixture.debugElement.query(
+      By.directive(SchemaPresentationPanelOutletComponent),
+    );
+    const panel = host.injector
+      .get(SchemaPresentationPanelOutletComponent)
+      .panel();
+    const entry = panel.children[0]!;
+    expect(fixture.componentInstance.diagnostics.flat()).toEqual([]);
+    expect(
+      (host.nativeElement as HTMLElement).querySelector('input'),
+    ).not.toBeNull();
+    host.injector.get(PRESENTATION_ENTRY_CLAIM_CONTEXT).release(entry);
+    await Promise.resolve();
+    TestBed.tick();
+    expect(fixture.componentInstance.diagnostics.flat()).toMatchObject([
+      {
+        code: 'PANEL_HOST_INSTANTIATION_FAILED',
+        parameters: { panelId: panel.id },
+      },
+    ]);
+    expect(
+      (host.nativeElement as HTMLElement).querySelector('input'),
+    ).toBeNull();
   });
 
   it('requires scoped outlet context and isolates panel-owned child failure', () => {

@@ -1068,7 +1068,7 @@ for (const [
     fail(`${manifestPath} does not report ${packageTarget.name}`);
   }
   const expectedVersion =
-    packageTarget.role === 'angularAria' ? packageTarget.version : '0.12.0';
+    packageTarget.role === 'angularAria' ? packageTarget.version : '0.12.1';
   if (manifest.version !== expectedVersion) {
     fail(
       `${manifestPath} reports ${manifest.version}, expected ${expectedVersion}`,
@@ -1183,7 +1183,7 @@ for (const [onboardingPath, packageTargets] of m23SourceOnboarding) {
 }
 
 const editorFragments = [
-  '**0.12.0**',
+  '**0.12.1**',
   'Upgrading from RC.13',
   '0.4.1',
   'MIT',
@@ -1197,6 +1197,7 @@ const requiredOnboardingFragments = new Map([
     'README.md',
     [
       ...editorFragments,
+      '**0.12.0**',
       '**0.11.0**',
       '**0.10.0**',
       'packages/angular/README.md',

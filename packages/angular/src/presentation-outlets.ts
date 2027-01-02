@@ -141,8 +141,12 @@ export class SchemaPresentationPanelOutletComponent
           !this.#destroying &&
           !this.#failed &&
           this.#claims?.release(entry) === true
-        )
-          this.#failPanel();
+        ) {
+          // Angular destroys panel entries before the panel's ngOnDestroy.
+          queueMicrotask(() => {
+            if (!this.#destroying) this.#failPanel();
+          });
+        }
       },
       audit: () => this.#claims?.audit(),
     });

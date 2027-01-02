@@ -163,6 +163,9 @@ function normalizeInteger(
   if (groups.some((group) => group.length === 0)) return undefined;
   const normalized = groups.map((group) => normalizeDigits(group, symbols));
   if (normalized.some((group) => group === undefined)) return undefined;
+  // A grouped integer cannot start with zero. Check after digit localization
+  // so a pasted decimal with the wrong separator cannot become thousands.
+  if (normalized[0]?.startsWith('0')) return undefined;
   const lengths = normalized.map((group) => group?.length ?? 0);
   if (lengths.at(-1) !== symbols.primaryGroup) return undefined;
   if (

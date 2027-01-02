@@ -4,7 +4,7 @@
   "packages": {
     "core": {
       "name": "@rabassoft/schema-engine",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "private": false,
       "bin": {
         "schema-engine": "bin/schema-engine.mjs"
@@ -375,7 +375,7 @@
     },
     "angular": {
       "name": "@rabassoft/schema-engine-angular",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "private": false,
       "sourceFiles": [
         "collection-views.ts",

@@ -2,7 +2,7 @@
 
 Framework-neutral JSON Schema editor compiler and controlled runtime. Core has no runtime dependencies.
 
-**0.12.0** · MIT License · Experimental API.
+**0.12.1** · MIT License · Experimental API.
 
 For a prepared single-item editor, import `loadFormDefinition` and
 `createItemSession` from `@rabassoft/schema-engine/selection`. The neutral
@@ -22,13 +22,13 @@ Angular users can bind `[schemaItem]` directly.
 For framework-neutral use, install core alone.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.12.0
+npm install --save-exact @rabassoft/schema-engine@0.12.1
 ```
 
 For Angular, install the matching pair together.
 
 ```sh
-npm install --save-exact @rabassoft/schema-engine@0.12.0 @rabassoft/schema-engine-angular@0.12.0
+npm install --save-exact @rabassoft/schema-engine@0.12.1 @rabassoft/schema-engine-angular@0.12.1
 ```
 
 Angular Aria pilot 0.2.1 requires the 0.4.x Angular adapter. If you use that pilot, keep core and Angular at 0.4.1. Earlier distributions retain their original license terms.
@@ -46,25 +46,29 @@ if (!result.success) throw Error(JSON.stringify(result.diagnostics));
 console.log(result.definition.fields, result.diagnostics);
 ```
 
+## Upgrading from 0.12.0
+
+If using Angular, install both packages at 0.12.1. The core runtime, compiler, CLI, public types and definition formats are unchanged. Existing producer 12 and 13 definitions still load without regeneration.
+
 ## Upgrading from 0.11.0
 
-Core keeps the same runtime, compiler, CLI and definition formats as 0.11.0. Existing producer 12 and 13 definitions still load without regeneration. If using Angular, install both packages at 0.12.0. The Angular adapter adds refusal tracking and changes wizard navigation for explicitly rejected edits.
+Core keeps the same runtime, compiler, CLI and definition formats as 0.11.0. Existing producer 12 and 13 definitions still load without regeneration. If using Angular, install both packages at 0.12.1. The Angular adapter adds refusal tracking and changes wizard navigation for explicitly rejected edits.
 
 ## Upgrading from 0.10.0
 
-Install core and Angular together at 0.12.0 when using the adapter. Existing producer 12 and 13 definitions remain compatible. Keep the original schema, UI metadata and compiler options.
+Install core and Angular together at 0.12.1 when using the adapter. Existing producer 12 and 13 definitions remain compatible. Keep the original schema, UI metadata and compiler options.
 
 `getFormChanges` reduces repeated work within each comparison. The report shape, ordering and diagnostic priority are unchanged. Keep your own comparison for merging concurrent changes to individual map keys.
 
 ## Upgrading from 0.8.0
 
-Angular 0.12.0 requires exactly one shared core 0.12.0. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
+Angular 0.12.1 requires exactly one shared core 0.12.1. Upgrade both packages together. Existing v2 definitions from producer 12 still load without regeneration. Run `schema-engine compile input.json --check definition.json` before rebuilding. The compiler emits producer 13 only for definitions carrying control or configuration metadata. Upgrade all readers before deploying these definitions. Keep validation in the application.
 
 Use `locateField` to capture a field by identity before waiting for a render or a list reorder. Editors can report invalid input even when the accepted document still passes schema validation.
 
 ## Upgrading from RC.13
 
-Upgrade both packages together when using Angular. Its exact core peer is `0.12.0`.
+Upgrade both packages together when using Angular. Its exact core peer is `0.12.1`.
 Keep the existing schema, UI, providers and compiler options. Regenerate v2 definitions
 with `schema-engine compile input.json --out definition.json`. Run `schema-engine compile input.json --check definition.json`
 with the installed CLI to verify them. For prepared item editors in mixed applications,

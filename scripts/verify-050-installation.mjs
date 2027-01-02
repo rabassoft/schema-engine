@@ -18,13 +18,14 @@ const requested = [
   '0.10.0',
   '0.11.0',
   '0.12.0',
+  '0.12.1',
 ].find((candidate) => args[0] === '--version=' + candidate);
 const version =
   args.length === 0
     ? '0.5.0'
     : (requested ??
       assert.fail(
-        'Expected --version=0.6.0, --version=0.7.0, --version=0.8.0, --version=0.10.0, --version=0.11.0 or --version=0.12.0',
+        'Expected --version=0.6.0, --version=0.7.0, --version=0.8.0, --version=0.10.0, --version=0.11.0, --version=0.12.0 or --version=0.12.1',
       ));
 const core = '@rabassoft/schema-engine';
 const angular = core + '-angular';
