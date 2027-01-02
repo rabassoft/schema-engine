@@ -123,7 +123,7 @@ test('accepts the exact M23 stage, approval and latest orders', () => {
   assert.equal('sourceCommit' in descriptor.trustedPublishing, false);
 });
 
-test('keeps the local 0.12.0 pair outside historical publication targets', () => {
+test('keeps the local 0.12.1 pair outside historical publication targets', () => {
   const manifest = (name) =>
     JSON.parse(
       readFileSync(
@@ -133,7 +133,7 @@ test('keeps the local 0.12.0 pair outside historical publication targets', () =>
     );
   const core = manifest('core'),
     angular = manifest('angular');
-  assert.equal(core.version, '0.12.0');
+  assert.equal(core.version, '0.12.1');
   assert.equal(angular.version, core.version);
   assert.equal(angular.peerDependencies[core.name], 'workspace:*');
   for (const entry of [core, angular]) {

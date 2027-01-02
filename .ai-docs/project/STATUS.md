@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Review the [private 0.12.1-rc.1 delivery](../reviews/464-angular-patch-0121.md) with the consumer. Keep the published 0.12.0 pair intact.
+Review the [local 0.12.1 final pair](../releases/0.12.1.md) with the consumer. Keep the published 0.12.0 pair intact.
 
 ## In progress
 
@@ -31,18 +31,18 @@ None.
 
 ## Latest completed work
 
-- Prepared the private core and Angular pair with native number grouping and form teardown regressions covered. The independent review closed with zero findings.
-- [PR #65](https://github.com/rabassoft/schema-engine/pull/65) integrated the 0.12.0 release documentation into main.
-- Both npm tags resolve to 0.12.0. Clean installs by version, by `next` and without versions passed.
+- Verified the [final archives](../reviews/466-final-0121.md) against RC.1 and added a Chromium retention regression outside the packages.
+- [Claude accepted RC.1](../reviews/465-rc1-integration-0121.md) with native grouping and presentation cleanup. Its ZIP records local changes over `8a3fec8`. Commit `b728107` contains that implementation.
+- [PR #65](https://github.com/rabassoft/schema-engine/pull/65) integrated the 0.12.0 release record. Both npm tags resolved to 0.12.0.
 - [M88](../reviews/460-order-sources.md) lets the private Angular example inspect property sources and customize the role independently of inherited values.
 
 ## Exact next action
 
-Await Claude’s comparison of the sealed ZIP with 0.12.0. Match the digest to review 464 and check the two pilot weights, invalid numeric input and live versus retired projections. Use a fresh version if another build is needed.
+Review the sealed 0.12.1 ZIP with Claude using the included PARA-CLAUDE.md. Match the digest to review 466. Keep publication preparation separate.
 
 ## Blockers and boundaries
 
-No local verification blocker. The patch is committed locally on develop. Keep the 0.12.0 publication and release target unchanged. Application-specific number parsers remain separate.
+The final preparation is committed locally on develop. The protected M84 target still accepts only 0.12.0. Application-specific number parsers remain separate.
 
 ## Open questions
 
@@ -50,10 +50,11 @@ Delayed local adoption during selected row moves, text with deferred owner decis
 
 ## Latest verification
 
-Angular 22.0.6 and 22.3.4 each passed 675 adapter tests and 518 ZIP tests. Five retained definitions regenerated identically. Both retained pilot variants passed 89/89 Chromium cases and stayed within budget at 82,977 and 84,873 bytes. See [review 464](../reviews/464-angular-patch-0121.md) for identity and limits.
+Both Angular versions passed 518 ZIP tests. Retained DOM nodes and event listeners stayed flat in all four Chromium scenarios. Both production pilot variants passed 89/89 at 82,977 and 84,873 bytes. The repeated independent review closed with zero findings. See [review 466](../reviews/466-final-0121.md) for identity and limits.
 
 ## Task document map
 
+- [Patch migration](../releases/0.12.1.md), [consumer results](../reviews/465-rc1-integration-0121.md) and [final verification](../reviews/466-final-0121.md).
 - [Private candidate](../reviews/464-angular-patch-0121.md), [SPEC-008](../specs/008-static-advanced-presentation-layout.md) and [SPEC-061](../specs/061-input-validation.md).
 - [M84 rehearsal](../reviews/463-m84-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release target](../../scripts/release-target.mjs).
 - [Published pair](../releases/0.12.0.md), [RC.1 acceptance](../reviews/461-rc1-integration.md) and [final identity and checks](../reviews/462-final-012.md).

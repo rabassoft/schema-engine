@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-02 — Local commit of the 0.12.1 final preparation
+
+Committed the final preparation on develop. Rechecked the sealed ZIP, both package identities and the consumer fixtures against [review 466](../reviews/466-final-0121.md) and the working tree. The ZIP retains its original build metadata. No push or publication.
+
+## 2027-01-02 — Local 0.12.1 final preparation
+
+Incorporated the [RC.1 verdict](../reviews/465-rc1-integration-0121.md) and prepared the [final ZIP](../reviews/466-final-0121.md) over `b728107`. Only the two README files and manifests differ inside the archives. The separate Chromium regression reproduced retained nodes on 0.12.0 and measured no growth across the four scenarios with RC.1 and the final pair. Documented native numeric grouping and the microtask delay for lost outlets in the [upgrade notes](../releases/0.12.1.md).
+
+Both Angular installations passed 518 tests each. Five definitions matched byte for byte. The two retained pilots passed 89/89 each. After clarifying core-only installation and manifest provenance, the full independent review closed with zero findings and no outstanding requests. No commit, push or publication.
+
 ## 2027-01-02 — Local commit of the 0.12.1-rc.1 corrections
 
 Committed the Angular fixes, regression tests and private verification updates on develop. Rechecked the [review 464](../reviews/464-angular-patch-0121.md) digests, ZIP inventory and packaged code. The sealed candidate retains the documented Angular README wording. No push or publication.

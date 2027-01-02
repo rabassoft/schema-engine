@@ -159,6 +159,19 @@ export function consumerChecks(cwd, angular) {
         },
       ]),
     ),
+    teardown() {
+      const samples = JSON.parse(node('teardown.mjs'));
+      assert.deepEqual(
+        samples.map(({ editor, layout }) => [editor, layout]),
+        [
+          ['form', 'section'],
+          ['form', 'tabs'],
+          ['item', 'section'],
+          ['item', 'tabs'],
+        ],
+      );
+      return samples;
+    },
     editing() {
       const out = node('controlled-editing/run.mjs');
       assert(

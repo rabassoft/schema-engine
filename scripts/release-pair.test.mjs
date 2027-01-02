@@ -19,9 +19,33 @@ import {
   stagePublishArgs,
 } from './release-target.mjs';
 
-const { descriptor, manifests } = loadCoordinatedReleaseTarget([
-  '--release=m84',
-]);
+const descriptor = loadReleaseDescriptor(['--release=m84']);
+const workspace = Object.fromEntries(
+  descriptor.packages.map(({ role, workspacePath }) => [
+    role,
+    JSON.parse(readFileSync(workspacePath + '/package.json', 'utf8')),
+  ]),
+);
+// Exercise the published contract separately while the new pair is local.
+const manifests = Object.fromEntries(
+  descriptor.packages.map(({ role, version }) => [
+    role,
+    { ...workspace[role], version },
+  ]),
+);
+
+test('rejects the local 0.12.1 pair for publication through M84', () => {
+  for (const manifest of Object.values(workspace))
+    assert.equal(manifest.version, '0.12.1');
+  assertReleaseDescriptor(descriptor, manifests);
+  assert.throws(() => assertReleaseDescriptor(descriptor, workspace));
+  assert.throws(() => loadCoordinatedReleaseTarget(['--release=m84']), {
+    code: 'ERR_ASSERTION',
+    actual: '0.12.1',
+    expected: '0.12.0',
+  });
+});
+
 const m80 = loadReleaseDescriptor(['--release=m80']);
 const m69 = loadReleaseDescriptor(['--release=m69']);
 const m62 = loadReleaseDescriptor(['--release=m62']);
@@ -331,12 +355,12 @@ test('npm onboarding works outside the workspace', () => {
     assert.doesNotMatch(text, /supplied archives|\.tgz|\]\(\.\.\//u);
     assert.ok(
       text.includes(
-        'npm install --save-exact @rabassoft/schema-engine@0.12.0 @rabassoft/schema-engine-angular@0.12.0',
+        'npm install --save-exact @rabassoft/schema-engine@0.12.1 @rabassoft/schema-engine-angular@0.12.1',
       ),
     );
     assert.doesNotMatch(
       text,
-      /Local candidate|on develop|next private pair|private candidate|0\.1[012]\.0-rc\.|0\.1[12] prerelease|unavailable in the published 0\.11\.0/iu,
+      /Local candidate|on develop|next private pair|private candidate|0\.1[012]\.\d+-rc\.|0\.1[12] prerelease|unavailable in the published 0\.11\.0/iu,
     );
     assert.ok(text.includes('producer 13'));
     assert.ok(text.includes('Aria pilot 0.2.1'));

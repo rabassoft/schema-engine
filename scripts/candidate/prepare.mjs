@@ -99,6 +99,8 @@ export function consumerFiles() {
     'config-probe.mjs',
     'probe.mjs',
     'verify.mjs',
+    'teardown.mjs',
+    'teardown-fixture.mjs',
     'browser-runner.mjs',
     'ejemplo.ts.in',
     'property-frame.ts.in',

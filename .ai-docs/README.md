@@ -1,5 +1,9 @@
 # Architecture Documentation
 
+## Local 0.12.1 patch
+
+See the [consumer verdict](./reviews/465-rc1-integration-0121.md), [upgrade notes](./releases/0.12.1.md) and [final archive identities and memory checks](./reviews/466-final-0121.md).
+
 ## Published 0.12.0 release — M83–M84
 
 The [published pair](./releases/0.12.0.md#published-pair) includes the Angular refusal guard for full forms and wizards. See the [migration guide](./releases/0.12.0.md#migration-from-0110), [RC.1 verdict](./reviews/461-rc1-integration.md), [final archive identities](./reviews/462-final-012.md) and [offline rehearsal](./reviews/463-m84-release-rehearsal.md).

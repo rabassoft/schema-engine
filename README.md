@@ -69,6 +69,10 @@ Start with the published [Angular example](https://github.com/rabassoft/schema-e
 
 Load prepared item definitions from `@rabassoft/schema-engine/selection` with the Angular `/item` entry. Use [selected item approval](https://github.com/rabassoft/schema-engine/blob/18a003ee29cba626f0aefddd446347ffcc539f0c/packages/angular/README.md#selected-item-approval) for synchronous rejection before a row changes. For custom Angular editors that distinguish null, an empty string and a missing JSON property, enable [explicit JSON values](https://github.com/rabassoft/schema-engine/blob/18a003ee29cba626f0aefddd446347ffcc539f0c/packages/angular/README.md#explicit-json-values) on the control descriptor.
 
+## Local patch verification
+
+**0.12.1** is prepared locally. See the [upgrade notes](.ai-docs/releases/0.12.1.md) for native numeric grouping, form cleanup and diagnostic timing. The installation examples above still target the published 0.12.0 pair.
+
 ## Upgrading to 0.12.0 from 0.11.0
 
 - [Upgrade core and Angular together](.ai-docs/releases/0.12.0.md#migration-from-0110). Definitions from **0.11.0** using producer 12 or 13 remain compatible.
