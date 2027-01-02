@@ -585,6 +585,8 @@ The list respects validation visibility and includes omitted, conditionally hidd
 
 ### Pending input
 
+**Native number inputs from 0.12.1.** The first group of a grouped integer must start with a nonzero digit. In Spanish, `0.234` now produces a parse error. Use `0,234` for the decimal or `234` for the integer. In US English, `0.234` remains a valid decimal. Ungrouped leading zeros are still accepted. Application controls keep their own parsers.
+
 In both Angular editors, check `snapshot()?.valid === true` before saving.
 It includes pending numeric and Signal Forms parse errors. Read
 `parseErrors()` for their concrete paths, codes and translated messages.

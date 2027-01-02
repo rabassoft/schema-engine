@@ -149,6 +149,7 @@ export function consumerFiles() {
       'field-navigation.test',
       'selection-feedback.test',
       'input-validation.test',
+      'presentation-teardown.test',
       'item-acceptance.test',
       'setup',
     ],

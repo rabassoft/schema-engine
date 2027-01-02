@@ -2977,3 +2977,67 @@ it('prioritizes parse errors, then refusals, then pending input across wizard st
   f.detectChanges();
   expect(editor.requestWizardComplete().success).toBe(true);
 });
+
+it.each(['number', 'integer'])(
+  'rejects pasted zero-led groups in a native %s and accepts a correction',
+  (type) => {
+    const { host, f, input, editor } = mount(false, 'es-ES', type, { n: 5 });
+    const paste = (text: string) => {
+      input.focus();
+      f.detectChanges();
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      f.detectChanges();
+      input.blur();
+      f.detectChanges();
+    };
+    paste('0.234');
+    expect(input.value).toBe('0.234');
+    expect(host.operations).toEqual([]);
+    expect(host.config().value).toEqual({ n: 5 });
+    expect(editor.snapshot()?.valid).toBe(false);
+    expect(editor.parseErrors()).toMatchObject([
+      { path: ['n'], code: 'invalid' },
+    ]);
+    paste('1.234');
+    expect(host.config().value).toEqual({ n: 1234 });
+    expect(editor.snapshot()?.valid).toBe(true);
+  },
+);
+
+it('retains the last accepted prefix when typing an ambiguous Spanish number', () => {
+  const { host, input, typeText, editor } = mount();
+  typeText('0.234');
+  expect(input.value).toBe('0.234');
+  expect(host.config().value).toEqual({ n: 0 });
+  expect(editor.snapshot()?.valid).toBe(false);
+  typeText('0,234');
+  expect(host.config().value).toEqual({ n: 0.234 });
+  expect(editor.snapshot()?.valid).toBe(true);
+});
+
+it('keeps a zero-led grouping error local to the selected item', () => {
+  TestBed.configureTestingModule({
+    providers: [provideSchemaEngineAngularNative()],
+  });
+  const f = TestBed.createComponent(Selected);
+  const { config } = f.componentInstance;
+  config.update((c) => ({ ...c, locale: 'es-ES' }));
+  document.body.append(f.nativeElement as HTMLElement);
+  f.detectChanges();
+  const { editor } = f.componentInstance;
+  const rows: unknown[] = [];
+  editor.itemChange.subscribe((item) => rows.push(item));
+  const input = (f.nativeElement as HTMLElement).querySelector('input')!;
+  input.focus();
+  input.value = '-0.234';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  f.detectChanges();
+  input.blur();
+  f.detectChanges();
+  expect(rows).toEqual([]);
+  expect(editor.snapshot()?.valid).toBe(false);
+  expect(editor.parseErrors()).toMatchObject([
+    { path: ['rows', 0, 'n'], code: 'invalid' },
+  ]);
+});

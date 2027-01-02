@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-02 — Local commit of the 0.12.1-rc.1 corrections
+
+Committed the Angular fixes, regression tests and private verification updates on develop. Rechecked the [review 464](../reviews/464-angular-patch-0121.md) digests, ZIP inventory and packaged code. The sealed candidate retains the documented Angular README wording. No push or publication.
+
+## 2027-01-02 — Private 0.12.1-rc.1 Angular patch
+
+[PR #65](https://github.com/rabassoft/schema-engine/pull/65) integrated the 0.12.0 publication record. Prepared the [private candidate](../reviews/464-angular-patch-0121.md) on develop over `8a3fec8`. Native grouped numbers now reject a zero-led first group. A microtask distinguishes retiring sections and panels from missing entries in live projections. Strengthened the JIT tests and added 13 cases to the ZIP suite. A development wording correction in the workspace Angular README leaves the sealed delivery intact.
+
+Both Angular versions, all three browser engines, five retained definitions and both pilot variants passed. The repeated independent review closed with zero findings. No commit, push or publication.
+
 ## 2027-01-02 — Local commit of the 0.12.0 release documentation
 
 Recorded the [verified publication](../releases/0.12.0.md#published-pair), installation instructions and migration notes on develop. The commit covers documentation only. No push.

@@ -11,7 +11,7 @@ export const versions = ['22.0.6', '22.3.4'];
 const read = (cwd, path) => JSON.parse(readFileSync(join(cwd, path), 'utf8'));
 
 export function verifyUnits(result) {
-  assert.equal(result.testResults.length, 13, 'Missing consumer suite');
+  assert.equal(result.testResults.length, 14, 'Missing consumer suite');
   const completed = [];
   for (const suite of result.testResults) {
     assert.equal(suite.status, 'passed', suite.name);
@@ -20,11 +20,11 @@ export function verifyUnits(result) {
       completed.push(basename(suite.name) + '/' + test.fullName);
     }
   }
-  assert.equal(completed.length, 505, 'Incomplete unit suite');
-  assert.equal(new Set(completed).size, 505, 'Duplicate unit case');
+  assert.equal(completed.length, 518, 'Incomplete unit suite');
+  assert.equal(new Set(completed).size, 518, 'Duplicate unit case');
   assert.equal(
     createHash('sha256').update(JSON.stringify(completed.sort())).digest('hex'),
-    'a778afcdaa80c30d5e18a4bd78bb90be726e6050ef52b81320482cfd03366d3b',
+    '0fcc9af6cd9a3c52f7257af9e886b3280403f1f10c2aa11620e83da3ce6a48a6',
     'Consumer test identities changed',
   );
   return completed.length;

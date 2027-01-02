@@ -166,10 +166,10 @@ test('missing handoff records an unsuccessful attempt without starting npm', (t)
 });
 test('reject skipped and duplicate unit tests even at the expected total', () => {
   const result = {
-    testResults: Array.from({ length: 13 }, (_, i) => ({
+    testResults: Array.from({ length: 14 }, (_, i) => ({
       name: i + '.ts',
       status: 'passed',
-      assertionResults: Array.from({ length: i < 12 ? 38 : 49 }, (_, j) => ({
+      assertionResults: Array.from({ length: 37 }, (_, j) => ({
         fullName: 'case ' + j,
         status: 'passed',
       })),
