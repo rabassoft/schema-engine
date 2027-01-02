@@ -6,6 +6,16 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-02 — Final 0.12.1 consumer acceptance
+
+Recorded [Claude’s final verdict](../reviews/468-final-0121-integration.md) and linked it from the release guide. The consumer pilot measured 82,981 and 84,871 bytes. A wizard test also timed its refusal before the click on the published pair. Rechecked the ZIP digest and both archives against the [offline rehearsal](../reviews/467-patch-0121-rehearsal.md). The package tree remains identical to `ae3a174`. The published installation instructions still use 0.12.0. No push or registry action.
+
+## 2027-01-02 — Offline 0.12.1 release preparation
+
+Selected `patch-0121` for the protected workflow and root commands. Kept M84 available for historical verification. Expanded the [operator guide](../releases/0.12.1.md) and rehearsed the [verified archives](../reviews/466-final-0121.md) without changing the packages. Two fresh clones produced byte-identical [local evidence](../reviews/467-patch-0121-rehearsal.md). Both Angular consumers passed 518 tests each and resolved one shared core. The local evidence has no protected source commit.
+
+Independent review closed with zero findings and no outstanding requests. The final template verdict is outstanding. No commit, push, live staging, publication or tag change.
+
 ## 2027-01-02 — Local commit of the 0.12.1 final preparation
 
 Committed the final preparation on develop. Rechecked the sealed ZIP, both package identities and the consumer fixtures against [review 466](../reviews/466-final-0121.md) and the working tree. The ZIP retains its original build metadata. No push or publication.

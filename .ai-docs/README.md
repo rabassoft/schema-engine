@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## Local 0.12.1 patch
+## 0.12.1 release preparation
 
-See the [consumer verdict](./reviews/465-rc1-integration-0121.md), [upgrade notes](./releases/0.12.1.md) and [final archive identities and memory checks](./reviews/466-final-0121.md).
+See the [final consumer verdict](./reviews/468-final-0121-integration.md), [RC.1 verdict](./reviews/465-rc1-integration-0121.md), [release guide](./releases/0.12.1.md), [final archive identities and memory checks](./reviews/466-final-0121.md) and [offline rehearsal](./reviews/467-patch-0121-rehearsal.md).
 
 ## Published 0.12.0 release — M83–M84
 
