@@ -1,8 +1,8 @@
 # Architecture Documentation
 
-## 0.12.1 release preparation
+## Published 0.12.1 patch
 
-See the [final consumer verdict](./reviews/468-final-0121-integration.md), [RC.1 verdict](./reviews/465-rc1-integration-0121.md), [release guide](./releases/0.12.1.md), [final archive identities and memory checks](./reviews/466-final-0121.md) and [offline rehearsal](./reviews/467-patch-0121-rehearsal.md).
+The [published pair](./releases/0.12.1.md#published-pair) corrects native numeric grouping and presentation cleanup. See the [final consumer verdict](./reviews/468-final-0121-integration.md), [RC.1 verdict](./reviews/465-rc1-integration-0121.md), [release guide](./releases/0.12.1.md), [final archive identities and memory checks](./reviews/466-final-0121.md) and [offline rehearsal](./reviews/467-patch-0121-rehearsal.md).
 
 ## Published 0.12.0 release — M83–M84
 
