@@ -18,12 +18,12 @@
 - **Active implementation task:** None
 - **Last accepted ADR:** ADR-100 revision 0
 - **Implemented capability:** M1–M88 and G0
-- **Last verified published packages:** core and Angular `0.12.0` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.12.0. Aria stays on the 0.4.x adapter line.
-- **Published source:** protected `main@18a003ee29cba626f0aefddd446347ffcc539f0c`, [run 53215660407, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53215660407/attempts/1).
+- **Last verified published packages:** core and Angular `0.12.1` on npm by exact version, `next` and unqualified installation. Both `latest` and `next` point to 0.12.1. Aria stays on the 0.4.x adapter line.
+- **Published source:** protected `main@7b37c9a866e73a07f023b281712a35ba734ab90b`, [run 53327170963, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53327170963/attempts/1).
 
 ## Current objective
 
-Integrate the verified [0.12.1 pair](../releases/0.12.1.md) and its release tooling through protected branches once authorized. Keep the published 0.12.0 pair intact.
+Keep the [published 0.12.1 pair](../releases/0.12.1.md#published-pair) and the installation guidance aligned.
 
 ## In progress
 
@@ -31,19 +31,18 @@ None.
 
 ## Latest completed work
 
-- [Claude accepted the final ZIP](../reviews/468-final-0121-integration.md). Both pilot sizes passed. The wizard timing failure also occurred on 0.12.0.
-- Rehearsed the [patch-0121 publication workflow](../reviews/467-patch-0121-rehearsal.md) offline in two fresh clones using the verified packages.
-- Verified the [final archives](../reviews/466-final-0121.md) against RC.1 and added a Chromium retention regression outside the packages.
-- [Claude accepted RC.1](../reviews/465-rc1-integration-0121.md) with native grouping and presentation cleanup. Its ZIP records local changes over `8a3fec8`. Commit `b728107` contains that implementation.
-- [PR #65](https://github.com/rabassoft/schema-engine/pull/65) integrated the 0.12.0 release record. Both npm tags resolved to 0.12.0.
+- Promoted `latest` on Angular and then core. Verified the unqualified install with strict peer checks and an empty cache.
+- Published core and then Angular under `next` after verifying both staging downloads. Verified registry signatures and SLSA provenance.
+- [PR #67](https://github.com/rabassoft/schema-engine/pull/67) integrated the patch into protected main. [CI passed](https://github.com/rabassoft/schema-engine/actions/runs/53318237564). Both rebuilt archives matched the [reviewed delivery](../reviews/466-final-0121.md).
+- [Claude accepted the final ZIP](../reviews/468-final-0121-integration.md) on Angular 22.0.6 and 22.3.4.
 
 ## Exact next action
 
-Obtain authorization to push the three local commits to a helper branch, integrate its PR into protected `develop` after CI and open the PR to `main`.
+Await authorization to push the 0.12.1 documentation through a helper PR to protected `develop` and open the PR to `main`.
 
 ## Blockers and boundaries
 
-The local workflow selects only patch-0121. M84 evidence remains read-only. Rehearsal evidence has no source commit. Rebuild from clean protected main after integration. Renew the npm CLI session and recheck both stage-only publishers before dispatch.
+No publication blockers. The 0.12.1 release is complete. Preserve the published packages and evidence. A subsequent release requires a separate target and authorization.
 
 ## Open questions
 
@@ -51,14 +50,14 @@ Delayed local adoption during selected row moves, text with deferred owner decis
 
 ## Latest verification
 
-The final ZIP digest matches the consumer report. Both archives match the [rehearsal](../reviews/467-patch-0121-rehearsal.md) byte for byte. The release tooling passed 77 tests and the public repository checks passed 25. Independent rehearsal review closed with zero findings. The [consumer](../reviews/468-final-0121-integration.md) passed 518 ZIP tests on each Angular version and four pilot runs of 89 tests each.
+All three clean installs resolved one shared core 0.12.1 with Angular 22.3.4. All 473 installed files matched in each consumer. Both producer probes and signature checks passed. The two provenance attestations match the protected main commit and workflow attempt above.
 
 ## Task document map
 
 - [Patch migration](../releases/0.12.1.md), [consumer results](../reviews/468-final-0121-integration.md) and [final verification](../reviews/466-final-0121.md).
 - [Private candidate](../reviews/464-angular-patch-0121.md), [SPEC-008](../specs/008-static-advanced-presentation-layout.md) and [SPEC-061](../specs/061-input-validation.md).
 - [Patch rehearsal](../reviews/467-patch-0121-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release target](../../scripts/release-target.mjs).
-- [Published pair](../releases/0.12.0.md), [RC.1 acceptance](../reviews/461-rc1-integration.md) and [final identity and checks](../reviews/462-final-012.md).
+- [Previous patch baseline](../releases/0.12.0.md), [RC.1 acceptance](../reviews/461-rc1-integration.md) and [final identity and checks](../reviews/462-final-012.md).
 - [SPEC-086](../specs/086-order-sources.md), [ADR-100](../adrs/100-order-sources.md), [PLAN-091](../plans/091-order-sources.md) and [review 460](../reviews/460-order-sources.md).
 - [Angular save guard](../../packages/angular/README.md#explicit-refusal-guard), [browser checks](../../scripts/controlled-editing/README.md#refused-drafts) and [private verification](../../scripts/candidate/README.md).
 - [Previous release](../releases/0.11.0.md), [ADR-070](../adrs/070-release-preparation.md) and [ADR-026](../adrs/026-public-repository-and-secure-releases.md).

@@ -6,6 +6,12 @@ Read only the newest entry by default. Search older entries by date, milestone,
 plan, ADR, or deferred-decision identifier when historical evidence is needed;
 the full file is not part of routine task startup.
 
+## 2027-01-02 — Published core and Angular 0.12.1
+
+[PR #66](https://github.com/rabassoft/schema-engine/pull/66) integrated the patch into develop. [PR #67](https://github.com/rabassoft/schema-engine/pull/67) reached protected main at `7b37c9a866e73a07f023b281712a35ba734ab90b`. The [post-merge checks](https://github.com/rabassoft/schema-engine/actions/runs/53318237564) passed and the clean rebuild matched the [reviewed pair](../reviews/466-final-0121.md).
+
+[Run 53327170963, attempt 1](https://github.com/rabassoft/schema-engine/actions/runs/53327170963/attempts/1) staged the pair. Both downloads matched before the separate approvals of core and then Angular. We checked exact versions and `@next` before promoting Angular and then core to `latest`. The unqualified installation used an empty cache. Each installation passed strict peer checks, both producer probes and npm signature verification. All 473 files matched, and SLSA identified the approved workflow, main commit and attempt. Updated the [release record](../releases/0.12.1.md#published-pair) and installation guidance. No package changes.
+
 ## 2027-01-02 — Final 0.12.1 consumer acceptance
 
 Recorded [Claude’s final verdict](../reviews/468-final-0121-integration.md) and linked it from the release guide. The consumer pilot measured 82,981 and 84,871 bytes. A wizard test also timed its refusal before the click on the published pair. Rechecked the ZIP digest and both archives against the [offline rehearsal](../reviews/467-patch-0121-rehearsal.md). The package tree remains identical to `ae3a174`. The published installation instructions still use 0.12.0. No push or registry action.
