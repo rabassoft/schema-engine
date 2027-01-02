@@ -23,7 +23,7 @@
 
 ## Current objective
 
-Keep the [published 0.12.0 pair](../releases/0.12.0.md#published-pair) and its release evidence intact.
+Integrate the verified [0.12.1 pair](../releases/0.12.1.md) and its release tooling through protected branches once authorized. Keep the published 0.12.0 pair intact.
 
 ## In progress
 
@@ -31,18 +31,19 @@ None.
 
 ## Latest completed work
 
-- Both npm tags resolve to 0.12.0. Clean installs by version, by `next` and without versions passed.
-- [PR #63](https://github.com/rabassoft/schema-engine/pull/63) integrated M83–M88 and the M84 workflow. [Main CI](https://github.com/rabassoft/schema-engine/actions/runs/53214559891) passed.
-- Claude verified the [final delivery](../reviews/462-final-012.md) on both Angular versions. All six rbTable pilot runs passed within budget.
-- [M88](../reviews/460-order-sources.md) lets the private Angular example inspect property sources and customize the role independently of inherited values.
+- [Claude accepted the final ZIP](../reviews/468-final-0121-integration.md). Both pilot sizes passed. The wizard timing failure also occurred on 0.12.0.
+- Rehearsed the [patch-0121 publication workflow](../reviews/467-patch-0121-rehearsal.md) offline in two fresh clones using the verified packages.
+- Verified the [final archives](../reviews/466-final-0121.md) against RC.1 and added a Chromium retention regression outside the packages.
+- [Claude accepted RC.1](../reviews/465-rc1-integration-0121.md) with native grouping and presentation cleanup. Its ZIP records local changes over `8a3fec8`. Commit `b728107` contains that implementation.
+- [PR #65](https://github.com/rabassoft/schema-engine/pull/65) integrated the 0.12.0 release record. Both npm tags resolved to 0.12.0.
 
 ## Exact next action
 
-Await authorization to submit the local 0.12.0 documentation commit through the auxiliary PR into protected develop, then open the PR to main.
+Obtain authorization to push the three local commits to a helper branch, integrate its PR into protected `develop` after CI and open the PR to `main`.
 
 ## Blockers and boundaries
 
-No release blocker. The 0.12.0 publication is complete. Keep the packages, archives and tags unchanged.
+The local workflow selects only patch-0121. M84 evidence remains read-only. Rehearsal evidence has no source commit. Rebuild from clean protected main after integration. Renew the npm CLI session and recheck both stage-only publishers before dispatch.
 
 ## Open questions
 
@@ -50,17 +51,15 @@ Delayed local adoption during selected row moves, text with deferred owner decis
 
 ## Latest verification
 
-The public tarballs matched the [offline rehearsal](../reviews/463-m84-release-rehearsal.md), clean main build and staging downloads. Both signatures and provenance matched the approved workflow and source. All three projects used one shared core, passed both probes and matched all 473 installed files.
+The final ZIP digest matches the consumer report. Both archives match the [rehearsal](../reviews/467-patch-0121-rehearsal.md) byte for byte. The release tooling passed 77 tests and the public repository checks passed 25. Independent rehearsal review closed with zero findings. The [consumer](../reviews/468-final-0121-integration.md) passed 518 ZIP tests on each Angular version and four pilot runs of 89 tests each.
 
 ## Task document map
 
-- [M84 rehearsal](../reviews/463-m84-release-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release target](../../scripts/release-target.mjs).
+- [Patch migration](../releases/0.12.1.md), [consumer results](../reviews/468-final-0121-integration.md) and [final verification](../reviews/466-final-0121.md).
+- [Private candidate](../reviews/464-angular-patch-0121.md), [SPEC-008](../specs/008-static-advanced-presentation-layout.md) and [SPEC-061](../specs/061-input-validation.md).
+- [Patch rehearsal](../reviews/467-patch-0121-rehearsal.md), [workflow](../../.github/workflows/npm-publish.yml) and [release target](../../scripts/release-target.mjs).
 - [Published pair](../releases/0.12.0.md), [RC.1 acceptance](../reviews/461-rc1-integration.md) and [final identity and checks](../reviews/462-final-012.md).
 - [SPEC-086](../specs/086-order-sources.md), [ADR-100](../adrs/100-order-sources.md), [PLAN-091](../plans/091-order-sources.md) and [review 460](../reviews/460-order-sources.md).
-- [SPEC-085](../specs/085-order-filter.md), [ADR-099](../adrs/099-order-filter.md), [PLAN-090](../plans/090-order-filter.md) and [review 459](../reviews/459-order-filter.md).
-- [SPEC-084](../specs/084-order-issues.md), [ADR-098](../adrs/098-order-issues.md), [PLAN-089](../plans/089-order-issues.md) and [review 458](../reviews/458-order-issues.md).
-- [SPEC-083](../specs/083-wizard-decisions.md), [ADR-097](../adrs/097-wizard-decisions.md), [PLAN-088](../plans/088-wizard-decisions.md) and [review 457](../reviews/457-wizard-decisions.md).
-- [SPEC-082](../specs/082-wizard-refusals.md), [ADR-096](../adrs/096-wizard-refusals.md), [PLAN-087](../plans/087-wizard-refusals.md) and [review 456](../reviews/456-wizard-refusals.md).
 - [Angular save guard](../../packages/angular/README.md#explicit-refusal-guard), [browser checks](../../scripts/controlled-editing/README.md#refused-drafts) and [private verification](../../scripts/candidate/README.md).
 - [Previous release](../releases/0.11.0.md), [ADR-070](../adrs/070-release-preparation.md) and [ADR-026](../adrs/026-public-repository-and-secure-releases.md).
 - [Specifications](../specs/000-index.md), [decisions](../adrs/000-index.md), [roadmap](./ROADMAP.md), [work log](./WORKLOG.md), [deferred decisions](../roadmap/deferred-decisions.md).

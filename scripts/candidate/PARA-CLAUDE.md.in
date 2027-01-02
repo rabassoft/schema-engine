@@ -1,19 +1,17 @@
 # Revisión de {{version}}
 
-Compara la pareja privada con la 0.11.0 publicada, en copias limpias. La fuente es {{commit}} (árbol {{state}}). El commit incluye M83. Las huellas del ZIP y de los dos paquetes identifican la entrega que incorpora también M84. Conserva los archivos anteriores. Sin publicar ni hacer commit.
+Compara la pareja privada con la 0.12.0 publicada en copias limpias. La base es {{commit}} (árbol {{state}}). Si hay cambios locales, identifica la candidata por las huellas del ZIP y de los dos paquetes. El código corregido está en los paquetes. No publiques ni hagas commit.
 
-Sigue README.md con Angular 22.0.6 y 22.3.4. Comprueba SHA256SUMS, las 505 pruebas y los bancos de navegador, incluidas las nueve pruebas de rechazo por motor y versión. Repite el piloto y las cinco definiciones de productor 12 sin cambiar sus bytes. Comprueba también la configuración con productor 13.
+Sigue README.md con Angular 22.0.6 y 22.3.4. Comprueba SHA256SUMS, las 518 pruebas y los bancos de navegador. Repite las cinco definiciones de productor 12 sin cambiar sus bytes y comprueba la configuración de productor 13.
 
-## M83 en el formulario completo de Angular
+## Números nativos
 
-Rechaza en el acto un número de 5 a 57 en un control nativo y en uno con `transformedValue`. Para texto nativo de casa a casax usa `rejectOperation(op, { nativeText: true })`. Con una sola edición rechazada, `unresolvedRefusals()` debe devolver la ruta mientras se vea el borrador editable. El dato aceptado y la validez se conservan. `hasPendingInput()` puede ser falso.
+En español, pega y escribe `0.234`, `-0.234` y `01.234` en un número y un entero. Comprueba que se conserva el texto, aparece el error de lectura y se bloquea el guardado. Al pegar, el valor anterior debe seguir intacto. Al teclear se puede haber confirmado el prefijo válido. Nunca se debe proponer 234 al introducir `0.234`. Corrige a `0,234` en un decimal y a `1.234` en un entero. Repite en /item. En un campo decimal en inglés de Estados Unidos comprueba que `0.234` sigue siendo válido y `0,234` falla. El control de rbForms tiene su propio analizador.
 
-Prueba Intro y cierre antes de repintar. La aplicación debe consultar las rutas además de la validez y del trabajo pendiente. Comprueba que se puede seguir escribiendo, corregir, salir del campo o descartar. Cambiar otro campo o reordenar una lista debe respetar la identidad del campo rechazado. El texto propio, las decisiones diferidas de texto y los rechazos silenciosos requieren control de la aplicación. El editor /item conserva su protocolo.
+## Cierre de formularios
 
-## M84 en el asistente
-
-Con el rechazo activo, comprueba los botones y las llamadas directas antes y después del repintado. Siguiente se bloquea solo en el paso afectado y Finalizar en cualquier paso. Anterior conserva sus reglas. Esperamos un único diagnóstico UNRESOLVED_REFUSAL con ruta y acción, sin texto introducido, sin intención ni cambio de foco. Combina errores de lectura, rechazos y confirmaciones pendientes, en ese orden de prioridad. Corrige o sal del campo y vuelve a pedir la acción. No debe repetirse sola. El ejemplo de protección al cambiar de escenario o configuración pertenece a la aplicación de referencia del repositorio.
+Retira con `@if` el formulario completo. Repite con una sección registrada, una rejilla, pestañas, un acordeón y un asistente. Prueba dos formularios a la vez y cambia de definición justo antes de cerrar. Comprueba que no hay avisos, incluidos los de panel, después de las microtareas. Si retiras entradas de una sección que sigue abierta, debe quedar un único diagnóstico. Repite en una copia de rbForms y actualiza allí la expectativa que exigía el aviso falso.
 
 ## Regresiones y medidas
 
-Repite selección, escritura rápida, confirmaciones tardías, restauración, rechazos y cambios de fila. Si reaparecen los tiempos de espera en customer o agent, conserva la traza. Mide tiempo por tecla, formulario completo y producción gzip 9 de rbTable incluyendo la definición, con Restaurar (85.000 bytes) y con enlaces y avisos (87.000). Devuelve las dos medidas del piloto en bytes y el SHA-256 del ZIP en JSON con las claves zip, restore y links. Distingue el piloto del modelo de cinco rutas e indica las pruebas omitidas y cómo reproducir cada fallo.
+Repite selección, escritura rápida, confirmaciones tardías, restauración, rechazos, asistente y cambios de fila. Comprueba el piloto de rbTable con y sin enlaces. Mide producción gzip 9 con la definición y Restaurar (85.000 bytes) y con enlaces y avisos (87.000). Devuelve las dos medidas del piloto en bytes y el SHA-256 del ZIP en JSON con las claves zip, restore y links. Distingue el piloto del modelo de cinco rutas e indica las pruebas omitidas y cómo reproducir cada fallo.

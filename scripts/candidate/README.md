@@ -1,6 +1,6 @@
 # Private core and Angular candidates
 
-Use this local process for developer review on macOS or Linux. The [release procedure](../../.ai-docs/releases/0.12.0.md) remains separate. These commands do not push, publish, stage, move tags or send files. Only verify trusted local builds. Verification executes the supplied tests, and checksums alone do not authenticate an author.
+Use this local process for developer review on macOS or Linux. The [release procedure](../../.ai-docs/releases/0.12.1.md) remains separate. These commands do not push, publish, stage, move tags or send files. Only verify trusted local builds. Verification executes the supplied tests, and checksums alone do not authenticate an author.
 
 ## Prepare and verify
 
@@ -41,6 +41,8 @@ pnpm candidate:verify --version 0.10.1-rc.2 --pilot=measurements.json
 
 ## Maintenance
 
-Run `pnpm test:candidate` and `pnpm test:editing` for the fast checks. They run in the ordinary test suite. Browser tests and transfer measurements remain a separate local step. The fixture templates with an `.in` suffix are for isolated consumers. The thirteen test files are generated from the repository suites with package entry points. The 505 tests include the JSON leaf, input readiness, rapid input and wizard refusal cases. Each browser runs 120 selection checks and nine refusal checks per Angular version. Two conformance suites read files in Node. The remaining suites use happy-dom.
+Run `pnpm test:candidate` and `pnpm test:editing` for the fast checks. They run in the ordinary test suite. Browser tests and transfer measurements remain a separate local step. The fixture templates with an `.in` suffix are for isolated consumers. The fourteen test files are generated from the repository suites with package entry points. The 518 tests cover localized grouping, form teardown, the JSON leaf, input readiness, rapid input and wizard refusals. Each browser runs 120 selection checks and nine refusal checks per Angular version. Two conformance suites read files in Node. The remaining suites use happy-dom.
+
+The [Chromium teardown check](./fixtures/teardown.mjs) runs independently of the unit suite. After installation, run `node teardown.mjs` inside the extracted consumer to repeat it. It mounts and closes a full form and an item editor, each with a section and with tabs. On each page CDP forces garbage collection after ten warm-up cycles and again after 120 more. Growth above 30 DOM nodes or five JavaScript event listeners fails the scenario. The test also checks the rendered values, removal of the form, diagnostics and browser errors. These counters do not measure total heap usage.
 
 A deliberate change to case identities needs a coverage review. Inspect the tests before updating the expected counts and SHA-256 of sorted names in [the consumer runner](./fixtures/verify.mjs) or sorted scenario identities in [the matrix](../controlled-editing/matrix.mjs). Verify both Angular versions and all three browser engines. Never remove a case just to match a count.

@@ -236,13 +236,11 @@ class PresentationContainerAdapterHostComponent {
     const lifecycle = { active: true };
     this.#claimLifecycle = lifecycle;
     const onRelease = () => {
-      // Angular tears down descendant outlets before the owning host. A
-      // retiring selection must not report a missing presentation entry.
-      if (this.#form.selectedItemMode()) {
-        queueMicrotask(() => {
-          if (lifecycle.active) this.#failSelected(presentation);
-        });
-      } else this.#failSelected(presentation);
+      // Outlets can retire before their owner. Check the original projection,
+      // even if this host has since mounted a different definition.
+      queueMicrotask(() => {
+        if (lifecycle.active) this.#failSelected(presentation);
+      });
     };
     if (presentation.kind === 'section' || presentation.kind === 'grid') {
       const expected =
